@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "meltmark"
+version = "0.1.0"
+description = "Metal casting foundry operations: alloys, patterns, furnaces, heats, and casting orders."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Ziad Yasser", email = "Yziad845@gmail.com" }]
+dependencies = []
+
+[project.scripts]
+meltmark = "meltmark.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-cov>=6", "ruff>=0.8", "mypy>=1.14", "pip-audit>=2.7"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/meltmark"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+files = "src/meltmark"
