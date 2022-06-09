@@ -1,0 +1,81 @@
+"""Declarations: the closed vocabularies and transition tables every other
+layer validates against. One home per piece of knowledge."""
+
+ALLOY_FAMILIES = ("iron", "steel", "aluminium", "copper", "zinc", "magnesium", "nickel", "other")
+ALLOY_STATUSES = ("active", "retired")
+
+# Element symbols that may appear in a chemistry specification. A closed list
+# keeps typos ("SI" vs "Si") from becoming two different elements.
+ELEMENTS = (
+    "C",
+    "Si",
+    "Mn",
+    "P",
+    "S",
+    "Cr",
+    "Ni",
+    "Mo",
+    "Cu",
+    "Al",
+    "Mg",
+    "Zn",
+    "Ti",
+    "V",
+    "Nb",
+    "W",
+    "Co",
+    "Sn",
+    "Pb",
+    "Fe",
+    "B",
+    "N",
+    "Ca",
+    "Ce",
+)
+
+TOOLING_KINDS = ("pattern", "core_box")
+TOOLING_STATUSES = ("available", "maintenance", "retired")
+TOOLING_MATERIALS = ("wood", "aluminium", "steel", "resin", "other")
+
+FURNACE_KINDS = ("induction", "cupola", "arc", "crucible", "reverberatory")
+FURNACE_STATUSES = ("available", "maintenance", "relining", "retired")
+
+ORDER_STATUSES = ("draft", "confirmed", "in_production", "completed", "cancelled")
+# The order state machine. Terminal states map to the empty tuple.
+ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("confirmed", "cancelled"),
+    "confirmed": ("in_production", "cancelled"),
+    "in_production": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
+
+HEAT_STATUSES = ("planned", "melted", "poured", "cancelled")
+HEAT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "planned": ("melted", "cancelled"),
+    "melted": ("poured", "cancelled"),
+    "poured": (),
+    "cancelled": (),
+}
+
+CHARGE_KINDS = ("ingot", "scrap", "returns", "alloying", "pig_iron", "other")
+
+
+def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
+    from meltmark.errors import ValidationError
+
+    cleaned = value.strip().lower()
+    if cleaned not in allowed:
+        raise ValidationError(f"{what} must be one of {', '.join(allowed)}; got {value!r}")
+    return cleaned
+
+
+def check_element(value: str) -> str:
+    from meltmark.errors import ValidationError
+
+    cleaned = value.strip()
+    # Normalise case: "SI" -> "Si", "c" -> "C".
+    normalised = cleaned[:1].upper() + cleaned[1:].lower() if cleaned else ""
+    if normalised not in ELEMENTS:
+        raise ValidationError(f"unknown element {value!r}; known: {', '.join(ELEMENTS)}")
+    return normalised
