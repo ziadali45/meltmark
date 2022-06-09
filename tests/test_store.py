@@ -1,0 +1,48 @@
+import os
+import stat
+from pathlib import Path
+
+import pytest
+
+from meltmark.store import Store
+
+
+def test_db_created_0600_and_migrated(tmp_path: Path) -> None:
+    path = tmp_path / "a.db"
+    store = Store(path)
+    assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+    tables = {r["name"] for r in store.rows("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert {"alloys", "orders", "heats", "audit", "schema_migrations"} <= tables
+    store.close()
+    # Reopening applies nothing twice and keeps data.
+    store = Store(path)
+    assert store.rows("SELECT version FROM schema_migrations") == [{"version": 1}]
+    store.close()
+
+
+def test_transaction_rolls_back_on_failure(store: Store) -> None:
+    with pytest.raises(RuntimeError):
+        with store.transaction():
+            store.audit("sam", "create", "alloy", "X1")
+            raise RuntimeError("injected failure")
+    assert store.rows("SELECT * FROM audit") == []
+
+
+def test_nested_transaction_joins_outer(store: Store) -> None:
+    with pytest.raises(RuntimeError):
+        with store.transaction():
+            with store.transaction():
+                store.audit("sam", "create", "alloy", "X1")
+            raise RuntimeError("outer fails after inner succeeded")
+    assert store.rows("SELECT * FROM audit") == []
+
+
+def test_savepoint_rolls_back_one_row(store: Store) -> None:
+    with store.transaction():
+        store.audit("sam", "create", "alloy", "KEEP")
+        with pytest.raises(RuntimeError):
+            with store.savepoint("row1"):
+                store.audit("sam", "create", "alloy", "DROP")
+                raise RuntimeError("bad row")
+    codes = [r["entity_code"] for r in store.rows("SELECT entity_code FROM audit ORDER BY id")]
+    assert codes == ["KEEP"]
