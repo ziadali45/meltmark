@@ -1,0 +1,102 @@
+"""Exact quantity parsing. Money is USD integer cents, mass integer grams,
+chemistry percentages integer basis points (1 bp = 0.01%). Decimal parsing
+refuses anything that would need rounding: fractional cents are an error,
+never silently rounded."""
+
+from decimal import Decimal, InvalidOperation
+
+from meltmark.errors import ValidationError
+
+
+def _decimal(text: str, what: str) -> Decimal:
+    try:
+        value = Decimal(text.strip())
+    except (InvalidOperation, AttributeError) as exc:
+        raise ValidationError(f"{what} is not a number: {text!r}") from exc
+    if not value.is_finite():
+        raise ValidationError(f"{what} must be finite: {text!r}")
+    return value
+
+
+def parse_cents(text: str) -> int:
+    """Parse a USD amount like '12.34' into integer cents, refusing fractions of a cent."""
+    cents = _decimal(text, "amount") * 100
+    if cents != cents.to_integral_value():
+        raise ValidationError(f"amount has a fraction of a cent: {text!r}")
+    return int(cents)
+
+
+def format_cents(cents: int) -> str:
+    sign = "-" if cents < 0 else ""
+    whole, frac = divmod(abs(cents), 100)
+    return f"{sign}{whole}.{frac:02d}"
+
+
+def parse_grams(text: str) -> int:
+    """Parse kilograms like '1250.5' into integer grams, refusing sub-gram precision."""
+    grams = _decimal(text, "mass (kg)") * 1000
+    if grams != grams.to_integral_value():
+        raise ValidationError(f"mass has sub-gram precision: {text!r}")
+    return int(grams)
+
+
+def format_kg(grams: int) -> str:
+    sign = "-" if grams < 0 else ""
+    whole, frac = divmod(abs(grams), 1000)
+    return f"{sign}{whole}.{frac:03d}"
+
+
+def parse_bp(text: str) -> int:
+    """Parse a percentage like '3.25' into basis points, refusing finer precision."""
+    bp = _decimal(text, "percentage") * 100
+    if bp != bp.to_integral_value():
+        raise ValidationError(f"percentage is finer than 0.01%: {text!r}")
+    return int(bp)
+
+
+def format_bp(bp: int) -> str:
+    sign = "-" if bp < 0 else ""
+    whole, frac = divmod(abs(bp), 100)
+    return f"{sign}{whole}.{frac:02d}"
+
+
+def require_positive(value: int, what: str) -> int:
+    if value <= 0:
+        raise ValidationError(f"{what} must be positive, got {value}")
+    return value
+
+
+def require_non_negative(value: int, what: str) -> int:
+    if value < 0:
+        raise ValidationError(f"{what} must not be negative, got {value}")
+    return value
+
+
+def clean_code(text: str, what: str = "code") -> str:
+    code = text.strip().upper()
+    if not code:
+        raise ValidationError(f"{what} must not be blank")
+    if any(ch.isspace() for ch in code):
+        raise ValidationError(f"{what} must not contain whitespace: {text!r}")
+    if len(code) > 64:
+        raise ValidationError(f"{what} is too long (max 64 characters)")
+    return code
+
+
+def clean_text(text: str, what: str) -> str:
+    cleaned = text.strip()
+    if not cleaned:
+        raise ValidationError(f"{what} must not be blank")
+    return cleaned
+
+
+def clean_actor(actor: str | None) -> str:
+    if actor is None or not actor.strip():
+        raise ValidationError("an actor is required for every mutation (--actor)")
+    return actor.strip()
+
+
+def like_pattern(term: str) -> str:
+    """Escape LIKE wildcards so a search term matches literally."""
+    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
