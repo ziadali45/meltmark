@@ -1,6 +1,8 @@
 """Declarations: the closed vocabularies and transition tables every other
 layer validates against. One home per piece of knowledge."""
 
+from meltmark.errors import ValidationError
+
 ALLOY_FAMILIES = ("iron", "steel", "aluminium", "copper", "zinc", "magnesium", "nickel", "other")
 ALLOY_STATUSES = ("active", "retired")
 
@@ -62,8 +64,6 @@ CHARGE_KINDS = ("ingot", "scrap", "returns", "alloying", "pig_iron", "other")
 
 
 def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
-    from meltmark.errors import ValidationError
-
     cleaned = value.strip().lower()
     if cleaned not in allowed:
         raise ValidationError(f"{what} must be one of {', '.join(allowed)}; got {value!r}")
@@ -71,8 +71,6 @@ def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
 
 
 def check_element(value: str) -> str:
-    from meltmark.errors import ValidationError
-
     cleaned = value.strip()
     # Normalise case: "SI" -> "Si", "c" -> "C".
     normalised = cleaned[:1].upper() + cleaned[1:].lower() if cleaned else ""
