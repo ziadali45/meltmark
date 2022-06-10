@@ -1,0 +1,98 @@
+"""Heats: one furnace load of one alloy, its charge composition, and the
+mass balance when it is poured. Charge mass may never exceed furnace
+capacity; melting consumes one heat of refractory lining life."""
+
+import sqlite3
+from typing import Any
+
+from meltmark import alloys, furnaces, specs
+from meltmark.errors import ConflictError, NotFoundError
+from meltmark.store import Store, utc_now
+from meltmark.units import clean_actor, clean_code
+
+_SELECT = (
+    "SELECT h.*, f.code AS furnace_code, f.capacity_g, a.code AS alloy_code "
+    "FROM heats h JOIN furnaces f ON f.id = h.furnace_id "
+    "JOIN alloys a ON a.id = h.alloy_id "
+)
+
+
+def create_heat(
+    store: Store, actor: str | None, code: str, furnace_code: str, alloy_code: str
+) -> dict[str, Any]:
+    who = clean_actor(actor)
+    code = clean_code(code, "heat code")
+    with store.transaction():
+        furnace = furnaces.require_available(store, furnace_code)
+        alloy = alloys.require_alloy(store, alloy_code, active=True)
+        try:
+            store.conn.execute(
+                "INSERT INTO heats (code, furnace_id, alloy_id, created_at) VALUES (?, ?, ?, ?)",
+                (code, furnace["id"], alloy["id"], utc_now()),
+            )
+        except sqlite3.IntegrityError as exc:
+            raise ConflictError(f"heat code already exists: {code}") from exc
+        store.audit(who, "create", "heat", code, f"furnace={furnace['code']} alloy={alloy['code']}")
+    return get_heat(store, code)
+
+
+def charge_totals(store: Store, heat_id: int) -> dict[str, int]:
+    row = store.one(
+        "SELECT COALESCE(SUM(mass_g), 0) AS mass_g, "
+        "COALESCE(SUM(mass_g * cost_cents_per_kg), 0) AS cost_milli_cents, "
+        "COUNT(*) AS lines FROM charge_lines WHERE heat_id = ?",
+        (heat_id,),
+    )
+    assert row is not None
+    # cost is stored per kilogram; mass_g * cents_per_kg is milli-cents.
+    # Refuse to round: the caller sees exact milli-cents and whole cents only
+    # when the division is exact, otherwise the remainder is reported too.
+    total_mc = int(row["cost_milli_cents"])
+    return {
+        "charge_mass_g": int(row["mass_g"]),
+        "charge_lines": int(row["lines"]),
+        "charge_cost_cents": total_mc // 1000,
+        "charge_cost_remainder_milli_cents": total_mc % 1000,
+    }
+
+
+def get_heat(store: Store, code: str) -> dict[str, Any]:
+    code = clean_code(code, "heat code")
+    row = store.one(_SELECT + "WHERE h.code = ?", (code,))
+    if row is None:
+        raise NotFoundError(f"heat not found: {code}")
+    row["charge"] = store.rows(
+        "SELECT kind, description, mass_g, cost_cents_per_kg FROM charge_lines "
+        "WHERE heat_id = ? ORDER BY id",
+        (row["id"],),
+    )
+    row.update(charge_totals(store, row["id"]))
+    row["capacity_used_bp"] = (
+        row["charge_mass_g"] * 10_000 // row["capacity_g"] if row["capacity_g"] else 0
+    )
+    row["allowed_transitions"] = list(specs.HEAT_TRANSITIONS[row["status"]])
+    if row["status"] == "poured" and row["charge_mass_g"] > 0:
+        row["yield_bp"] = row["good_g"] * 10_000 // row["charge_mass_g"]
+        row["loss_g"] = row["charge_mass_g"] - row["good_g"] - row["returns_g"]
+    else:
+        row["yield_bp"] = None
+        row["loss_g"] = None
+    return row
+
+
+def list_heats(
+    store: Store, status: str | None = None, alloy_code: str | None = None
+) -> list[dict[str, Any]]:
+    s = specs.check_member(status, specs.HEAT_STATUSES, "status") if status else None
+    alloy = clean_code(alloy_code, "alloy code") if alloy_code else None
+    # One grouped query for the list; charge lines are only loaded by get_heat.
+    return store.rows(
+        "SELECT h.*, f.code AS furnace_code, f.capacity_g, a.code AS alloy_code, "
+        "COALESCE(SUM(c.mass_g), 0) AS charge_mass_g, COUNT(c.id) AS charge_lines "
+        "FROM heats h JOIN furnaces f ON f.id = h.furnace_id "
+        "JOIN alloys a ON a.id = h.alloy_id "
+        "LEFT JOIN charge_lines c ON c.heat_id = h.id "
+        "WHERE (? IS NULL OR h.status = ?) AND (? IS NULL OR a.code = ?) "
+        "GROUP BY h.id ORDER BY h.code",
+        (s, s, alloy, alloy),
+    )
