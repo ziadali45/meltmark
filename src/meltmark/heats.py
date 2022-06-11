@@ -8,7 +8,13 @@ from typing import Any
 from meltmark import alloys, furnaces, specs
 from meltmark.errors import ConflictError, NotFoundError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code
+from meltmark.units import (
+    clean_actor,
+    clean_code,
+    clean_text,
+    require_non_negative,
+    require_positive,
+)
 
 _SELECT = (
     "SELECT h.*, f.code AS furnace_code, f.capacity_g, a.code AS alloy_code "
@@ -96,3 +102,39 @@ def list_heats(
         "GROUP BY h.id ORDER BY h.code",
         (s, s, alloy, alloy),
     )
+
+
+def add_charge(
+    store: Store,
+    actor: str | None,
+    code: str,
+    kind: str,
+    description: str,
+    mass_g: int,
+    cost_cents_per_kg: int = 0,
+) -> dict[str, Any]:
+    """Add one charge material line. Only a planned heat can still be charged,
+    and the running total may never exceed the furnace capacity — both are
+    re-read inside the transaction."""
+    who = clean_actor(actor)
+    kind = specs.check_member(kind, specs.CHARGE_KINDS, "charge kind")
+    description = clean_text(description, "charge description")
+    require_positive(mass_g, "charge mass")
+    require_non_negative(cost_cents_per_kg, "charge cost per kg")
+    with store.transaction():
+        heat = get_heat(store, code)
+        if heat["status"] != "planned":
+            raise ConflictError(f"heat {heat['code']} is {heat['status']}; charge is closed")
+        new_total = heat["charge_mass_g"] + mass_g
+        if new_total > heat["capacity_g"]:
+            raise ConflictError(
+                f"charge would total {new_total} g, over furnace "
+                f"{heat['furnace_code']} capacity {heat['capacity_g']} g"
+            )
+        store.conn.execute(
+            "INSERT INTO charge_lines (heat_id, kind, description, mass_g, cost_cents_per_kg) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (heat["id"], kind, description, mass_g, cost_cents_per_kg),
+        )
+        store.audit(who, "add_charge", "heat", heat["code"], f"{kind} {mass_g}g")
+    return get_heat(store, code)
