@@ -6,7 +6,7 @@ import sqlite3
 from typing import Any
 
 from meltmark import alloys, furnaces, specs
-from meltmark.errors import ConflictError, NotFoundError
+from meltmark.errors import ConflictError, NotFoundError, TransitionError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
     clean_actor,
@@ -137,4 +137,66 @@ def add_charge(
             (heat["id"], kind, description, mass_g, cost_cents_per_kg),
         )
         store.audit(who, "add_charge", "heat", heat["code"], f"{kind} {mass_g}g")
+    return get_heat(store, code)
+
+
+def transition(store: Store, actor: str | None, code: str, target: str) -> dict[str, Any]:
+    """planned -> melted -> poured, or cancel before pouring. Melting needs a
+    non-empty charge and consumes one heat of lining life in the same
+    transaction. Pouring goes through record_outcome, which carries the
+    mass balance, so a bare transition to poured is refused."""
+    who = clean_actor(actor)
+    target = specs.check_member(target, specs.HEAT_STATUSES, "status")
+    if target == "poured":
+        raise ValidationError("record the pour with its outcome masses, not a bare transition")
+    with store.transaction():
+        heat = get_heat(store, code)
+        allowed = specs.HEAT_TRANSITIONS[heat["status"]]
+        if target not in allowed:
+            raise TransitionError(
+                f"heat {heat['code']} cannot go {heat['status']} -> {target}; "
+                f"allowed: {', '.join(allowed) or 'none (terminal)'}"
+            )
+        if target == "melted":
+            if heat["charge_mass_g"] <= 0:
+                raise ConflictError(f"heat {heat['code']} has no charge to melt")
+            furnaces.record_heat_on_lining(store, heat["furnace_id"])
+        store.conn.execute("UPDATE heats SET status = ? WHERE id = ?", (target, heat["id"]))
+        store.audit(who, "transition", "heat", heat["code"], f"{heat['status']} -> {target}")
+    return get_heat(store, code)
+
+
+def record_outcome(
+    store: Store,
+    actor: str | None,
+    code: str,
+    poured_g: int,
+    good_g: int,
+    returns_g: int,
+) -> dict[str, Any]:
+    """Close a melted heat with its mass balance. Good castings plus returns
+    cannot exceed what was poured, and poured cannot exceed the charge;
+    the remainder is melt loss, derived in get_heat, never stored."""
+    who = clean_actor(actor)
+    require_positive(poured_g, "poured mass")
+    require_non_negative(good_g, "good casting mass")
+    require_non_negative(returns_g, "returns mass")
+    if good_g + returns_g > poured_g:
+        raise ValidationError(
+            f"good ({good_g} g) + returns ({returns_g} g) exceeds poured ({poured_g} g)"
+        )
+    with store.transaction():
+        heat = get_heat(store, code)
+        if heat["status"] != "melted":
+            raise TransitionError(
+                f"heat {heat['code']} is {heat['status']}; only a melted heat can be poured"
+            )
+        if poured_g > heat["charge_mass_g"]:
+            raise ValidationError(f"poured {poured_g} g exceeds charge {heat['charge_mass_g']} g")
+        store.conn.execute(
+            "UPDATE heats SET status = 'poured', poured_g = ?, good_g = ?, returns_g = ? "
+            "WHERE id = ?",
+            (poured_g, good_g, returns_g, heat["id"]),
+        )
+        store.audit(who, "pour", "heat", heat["code"], f"poured={poured_g}g good={good_g}g")
     return get_heat(store, code)
