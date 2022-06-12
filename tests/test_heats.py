@@ -1,7 +1,7 @@
 import pytest
 
 from meltmark import alloys, furnaces, heats
-from meltmark.errors import ConflictError, ValidationError
+from meltmark.errors import ConflictError, TransitionError, ValidationError
 from meltmark.store import Store
 
 
@@ -54,3 +54,27 @@ def test_charge_mass_cost_and_capacity(store: Store) -> None:
         heats.add_charge(store, "sam", "H-1", "moon_rock", "x", 1000)
     # The refused lines left no trace.
     assert heats.get_heat(store, "H-1")["charge_lines"] == 2
+
+
+def test_melt_pour_yield_and_lining(store: Store) -> None:
+    seed(store)
+    heats.create_heat(store, "sam", "H-1", "F1", "GJL250")
+    with pytest.raises(ConflictError, match="no charge"):
+        heats.transition(store, "sam", "H-1", "melted")
+    heats.add_charge(store, "sam", "H-1", "pig_iron", "Pig iron", 800_000, 55)
+    with pytest.raises(ValidationError, match="outcome"):
+        heats.transition(store, "sam", "H-1", "poured")
+    heats.transition(store, "sam", "H-1", "melted")
+    assert furnaces.get_furnace(store, "F1")["lining_heats"] == 1
+    with pytest.raises(ConflictError, match="charge is closed"):
+        heats.add_charge(store, "sam", "H-1", "scrap", "late scrap", 1000)
+    with pytest.raises(ValidationError, match="exceeds charge"):
+        heats.record_outcome(store, "sam", "H-1", 800_001, 1, 0)
+    with pytest.raises(ValidationError, match="exceeds poured"):
+        heats.record_outcome(store, "sam", "H-1", 780_000, 700_000, 90_000)
+    heat = heats.record_outcome(store, "sam", "H-1", 780_000, 624_000, 120_000)
+    assert heat["status"] == "poured"
+    assert heat["yield_bp"] == 7_800  # 624/800 kg
+    assert heat["loss_g"] == 56_000  # 800 - 624 - 120 kg
+    with pytest.raises(TransitionError):
+        heats.transition(store, "sam", "H-1", "cancelled")
