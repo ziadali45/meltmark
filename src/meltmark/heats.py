@@ -200,3 +200,29 @@ def record_outcome(
         )
         store.audit(who, "pour", "heat", heat["code"], f"poured={poured_g}g good={good_g}g")
     return get_heat(store, code)
+
+
+def plan_charge(total_g: int, recipe_bp: dict[str, int]) -> list[dict[str, Any]]:
+    """Split a target charge mass by recipe percentages (basis points summing
+    to exactly 10000). Largest-remainder allocation keeps the gram total
+    exact instead of drifting by rounding each line."""
+    require_positive(total_g, "target charge mass")
+    if not recipe_bp:
+        raise ValidationError("recipe must name at least one charge kind")
+    kinds = {
+        specs.check_member(k, specs.CHARGE_KINDS, "charge kind"): v for k, v in recipe_bp.items()
+    }
+    for kind, bp in kinds.items():
+        if not (0 < bp <= 10_000):
+            raise ValidationError(f"recipe share for {kind} must be 0..100%, got {bp} bp")
+    if sum(kinds.values()) != 10_000:
+        raise ValidationError(f"recipe shares sum to {sum(kinds.values())} bp, not 10000 bp (100%)")
+    exact = {k: total_g * bp for k, bp in kinds.items()}  # gram-basis-points
+    grams = {k: v // 10_000 for k, v in exact.items()}
+    leftover = total_g - sum(grams.values())
+    by_remainder = sorted(kinds, key=lambda k: exact[k] % 10_000, reverse=True)
+    for kind in by_remainder[:leftover]:
+        grams[kind] += 1
+    return [
+        {"kind": kind, "share_bp": kinds[kind], "mass_g": grams[kind]} for kind in sorted(kinds)
+    ]
