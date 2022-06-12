@@ -78,3 +78,24 @@ def test_melt_pour_yield_and_lining(store: Store) -> None:
     assert heat["loss_g"] == 56_000  # 800 - 624 - 120 kg
     with pytest.raises(TransitionError):
         heats.transition(store, "sam", "H-1", "cancelled")
+
+
+def test_plan_charge_exact_allocation() -> None:
+    plan = heats.plan_charge(1_000_000, {"pig_iron": 5000, "returns": 3000, "scrap": 2000})
+    assert [(p["kind"], p["mass_g"]) for p in plan] == [
+        ("pig_iron", 500_000),
+        ("returns", 300_000),
+        ("scrap", 200_000),
+    ]
+    # Awkward total: grams still sum exactly, remainder to the largest fraction.
+    plan = heats.plan_charge(999, {"pig_iron": 3333, "returns": 3333, "scrap": 3334})
+    assert sum(p["mass_g"] for p in plan) == 999
+    assert {p["kind"]: p["mass_g"] for p in plan} == {
+        "pig_iron": 333,
+        "returns": 333,
+        "scrap": 333,
+    }
+    with pytest.raises(ValidationError, match="not 10000"):
+        heats.plan_charge(1000, {"scrap": 5000})
+    with pytest.raises(ValidationError):
+        heats.plan_charge(1000, {"moon_rock": 10_000})
