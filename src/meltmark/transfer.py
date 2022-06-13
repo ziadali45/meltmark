@@ -8,7 +8,7 @@ partial (exit 1) rather than a silent success."""
 from collections.abc import Callable
 from typing import Any
 
-from meltmark import alloys, customers, furnaces, specs, tooling
+from meltmark import alloys, customers, furnaces, heats, orders, specs, tooling
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.store import Store
 from meltmark.units import clean_actor
@@ -236,11 +236,121 @@ def _import_furnace(store: Store, actor: str, raw: Any, index: int) -> None:
     store.audit(actor, "import", "furnace", furnace["code"], f"status={status} lining={lining}")
 
 
+def _import_order(store: Store, actor: str, raw: Any, index: int) -> None:
+    row = _row(
+        raw,
+        "orders",
+        index,
+        {
+            "code",
+            "customer_code",
+            "alloy_code",
+            "tooling_code",
+            "part_number",
+            "revision",
+            "quantity",
+            "casting_weight_g",
+            "unit_price_cents",
+            "due_date",
+            "status",
+        },
+    )
+    order = orders.create_order(
+        store,
+        actor,
+        _text(row, "code"),
+        _text(row, "customer_code"),
+        _text(row, "alloy_code"),
+        _text(row, "part_number"),
+        _int(row, "quantity"),
+        _int(row, "casting_weight_g"),
+        _int(row, "unit_price_cents"),
+        tooling_code=_opt_text(row, "tooling_code"),
+        revision=_opt_text(row, "revision") or "A",
+        due_date=_opt_text(row, "due_date"),
+    )
+    # Recorded status is restored directly: re-running confirmation checks
+    # against today's tooling state would reject valid historical orders.
+    status = specs.check_member(_opt_text(row, "status") or "draft", specs.ORDER_STATUSES, "status")
+    if status != "draft":
+        store.conn.execute("UPDATE orders SET status = ? WHERE id = ?", (status, order["id"]))
+        store.audit(actor, "import", "order", order["code"], f"status={status}")
+
+
+def _import_heat(store: Store, actor: str, raw: Any, index: int) -> None:
+    row = _row(
+        raw,
+        "heats",
+        index,
+        {
+            "code",
+            "furnace_code",
+            "alloy_code",
+            "status",
+            "poured_g",
+            "good_g",
+            "returns_g",
+            "charge",
+        },
+    )
+    # A heat can only be created on an available furnace with an active alloy;
+    # recorded heats may belong to a furnace since retired, so creation goes
+    # through the domain rules only when they still hold, else the row fails
+    # loudly instead of being silently rewritten.
+    heat = heats.create_heat(
+        store, actor, _text(row, "code"), _text(row, "furnace_code"), _text(row, "alloy_code")
+    )
+    charge = row.get("charge", [])
+    if not isinstance(charge, list):
+        raise ValidationError(f"heats[{index}].charge must be a list")
+    for j, item in enumerate(charge):
+        line = _row(
+            item,
+            f"heats[{index}].charge",
+            j,
+            {"kind", "description", "mass_g", "cost_cents_per_kg"},
+        )
+        heats.add_charge(
+            store,
+            actor,
+            heat["code"],
+            _text(line, "kind"),
+            _text(line, "description"),
+            _int(line, "mass_g"),
+            _int(line, "cost_cents_per_kg") if "cost_cents_per_kg" in line else 0,
+        )
+    status = specs.check_member(
+        _opt_text(row, "status") or "planned", specs.HEAT_STATUSES, "status"
+    )
+    if status in ("melted", "poured"):
+        # Melting normally wears the lining, but the furnace row already
+        # carries its recorded wear; restore it so import does not double-count.
+        furnace = furnaces.get_furnace(store, _text(row, "furnace_code"))
+        heats.transition(store, actor, heat["code"], "melted")
+        store.conn.execute(
+            "UPDATE furnaces SET lining_heats = ? WHERE id = ?",
+            (furnace["lining_heats"], furnace["id"]),
+        )
+    if status == "poured":
+        heats.record_outcome(
+            store,
+            actor,
+            heat["code"],
+            _int(row, "poured_g"),
+            _int(row, "good_g"),
+            _int(row, "returns_g"),
+        )
+    elif status == "cancelled":
+        heats.transition(store, actor, heat["code"], "cancelled")
+
+
 _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     ("alloys", _import_alloy),
     ("customers", _import_customer),
     ("tooling", _import_tooling),
     ("furnaces", _import_furnace),
+    ("orders", _import_order),
+    ("heats", _import_heat),
 )
 
 

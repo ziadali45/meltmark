@@ -45,7 +45,6 @@ def test_export_bundle_uses_codes(store: Store) -> None:
 def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path) -> None:
     seed(store)
     bundle = transfer.export_bundle(store)
-    # Reference sections only in this slice; orders/heats arrive separately.
     bundle = {k: bundle[k] for k in ("version", "alloys", "customers", "tooling", "furnaces")}
     bundle["alloys"].append({"code": "BAD", "name": "x", "family": "unobtainium"})
     bundle["customers"].append({"code": "ACME", "name": "duplicate"})
@@ -58,6 +57,8 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "customers": 1,
             "tooling": 1,
             "furnaces": 1,
+            "orders": 0,
+            "heats": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
@@ -79,3 +80,22 @@ def test_import_rejects_bad_bundle_shape(store: Store) -> None:
     )
     assert result["partial"] is True
     assert "unknown fields" in result["errors"][0]["error"]
+
+
+def test_full_round_trip(store: Store, tmp_path: Path) -> None:
+    seed(store)
+    orders.transition(store, "sam", "ORD-1", "confirmed")
+    heats.transition(store, "sam", "H-1", "melted")
+    heats.record_outcome(store, "sam", "H-1", 780_000, 624_000, 120_000)
+    bundle = transfer.export_bundle(store)
+    fresh = Store(tmp_path / "fresh.db")
+    try:
+        result = transfer.import_bundle(fresh, "sam", bundle)
+        assert result["errors"] == []
+        assert result["imported"]["orders"] == 1
+        assert result["imported"]["heats"] == 1
+        assert transfer.export_bundle(fresh) == bundle
+        # Lining wear recorded once, not once per import step.
+        assert furnaces.get_furnace(fresh, "F1")["lining_heats"] == 1
+    finally:
+        fresh.close()
