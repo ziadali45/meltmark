@@ -5,9 +5,13 @@ databases. Import runs in one transaction with a savepoint per row: good
 rows land, bad rows are reported by position and reason, and the result is
 partial (exit 1) rather than a silent success."""
 
+from collections.abc import Callable
 from typing import Any
 
+from meltmark import alloys, customers, furnaces, specs, tooling
+from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.store import Store
+from meltmark.units import clean_actor
 
 BUNDLE_VERSION = 1
 
@@ -103,3 +107,172 @@ def _export_heats(store: Store) -> list[dict[str, Any]]:
                 }
             )
     return heats
+
+
+def _row(value: Any, section: str, index: int, fields: set[str]) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise ValidationError(f"{section}[{index}] must be an object")
+    unknown = set(value) - fields
+    if unknown:
+        raise ValidationError(f"{section}[{index}] has unknown fields: {sorted(unknown)}")
+    return value
+
+
+def _text(row: dict[str, Any], field: str) -> str:
+    value = row.get(field)
+    if not isinstance(value, str):
+        raise ValidationError(f"field {field} must be text, got {value!r}")
+    return value
+
+
+def _int(row: dict[str, Any], field: str) -> int:
+    value = row.get(field)
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise ValidationError(f"field {field} must be an integer, got {value!r}")
+    return value
+
+
+def _opt_int(row: dict[str, Any], field: str) -> int | None:
+    return None if row.get(field) is None else _int(row, field)
+
+
+def _opt_text(row: dict[str, Any], field: str) -> str | None:
+    return None if row.get(field) is None else _text(row, field)
+
+
+def _import_alloy(store: Store, actor: str, raw: Any, index: int) -> None:
+    row = _row(
+        raw,
+        "alloys",
+        index,
+        {"code", "name", "family", "status", "melt_temp_c", "pour_temp_c", "chemistry"},
+    )
+    alloys.create_alloy(
+        store,
+        actor,
+        _text(row, "code"),
+        _text(row, "name"),
+        _text(row, "family"),
+        _opt_int(row, "melt_temp_c"),
+        _opt_int(row, "pour_temp_c"),
+    )
+    chemistry = row.get("chemistry", [])
+    if not isinstance(chemistry, list):
+        raise ValidationError(f"alloys[{index}].chemistry must be a list")
+    for j, item in enumerate(chemistry):
+        spec = _row(
+            item, f"alloys[{index}].chemistry", j, {"element", "min_bp", "max_bp", "target_bp"}
+        )
+        alloys.set_chemistry(
+            store,
+            actor,
+            _text(row, "code"),
+            _text(spec, "element"),
+            _int(spec, "min_bp"),
+            _int(spec, "max_bp"),
+            _opt_int(spec, "target_bp"),
+        )
+    status = row.get("status", "active")
+    if status != "active":
+        alloys.set_status(store, actor, _text(row, "code"), _text(row, "status"))
+
+
+def _import_customer(store: Store, actor: str, raw: Any, index: int) -> None:
+    row = _row(raw, "customers", index, {"code", "name", "contact"})
+    customers.create_customer(
+        store, actor, _text(row, "code"), _text(row, "name"), _opt_text(row, "contact") or ""
+    )
+
+
+def _import_tooling(store: Store, actor: str, raw: Any, index: int) -> None:
+    row = _row(
+        raw,
+        "tooling",
+        index,
+        {"code", "kind", "name", "alloy_code", "cavities", "material", "status"},
+    )
+    tooling.create_tooling(
+        store,
+        actor,
+        _text(row, "code"),
+        _text(row, "kind"),
+        _text(row, "name"),
+        alloy_code=_opt_text(row, "alloy_code"),
+        cavities=_int(row, "cavities") if "cavities" in row else 1,
+        material=_opt_text(row, "material") or "other",
+    )
+    if row.get("status", "available") != "available":
+        tooling.set_status(store, actor, _text(row, "code"), _text(row, "status"))
+
+
+def _import_furnace(store: Store, actor: str, raw: Any, index: int) -> None:
+    row = _row(
+        raw,
+        "furnaces",
+        index,
+        {"code", "name", "kind", "capacity_g", "status", "lining_heats", "lining_limit"},
+    )
+    furnace = furnaces.create_furnace(
+        store,
+        actor,
+        _text(row, "code"),
+        _text(row, "name"),
+        _text(row, "kind"),
+        _int(row, "capacity_g"),
+        _opt_int(row, "lining_limit"),
+    )
+    # Status and lining wear are recorded state being restored, not a new
+    # transition, so they are set directly and audited as an import.
+    status = specs.check_member(
+        _opt_text(row, "status") or "available", specs.FURNACE_STATUSES, "status"
+    )
+    lining = _int(row, "lining_heats") if "lining_heats" in row else 0
+    if lining < 0:
+        raise ValidationError("lining_heats must not be negative")
+    store.conn.execute(
+        "UPDATE furnaces SET status = ?, lining_heats = ? WHERE id = ?",
+        (status, lining, furnace["id"]),
+    )
+    store.audit(actor, "import", "furnace", furnace["code"], f"status={status} lining={lining}")
+
+
+_SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
+    ("alloys", _import_alloy),
+    ("customers", _import_customer),
+    ("tooling", _import_tooling),
+    ("furnaces", _import_furnace),
+)
+
+
+def import_bundle(store: Store, actor: str | None, bundle: Any) -> dict[str, Any]:
+    """Import a bundle in one transaction, savepoint per row. Returns counts
+    and per-row errors; the caller maps any error to the partial exit code."""
+    who = clean_actor(actor)
+    if not isinstance(bundle, dict):
+        raise ValidationError("bundle must be a JSON object")
+    unknown = set(bundle) - {"version", *(name for name, _ in _SECTIONS)}
+    if unknown:
+        raise ValidationError(f"bundle has unknown sections: {sorted(unknown)}")
+    if bundle.get("version") != BUNDLE_VERSION:
+        raise ValidationError(
+            f"bundle version must be {BUNDLE_VERSION}, got {bundle.get('version')!r}"
+        )
+    imported: dict[str, int] = {}
+    errors: list[dict[str, Any]] = []
+    with store.transaction():
+        for section, handler in _SECTIONS:
+            rows = bundle.get(section, [])
+            if not isinstance(rows, list):
+                raise ValidationError(f"bundle section {section} must be a list")
+            imported[section] = 0
+            for index, raw in enumerate(rows):
+                try:
+                    with store.savepoint("import_row"):
+                        handler(store, who, raw, index)
+                except MeltmarkError as exc:
+                    errors.append(
+                        {"section": section, "index": index, "code": exc.code, "error": exc.message}
+                    )
+                else:
+                    imported[section] += 1
+    return {"imported": imported, "errors": errors, "partial": bool(errors)}
