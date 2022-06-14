@@ -5,11 +5,14 @@ databases. Import runs in one transaction with a savepoint per row: good
 rows land, bad rows are reported by position and reason, and the result is
 partial (exit 1) rather than a silent success."""
 
+import os
+import sqlite3
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from meltmark import alloys, customers, furnaces, heats, orders, specs, tooling
-from meltmark.errors import MeltmarkError, ValidationError
+from meltmark.errors import MeltmarkError, StoreError, ValidationError
 from meltmark.store import Store
 from meltmark.units import clean_actor
 
@@ -386,3 +389,48 @@ def import_bundle(store: Store, actor: str | None, bundle: Any) -> dict[str, Any
                 else:
                     imported[section] += 1
     return {"imported": imported, "errors": errors, "partial": bool(errors)}
+
+
+def backup(store: Store, destination: Path) -> dict[str, Any]:
+    """Copy the database with SQLite's online backup, created 0600. Refuses
+    to overwrite an existing file so a backup is never silently clobbered."""
+    if destination.exists():
+        raise ValidationError(f"backup destination already exists: {destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    target = sqlite3.connect(destination)
+    try:
+        os.chmod(destination, 0o600)
+        store.conn.backup(target)
+    except sqlite3.Error as exc:
+        raise StoreError(f"backup failed: {exc}") from exc
+    finally:
+        target.close()
+    return {"path": str(destination), "bytes": destination.stat().st_size}
+
+
+def restore(source: Path, destination: Path) -> dict[str, Any]:
+    """Restore a backup onto a new database path. The source must be a real
+    Meltmark database (checked by opening it, which runs migrations and
+    refuses unknown schema versions); the destination must not exist."""
+    if not source.exists():
+        raise ValidationError(f"backup source does not exist: {source}")
+    if destination.exists():
+        raise ValidationError(f"restore destination already exists: {destination}")
+    probe = Store(source)
+    try:
+        counts = probe.one("SELECT COUNT(*) AS alloys FROM alloys")
+    finally:
+        probe.close()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    src = sqlite3.connect(source)
+    dst = sqlite3.connect(destination)
+    try:
+        os.chmod(destination, 0o600)
+        src.backup(dst)
+    except sqlite3.Error as exc:
+        raise StoreError(f"restore failed: {exc}") from exc
+    finally:
+        src.close()
+        dst.close()
+    assert counts is not None
+    return {"path": str(destination), "alloys": counts["alloys"]}
