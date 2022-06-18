@@ -1,0 +1,85 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from meltmark.cli import main
+
+
+def run(db: Path, *argv: str) -> int:
+    return main(["--db", str(db), *argv])
+
+
+def run_json(db: Path, capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, dict]:
+    code = run(db, "--json", *argv)
+    out = capsys.readouterr().out
+    return code, json.loads(out) if out.strip() else {}
+
+
+@pytest.fixture()
+def db(tmp_path: Path) -> Path:
+    return tmp_path / "cli.db"
+
+
+def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, payload = run_json(db, capsys, "init")
+    assert code == 0
+    assert payload["schema_version"] == 1
+    # Mutations require an actor.
+    assert run(db, "alloy", "add", "--code", "GJL250", "--name", "Grey", "--family", "iron") == 2
+    capsys.readouterr()
+    code, payload = run_json(
+        db,
+        capsys,
+        "--actor",
+        "sam",
+        "alloy",
+        "add",
+        "--code",
+        "GJL250",
+        "--name",
+        "Grey iron",
+        "--family",
+        "iron",
+    )
+    assert code == 0
+    assert payload["code"] == "GJL250"
+    assert (
+        run(
+            db,
+            "--actor",
+            "sam",
+            "alloy",
+            "chemistry-set",
+            "GJL250",
+            "--element",
+            "C",
+            "--min",
+            "3.20",
+            "--max",
+            "3.60",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    code, payload = run_json(db, capsys, "alloy", "chemistry-check", "GJL250", "C=3.40")
+    assert (code, payload["passed"]) == (0, True)
+    code, payload = run_json(db, capsys, "alloy", "chemistry-check", "GJL250", "C=3.00")
+    assert (code, payload["passed"]) == (1, False)
+    assert run(db, "alloy", "show", "NOPE") == 1
+    capsys.readouterr()
+
+
+def test_text_output_and_customer(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert run(db, "--actor", "sam", "customer", "add", "--code", "ACME", "--name", "Acme") == 0
+    out = capsys.readouterr().out
+    assert "code: ACME" in out
+    assert run(db, "customer", "list") == 0
+    assert "ACME" in capsys.readouterr().out
+
+
+def test_bad_input_exit_2(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        run(db, "alloy", "add", "--code", "X", "--name", "x", "--family", "unobtainium")
+    assert exc.value.code == 2
+    capsys.readouterr()
