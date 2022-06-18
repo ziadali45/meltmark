@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import alloys, customers, furnaces, heats, orders, tooling, transfer
+from meltmark import alloys, backup, customers, furnaces, heats, orders, tooling, transfer
 from meltmark.errors import ValidationError
 from meltmark.store import Store
 
@@ -106,13 +106,13 @@ def test_full_round_trip(store: Store, tmp_path: Path) -> None:
 def test_backup_and_restore(store: Store, tmp_path: Path) -> None:
     seed(store)
     backup_path = tmp_path / "backup.db"
-    result = transfer.backup(store, backup_path)
+    result = backup.backup(store, backup_path)
     assert result["bytes"] > 0
     assert stat.S_IMODE(os.stat(backup_path).st_mode) == 0o600
     with pytest.raises(ValidationError, match="already exists"):
-        transfer.backup(store, backup_path)
+        backup.backup(store, backup_path)
     restored = tmp_path / "restored.db"
-    out = transfer.restore(backup_path, restored)
+    out = backup.restore(backup_path, restored)
     assert out["alloys"] == 1
     check = Store(restored)
     try:
@@ -120,4 +120,4 @@ def test_backup_and_restore(store: Store, tmp_path: Path) -> None:
     finally:
         check.close()
     with pytest.raises(ValidationError, match="does not exist"):
-        transfer.restore(tmp_path / "nope.db", tmp_path / "x.db")
+        backup.restore(tmp_path / "nope.db", tmp_path / "x.db")
