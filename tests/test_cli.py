@@ -125,6 +125,80 @@ def test_tooling_and_furnace_cli(db: Path, capsys: pytest.CaptureFixture[str]) -
     assert [t["code"] for t in payload["tooling"]] == ["PAT-1"]
 
 
+def test_order_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    run(
+        db,
+        "--actor",
+        "sam",
+        "alloy",
+        "add",
+        "--code",
+        "GJL250",
+        "--name",
+        "Grey",
+        "--family",
+        "iron",
+    )
+    run(db, "--actor", "sam", "customer", "add", "--code", "ACME", "--name", "Acme")
+    capsys.readouterr()
+    code, payload = run_json(
+        db,
+        capsys,
+        "--actor",
+        "sam",
+        "order",
+        "add",
+        "--code",
+        "ORD-1",
+        "--customer",
+        "ACME",
+        "--alloy",
+        "GJL250",
+        "--part",
+        "PH-100",
+        "--quantity",
+        "40",
+        "--casting-weight-kg",
+        "12.5",
+        "--unit-price",
+        "45.99",
+    )
+    assert code == 0
+    assert payload["total_cents"] == 40 * 4599
+    # Fractional cents are refused, exit 2.
+    assert (
+        run(
+            db,
+            "--actor",
+            "sam",
+            "order",
+            "add",
+            "--code",
+            "ORD-2",
+            "--customer",
+            "ACME",
+            "--alloy",
+            "GJL250",
+            "--part",
+            "PH-100",
+            "--quantity",
+            "1",
+            "--casting-weight-kg",
+            "1",
+            "--unit-price",
+            "1.234",
+        )
+        == 2
+    )
+    capsys.readouterr()
+    assert run(db, "--actor", "sam", "order", "transition", "ORD-1", "completed") == 1
+    capsys.readouterr()
+    code, payload = run_json(
+        db, capsys, "--actor", "sam", "order", "transition", "ORD-1", "confirmed"
+    )
+    assert (code, payload["status"]) == (0, "confirmed")
+
+
 def test_bad_input_exit_2(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         run(db, "alloy", "add", "--code", "X", "--name", "x", "--family", "unobtainium")
