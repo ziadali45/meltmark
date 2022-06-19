@@ -7,12 +7,12 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from meltmark import __version__, alloys, customers, furnaces, specs, tooling
+from meltmark import __version__, alloys, customers, furnaces, orders, specs, tooling
 from meltmark.config import Config
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.render import render
 from meltmark.store import Store
-from meltmark.units import parse_bp, parse_grams
+from meltmark.units import parse_bp, parse_cents, parse_grams
 
 Handler = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
 
@@ -97,6 +97,27 @@ def build_parser() -> argparse.ArgumentParser:
     fstatus = furnace_sub.add_parser("set-status", help="set furnace status")
     fstatus.add_argument("code")
     fstatus.add_argument("status", choices=specs.FURNACE_STATUSES)
+
+    order = sub.add_parser("order", help="casting orders")
+    order_sub = order.add_subparsers(dest="order_command", required=True)
+    oadd = order_sub.add_parser("add", help="add an order (weight kg, price USD)")
+    oadd.add_argument("--code", required=True)
+    oadd.add_argument("--customer", required=True)
+    oadd.add_argument("--alloy", required=True)
+    oadd.add_argument("--tooling")
+    oadd.add_argument("--part", required=True)
+    oadd.add_argument("--revision", default="A")
+    oadd.add_argument("--quantity", required=True, type=int)
+    oadd.add_argument("--casting-weight-kg", required=True)
+    oadd.add_argument("--unit-price", required=True)
+    oadd.add_argument("--due-date")
+    order_sub.add_parser("show", help="show one order").add_argument("code")
+    olist = order_sub.add_parser("list", help="list orders")
+    olist.add_argument("--status", choices=specs.ORDER_STATUSES)
+    olist.add_argument("--search")
+    otrans = order_sub.add_parser("transition", help="move an order to a new status")
+    otrans.add_argument("code")
+    otrans.add_argument("status", choices=specs.ORDER_STATUSES)
     return parser
 
 
@@ -193,12 +214,39 @@ def _furnace(store: Store, config: Config, args: argparse.Namespace) -> tuple[An
     return furnaces.set_status(store, config.actor, args.code, args.status), 0
 
 
+def _order(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    if args.order_command == "add":
+        return (
+            orders.create_order(
+                store,
+                config.actor,
+                args.code,
+                args.customer,
+                args.alloy,
+                args.part,
+                args.quantity,
+                parse_grams(args.casting_weight_kg),
+                parse_cents(args.unit_price),
+                tooling_code=args.tooling,
+                revision=args.revision,
+                due_date=args.due_date,
+            ),
+            0,
+        )
+    if args.order_command == "show":
+        return orders.get_order(store, args.code), 0
+    if args.order_command == "list":
+        return {"orders": orders.list_orders(store, args.status, args.search)}, 0
+    return orders.transition(store, config.actor, args.code, args.status), 0
+
+
 HANDLERS: dict[str, Handler] = {
     "init": _init,
     "alloy": _alloy,
     "customer": _customer,
     "tooling": _tooling,
     "furnace": _furnace,
+    "order": _order,
 }
 
 
