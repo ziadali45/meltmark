@@ -7,12 +7,12 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from meltmark import __version__, alloys, customers, specs
+from meltmark import __version__, alloys, customers, furnaces, specs, tooling
 from meltmark.config import Config
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.render import render
 from meltmark.store import Store
-from meltmark.units import parse_bp
+from meltmark.units import parse_bp, parse_grams
 
 Handler = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
 
@@ -66,6 +66,37 @@ def build_parser() -> argparse.ArgumentParser:
     cadd.add_argument("--name", required=True)
     cadd.add_argument("--contact", default="")
     customer_sub.add_parser("list", help="list customers").add_argument("--search")
+
+    tool = sub.add_parser("tooling", help="patterns and core boxes")
+    tool_sub = tool.add_subparsers(dest="tooling_command", required=True)
+    tadd = tool_sub.add_parser("add", help="add a pattern or core box")
+    tadd.add_argument("--code", required=True)
+    tadd.add_argument("--kind", required=True, choices=specs.TOOLING_KINDS)
+    tadd.add_argument("--name", required=True)
+    tadd.add_argument("--alloy")
+    tadd.add_argument("--cavities", type=int, default=1)
+    tadd.add_argument("--material", default="other", choices=specs.TOOLING_MATERIALS)
+    tlist = tool_sub.add_parser("list", help="list tooling")
+    tlist.add_argument("--kind", choices=specs.TOOLING_KINDS)
+    tlist.add_argument("--status", choices=specs.TOOLING_STATUSES)
+    tstatus = tool_sub.add_parser("set-status", help="set tooling status")
+    tstatus.add_argument("code")
+    tstatus.add_argument("status", choices=specs.TOOLING_STATUSES)
+
+    furnace = sub.add_parser("furnace", help="furnaces and lining life")
+    furnace_sub = furnace.add_subparsers(dest="furnace_command", required=True)
+    fadd = furnace_sub.add_parser("add", help="add a furnace (capacity in kg)")
+    fadd.add_argument("--code", required=True)
+    fadd.add_argument("--name", required=True)
+    fadd.add_argument("--kind", required=True, choices=specs.FURNACE_KINDS)
+    fadd.add_argument("--capacity-kg", required=True)
+    fadd.add_argument("--lining-limit", type=int)
+    furnace_sub.add_parser("list", help="list furnaces").add_argument(
+        "--status", choices=specs.FURNACE_STATUSES
+    )
+    fstatus = furnace_sub.add_parser("set-status", help="set furnace status")
+    fstatus.add_argument("code")
+    fstatus.add_argument("status", choices=specs.FURNACE_STATUSES)
     return parser
 
 
@@ -123,10 +154,51 @@ def _customer(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
     return {"customers": customers.list_customers(store, args.search)}, 0
 
 
+def _tooling(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    if args.tooling_command == "add":
+        return (
+            tooling.create_tooling(
+                store,
+                config.actor,
+                args.code,
+                args.kind,
+                args.name,
+                alloy_code=args.alloy,
+                cavities=args.cavities,
+                material=args.material,
+            ),
+            0,
+        )
+    if args.tooling_command == "list":
+        return {"tooling": tooling.list_tooling(store, args.kind, args.status)}, 0
+    return tooling.set_status(store, config.actor, args.code, args.status), 0
+
+
+def _furnace(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    if args.furnace_command == "add":
+        return (
+            furnaces.create_furnace(
+                store,
+                config.actor,
+                args.code,
+                args.name,
+                args.kind,
+                parse_grams(args.capacity_kg),
+                args.lining_limit,
+            ),
+            0,
+        )
+    if args.furnace_command == "list":
+        return {"furnaces": furnaces.list_furnaces(store, args.status)}, 0
+    return furnaces.set_status(store, config.actor, args.code, args.status), 0
+
+
 HANDLERS: dict[str, Handler] = {
     "init": _init,
     "alloy": _alloy,
     "customer": _customer,
+    "tooling": _tooling,
+    "furnace": _furnace,
 }
 
 
