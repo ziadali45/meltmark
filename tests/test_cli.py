@@ -78,6 +78,53 @@ def test_text_output_and_customer(db: Path, capsys: pytest.CaptureFixture[str]) 
     assert "ACME" in capsys.readouterr().out
 
 
+def test_tooling_and_furnace_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        run(
+            db,
+            "--actor",
+            "sam",
+            "tooling",
+            "add",
+            "--code",
+            "PAT-1",
+            "--kind",
+            "pattern",
+            "--name",
+            "Housing",
+            "--cavities",
+            "2",
+        )
+        == 0
+    )
+    capsys.readouterr()
+    code, payload = run_json(
+        db,
+        capsys,
+        "--actor",
+        "sam",
+        "furnace",
+        "add",
+        "--code",
+        "F1",
+        "--name",
+        "Induction 1",
+        "--kind",
+        "induction",
+        "--capacity-kg",
+        "1000",
+        "--lining-limit",
+        "50",
+    )
+    assert code == 0
+    assert payload["capacity_g"] == 1_000_000
+    assert payload["lining_remaining"] == 50
+    assert run(db, "--actor", "sam", "tooling", "set-status", "PAT-1", "maintenance") == 0
+    capsys.readouterr()
+    code, payload = run_json(db, capsys, "tooling", "list", "--status", "maintenance")
+    assert [t["code"] for t in payload["tooling"]] == ["PAT-1"]
+
+
 def test_bad_input_exit_2(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         run(db, "alloy", "add", "--code", "X", "--name", "x", "--family", "unobtainium")
