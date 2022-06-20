@@ -199,6 +199,95 @@ def test_order_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert (code, payload["status"]) == (0, "confirmed")
 
 
+def test_heat_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    run(
+        db,
+        "--actor",
+        "sam",
+        "alloy",
+        "add",
+        "--code",
+        "GJL250",
+        "--name",
+        "Grey",
+        "--family",
+        "iron",
+    )
+    run(
+        db,
+        "--actor",
+        "sam",
+        "furnace",
+        "add",
+        "--code",
+        "F1",
+        "--name",
+        "F",
+        "--kind",
+        "induction",
+        "--capacity-kg",
+        "1000",
+        "--lining-limit",
+        "50",
+    )
+    run(
+        db, "--actor", "sam", "heat", "add", "--code", "H-1", "--furnace", "F1", "--alloy", "GJL250"
+    )
+    run(
+        db,
+        "--actor",
+        "sam",
+        "heat",
+        "charge-add",
+        "H-1",
+        "--kind",
+        "pig_iron",
+        "--description",
+        "Pig",
+        "--mass-kg",
+        "800",
+        "--cost-per-kg",
+        "0.55",
+    )
+    capsys.readouterr()
+    assert run(db, "--actor", "sam", "heat", "transition", "H-1", "melted") == 0
+    capsys.readouterr()
+    code, payload = run_json(
+        db,
+        capsys,
+        "--actor",
+        "sam",
+        "heat",
+        "outcome",
+        "H-1",
+        "--poured-kg",
+        "780",
+        "--good-kg",
+        "624",
+        "--returns-kg",
+        "120",
+    )
+    assert code == 0
+    assert payload["yield_bp"] == 7800
+    code, payload = run_json(
+        db,
+        capsys,
+        "heat",
+        "plan-charge",
+        "--total-kg",
+        "1000",
+        "pig_iron=50",
+        "returns=30",
+        "scrap=20",
+    )
+    assert code == 0
+    assert {p["kind"]: p["mass_g"] for p in payload["plan"]} == {
+        "pig_iron": 500_000,
+        "returns": 300_000,
+        "scrap": 200_000,
+    }
+
+
 def test_bad_input_exit_2(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         run(db, "alloy", "add", "--code", "X", "--name", "x", "--family", "unobtainium")
