@@ -288,6 +288,31 @@ def test_heat_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     }
 
 
+def test_report_and_audit_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    run(
+        db,
+        "--actor",
+        "sam",
+        "alloy",
+        "add",
+        "--code",
+        "GJL250",
+        "--name",
+        "Grey",
+        "--family",
+        "iron",
+    )
+    capsys.readouterr()
+    code, payload = run_json(db, capsys, "report", "summary")
+    assert code == 0
+    assert payload["counts"]["alloys"] == 1
+    assert payload["open_order_value_cents"] == 0
+    code, payload = run_json(db, capsys, "audit", "list", "--entity", "alloy")
+    assert code == 0
+    assert payload["audit"][0]["actor"] == "sam"
+    assert payload["audit"][0]["action"] == "create"
+
+
 def test_bad_input_exit_2(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         run(db, "alloy", "add", "--code", "X", "--name", "x", "--family", "unobtainium")
