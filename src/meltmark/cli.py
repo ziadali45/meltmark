@@ -7,7 +7,18 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from meltmark import __version__, alloys, customers, furnaces, heats, orders, specs, tooling
+from meltmark import (
+    __version__,
+    alloys,
+    audit,
+    customers,
+    furnaces,
+    heats,
+    orders,
+    reports,
+    specs,
+    tooling,
+)
 from meltmark.config import Config
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.render import render
@@ -146,6 +157,18 @@ def build_parser() -> argparse.ArgumentParser:
     plan = heat_sub.add_parser("plan-charge", help="split a target mass by recipe percents")
     plan.add_argument("--total-kg", required=True)
     plan.add_argument("recipe", nargs="+", metavar="KIND=PCT")
+
+    report = sub.add_parser("report", help="aggregation reports")
+    report.add_subparsers(dest="report_command", required=True).add_parser(
+        "summary", help="counts, open order value, yield by alloy, furnace use"
+    )
+    audit_parser = sub.add_parser("audit", help="audit trail")
+    audit_sub = audit_parser.add_subparsers(dest="audit_command", required=True)
+    alist = audit_sub.add_parser("list", help="list audit entries, newest first")
+    alist.add_argument("--entity")
+    alist.add_argument("--code", dest="entity_code")
+    alist.add_argument("--actor-filter", dest="actor_filter")
+    alist.add_argument("--limit", type=int, default=100)
     return parser
 
 
@@ -311,6 +334,15 @@ def _heat(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
     return {"plan": heats.plan_charge(parse_grams(args.total_kg), recipe)}, 0
 
 
+def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    return reports.summary(store), 0
+
+
+def _audit(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    rows = audit.list_audit(store, args.entity, args.entity_code, args.actor_filter, args.limit)
+    return {"audit": rows}, 0
+
+
 HANDLERS: dict[str, Handler] = {
     "init": _init,
     "alloy": _alloy,
@@ -319,6 +351,8 @@ HANDLERS: dict[str, Handler] = {
     "furnace": _furnace,
     "order": _order,
     "heat": _heat,
+    "report": _report,
+    "audit": _audit,
 }
 
 
