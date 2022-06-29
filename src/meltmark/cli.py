@@ -2,6 +2,7 @@
 1 negative/partial answer, 2 unusable input or environment."""
 
 import argparse
+import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -11,6 +12,7 @@ from meltmark import (
     __version__,
     alloys,
     audit,
+    backup,
     customers,
     furnaces,
     heats,
@@ -18,6 +20,7 @@ from meltmark import (
     reports,
     specs,
     tooling,
+    transfer,
 )
 from meltmark.config import Config
 from meltmark.errors import MeltmarkError, ValidationError
@@ -169,6 +172,15 @@ def build_parser() -> argparse.ArgumentParser:
     alist.add_argument("--code", dest="entity_code")
     alist.add_argument("--actor-filter", dest="actor_filter")
     alist.add_argument("--limit", type=int, default=100)
+
+    export = sub.add_parser("export", help="export a JSON bundle")
+    export.add_argument("--out", help="write to this file instead of stdout")
+    imp = sub.add_parser("import", help="import a JSON bundle (partial import exits 1)")
+    imp.add_argument("path")
+    bak = sub.add_parser("backup", help="back up the database to a new file")
+    bak.add_argument("path")
+    res = sub.add_parser("restore", help="restore a backup onto the --db path (must not exist)")
+    res.add_argument("path")
     return parser
 
 
@@ -343,6 +355,29 @@ def _audit(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
     return {"audit": rows}, 0
 
 
+def _export(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    bundle = transfer.export_bundle(store)
+    if args.out:
+        Path(args.out).write_text(json.dumps(bundle, indent=2, sort_keys=True) + "\n")
+        return {"path": args.out, "alloys": len(bundle["alloys"])}, 0
+    return bundle, 0
+
+
+def _import(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    try:
+        bundle = json.loads(Path(args.path).read_text())
+    except OSError as exc:
+        raise ValidationError(f"cannot read import file {args.path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValidationError(f"import file is not valid JSON: {exc}") from exc
+    result = transfer.import_bundle(store, config.actor, bundle)
+    return result, 1 if result["partial"] else 0
+
+
+def _backup(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    return backup.backup(store, Path(args.path)), 0
+
+
 HANDLERS: dict[str, Handler] = {
     "init": _init,
     "alloy": _alloy,
@@ -353,6 +388,9 @@ HANDLERS: dict[str, Handler] = {
     "heat": _heat,
     "report": _report,
     "audit": _audit,
+    "export": _export,
+    "import": _import,
+    "backup": _backup,
 }
 
 
@@ -361,11 +399,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     config = Config(db_path=Path(args.db), actor=args.actor, json_output=args.json)
     try:
-        store = Store(config.db_path)
-        try:
-            payload, exit_code = HANDLERS[args.command](store, config, args)
-        finally:
-            store.close()
+        if args.command == "restore":
+            # Restore creates the destination; opening the store first would
+            # create an empty database there and make restore refuse.
+            payload, exit_code = backup.restore(Path(args.path), config.db_path), 0
+        else:
+            store = Store(config.db_path)
+            try:
+                payload, exit_code = HANDLERS[args.command](store, config, args)
+            finally:
+                store.close()
     except MeltmarkError as exc:
         error = {"error": exc.message, "code": exc.code}
         print(render(error, config.json_output), file=sys.stderr)
