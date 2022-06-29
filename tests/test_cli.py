@@ -313,6 +313,44 @@ def test_report_and_audit_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> N
     assert payload["audit"][0]["action"] == "create"
 
 
+def test_export_import_backup_restore_cli(
+    db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run(
+        db,
+        "--actor",
+        "sam",
+        "alloy",
+        "add",
+        "--code",
+        "GJL250",
+        "--name",
+        "Grey",
+        "--family",
+        "iron",
+    )
+    capsys.readouterr()
+    bundle_path = tmp_path / "bundle.json"
+    assert run(db, "export", "--out", str(bundle_path)) == 0
+    capsys.readouterr()
+    fresh = tmp_path / "fresh.db"
+    code, payload = run_json(fresh, capsys, "--actor", "sam", "import", str(bundle_path))
+    assert code == 0
+    assert payload["imported"]["alloys"] == 1
+    # Importing again is partial: the alloy already exists.
+    code, payload = run_json(fresh, capsys, "--actor", "sam", "import", str(bundle_path))
+    assert code == 1
+    assert payload["partial"] is True
+    backup_path = tmp_path / "backup.db"
+    assert run(db, "backup", str(backup_path)) == 0
+    capsys.readouterr()
+    restored = tmp_path / "restored.db"
+    assert run(restored, "restore", str(backup_path)) == 0
+    capsys.readouterr()
+    code, payload = run_json(restored, capsys, "alloy", "list")
+    assert [a["code"] for a in payload["alloys"]] == ["GJL250"]
+
+
 def test_bad_input_exit_2(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         run(db, "alloy", "add", "--code", "X", "--name", "x", "--family", "unobtainium")
