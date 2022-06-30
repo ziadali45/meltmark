@@ -1,0 +1,63 @@
+# Command reference
+
+Global options come before the command:
+
+```console
+meltmark [--db PATH] [--actor NAME] [--json] <command> ...
+```
+
+- `--db PATH` — SQLite database path (default `meltmark.db`), created `0600`.
+- `--actor NAME` — who is making the change. Required for every mutation;
+  recorded in the audit trail. This is attribution, not authentication.
+- `--json` — emit JSON instead of text.
+
+Exit codes everywhere: `0` answered, `1` negative or partial answer,
+`2` unusable input or environment.
+
+Units: money is USD (parsed exactly, fractional cents refused), mass is
+kilograms on the command line and integer grams in storage, chemistry and
+recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
+
+## Commands (32)
+
+| Command | Purpose |
+| --- | --- |
+| `init` | Create the database if needed and report schema version |
+| `alloy add --code --name --family [--melt-temp-c] [--pour-temp-c]` | Add an alloy |
+| `alloy show CODE` | Show one alloy with its chemistry |
+| `alloy list [--search] [--family]` | List alloys |
+| `alloy set-status CODE active\|retired` | Activate or retire an alloy |
+| `alloy chemistry-set CODE --element --min --max [--target]` | Set one element range (percent) |
+| `alloy chemistry-check CODE ELEMENT=PCT...` | Judge a measured composition; exit 1 if it fails |
+| `customer add --code --name [--contact]` | Add a customer |
+| `customer list [--search]` | List customers with order counts |
+| `tooling add --code --kind pattern\|core_box --name [--alloy] [--cavities] [--material]` | Add tooling |
+| `tooling list [--kind] [--status]` | List tooling |
+| `tooling set-status CODE available\|maintenance\|retired` | Set tooling status |
+| `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
+| `furnace list [--status]` | List furnaces with heat counts |
+| `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |
+| `order add --code --customer --alloy --part --quantity --casting-weight-kg --unit-price [--tooling] [--revision] [--due-date]` | Add a casting order |
+| `order show CODE` | Show one order with totals and allowed transitions |
+| `order list [--status] [--search]` | List orders |
+| `order transition CODE STATUS` | Move an order through its state machine |
+| `heat add --code --furnace --alloy` | Plan a heat |
+| `heat show CODE` | Show one heat with charge, cost, and yield |
+| `heat list [--status] [--alloy]` | List heats |
+| `heat charge-add CODE --kind --description --mass-kg [--cost-per-kg]` | Add charge material |
+| `heat transition CODE melted\|cancelled` | Melt (consumes lining life) or cancel a heat |
+| `heat outcome CODE --poured-kg --good-kg --returns-kg` | Record a pour and its mass balance |
+| `heat plan-charge --total-kg KIND=PCT...` | Split a target mass by recipe percents |
+| `report summary` | Counts, open order value, yield by alloy, furnace use |
+| `audit list [--entity] [--code] [--actor-filter] [--limit]` | Audit entries, newest first |
+| `export [--out PATH]` | Export a JSON bundle |
+| `import PATH` | Import a JSON bundle; partial import exits 1 |
+| `backup PATH` | Back up the database to a new `0600` file |
+| `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
+
+Order statuses: `draft -> confirmed -> in_production -> completed`, with
+`cancelled` reachable from any non-terminal state. Confirming an order
+requires an active alloy and available tooling.
+
+Heat statuses: `planned -> melted -> poured`, with `cancelled` before
+pouring. Charge mass may never exceed furnace capacity.
