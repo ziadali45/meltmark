@@ -20,6 +20,8 @@ def _text(payload: Any, indent: int = 0) -> str:
             if isinstance(value, (dict, list)) and value:
                 lines.append(f"{pad}{key}:")
                 lines.append(_text(value, indent + 1))
+            elif isinstance(value, (dict, list)):
+                lines.append(f"{pad}{key}: (none)")
             else:
                 lines.append(f"{pad}{key}: {_scalar(value)}")
         return "\n".join(lines)
