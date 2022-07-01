@@ -9,8 +9,8 @@ what a prepared mold was made for."""
 import sqlite3
 from typing import Any
 
-from meltmark import orders, specs, tooling
-from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark import heats, orders, specs, tooling
+from meltmark.errors import ConflictError, NotFoundError, TransitionError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_actor, clean_code, require_non_negative, require_positive
 
@@ -118,3 +118,108 @@ def list_molds(
         (s, s, order, order, heat, heat),
     )
     return [_decorate(r) for r in rows]
+
+
+def allocated_g(store: Store, heat_id: int) -> int:
+    """Metal already promised to prepared/poured molds of one heat, in grams.
+    Scrapped molds release their allocation; closed molds already consumed it
+    but their pour is finished, so only live states count here."""
+    row = store.one(
+        "SELECT COALESCE(SUM(cavities * casting_g + gating_g + riser_g), 0) AS g "
+        "FROM molds WHERE heat_id = ? AND status IN ('prepared', 'poured', 'shakeout')",
+        (heat_id,),
+    )
+    assert row is not None
+    return int(row["g"])
+
+
+def allocate_mold(
+    store: Store, actor: str | None, mold_code: str, heat_code: str
+) -> dict[str, Any]:
+    """Promise a prepared mold's required metal from a heat. The heat must be
+    the mold's alloy, still planned or melted, and its charge must cover
+    every live allocation including this one — re-read inside the lock."""
+    who = clean_actor(actor)
+    with store.transaction():
+        mold = get_mold(store, mold_code)
+        if mold["status"] != "prepared":
+            raise ConflictError(f"mold {mold['code']} is {mold['status']}, not prepared")
+        if mold["heat_id"] is not None:
+            raise ConflictError(
+                f"mold {mold['code']} is already allocated to heat {mold['heat_code']}"
+            )
+        heat = heats.get_heat(store, heat_code)
+        if heat["status"] not in ("planned", "melted"):
+            raise ConflictError(f"heat {heat['code']} is {heat['status']}; allocation is closed")
+        if heat["alloy_id"] != mold["alloy_id"]:
+            raise ConflictError(
+                f"heat {heat['code']} is alloy {heat['alloy_code']}, "
+                f"mold needs {mold['alloy_code']}"
+            )
+        promised = allocated_g(store, heat["id"]) + mold["required_g"]
+        if promised > heat["charge_mass_g"]:
+            raise ConflictError(
+                f"allocating mold {mold['code']} needs {mold['required_g']} g; "
+                f"heat {heat['code']} charge {heat['charge_mass_g']} g cannot cover "
+                f"{promised} g of allocations"
+            )
+        store.conn.execute("UPDATE molds SET heat_id = ? WHERE id = ?", (heat["id"], mold["id"]))
+        store.audit(
+            who, "allocate", "mold", mold["code"], f"heat={heat['code']} {mold['required_g']}g"
+        )
+    return get_mold(store, mold_code)
+
+
+def deallocate_mold(store: Store, actor: str | None, mold_code: str) -> dict[str, Any]:
+    """Release a prepared mold's heat allocation before it is poured."""
+    who = clean_actor(actor)
+    with store.transaction():
+        mold = get_mold(store, mold_code)
+        if mold["heat_id"] is None:
+            raise ConflictError(f"mold {mold['code']} is not allocated to a heat")
+        if mold["status"] != "prepared":
+            raise ConflictError(f"mold {mold['code']} is {mold['status']}; too late to release")
+        store.conn.execute("UPDATE molds SET heat_id = NULL WHERE id = ?", (mold["id"],))
+        store.audit(who, "deallocate", "mold", mold["code"], f"heat={mold['heat_code']}")
+    return get_mold(store, mold_code)
+
+
+def transition_mold(
+    store: Store,
+    actor: str | None,
+    mold_code: str,
+    target: str,
+    poured_g: int | None = None,
+) -> dict[str, Any]:
+    """Move a mold through prepared -> poured -> shakeout -> closed, or scrap
+    it. Pouring needs a heat allocation and records the actual poured mass,
+    which may differ from the requirement but never be non-positive."""
+    who = clean_actor(actor)
+    target = specs.check_member(target, specs.MOLD_STATUSES, "status")
+    if target == "poured":
+        if poured_g is None:
+            raise ValidationError("pouring a mold needs its poured mass")
+        require_positive(poured_g, "poured mass")
+    elif poured_g is not None:
+        raise ValidationError("poured mass only applies when pouring")
+    with store.transaction():
+        mold = get_mold(store, mold_code)
+        allowed = specs.MOLD_TRANSITIONS[mold["status"]]
+        if target not in allowed:
+            raise TransitionError(
+                f"mold {mold['code']} cannot go {mold['status']} -> {target}; "
+                f"allowed: {', '.join(allowed) or 'none (terminal)'}"
+            )
+        if target == "poured" and mold["heat_id"] is None:
+            raise ConflictError(f"mold {mold['code']} has no heat allocation to pour from")
+        stamp = utc_now()
+        store.conn.execute(
+            "UPDATE molds SET status = ?, "
+            "poured_g = CASE WHEN ? = 'poured' THEN ? ELSE poured_g END, "
+            "poured_at = CASE WHEN ? = 'poured' THEN ? ELSE poured_at END, "
+            "shakeout_at = CASE WHEN ? = 'shakeout' THEN ? ELSE shakeout_at END "
+            "WHERE id = ?",
+            (target, target, poured_g, target, stamp, target, stamp, mold["id"]),
+        )
+        store.audit(who, "transition", "mold", mold["code"], f"{mold['status']} -> {target}")
+    return get_mold(store, mold_code)
