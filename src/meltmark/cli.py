@@ -1,35 +1,33 @@
 """Thin CLI: parse, call the domain, format. Exit codes: 0 answered,
-1 negative/partial answer, 2 unusable input or environment."""
+1 negative/partial answer, 2 unusable input or environment. Command groups
+register their own parsers and handlers (cli_reference and friends)."""
 
 import argparse
 import json
 import sys
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from meltmark import (
     __version__,
-    alloys,
     audit,
     backup,
-    customers,
+    cli_reference,
     exporting,
-    furnaces,
     heats,
     orders,
     reports,
     specs,
-    tooling,
     transfer,
 )
+from meltmark.cli_common import Handler, parse_assignments
 from meltmark.config import Config
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.render import render
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
 
-Handler = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
+_HANDLERS: dict[str, Handler] = {}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -45,73 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("init", help="create the database if needed and report its state")
-
-    alloy = sub.add_parser("alloy", help="alloys and chemistry specifications")
-    alloy_sub = alloy.add_subparsers(dest="alloy_command", required=True)
-    add = alloy_sub.add_parser("add", help="add an alloy")
-    add.add_argument("--code", required=True)
-    add.add_argument("--name", required=True)
-    add.add_argument("--family", required=True, choices=specs.ALLOY_FAMILIES)
-    add.add_argument("--melt-temp-c", type=int)
-    add.add_argument("--pour-temp-c", type=int)
-    show = alloy_sub.add_parser("show", help="show one alloy with its chemistry")
-    show.add_argument("code")
-    listing = alloy_sub.add_parser("list", help="list alloys")
-    listing.add_argument("--search")
-    listing.add_argument("--family", choices=specs.ALLOY_FAMILIES)
-    status = alloy_sub.add_parser("set-status", help="activate or retire an alloy")
-    status.add_argument("code")
-    status.add_argument("status", choices=specs.ALLOY_STATUSES)
-    chem = alloy_sub.add_parser("chemistry-set", help="set one element range (percent)")
-    chem.add_argument("code")
-    chem.add_argument("--element", required=True)
-    chem.add_argument("--min", required=True, dest="min_pct")
-    chem.add_argument("--max", required=True, dest="max_pct")
-    chem.add_argument("--target", dest="target_pct")
-    check = alloy_sub.add_parser(
-        "chemistry-check", help="judge measured percents, e.g. C=3.40 Si=2.00"
-    )
-    check.add_argument("code")
-    check.add_argument("measured", nargs="+", metavar="ELEMENT=PCT")
-
-    customer = sub.add_parser("customer", help="customers")
-    customer_sub = customer.add_subparsers(dest="customer_command", required=True)
-    cadd = customer_sub.add_parser("add", help="add a customer")
-    cadd.add_argument("--code", required=True)
-    cadd.add_argument("--name", required=True)
-    cadd.add_argument("--contact", default="")
-    customer_sub.add_parser("list", help="list customers").add_argument("--search")
-
-    tool = sub.add_parser("tooling", help="patterns and core boxes")
-    tool_sub = tool.add_subparsers(dest="tooling_command", required=True)
-    tadd = tool_sub.add_parser("add", help="add a pattern or core box")
-    tadd.add_argument("--code", required=True)
-    tadd.add_argument("--kind", required=True, choices=specs.TOOLING_KINDS)
-    tadd.add_argument("--name", required=True)
-    tadd.add_argument("--alloy")
-    tadd.add_argument("--cavities", type=int, default=1)
-    tadd.add_argument("--material", default="other", choices=specs.TOOLING_MATERIALS)
-    tlist = tool_sub.add_parser("list", help="list tooling")
-    tlist.add_argument("--kind", choices=specs.TOOLING_KINDS)
-    tlist.add_argument("--status", choices=specs.TOOLING_STATUSES)
-    tstatus = tool_sub.add_parser("set-status", help="set tooling status")
-    tstatus.add_argument("code")
-    tstatus.add_argument("status", choices=specs.TOOLING_STATUSES)
-
-    furnace = sub.add_parser("furnace", help="furnaces and lining life")
-    furnace_sub = furnace.add_subparsers(dest="furnace_command", required=True)
-    fadd = furnace_sub.add_parser("add", help="add a furnace (capacity in kg)")
-    fadd.add_argument("--code", required=True)
-    fadd.add_argument("--name", required=True)
-    fadd.add_argument("--kind", required=True, choices=specs.FURNACE_KINDS)
-    fadd.add_argument("--capacity-kg", required=True)
-    fadd.add_argument("--lining-limit", type=int)
-    furnace_sub.add_parser("list", help="list furnaces").add_argument(
-        "--status", choices=specs.FURNACE_STATUSES
-    )
-    fstatus = furnace_sub.add_parser("set-status", help="set furnace status")
-    fstatus.add_argument("code")
-    fstatus.add_argument("status", choices=specs.FURNACE_STATUSES)
+    _HANDLERS.update(cli_reference.register(sub))
 
     order = sub.add_parser("order", help="casting orders")
     order_sub = order.add_subparsers(dest="order_command", required=True)
@@ -182,100 +114,25 @@ def build_parser() -> argparse.ArgumentParser:
     bak.add_argument("path")
     res = sub.add_parser("restore", help="restore a backup onto the --db path (must not exist)")
     res.add_argument("path")
+
+    _HANDLERS.update(
+        {
+            "init": _init,
+            "order": _order,
+            "heat": _heat,
+            "report": _report,
+            "audit": _audit,
+            "export": _export,
+            "import": _import,
+            "backup": _backup,
+        }
+    )
     return parser
 
 
 def _init(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     row = store.one("SELECT MAX(version) AS v FROM schema_migrations")
     return {"db": str(config.db_path), "schema_version": row["v"] if row else None}, 0
-
-
-def _alloy(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.alloy_command == "add":
-        return (
-            alloys.create_alloy(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                args.family,
-                args.melt_temp_c,
-                args.pour_temp_c,
-            ),
-            0,
-        )
-    if args.alloy_command == "show":
-        return alloys.get_alloy(store, args.code), 0
-    if args.alloy_command == "list":
-        return {"alloys": alloys.list_alloys(store, args.search, args.family)}, 0
-    if args.alloy_command == "set-status":
-        return alloys.set_status(store, config.actor, args.code, args.status), 0
-    if args.alloy_command == "chemistry-set":
-        return (
-            alloys.set_chemistry(
-                store,
-                config.actor,
-                args.code,
-                args.element,
-                parse_bp(args.min_pct),
-                parse_bp(args.max_pct),
-                parse_bp(args.target_pct) if args.target_pct else None,
-            ),
-            0,
-        )
-    measured: dict[str, int] = {}
-    for item in args.measured:
-        element, sep, pct = item.partition("=")
-        if not sep:
-            raise ValidationError(f"measured value must be ELEMENT=PCT, got {item!r}")
-        measured[element] = parse_bp(pct)
-    result = alloys.check_chemistry(store, args.code, measured)
-    return result, 0 if result["passed"] else 1
-
-
-def _customer(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.customer_command == "add":
-        return customers.create_customer(store, config.actor, args.code, args.name, args.contact), 0
-    return {"customers": customers.list_customers(store, args.search)}, 0
-
-
-def _tooling(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.tooling_command == "add":
-        return (
-            tooling.create_tooling(
-                store,
-                config.actor,
-                args.code,
-                args.kind,
-                args.name,
-                alloy_code=args.alloy,
-                cavities=args.cavities,
-                material=args.material,
-            ),
-            0,
-        )
-    if args.tooling_command == "list":
-        return {"tooling": tooling.list_tooling(store, args.kind, args.status)}, 0
-    return tooling.set_status(store, config.actor, args.code, args.status), 0
-
-
-def _furnace(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.furnace_command == "add":
-        return (
-            furnaces.create_furnace(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                args.kind,
-                parse_grams(args.capacity_kg),
-                args.lining_limit,
-            ),
-            0,
-        )
-    if args.furnace_command == "list":
-        return {"furnaces": furnaces.list_furnaces(store, args.status)}, 0
-    return furnaces.set_status(store, config.actor, args.code, args.status), 0
 
 
 def _order(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
@@ -338,12 +195,7 @@ def _heat(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
             ),
             0,
         )
-    recipe: dict[str, int] = {}
-    for item in args.recipe:
-        kind, sep, pct = item.partition("=")
-        if not sep:
-            raise ValidationError(f"recipe entry must be KIND=PCT, got {item!r}")
-        recipe[kind] = parse_bp(pct)
+    recipe = {kind: parse_bp(pct) for kind, pct in parse_assignments(args.recipe, "recipe").items()}
     return {"plan": heats.plan_charge(parse_grams(args.total_kg), recipe)}, 0
 
 
@@ -379,22 +231,6 @@ def _backup(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
     return backup.backup(store, Path(args.path)), 0
 
 
-HANDLERS: dict[str, Handler] = {
-    "init": _init,
-    "alloy": _alloy,
-    "customer": _customer,
-    "tooling": _tooling,
-    "furnace": _furnace,
-    "order": _order,
-    "heat": _heat,
-    "report": _report,
-    "audit": _audit,
-    "export": _export,
-    "import": _import,
-    "backup": _backup,
-}
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -407,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             store = Store(config.db_path)
             try:
-                payload, exit_code = HANDLERS[args.command](store, config, args)
+                payload, exit_code = _HANDLERS[args.command](store, config, args)
             finally:
                 store.close()
     except MeltmarkError as exc:
