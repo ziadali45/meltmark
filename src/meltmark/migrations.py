@@ -98,4 +98,38 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        2,
+        """
+        CREATE TABLE molds (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            order_id INTEGER NOT NULL REFERENCES orders(id),
+            pattern_id INTEGER REFERENCES tooling(id),
+            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            cavities INTEGER NOT NULL,
+            casting_g INTEGER NOT NULL,
+            gating_g INTEGER NOT NULL DEFAULT 0,
+            riser_g INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'prepared',
+            heat_id INTEGER REFERENCES heats(id),
+            poured_g INTEGER,
+            created_at TEXT NOT NULL,
+            poured_at TEXT,
+            shakeout_at TEXT
+        );
+        CREATE TABLE cores (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            mold_id INTEGER NOT NULL REFERENCES molds(id),
+            core_box_id INTEGER REFERENCES tooling(id),
+            quantity INTEGER NOT NULL,
+            sand_g INTEGER NOT NULL,
+            binder_g INTEGER NOT NULL,
+            binder_kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'made',
+            created_at TEXT NOT NULL
+        );
+        """,
+    ),
 )
