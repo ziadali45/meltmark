@@ -356,3 +356,13 @@ def test_bad_input_exit_2(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         run(db, "alloy", "add", "--code", "X", "--name", "x", "--family", "unobtainium")
     assert exc.value.code == 2
     capsys.readouterr()
+
+
+def test_duplicate_assignment_refused(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    # A repeated recipe kind must not silently overwrite the first share.
+    code = run(db, "heat", "plan-charge", "--total-kg", "100", "ingot=50", "ingot=50")
+    assert code == 2
+    assert "given twice" in capsys.readouterr().err
+    code = run(db, "heat", "plan-charge", "--total-kg", "100", "ingot")
+    assert code == 2
+    capsys.readouterr()
