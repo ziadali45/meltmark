@@ -62,6 +62,20 @@ HEAT_TRANSITIONS: dict[str, tuple[str, ...]] = {
 
 CHARGE_KINDS = ("ingot", "scrap", "returns", "alloying", "pig_iron", "other")
 
+MOLD_STATUSES = ("prepared", "poured", "shakeout", "closed", "scrapped")
+# A mold is poured once, shaken out once, then closed; scrapping is the
+# escape hatch from any state before closing.
+MOLD_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "prepared": ("poured", "scrapped"),
+    "poured": ("shakeout", "scrapped"),
+    "shakeout": ("closed", "scrapped"),
+    "closed": (),
+    "scrapped": (),
+}
+
+CORE_STATUSES = ("made", "installed", "scrapped")
+BINDER_KINDS = ("resin", "sodium_silicate", "oil", "clay", "other")
+
 
 def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
     cleaned = value.strip().lower()
