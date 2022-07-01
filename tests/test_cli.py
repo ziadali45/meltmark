@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from meltmark.cli import main
+from meltmark.migrations import MIGRATIONS
 
 
 def run(db: Path, *argv: str) -> int:
@@ -24,7 +25,7 @@ def db(tmp_path: Path) -> Path:
 def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     code, payload = run_json(db, capsys, "init")
     assert code == 0
-    assert payload["schema_version"] == 1
+    assert payload["schema_version"] == MIGRATIONS[-1][0]
     # Mutations require an actor.
     assert run(db, "alloy", "add", "--code", "GJL250", "--name", "Grey", "--family", "iron") == 2
     capsys.readouterr()

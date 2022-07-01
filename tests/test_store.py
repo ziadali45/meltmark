@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from meltmark.migrations import MIGRATIONS
 from meltmark.store import Store
 
 
@@ -16,7 +17,8 @@ def test_db_created_0600_and_migrated(tmp_path: Path) -> None:
     store.close()
     # Reopening applies nothing twice and keeps data.
     store = Store(path)
-    assert store.rows("SELECT version FROM schema_migrations") == [{"version": 1}]
+    versions = [r["version"] for r in store.rows("SELECT version FROM schema_migrations")]
+    assert versions == [number for number, _ in MIGRATIONS]
     store.close()
 
 
