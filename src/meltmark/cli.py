@@ -14,6 +14,7 @@ from meltmark import (
     audit,
     backup,
     customers,
+    exporting,
     furnaces,
     heats,
     orders,
@@ -356,7 +357,7 @@ def _audit(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
 
 
 def _export(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    bundle = transfer.export_bundle(store)
+    bundle = exporting.export_bundle(store)
     if args.out:
         Path(args.out).write_text(json.dumps(bundle, indent=2, sort_keys=True) + "\n")
         return {"path": args.out, "alloys": len(bundle["alloys"])}, 0
