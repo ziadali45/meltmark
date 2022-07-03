@@ -18,7 +18,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (32)
+## Commands (43)
 
 | Command | Purpose |
 | --- | --- |
@@ -48,6 +48,17 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `heat transition CODE melted\|cancelled` | Melt (consumes lining life) or cancel a heat |
 | `heat outcome CODE --poured-kg --good-kg --returns-kg` | Record a pour and its mass balance |
 | `heat plan-charge --total-kg KIND=PCT...` | Split a target mass by recipe percents |
+| `mold add --code --order [--pattern] [--cavities] [--gating-kg] [--riser-kg]` | Prepare a mold for a confirmed order |
+| `mold show CODE` | Show one mold with required metal and yield |
+| `mold list [--status] [--order] [--heat]` | List molds |
+| `mold allocate CODE --heat HEAT` | Promise a mold's required metal from a heat's charge |
+| `mold deallocate CODE` | Release a prepared mold's heat allocation |
+| `mold transition CODE STATUS [--poured-kg]` | Pour (with poured mass), shake out, close, or scrap |
+| `core add --code --mold [--core-box] --quantity --sand-kg --binder-kg --binder-kind` | Make a core batch |
+| `core show CODE` | Show one core batch with binder share |
+| `core list [--mold] [--status]` | List core batches |
+| `core set-status CODE installed\|scrapped` | Install or scrap a core batch |
+| `core totals MOLD` | Sand and binder totals for a mold |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `audit list [--entity] [--code] [--actor-filter] [--limit]` | Audit entries, newest first |
 | `export [--out PATH]` | Export a JSON bundle |
@@ -61,3 +72,8 @@ requires an active alloy and available tooling.
 
 Heat statuses: `planned -> melted -> poured`, with `cancelled` before
 pouring. Charge mass may never exceed furnace capacity.
+
+Mold statuses: `prepared -> poured -> shakeout -> closed`, with `scrapped`
+reachable before closing. A mold's required metal is cavities times casting
+weight plus gating and riser allowances; allocation promises that metal
+against a heat's charge, and live allocations may never exceed the charge.
