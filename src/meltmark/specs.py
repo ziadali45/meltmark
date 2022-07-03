@@ -76,6 +76,12 @@ MOLD_TRANSITIONS: dict[str, tuple[str, ...]] = {
 CORE_STATUSES = ("made", "installed", "scrapped")
 BINDER_KINDS = ("resin", "sodium_silicate", "oil", "clay", "other")
 
+LADLE_STATUSES = ("available", "in_use", "maintenance", "relining", "retired")
+POUR_STATUSES = ("open", "completed", "cancelled")
+# Pouring temperature must stay within this window of the alloy's stated
+# pour temperature when the alloy declares one.
+POUR_TEMP_TOLERANCE_C = 60
+
 
 def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
     cleaned = value.strip().lower()
