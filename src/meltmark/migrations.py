@@ -132,4 +132,58 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        3,
+        """
+        CREATE TABLE ladles (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            capacity_g INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'available',
+            lining_heats INTEGER NOT NULL DEFAULT 0,
+            lining_limit INTEGER,
+            preheat_temp_c INTEGER,
+            last_preheat_at TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE pours (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            ladle_id INTEGER NOT NULL REFERENCES ladles(id),
+            status TEXT NOT NULL DEFAULT 'open',
+            initial_temp_c INTEGER,
+            leftover_g INTEGER,
+            started_at TEXT NOT NULL,
+            finished_at TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE pour_molds (
+            pour_id INTEGER NOT NULL REFERENCES pours(id),
+            mold_id INTEGER NOT NULL UNIQUE REFERENCES molds(id),
+            sequence INTEGER NOT NULL,
+            poured_g INTEGER NOT NULL,
+            temp_c INTEGER,
+            poured_at TEXT NOT NULL,
+            PRIMARY KEY (pour_id, mold_id),
+            UNIQUE (pour_id, sequence)
+        );
+        CREATE TABLE pour_readings (
+            id INTEGER PRIMARY KEY,
+            pour_id INTEGER NOT NULL REFERENCES pours(id),
+            mold_id INTEGER REFERENCES molds(id),
+            temp_c INTEGER NOT NULL,
+            recorded_at TEXT NOT NULL,
+            actor TEXT NOT NULL
+        );
+        CREATE TABLE return_consumptions (
+            id INTEGER PRIMARY KEY,
+            pour_id INTEGER NOT NULL REFERENCES pours(id),
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            mass_g INTEGER NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        """,
+    ),
 )
