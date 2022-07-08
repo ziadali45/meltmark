@@ -4,13 +4,12 @@ A ladle has a capacity, a refractory lining life counted in pours, and a
 preheat record. Pouring from a cold or worn-out ladle is refused by the
 pouring rules, which read the state recorded here."""
 
-import sqlite3
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, clean_text, require_positive
+from meltmark.units import clean_actor, clean_code, clean_text, lining_remaining, require_positive
 
 
 def create_ladle(
@@ -28,26 +27,21 @@ def create_ladle(
     if lining_limit is not None:
         require_positive(lining_limit, "lining limit")
     with store.transaction():
-        try:
-            store.conn.execute(
-                "INSERT INTO ladles (code, name, capacity_g, lining_limit, created_at) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (code, name, capacity_g, lining_limit, utc_now()),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"ladle code already exists: {code}") from exc
+        store.insert_unique(
+            "INSERT INTO ladles (code, name, capacity_g, lining_limit, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (code, name, capacity_g, lining_limit, utc_now()),
+            "ladle",
+            code,
+        )
         store.audit(who, "create", "ladle", code, f"capacity={capacity_g}g")
     return get_ladle(store, code)
 
 
 def get_ladle(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "ladle code")
-    row = store.one("SELECT * FROM ladles WHERE code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"ladle not found: {code}")
-    row["lining_remaining"] = (
-        row["lining_limit"] - row["lining_heats"] if row["lining_limit"] is not None else None
-    )
+    row = store.one_or_raise("SELECT * FROM ladles WHERE code = ?", (code,), "ladle", code)
+    row["lining_remaining"] = lining_remaining(row["lining_heats"], row["lining_limit"])
     return row
 
 
@@ -60,9 +54,7 @@ def list_ladles(store: Store, status: str | None = None) -> list[dict[str, Any]]
         (s, s),
     )
     for row in rows:
-        row["lining_remaining"] = (
-            row["lining_limit"] - row["lining_heats"] if row["lining_limit"] is not None else None
-        )
+        row["lining_remaining"] = lining_remaining(row["lining_heats"], row["lining_limit"])
     return rows
 
 

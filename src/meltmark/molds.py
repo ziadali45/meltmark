@@ -6,11 +6,10 @@ what a heat must supply and what yield is measured against. The casting
 weight is snapshotted from the order so later order edits cannot rewrite
 what a prepared mold was made for."""
 
-import sqlite3
 from typing import Any
 
 from meltmark import heats, orders, specs, tooling
-from meltmark.errors import ConflictError, NotFoundError, TransitionError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_actor, clean_code, require_non_negative, require_positive
 
@@ -73,33 +72,30 @@ def create_mold(
                 )
             pattern_id = pattern["id"]
             pattern_cavities = pattern["cavities"]
-        try:
-            store.conn.execute(
-                "INSERT INTO molds (code, order_id, pattern_id, alloy_id, cavities, "
-                "casting_g, gating_g, riser_g, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    code,
-                    order["id"],
-                    pattern_id,
-                    order["alloy_id"],
-                    cavities if cavities is not None else pattern_cavities,
-                    order["casting_weight_g"],
-                    gating_g,
-                    riser_g,
-                    utc_now(),
-                ),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"mold code already exists: {code}") from exc
+        store.insert_unique(
+            "INSERT INTO molds (code, order_id, pattern_id, alloy_id, cavities, "
+            "casting_g, gating_g, riser_g, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                order["id"],
+                pattern_id,
+                order["alloy_id"],
+                cavities if cavities is not None else pattern_cavities,
+                order["casting_weight_g"],
+                gating_g,
+                riser_g,
+                utc_now(),
+            ),
+            "mold",
+            code,
+        )
         store.audit(who, "create", "mold", code, f"order={order['code']}")
     return get_mold(store, code)
 
 
 def get_mold(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "mold code")
-    row = store.one(_SELECT + "WHERE m.code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"mold not found: {code}")
+    row = store.one_or_raise(_SELECT + "WHERE m.code = ?", (code,), "mold", code)
     return _decorate(row)
 
 
@@ -204,12 +200,7 @@ def transition_mold(
         raise ValidationError("poured mass only applies when pouring")
     with store.transaction():
         mold = get_mold(store, mold_code)
-        allowed = specs.MOLD_TRANSITIONS[mold["status"]]
-        if target not in allowed:
-            raise TransitionError(
-                f"mold {mold['code']} cannot go {mold['status']} -> {target}; "
-                f"allowed: {', '.join(allowed) or 'none (terminal)'}"
-            )
+        specs.check_transition("mold", mold["code"], mold["status"], target, specs.MOLD_TRANSITIONS)
         if target == "poured" and mold["heat_id"] is None:
             raise ConflictError(f"mold {mold['code']} has no heat allocation to pour from")
         stamp = utc_now()

@@ -2,11 +2,10 @@
 mass balance when it is poured. Charge mass may never exceed furnace
 capacity; melting consumes one heat of refractory lining life."""
 
-import sqlite3
 from typing import Any
 
 from meltmark import alloys, furnaces, specs
-from meltmark.errors import ConflictError, NotFoundError, TransitionError, ValidationError
+from meltmark.errors import ConflictError, TransitionError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
     clean_actor,
@@ -31,13 +30,12 @@ def create_heat(
     with store.transaction():
         furnace = furnaces.require_available(store, furnace_code)
         alloy = alloys.require_alloy(store, alloy_code, active=True)
-        try:
-            store.conn.execute(
-                "INSERT INTO heats (code, furnace_id, alloy_id, created_at) VALUES (?, ?, ?, ?)",
-                (code, furnace["id"], alloy["id"], utc_now()),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"heat code already exists: {code}") from exc
+        store.insert_unique(
+            "INSERT INTO heats (code, furnace_id, alloy_id, created_at) VALUES (?, ?, ?, ?)",
+            (code, furnace["id"], alloy["id"], utc_now()),
+            "heat",
+            code,
+        )
         store.audit(who, "create", "heat", code, f"furnace={furnace['code']} alloy={alloy['code']}")
     return get_heat(store, code)
 
@@ -64,9 +62,7 @@ def charge_totals(store: Store, heat_id: int) -> dict[str, int]:
 
 def get_heat(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "heat code")
-    row = store.one(_SELECT + "WHERE h.code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"heat not found: {code}")
+    row = store.one_or_raise(_SELECT + "WHERE h.code = ?", (code,), "heat", code)
     row["charge"] = store.rows(
         "SELECT kind, description, mass_g, cost_cents_per_kg FROM charge_lines "
         "WHERE heat_id = ? ORDER BY id",
@@ -151,12 +147,7 @@ def transition(store: Store, actor: str | None, code: str, target: str) -> dict[
         raise ValidationError("record the pour with its outcome masses, not a bare transition")
     with store.transaction():
         heat = get_heat(store, code)
-        allowed = specs.HEAT_TRANSITIONS[heat["status"]]
-        if target not in allowed:
-            raise TransitionError(
-                f"heat {heat['code']} cannot go {heat['status']} -> {target}; "
-                f"allowed: {', '.join(allowed) or 'none (terminal)'}"
-            )
+        specs.check_transition("heat", heat["code"], heat["status"], target, specs.HEAT_TRANSITIONS)
         if target == "melted":
             if heat["charge_mass_g"] <= 0:
                 raise ConflictError(f"heat {heat['code']} has no charge to melt")

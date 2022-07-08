@@ -23,7 +23,7 @@ def test_parse_cents_exact() -> None:
 
 @pytest.mark.parametrize("bad", ["1.234", "abc", "", "NaN", "inf", "1,000.00"])
 def test_parse_cents_refuses(bad: str) -> None:
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="amount"):
         parse_cents(bad)
 
 
@@ -38,19 +38,19 @@ def test_mass_and_percent() -> None:
     assert format_kg(1_250_500) == "1250.500"
     assert parse_bp("3.25") == 325
     assert format_bp(325) == "3.25"
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="sub-gram"):
         parse_grams("0.0001")
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="finer than"):
         parse_bp("3.251")
 
 
 def test_codes_and_actor() -> None:
     assert clean_code(" gjl250 ") == "GJL250"
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="must not contain whitespace"):
         clean_code("has space")
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="actor is required"):
         clean_actor("  ")
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="actor is required"):
         clean_actor(None)
     assert clean_actor(" sam ") == "sam"
 

@@ -1,17 +1,10 @@
-import json
 from pathlib import Path
 
 import pytest
 
-from meltmark.cli import main
+from cliutil import run, run_json
 from meltmark.store import Store
 from seed import seed_foundry
-
-
-def run_json(db: Path, capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, dict]:
-    code = main(["--db", str(db), "--json", *argv])
-    out = capsys.readouterr().out
-    return code, json.loads(out) if out.strip() else {}
 
 
 @pytest.fixture()
@@ -77,6 +70,6 @@ def test_mold_and_core_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None
     code, listing = run_json(db, capsys, "mold", "list", "--status", "poured")
     assert [m["code"] for m in listing["molds"]] == ["M-1"]
     # Pouring again is a negative answer, not a crash.
-    code = main(["--db", str(db), "--actor", "sam", "mold", "transition", "M-1", "poured"])
+    code = run(db, "--actor", "sam", "mold", "transition", "M-1", "poured")
     assert code == 2  # poured mass missing
     capsys.readouterr()

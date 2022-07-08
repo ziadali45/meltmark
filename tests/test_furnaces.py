@@ -21,12 +21,12 @@ def test_furnace_lining_lifecycle(store: Store) -> None:
 
 
 def test_furnace_validation(store: Store) -> None:
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="furnace capacity must be positive"):
         furnaces.create_furnace(store, "sam", "F1", "x", "induction", 0)
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="kind must be one of"):
         furnaces.create_furnace(store, "sam", "F1", "x", "microwave", 1000)
     furnaces.create_furnace(store, "sam", "F1", "x", "arc", 1000)
     furnaces.set_status(store, "sam", "F1", "retired")
-    with pytest.raises(ConflictError):
+    with pytest.raises(ConflictError, match="furnace F1 is retired"):
         furnaces.set_status(store, "sam", "F1", "available")
     assert furnaces.list_furnaces(store, status="retired")[0]["heats"] == 0
