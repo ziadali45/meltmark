@@ -18,7 +18,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (43)
+## Commands (56)
 
 | Command | Purpose |
 | --- | --- |
@@ -59,6 +59,19 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `core list [--mold] [--status]` | List core batches |
 | `core set-status CODE installed\|scrapped` | Install or scrap a core batch |
 | `core totals MOLD` | Sand and binder totals for a mold |
+| `ladle add --code --name --capacity-kg [--lining-limit]` | Add a ladle |
+| `ladle list [--status]` | List ladles with lining life |
+| `ladle set-status CODE STATUS` | Set ladle status (relining resets lining) |
+| `ladle preheat CODE --temp-c [--at]` | Record a ladle preheat |
+| `pour start --code --heat --ladle [--temp-c] [--at]` | Open a pour from a melted heat |
+| `pour show CODE` | Show one pour with its mold sequence and readings |
+| `pour list [--status] [--heat]` | List pours |
+| `pour mold CODE --mold MOLD [--poured-kg] [--temp-c] [--at]` | Pour the next mold in sequence |
+| `pour reading CODE --temp-c [--mold] [--at]` | Record a temperature reading |
+| `pour complete CODE [--leftover-kg] [--at]` | Finish a pour; leftover becomes returns |
+| `pour cancel CODE` | Cancel a pour that poured no molds |
+| `returns list [--alloy]` | Leftover returns stock by pour |
+| `returns use --pour POUR --heat HEAT --mass-kg` | Charge returns into a planned heat |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `audit list [--entity] [--code] [--actor-filter] [--limit]` | Audit entries, newest first |
 | `export [--out PATH]` | Export a JSON bundle |

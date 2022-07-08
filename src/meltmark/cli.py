@@ -6,7 +6,15 @@ import argparse
 import sys
 from pathlib import Path
 
-from meltmark import __version__, backup, cli_molding, cli_orders, cli_reference, cli_system
+from meltmark import (
+    __version__,
+    backup,
+    cli_molding,
+    cli_orders,
+    cli_pouring,
+    cli_reference,
+    cli_system,
+)
 from meltmark.cli_common import Handler
 from meltmark.config import Config
 from meltmark.errors import MeltmarkError
@@ -14,7 +22,7 @@ from meltmark.render import render
 from meltmark.store import Store
 
 # Command groups in the order their help sections should appear.
-_GROUPS = (cli_system, cli_reference, cli_orders, cli_molding)
+_GROUPS = (cli_system, cli_reference, cli_orders, cli_molding, cli_pouring)
 _HANDLERS: dict[str, Handler] = {}
 
 
