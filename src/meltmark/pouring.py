@@ -5,12 +5,11 @@ declares a pour temperature, the initial temperature and every mold
 temperature must stay inside the window in specs. Leftover metal in the
 ladle becomes returns stock that later heats can charge."""
 
-import sqlite3
 from datetime import datetime
 from typing import Any
 
 from meltmark import alloys, heats, ladles, molds, specs
-from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_actor, clean_code, require_non_negative, require_positive
 
@@ -60,14 +59,13 @@ def start_pour(
         if temp_c is not None:
             check_pour_temperature(alloys.get_alloy(store, heat["alloy_code"]), temp_c)
         stamp = at or utc_now()
-        try:
-            store.conn.execute(
-                "INSERT INTO pours (code, heat_id, ladle_id, initial_temp_c, started_at, "
-                "created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (code, heat["id"], ladle["id"], temp_c, stamp, stamp),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"pour code already exists: {code}") from exc
+        store.insert_unique(
+            "INSERT INTO pours (code, heat_id, ladle_id, initial_temp_c, started_at, "
+            "created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (code, heat["id"], ladle["id"], temp_c, stamp, stamp),
+            "pour",
+            code,
+        )
         store.conn.execute("UPDATE ladles SET status = 'in_use' WHERE id = ?", (ladle["id"],))
         store.audit(who, "start", "pour", code, f"heat={heat['code']} ladle={ladle['code']}")
     return get_pour(store, code)
@@ -75,9 +73,7 @@ def start_pour(
 
 def get_pour(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "pour code")
-    row = store.one(_SELECT + "WHERE p.code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"pour not found: {code}")
+    row = store.one_or_raise(_SELECT + "WHERE p.code = ?", (code,), "pour", code)
     row["molds"] = store.rows(
         "SELECT pm.sequence, m.code AS mold_code, pm.poured_g, pm.temp_c, pm.poured_at "
         "FROM pour_molds pm JOIN molds m ON m.id = pm.mold_id "

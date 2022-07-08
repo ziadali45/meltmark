@@ -1,11 +1,10 @@
 """Patterns and core boxes. Tooling may be tied to one alloy; an order using
 it must then be cast in that alloy."""
 
-import sqlite3
 from typing import Any
 
 from meltmark import alloys, specs
-from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_actor, clean_code, clean_text
 
@@ -29,28 +28,26 @@ def create_tooling(
         raise ValidationError(f"cavities must be at least 1, got {cavities}")
     with store.transaction():
         alloy_id = alloys.require_alloy(store, alloy_code)["id"] if alloy_code else None
-        try:
-            store.conn.execute(
-                "INSERT INTO tooling (code, kind, name, alloy_id, cavities, material, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (code, kind, name, alloy_id, cavities, material, utc_now()),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"tooling code already exists: {code}") from exc
+        store.insert_unique(
+            "INSERT INTO tooling (code, kind, name, alloy_id, cavities, material, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (code, kind, name, alloy_id, cavities, material, utc_now()),
+            "tooling",
+            code,
+        )
         store.audit(who, "create", "tooling", code, f"kind={kind}")
     return get_tooling(store, code)
 
 
 def get_tooling(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "tooling code")
-    row = store.one(
+    return store.one_or_raise(
         "SELECT t.*, a.code AS alloy_code FROM tooling t "
         "LEFT JOIN alloys a ON a.id = t.alloy_id WHERE t.code = ?",
         (code,),
+        "tooling",
+        code,
     )
-    if row is None:
-        raise NotFoundError(f"tooling not found: {code}")
-    return row
 
 
 def list_tooling(

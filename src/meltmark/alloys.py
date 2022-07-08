@@ -1,10 +1,9 @@
 """Alloys and their chemistry specifications."""
 
-import sqlite3
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_actor, clean_code, clean_text, like_pattern
 
@@ -28,24 +27,20 @@ def create_alloy(
     if melt_temp_c is not None and pour_temp_c is not None and pour_temp_c < melt_temp_c:
         raise ValidationError("pour temperature must not be below melt temperature")
     with store.transaction():
-        try:
-            cur = store.conn.execute(
-                "INSERT INTO alloys (code, name, family, melt_temp_c, pour_temp_c, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (code, name, family, melt_temp_c, pour_temp_c, utc_now()),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"alloy code already exists: {code}") from exc
+        alloy_id = store.insert_unique(
+            "INSERT INTO alloys (code, name, family, melt_temp_c, pour_temp_c, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (code, name, family, melt_temp_c, pour_temp_c, utc_now()),
+            "alloy",
+            code,
+        )
         store.audit(who, "create", "alloy", code, f"family={family}")
-        alloy_id = cur.lastrowid
     return get_alloy(store, code) | {"id": alloy_id}
 
 
 def get_alloy(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "alloy code")
-    row = store.one("SELECT * FROM alloys WHERE code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"alloy not found: {code}")
+    row = store.one_or_raise("SELECT * FROM alloys WHERE code = ?", (code,), "alloy", code)
     row["chemistry"] = store.rows(
         "SELECT element, min_bp, max_bp, target_bp FROM chemistry "
         "WHERE alloy_id = ? ORDER BY element",

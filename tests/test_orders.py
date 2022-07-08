@@ -43,11 +43,11 @@ def test_illegal_transition_and_validation(store: Store) -> None:
     make(store)
     with pytest.raises(TransitionError, match="draft -> completed"):
         orders.transition(store, "sam", "ORD-1", "completed")
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="quantity must be positive"):
         make(store, "ORD-2", quantity=0)
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="due date must be YYYY-MM-DD"):
         make(store, "ORD-2", due_date="15/01/2027")
-    with pytest.raises(ConflictError):
+    with pytest.raises(ConflictError, match="order code already exists"):
         make(store, "ORD-1")
 
 
