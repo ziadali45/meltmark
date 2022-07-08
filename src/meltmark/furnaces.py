@@ -1,12 +1,11 @@
 """Furnaces with capacity and refractory lining life."""
 
-import sqlite3
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError, NotFoundError
+from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, clean_text, require_positive
+from meltmark.units import clean_actor, clean_code, clean_text, lining_remaining, require_positive
 
 
 def create_furnace(
@@ -26,26 +25,21 @@ def create_furnace(
     if lining_limit is not None:
         require_positive(lining_limit, "lining limit")
     with store.transaction():
-        try:
-            store.conn.execute(
-                "INSERT INTO furnaces (code, name, kind, capacity_g, lining_limit, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (code, name, kind, capacity_g, lining_limit, utc_now()),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"furnace code already exists: {code}") from exc
+        store.insert_unique(
+            "INSERT INTO furnaces (code, name, kind, capacity_g, lining_limit, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (code, name, kind, capacity_g, lining_limit, utc_now()),
+            "furnace",
+            code,
+        )
         store.audit(who, "create", "furnace", code, f"kind={kind}")
     return get_furnace(store, code)
 
 
 def get_furnace(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "furnace code")
-    row = store.one("SELECT * FROM furnaces WHERE code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"furnace not found: {code}")
-    row["lining_remaining"] = (
-        row["lining_limit"] - row["lining_heats"] if row["lining_limit"] is not None else None
-    )
+    row = store.one_or_raise("SELECT * FROM furnaces WHERE code = ?", (code,), "furnace", code)
+    row["lining_remaining"] = lining_remaining(row["lining_heats"], row["lining_limit"])
     return row
 
 
@@ -70,9 +64,7 @@ def list_furnaces(store: Store, status: str | None = None) -> list[dict[str, Any
         (s, s),
     )
     for row in rows:
-        row["lining_remaining"] = (
-            row["lining_limit"] - row["lining_heats"] if row["lining_limit"] is not None else None
-        )
+        row["lining_remaining"] = lining_remaining(row["lining_heats"], row["lining_limit"])
     return rows
 
 

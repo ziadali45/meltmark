@@ -96,6 +96,12 @@ def clean_actor(actor: str | None) -> str:
     return actor.strip()
 
 
+def lining_remaining(lining_heats: int, lining_limit: int | None) -> int | None:
+    """Heats left on a refractory lining, or None when no limit is tracked.
+    Shared by furnaces and ladles so the arithmetic has one home."""
+    return lining_limit - lining_heats if lining_limit is not None else None
+
+
 def like_pattern(term: str) -> str:
     """Escape LIKE wildcards so a search term matches literally."""
     escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from meltmark.errors import StoreError
+from meltmark.errors import ConflictError, NotFoundError, StoreError
 from meltmark.migrations import MIGRATIONS
 
 
@@ -102,6 +102,16 @@ class Store:
         else:
             self.conn.execute(f"RELEASE {name}")
 
+    def insert_unique(self, sql: str, params: Sequence[Any], what: str, code: str) -> int:
+        """Insert a row whose business code is unique, translating the
+        integrity failure into the typed conflict every creator reports.
+        Returns the new row id."""
+        try:
+            cursor = self.conn.execute(sql, params)
+        except sqlite3.IntegrityError as exc:
+            raise ConflictError(f"{what} code already exists: {code}") from exc
+        return int(cursor.lastrowid or 0)
+
     def audit(self, actor: str, action: str, entity: str, code: str, detail: str = "") -> None:
         self.conn.execute(
             "INSERT INTO audit (actor, action, entity, entity_code, detail, created_at) "
@@ -115,6 +125,14 @@ class Store:
     def one(self, sql: str, params: Sequence[Any] = ()) -> dict[str, Any] | None:
         row = self.conn.execute(sql, params).fetchone()
         return dict(row) if row is not None else None
+
+    def one_or_raise(self, sql: str, params: Sequence[Any], what: str, code: str) -> dict[str, Any]:
+        """Fetch one row by business code or raise the typed not-found error
+        every getter reports."""
+        row = self.one(sql, params)
+        if row is None:
+            raise NotFoundError(f"{what} not found: {code}")
+        return row
 
     def in_rows(self, table_sql: str, values: Sequence[Any]) -> list[dict[str, Any]]:
         """Fetch rows whose code is in ``values`` with one bound JSON parameter."""

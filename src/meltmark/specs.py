@@ -1,7 +1,7 @@
 """Declarations: the closed vocabularies and transition tables every other
 layer validates against. One home per piece of knowledge."""
 
-from meltmark.errors import ValidationError
+from meltmark.errors import TransitionError, ValidationError
 
 ALLOY_FAMILIES = ("iron", "steel", "aluminium", "copper", "zinc", "magnesium", "nickel", "other")
 ALLOY_STATUSES = ("active", "retired")
@@ -88,6 +88,19 @@ def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
     if cleaned not in allowed:
         raise ValidationError(f"{what} must be one of {', '.join(allowed)}; got {value!r}")
     return cleaned
+
+
+def check_transition(
+    entity: str, code: str, current: str, target: str, transitions: dict[str, tuple[str, ...]]
+) -> None:
+    """Raise TransitionError unless current -> target is in the table.
+    One message shape for every state machine in the system."""
+    allowed = transitions[current]
+    if target not in allowed:
+        raise TransitionError(
+            f"{entity} {code} cannot go {current} -> {target}; "
+            f"allowed: {', '.join(allowed) or 'none (terminal)'}"
+        )
 
 
 def check_element(value: str) -> str:

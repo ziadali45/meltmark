@@ -4,11 +4,10 @@ Sand and binder are recorded per batch in exact grams; binder share is
 derived in basis points so a recipe drift is visible without storing a
 rounded percentage."""
 
-import sqlite3
 from typing import Any
 
 from meltmark import molds, specs, tooling
-from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_actor, clean_code, require_non_negative, require_positive
 
@@ -62,23 +61,20 @@ def create_cores(
             if box["status"] != "available":
                 raise ConflictError(f"core box {box['code']} is {box['status']}")
             core_box_id = box["id"]
-        try:
-            store.conn.execute(
-                "INSERT INTO cores (code, mold_id, core_box_id, quantity, sand_g, "
-                "binder_g, binder_kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (code, mold["id"], core_box_id, quantity, sand_g, binder_g, binder_kind, utc_now()),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"core batch code already exists: {code}") from exc
+        store.insert_unique(
+            "INSERT INTO cores (code, mold_id, core_box_id, quantity, sand_g, "
+            "binder_g, binder_kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (code, mold["id"], core_box_id, quantity, sand_g, binder_g, binder_kind, utc_now()),
+            "core batch",
+            code,
+        )
         store.audit(who, "create", "core", code, f"mold={mold['code']} qty={quantity}")
     return get_cores(store, code)
 
 
 def get_cores(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "core batch code")
-    row = store.one(_SELECT + "WHERE c.code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"core batch not found: {code}")
+    row = store.one_or_raise(_SELECT + "WHERE c.code = ?", (code,), "core batch", code)
     return _decorate(row)
 
 
