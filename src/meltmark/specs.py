@@ -82,6 +82,25 @@ POUR_STATUSES = ("open", "completed", "cancelled")
 # pour temperature when the alloy declares one.
 POUR_TEMP_TOLERANCE_C = 60
 
+LOT_STATUSES = ("in_route", "completed", "scrapped")
+# The default finishing route every casting lot follows, in order.
+ROUTE_STEPS = ("shakeout", "cut_off", "grinding", "heat_treatment", "machining", "coating")
+STEP_STATUSES = ("pending", "in_progress", "completed", "reworked")
+# Shared scrap/rework/nonconformance reason vocabulary.
+REASON_CODES = (
+    "porosity",
+    "shrinkage",
+    "crack",
+    "misrun",
+    "cold_shut",
+    "sand_inclusion",
+    "dimensional",
+    "hardness",
+    "surface",
+    "handling_damage",
+    "other",
+)
+
 
 def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
     cleaned = value.strip().lower()
