@@ -186,4 +186,35 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        4,
+        """
+        CREATE TABLE lots (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            mold_id INTEGER NOT NULL UNIQUE REFERENCES molds(id),
+            order_id INTEGER NOT NULL REFERENCES orders(id),
+            heat_id INTEGER REFERENCES heats(id),
+            quantity_good INTEGER NOT NULL,
+            quantity_scrap INTEGER NOT NULL DEFAULT 0,
+            scrap_reason TEXT,
+            status TEXT NOT NULL DEFAULT 'in_route',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE route_steps (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            step TEXT NOT NULL,
+            sequence INTEGER NOT NULL,
+            attempt INTEGER NOT NULL DEFAULT 1,
+            status TEXT NOT NULL DEFAULT 'pending',
+            operator TEXT,
+            started_at TEXT,
+            completed_at TEXT,
+            duration_minutes INTEGER,
+            reason_code TEXT,
+            UNIQUE (lot_id, step, attempt)
+        );
+        """,
+    ),
 )
