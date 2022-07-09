@@ -2,7 +2,17 @@
 core box, furnace, confirmed order, and a charged heat. Seeding goes through
 the domain creators so tests exercise the same rules as the CLI."""
 
-from meltmark import alloys, customers, furnaces, heats, orders, tooling
+from meltmark import (
+    alloys,
+    customers,
+    furnaces,
+    heats,
+    ladles,
+    molds,
+    orders,
+    pouring,
+    tooling,
+)
 from meltmark.store import Store
 
 ACTOR = "sam"
@@ -34,3 +44,16 @@ def seed_foundry(store: Store, *, melt_heat: bool = False) -> None:
     heats.add_charge(store, ACTOR, "H-1", "pig_iron", "Pig iron", 800_000, 55)
     if melt_heat:
         heats.transition(store, ACTOR, "H-1", "melted")
+
+
+def seed_poured_mold(store: Store) -> None:
+    """Foundry plus mold M-1 (4 cavities) poured from heat H-1 via ladle L-1
+    in pour P-1, ready for shakeout."""
+    seed_foundry(store, melt_heat=True)
+    ladles.create_ladle(store, ACTOR, "L-1", "Ladle 1", 500_000, lining_limit=20)
+    ladles.record_preheat(store, ACTOR, "L-1", 900)
+    molds.create_mold(store, ACTOR, "M-1", "ORD-1", gating_g=8_000, riser_g=6_000)
+    molds.allocate_mold(store, ACTOR, "M-1", "H-1")
+    pouring.start_pour(store, ACTOR, "P-1", "H-1", "L-1", temp_c=1420)
+    pouring.pour_mold(store, ACTOR, "P-1", "M-1", temp_c=1410)
+    pouring.complete_pour(store, ACTOR, "P-1", leftover_g=10_000)
