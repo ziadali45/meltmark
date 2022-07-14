@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import molds, specs, tooling
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, require_non_negative, require_positive
+from meltmark.units import clean_code, require_non_negative, require_positive
 
 _SELECT = (
     "SELECT c.*, m.code AS mold_code, t.code AS core_box_code FROM cores c "
@@ -39,7 +39,6 @@ def create_cores(
 ) -> dict[str, Any]:
     """Make a batch of cores for a prepared mold. Binder cannot exceed the
     sand it binds, and a named core box must really be one and available."""
-    who = clean_actor(actor)
     code = clean_code(code, "core batch code")
     require_positive(quantity, "core quantity")
     require_positive(sand_g, "sand mass")
@@ -47,7 +46,7 @@ def create_cores(
     binder_kind = specs.check_member(binder_kind, specs.BINDER_KINDS, "binder kind")
     if binder_g > sand_g:
         raise ValidationError(f"binder {binder_g} g exceeds sand {sand_g} g")
-    with store.transaction():
+    with store.mutation(actor) as who:
         mold = molds.get_mold(store, mold_code)
         if mold["status"] != "prepared":
             raise ConflictError(
@@ -93,9 +92,8 @@ def list_cores(
 def set_core_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     """made -> installed (into its mold) or scrapped; installed cores are
     consumed by the pour and cannot change state again."""
-    who = clean_actor(actor)
     status = specs.check_member(status, specs.CORE_STATUSES, "status")
-    with store.transaction():
+    with store.mutation(actor) as who:
         batch = get_cores(store, code)
         if batch["status"] != "made":
             raise ConflictError(f"core batch {batch['code']} is {batch['status']}; final")

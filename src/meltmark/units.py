@@ -3,7 +3,9 @@ chemistry percentages integer basis points (1 bp = 0.01%). Decimal parsing
 refuses anything that would need rounding: fractional cents are an error,
 never silently rounded."""
 
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from typing import Any
 
 from meltmark.errors import ValidationError
 
@@ -100,6 +102,23 @@ def lining_remaining(lining_heats: int, lining_limit: int | None) -> int | None:
     """Heats left on a refractory lining, or None when no limit is tracked.
     Shared by furnaces and ladles so the arithmetic has one home."""
     return lining_limit - lining_heats if lining_limit is not None else None
+
+
+def decorate_lining(row: dict[str, Any]) -> dict[str, Any]:
+    row["lining_remaining"] = lining_remaining(row["lining_heats"], row["lining_limit"])
+    return row
+
+
+def parse_moment(text: str, what: str) -> datetime:
+    """Parse an ISO timestamp that must carry a timezone offset, so ordering
+    comparisons between recorded times are never ambiguous."""
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise ValidationError(f"{what} must be an ISO timestamp, got {text!r}") from exc
+    if parsed.tzinfo is None:
+        raise ValidationError(f"{what} must carry a timezone offset, got {text!r}")
+    return parsed
 
 
 def like_pattern(term: str) -> str:

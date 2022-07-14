@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import heats, pouring
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, require_positive
+from meltmark.units import clean_code, require_positive
 
 
 def list_returns(store: Store, alloy_code: str | None = None) -> list[dict[str, Any]]:
@@ -43,9 +43,8 @@ def use_returns(
 ) -> dict[str, Any]:
     """Charge returns from one pour into a planned heat of the same alloy.
     The charge line names its source pour, keeping the metal traceable."""
-    who = clean_actor(actor)
     require_positive(mass_g, "returns mass")
-    with store.transaction():
+    with store.mutation(actor) as who:
         pour = pouring.get_pour(store, pour_code)
         if pour["status"] != "completed":
             raise ConflictError(f"pour {pour['code']} is {pour['status']}; no returns yet")

@@ -5,7 +5,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, clean_text, like_pattern
+from meltmark.units import clean_code, clean_text, like_pattern
 
 
 def create_alloy(
@@ -17,7 +17,6 @@ def create_alloy(
     melt_temp_c: int | None = None,
     pour_temp_c: int | None = None,
 ) -> dict[str, Any]:
-    who = clean_actor(actor)
     code = clean_code(code, "alloy code")
     name = clean_text(name, "alloy name")
     family = specs.check_member(family, specs.ALLOY_FAMILIES, "family")
@@ -26,7 +25,7 @@ def create_alloy(
             raise ValidationError(f"{label} must be between 1 and 3000 C, got {temp}")
     if melt_temp_c is not None and pour_temp_c is not None and pour_temp_c < melt_temp_c:
         raise ValidationError("pour temperature must not be below melt temperature")
-    with store.transaction():
+    with store.mutation(actor) as who:
         alloy_id = store.insert_unique(
             "INSERT INTO alloys (code, name, family, melt_temp_c, pour_temp_c, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?)",
@@ -71,9 +70,8 @@ def list_alloys(
 
 
 def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    who = clean_actor(actor)
     status = specs.check_member(status, specs.ALLOY_STATUSES, "status")
-    with store.transaction():
+    with store.mutation(actor) as who:
         alloy = get_alloy(store, code)
         if alloy["status"] == status:
             raise ConflictError(f"alloy {alloy['code']} is already {status}")
@@ -94,7 +92,6 @@ def set_chemistry(
     """Set one element range. The whole specification is re-validated inside the
     transaction: ranges ordered, target inside its range, and the sum of all
     minimums cannot exceed 100% (an impossible melt)."""
-    who = clean_actor(actor)
     element = specs.check_element(element)
     if not (0 <= min_bp <= max_bp <= 10_000):
         raise ValidationError(
@@ -102,7 +99,7 @@ def set_chemistry(
         )
     if target_bp is not None and not (min_bp <= target_bp <= max_bp):
         raise ValidationError(f"target {target_bp} bp is outside {min_bp}..{max_bp} bp")
-    with store.transaction():
+    with store.mutation(actor) as who:
         alloy = get_alloy(store, code)
         others = store.one(
             "SELECT COALESCE(SUM(min_bp), 0) AS s FROM chemistry "

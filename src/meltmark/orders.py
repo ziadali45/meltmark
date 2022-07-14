@@ -9,7 +9,6 @@ from meltmark import alloys, customers, specs, tooling
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
-    clean_actor,
     clean_code,
     clean_text,
     like_pattern,
@@ -45,7 +44,6 @@ def create_order(
     revision: str = "A",
     due_date: str | None = None,
 ) -> dict[str, Any]:
-    who = clean_actor(actor)
     code = clean_code(code, "order code")
     part_number = clean_text(part_number, "part number")
     revision = clean_text(revision, "revision").upper()
@@ -57,7 +55,7 @@ def create_order(
             due_date = date.fromisoformat(due_date).isoformat()
         except ValueError as exc:
             raise ValidationError(f"due date must be YYYY-MM-DD, got {due_date!r}") from exc
-    with store.transaction():
+    with store.mutation(actor) as who:
         customer = customers.get_customer(store, customer_code)
         alloy = alloys.require_alloy(store, alloy_code)
         tooling_id: int | None = None
@@ -113,9 +111,8 @@ def list_orders(
 
 
 def transition(store: Store, actor: str | None, code: str, target: str) -> dict[str, Any]:
-    who = clean_actor(actor)
     target = specs.check_member(target, specs.ORDER_STATUSES, "status")
-    with store.transaction():
+    with store.mutation(actor) as who:
         order = get_order(store, code)
         specs.check_transition(
             "order", order["code"], order["status"], target, specs.ORDER_TRANSITIONS

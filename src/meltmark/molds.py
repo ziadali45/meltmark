@@ -11,7 +11,7 @@ from typing import Any
 from meltmark import heats, orders, specs, tooling
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, require_non_negative, require_positive
+from meltmark.units import clean_code, require_non_negative, require_positive
 
 _SELECT = (
     "SELECT m.*, o.code AS order_code, o.part_number, a.code AS alloy_code, "
@@ -44,13 +44,12 @@ def create_mold(
     """Prepare a mold for a confirmed or in-production order. Cavities
     default to the pattern's cavity count; an explicit count may differ
     (a pattern run with blocked cavities) but must be positive."""
-    who = clean_actor(actor)
     code = clean_code(code, "mold code")
     require_non_negative(gating_g, "gating mass")
     require_non_negative(riser_g, "riser mass")
     if cavities is not None:
         require_positive(cavities, "cavities")
-    with store.transaction():
+    with store.mutation(actor) as who:
         order = orders.get_order(store, order_code)
         if order["status"] not in ("confirmed", "in_production"):
             raise ConflictError(
@@ -135,8 +134,7 @@ def allocate_mold(
     """Promise a prepared mold's required metal from a heat. The heat must be
     the mold's alloy, still planned or melted, and its charge must cover
     every live allocation including this one — re-read inside the lock."""
-    who = clean_actor(actor)
-    with store.transaction():
+    with store.mutation(actor) as who:
         mold = get_mold(store, mold_code)
         if mold["status"] != "prepared":
             raise ConflictError(f"mold {mold['code']} is {mold['status']}, not prepared")
@@ -168,8 +166,7 @@ def allocate_mold(
 
 def deallocate_mold(store: Store, actor: str | None, mold_code: str) -> dict[str, Any]:
     """Release a prepared mold's heat allocation before it is poured."""
-    who = clean_actor(actor)
-    with store.transaction():
+    with store.mutation(actor) as who:
         mold = get_mold(store, mold_code)
         if mold["heat_id"] is None:
             raise ConflictError(f"mold {mold['code']} is not allocated to a heat")
@@ -190,7 +187,6 @@ def transition_mold(
     """Move a mold through prepared -> poured -> shakeout -> closed, or scrap
     it. Pouring needs a heat allocation and records the actual poured mass,
     which may differ from the requirement but never be non-positive."""
-    who = clean_actor(actor)
     target = specs.check_member(target, specs.MOLD_STATUSES, "status")
     if target == "poured":
         if poured_g is None:
@@ -198,7 +194,7 @@ def transition_mold(
         require_positive(poured_g, "poured mass")
     elif poured_g is not None:
         raise ValidationError("poured mass only applies when pouring")
-    with store.transaction():
+    with store.mutation(actor) as who:
         mold = get_mold(store, mold_code)
         specs.check_transition("mold", mold["code"], mold["status"], target, specs.MOLD_TRANSITIONS)
         if target == "poured" and mold["heat_id"] is None:

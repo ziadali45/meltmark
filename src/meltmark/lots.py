@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import molds, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, require_non_negative
+from meltmark.units import clean_code, require_non_negative
 
 _SELECT = (
     "SELECT l.*, m.code AS mold_code, o.code AS order_code, o.part_number, "
@@ -39,7 +39,6 @@ def shakeout_lot(
     """Shake out a poured mold into a lot. The mold moves poured -> shakeout
     -> closed, the shakeout route step is recorded complete by the actor,
     and the remaining route steps are created pending in order."""
-    who = clean_actor(actor)
     code = clean_code(code, "lot code")
     require_non_negative(quantity_good, "good quantity")
     require_non_negative(quantity_scrap, "scrap quantity")
@@ -52,7 +51,7 @@ def shakeout_lot(
         raise ValidationError("scrap at shakeout needs a reason code")
     if quantity_scrap == 0 and reason is not None:
         raise ValidationError("scrap reason given but scrap quantity is zero")
-    with store.transaction():
+    with store.mutation(actor) as who:
         mold = molds.get_mold(store, mold_code)
         if mold["status"] != "poured":
             raise ConflictError(

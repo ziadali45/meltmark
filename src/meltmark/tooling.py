@@ -6,7 +6,7 @@ from typing import Any
 from meltmark import alloys, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, clean_text
+from meltmark.units import clean_code, clean_text
 
 
 def create_tooling(
@@ -19,14 +19,13 @@ def create_tooling(
     cavities: int = 1,
     material: str = "other",
 ) -> dict[str, Any]:
-    who = clean_actor(actor)
     code = clean_code(code, "tooling code")
     kind = specs.check_member(kind, specs.TOOLING_KINDS, "kind")
     name = clean_text(name, "tooling name")
     material = specs.check_member(material, specs.TOOLING_MATERIALS, "material")
     if cavities < 1:
         raise ValidationError(f"cavities must be at least 1, got {cavities}")
-    with store.transaction():
+    with store.mutation(actor) as who:
         alloy_id = alloys.require_alloy(store, alloy_code)["id"] if alloy_code else None
         store.insert_unique(
             "INSERT INTO tooling (code, kind, name, alloy_id, cavities, material, created_at) "
@@ -64,9 +63,8 @@ def list_tooling(
 
 
 def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    who = clean_actor(actor)
     status = specs.check_member(status, specs.TOOLING_STATUSES, "status")
-    with store.transaction():
+    with store.mutation(actor) as who:
         tool = get_tooling(store, code)
         if tool["status"] == status:
             raise ConflictError(f"tooling {tool['code']} is already {status}")

@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, clean_text, lining_remaining, require_positive
+from meltmark.units import clean_code, clean_text, decorate_lining, require_positive
 
 
 def create_ladle(
@@ -20,13 +20,12 @@ def create_ladle(
     capacity_g: int,
     lining_limit: int | None = None,
 ) -> dict[str, Any]:
-    who = clean_actor(actor)
     code = clean_code(code, "ladle code")
     name = clean_text(name, "ladle name")
     require_positive(capacity_g, "ladle capacity")
     if lining_limit is not None:
         require_positive(lining_limit, "lining limit")
-    with store.transaction():
+    with store.mutation(actor) as who:
         store.insert_unique(
             "INSERT INTO ladles (code, name, capacity_g, lining_limit, created_at) "
             "VALUES (?, ?, ?, ?, ?)",
@@ -41,8 +40,7 @@ def create_ladle(
 def get_ladle(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "ladle code")
     row = store.one_or_raise("SELECT * FROM ladles WHERE code = ?", (code,), "ladle", code)
-    row["lining_remaining"] = lining_remaining(row["lining_heats"], row["lining_limit"])
-    return row
+    return decorate_lining(row)
 
 
 def list_ladles(store: Store, status: str | None = None) -> list[dict[str, Any]]:
@@ -53,19 +51,16 @@ def list_ladles(store: Store, status: str | None = None) -> list[dict[str, Any]]
         "WHERE (? IS NULL OR l.status = ?) GROUP BY l.id ORDER BY l.code",
         (s, s),
     )
-    for row in rows:
-        row["lining_remaining"] = lining_remaining(row["lining_heats"], row["lining_limit"])
-    return rows
+    return [decorate_lining(row) for row in rows]
 
 
 def set_ladle_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     """Status changes mirror furnaces: retired is final, and returning from
     relining resets the lining counter. in_use is set by pouring, not here."""
-    who = clean_actor(actor)
     status = specs.check_member(status, specs.LADLE_STATUSES, "status")
     if status == "in_use":
         raise ValidationError("a ladle becomes in_use by starting a pour, not by set-status")
-    with store.transaction():
+    with store.mutation(actor) as who:
         ladle = get_ladle(store, code)
         if ladle["status"] == status:
             raise ConflictError(f"ladle {ladle['code']} is already {status}")
@@ -87,10 +82,9 @@ def record_preheat(
 ) -> dict[str, Any]:
     """Record a ladle preheat. A ladle that has never been preheated, or was
     relined since, must be preheated before the next pour."""
-    who = clean_actor(actor)
     if not (0 < temp_c <= 2000):
         raise ValidationError(f"preheat temperature must be 1..2000 C, got {temp_c}")
-    with store.transaction():
+    with store.mutation(actor) as who:
         ladle = get_ladle(store, code)
         if ladle["status"] not in ("available", "maintenance"):
             raise ConflictError(f"ladle {ladle['code']} is {ladle['status']}; cannot preheat")
