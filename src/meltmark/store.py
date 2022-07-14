@@ -13,6 +13,7 @@ from typing import Any
 
 from meltmark.errors import ConflictError, NotFoundError, StoreError
 from meltmark.migrations import MIGRATIONS
+from meltmark.units import clean_actor
 
 
 def utc_now() -> str:
@@ -88,6 +89,14 @@ class Store:
             self.conn.execute("COMMIT")
         finally:
             self._depth = 0
+
+    @contextmanager
+    def mutation(self, actor: str | None) -> Iterator[str]:
+        """The boundary every mutation crosses: a required non-blank actor,
+        cleaned once, inside the one transaction. Yields the actor to audit."""
+        who = clean_actor(actor)
+        with self.transaction():
+            yield who
 
     @contextmanager
     def savepoint(self, name: str) -> Iterator[None]:

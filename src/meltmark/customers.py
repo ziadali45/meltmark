@@ -3,16 +3,15 @@
 from typing import Any
 
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, clean_text, like_pattern
+from meltmark.units import clean_code, clean_text, like_pattern
 
 
 def create_customer(
     store: Store, actor: str | None, code: str, name: str, contact: str = ""
 ) -> dict[str, Any]:
-    who = clean_actor(actor)
     code = clean_code(code, "customer code")
     name = clean_text(name, "customer name")
-    with store.transaction():
+    with store.mutation(actor) as who:
         store.insert_unique(
             "INSERT INTO customers (code, name, contact, created_at) VALUES (?, ?, ?, ?)",
             (code, name, contact.strip(), utc_now()),

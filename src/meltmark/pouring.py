@@ -5,13 +5,17 @@ declares a pour temperature, the initial temperature and every mold
 temperature must stay inside the window in specs. Leftover metal in the
 ladle becomes returns stock that later heats can charge."""
 
-from datetime import datetime
 from typing import Any
 
 from meltmark import alloys, heats, ladles, molds, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, require_non_negative, require_positive
+from meltmark.units import (
+    clean_code,
+    parse_moment,
+    require_non_negative,
+    require_positive,
+)
 
 _SELECT = (
     "SELECT p.*, h.code AS heat_code, h.alloy_id, a.code AS alloy_code, "
@@ -49,9 +53,8 @@ def start_pour(
 ) -> dict[str, Any]:
     """Open a pour: heat must be melted, ladle pourable (available,
     preheated, lining left). The ladle is in_use until the pour finishes."""
-    who = clean_actor(actor)
     code = clean_code(code, "pour code")
-    with store.transaction():
+    with store.mutation(actor) as who:
         heat = heats.get_heat(store, heat_code)
         if heat["status"] != "melted":
             raise ConflictError(f"heat {heat['code']} is {heat['status']}; only melted heats pour")
@@ -124,8 +127,7 @@ def add_reading(
     """Record a temperature reading during an open pour. Readings are judged
     against the alloy window; an out-of-window reading is refused loudly
     rather than filed as if it were acceptable."""
-    who = clean_actor(actor)
-    with store.transaction():
+    with store.mutation(actor) as who:
         pour = get_pour(store, pour_code)
         if pour["status"] != "open":
             raise ConflictError(f"pour {pour['code']} is {pour['status']}; readings are closed")
@@ -142,16 +144,6 @@ def add_reading(
     return get_pour(store, pour_code)
 
 
-def _moment(text: str, what: str) -> datetime:
-    try:
-        parsed = datetime.fromisoformat(text)
-    except ValueError as exc:
-        raise ValidationError(f"{what} must be an ISO timestamp, got {text!r}") from exc
-    if parsed.tzinfo is None:
-        raise ValidationError(f"{what} must carry a timezone offset, got {text!r}")
-    return parsed
-
-
 def pour_mold(
     store: Store,
     actor: str | None,
@@ -165,10 +157,9 @@ def pour_mold(
     allocated to this pour's heat; cumulative poured mass may exceed
     neither the ladle capacity nor the heat's charge, and timestamps must
     not run backwards along the sequence."""
-    who = clean_actor(actor)
     if poured_g is not None:
         require_positive(poured_g, "poured mass")
-    with store.transaction():
+    with store.mutation(actor) as who:
         pour = get_pour(store, pour_code)
         if pour["status"] != "open":
             raise ConflictError(f"pour {pour['code']} is {pour['status']}; molds are closed")
@@ -201,10 +192,10 @@ def pour_mold(
                 f"{int(already['g']) + mass} g poured into molds"
             )
         stamp = at or utc_now()
-        moment = _moment(stamp, "pour time")
-        if moment < _moment(pour["started_at"], "pour start"):
+        moment = parse_moment(stamp, "pour time")
+        if moment < parse_moment(pour["started_at"], "pour start"):
             raise ValidationError("mold pour time is before the pour started")
-        if pour["molds"] and moment < _moment(pour["molds"][-1]["poured_at"], "last pour"):
+        if pour["molds"] and moment < parse_moment(pour["molds"][-1]["poured_at"], "last pour"):
             raise ValidationError("mold pour times must not run backwards in sequence")
         sequence = pour["mold_count"] + 1
         store.conn.execute(
@@ -226,9 +217,8 @@ def complete_pour(
 ) -> dict[str, Any]:
     """Finish a pour with the metal left in the ladle. Leftover becomes
     returns stock. Completing wears the ladle lining and spends its preheat."""
-    who = clean_actor(actor)
     require_non_negative(leftover_g, "leftover mass")
-    with store.transaction():
+    with store.mutation(actor) as who:
         pour = get_pour(store, pour_code)
         if pour["status"] != "open":
             raise ConflictError(f"pour {pour['code']} is {pour['status']}; cannot complete")
@@ -240,7 +230,7 @@ def complete_pour(
                 f"exceeds ladle capacity {pour['ladle_capacity_g']} g"
             )
         stamp = at or utc_now()
-        if _moment(stamp, "finish time") < _moment(pour["started_at"], "pour start"):
+        if parse_moment(stamp, "finish time") < parse_moment(pour["started_at"], "pour start"):
             raise ValidationError("pour finish time is before it started")
         store.conn.execute(
             "UPDATE pours SET status = 'completed', leftover_g = ?, finished_at = ? WHERE id = ?",
@@ -259,8 +249,7 @@ def complete_pour(
 
 def cancel_pour(store: Store, actor: str | None, pour_code: str) -> dict[str, Any]:
     """Cancel an open pour that has not poured any mold yet, freeing the ladle."""
-    who = clean_actor(actor)
-    with store.transaction():
+    with store.mutation(actor) as who:
         pour = get_pour(store, pour_code)
         if pour["status"] != "open":
             raise ConflictError(f"pour {pour['code']} is {pour['status']}; cannot cancel")
