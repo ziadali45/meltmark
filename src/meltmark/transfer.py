@@ -11,7 +11,6 @@ from meltmark import alloys, customers, furnaces, heats, orders, specs, tooling
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.exporting import BUNDLE_VERSION
 from meltmark.store import Store
-from meltmark.units import clean_actor
 
 
 def _row(value: Any, section: str, index: int, fields: set[str]) -> dict[str, Any]:
@@ -262,7 +261,6 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
 def import_bundle(store: Store, actor: str | None, bundle: Any) -> dict[str, Any]:
     """Import a bundle in one transaction, savepoint per row. Returns counts
     and per-row errors; the caller maps any error to the partial exit code."""
-    who = clean_actor(actor)
     if not isinstance(bundle, dict):
         raise ValidationError("bundle must be a JSON object")
     unknown = set(bundle) - {"version", *(name for name, _ in _SECTIONS)}
@@ -274,7 +272,7 @@ def import_bundle(store: Store, actor: str | None, bundle: Any) -> dict[str, Any
         )
     imported: dict[str, int] = {}
     errors: list[dict[str, Any]] = []
-    with store.transaction():
+    with store.mutation(actor) as who:
         for section, handler in _SECTIONS:
             rows = bundle.get(section, [])
             if not isinstance(rows, list):

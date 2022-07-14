@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from cliutil import run, run_json
+from cliutil import run, run_json, seed_alloy
 from meltmark.migrations import MIGRATIONS
 
 
@@ -116,19 +116,7 @@ def test_tooling_and_furnace_cli(db: Path, capsys: pytest.CaptureFixture[str]) -
 
 
 def test_order_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    run(
-        db,
-        "--actor",
-        "sam",
-        "alloy",
-        "add",
-        "--code",
-        "GJL250",
-        "--name",
-        "Grey",
-        "--family",
-        "iron",
-    )
+    seed_alloy(db)
     run(db, "--actor", "sam", "customer", "add", "--code", "ACME", "--name", "Acme")
     capsys.readouterr()
     code, payload = run_json(
@@ -190,19 +178,7 @@ def test_order_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_heat_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    run(
-        db,
-        "--actor",
-        "sam",
-        "alloy",
-        "add",
-        "--code",
-        "GJL250",
-        "--name",
-        "Grey",
-        "--family",
-        "iron",
-    )
+    seed_alloy(db)
     run(
         db,
         "--actor",
@@ -279,19 +255,7 @@ def test_heat_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_report_and_audit_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    run(
-        db,
-        "--actor",
-        "sam",
-        "alloy",
-        "add",
-        "--code",
-        "GJL250",
-        "--name",
-        "Grey",
-        "--family",
-        "iron",
-    )
+    seed_alloy(db)
     capsys.readouterr()
     code, payload = run_json(db, capsys, "report", "summary")
     assert code == 0
@@ -306,19 +270,7 @@ def test_report_and_audit_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> N
 def test_export_import_backup_restore_cli(
     db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    run(
-        db,
-        "--actor",
-        "sam",
-        "alloy",
-        "add",
-        "--code",
-        "GJL250",
-        "--name",
-        "Grey",
-        "--family",
-        "iron",
-    )
+    seed_alloy(db)
     capsys.readouterr()
     bundle_path = tmp_path / "bundle.json"
     assert run(db, "export", "--out", str(bundle_path)) == 0
