@@ -18,7 +18,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (56)
+## Commands (63)
 
 | Command | Purpose |
 | --- | --- |
@@ -72,6 +72,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `pour cancel CODE` | Cancel a pour that poured no molds |
 | `returns list [--alloy]` | Leftover returns stock by pour |
 | `returns use --pour POUR --heat HEAT --mass-kg` | Charge returns into a planned heat |
+| `lot shakeout --code --mold --good [--scrap] [--scrap-reason] [--at]` | Shake out a poured mold into a lot |
+| `lot show CODE` | Show one lot with its finishing route |
+| `lot list [--status] [--order] [--heat]` | List lots |
+| `lot step-start CODE STEP [--at]` | Start the lot's current route step |
+| `lot step-complete CODE STEP [--at] [--duration-minutes]` | Complete an in-progress step |
+| `lot rework CODE --step STEP --reason REASON` | Send a lot back to a completed step |
+| `lot scrap CODE --quantity N --reason REASON` | Scrap castings during finishing |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `audit list [--entity] [--code] [--actor-filter] [--limit]` | Audit entries, newest first |
 | `export [--out PATH]` | Export a JSON bundle |

@@ -9,6 +9,7 @@ from pathlib import Path
 from meltmark import (
     __version__,
     backup,
+    cli_lots,
     cli_molding,
     cli_orders,
     cli_pouring,
@@ -22,7 +23,7 @@ from meltmark.render import render
 from meltmark.store import Store
 
 # Command groups in the order their help sections should appear.
-_GROUPS = (cli_system, cli_reference, cli_orders, cli_molding, cli_pouring)
+_GROUPS = (cli_system, cli_reference, cli_orders, cli_molding, cli_pouring, cli_lots)
 _HANDLERS: dict[str, Handler] = {}
 
 
