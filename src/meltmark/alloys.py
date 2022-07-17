@@ -80,6 +80,37 @@ def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[
     return get_alloy(store, code)
 
 
+def set_hardness_spec(
+    store: Store, actor: str | None, code: str, min_hb: int, max_hb: int
+) -> dict[str, Any]:
+    """Set the Brinell hardness specification heat treatment and inspection
+    judge results against."""
+    if not (0 < min_hb <= max_hb <= 1000):
+        raise ValidationError(
+            f"hardness spec must satisfy 0 < min <= max <= 1000 HB, got {min_hb}..{max_hb}"
+        )
+    with store.mutation(actor) as who:
+        alloy = get_alloy(store, code)
+        store.conn.execute(
+            "UPDATE alloys SET hardness_min_hb = ?, hardness_max_hb = ? WHERE id = ?",
+            (min_hb, max_hb, alloy["id"]),
+        )
+        store.audit(who, "set_hardness_spec", "alloy", alloy["code"], f"{min_hb}..{max_hb} HB")
+    return get_alloy(store, code)
+
+
+def hardness_verdict(alloy: dict[str, Any], hardness_hb: int) -> str:
+    """Judge a hardness result: in_spec, below_min, above_max, or no_spec
+    when the alloy declares no hardness specification."""
+    if alloy.get("hardness_min_hb") is None:
+        return "no_spec"
+    if hardness_hb < alloy["hardness_min_hb"]:
+        return "below_min"
+    if hardness_hb > alloy["hardness_max_hb"]:
+        return "above_max"
+    return "in_spec"
+
+
 def set_chemistry(
     store: Store,
     actor: str | None,
