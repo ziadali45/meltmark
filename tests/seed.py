@@ -8,10 +8,12 @@ from meltmark import (
     furnaces,
     heats,
     ladles,
+    lots,
     molds,
     orders,
     pouring,
     tooling,
+    treatment,
 )
 from meltmark.store import Store
 
@@ -57,3 +59,12 @@ def seed_poured_mold(store: Store) -> None:
     pouring.start_pour(store, ACTOR, "P-1", "H-1", "L-1", temp_c=1420)
     pouring.pour_mold(store, ACTOR, "P-1", "M-1", temp_c=1410)
     pouring.complete_pour(store, ACTOR, "P-1", leftover_g=10_000)
+
+
+def seed_treatment(store: Store) -> None:
+    """Poured mold shaken out as LOT-1 (4 good), hardness spec set, and an
+    available oven OVEN-1 ready to schedule cycles on."""
+    seed_poured_mold(store)
+    alloys.set_hardness_spec(store, ACTOR, "GJL250", 180, 240)
+    lots.shakeout_lot(store, ACTOR, "LOT-1", "M-1", 4)
+    treatment.create_unit(store, ACTOR, "OVEN-1", "Oven 1", "oven", 2_000_000)

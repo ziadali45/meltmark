@@ -2,13 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from cliutil import run, run_json, seed_alloy
+from cliutil import run, run_json, seed_alloy, seed_furnace
 from meltmark.migrations import MIGRATIONS
-
-
-@pytest.fixture()
-def db(tmp_path: Path) -> Path:
-    return tmp_path / "cli.db"
 
 
 def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -88,30 +83,13 @@ def test_tooling_and_furnace_cli(db: Path, capsys: pytest.CaptureFixture[str]) -
         == 0
     )
     capsys.readouterr()
-    code, payload = run_json(
-        db,
-        capsys,
-        "--actor",
-        "sam",
-        "furnace",
-        "add",
-        "--code",
-        "F1",
-        "--name",
-        "Induction 1",
-        "--kind",
-        "induction",
-        "--capacity-kg",
-        "1000",
-        "--lining-limit",
-        "50",
-    )
-    assert code == 0
+    payload = seed_furnace(db, capsys)
     assert payload["capacity_g"] == 1_000_000
     assert payload["lining_remaining"] == 50
     assert run(db, "--actor", "sam", "tooling", "set-status", "PAT-1", "maintenance") == 0
     capsys.readouterr()
     code, payload = run_json(db, capsys, "tooling", "list", "--status", "maintenance")
+    assert code == 0
     assert [t["code"] for t in payload["tooling"]] == ["PAT-1"]
 
 
@@ -179,23 +157,8 @@ def test_order_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_heat_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     seed_alloy(db)
-    run(
-        db,
-        "--actor",
-        "sam",
-        "furnace",
-        "add",
-        "--code",
-        "F1",
-        "--name",
-        "F",
-        "--kind",
-        "induction",
-        "--capacity-kg",
-        "1000",
-        "--lining-limit",
-        "50",
-    )
+    capsys.readouterr()
+    seed_furnace(db, capsys)
     run(
         db, "--actor", "sam", "heat", "add", "--code", "H-1", "--furnace", "F1", "--alloy", "GJL250"
     )
