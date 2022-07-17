@@ -79,3 +79,16 @@ def test_retire_and_search_escapes_wildcards(store: Store) -> None:
         alloys.require_alloy(store, "A356", active=True)
     with pytest.raises(ConflictError, match="already retired"):
         alloys.set_status(store, "sam", "A356", "retired")
+
+
+def test_hardness_spec_and_verdict(store: Store) -> None:
+    seed(store)
+    alloy = alloys.get_alloy(store, "GJL250")
+    assert alloys.hardness_verdict(alloy, 200) == "no_spec"
+    alloy = alloys.set_hardness_spec(store, "sam", "GJL250", 180, 240)
+    assert (alloy["hardness_min_hb"], alloy["hardness_max_hb"]) == (180, 240)
+    assert alloys.hardness_verdict(alloy, 179) == "below_min"
+    assert alloys.hardness_verdict(alloy, 210) == "in_spec"
+    assert alloys.hardness_verdict(alloy, 241) == "above_max"
+    with pytest.raises(ValidationError, match="hardness spec must satisfy"):
+        alloys.set_hardness_spec(store, "sam", "GJL250", 240, 180)

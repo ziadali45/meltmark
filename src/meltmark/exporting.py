@@ -15,6 +15,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
     by_code: dict[str, dict[str, Any]] = {}
     for row in store.rows(
         "SELECT a.code, a.name, a.family, a.status, a.melt_temp_c, a.pour_temp_c, "
+        "a.hardness_min_hb, a.hardness_max_hb, "
         "c.element, c.min_bp, c.max_bp, c.target_bp FROM alloys a "
         "LEFT JOIN chemistry c ON c.alloy_id = a.id ORDER BY a.code, c.element"
     ):
@@ -27,6 +28,8 @@ def export_bundle(store: Store) -> dict[str, Any]:
                 "status": row["status"],
                 "melt_temp_c": row["melt_temp_c"],
                 "pour_temp_c": row["pour_temp_c"],
+                "hardness_min_hb": row["hardness_min_hb"],
+                "hardness_max_hb": row["hardness_max_hb"],
                 "chemistry": [],
             }
             by_code[row["code"]] = alloy

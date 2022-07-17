@@ -49,7 +49,17 @@ def _import_alloy(store: Store, actor: str, raw: Any, index: int) -> None:
         raw,
         "alloys",
         index,
-        {"code", "name", "family", "status", "melt_temp_c", "pour_temp_c", "chemistry"},
+        {
+            "code",
+            "name",
+            "family",
+            "status",
+            "melt_temp_c",
+            "pour_temp_c",
+            "hardness_min_hb",
+            "hardness_max_hb",
+            "chemistry",
+        },
     )
     alloys.create_alloy(
         store,
@@ -75,6 +85,14 @@ def _import_alloy(store: Store, actor: str, raw: Any, index: int) -> None:
             _int(spec, "min_bp"),
             _int(spec, "max_bp"),
             _opt_int(spec, "target_bp"),
+        )
+    if row.get("hardness_min_hb") is not None:
+        alloys.set_hardness_spec(
+            store,
+            actor,
+            _text(row, "code"),
+            _int(row, "hardness_min_hb"),
+            _int(row, "hardness_max_hb"),
         )
     status = row.get("status", "active")
     if status != "active":
