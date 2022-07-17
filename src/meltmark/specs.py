@@ -87,6 +87,11 @@ LOT_STATUSES = ("in_route", "completed", "scrapped")
 ROUTE_STEPS = ("shakeout", "cut_off", "grinding", "heat_treatment", "machining", "coating")
 STEP_STATUSES = ("pending", "in_progress", "completed", "reworked")
 # Shared scrap/rework/nonconformance reason vocabulary.
+TREATMENT_UNIT_KINDS = ("furnace", "oven", "quench_tank")
+TREATMENT_UNIT_STATUSES = ("available", "maintenance", "retired")
+TREATMENT_KINDS = ("normalizing", "annealing", "quench", "temper", "stress_relief")
+CYCLE_STATUSES = ("planned", "running", "completed", "cancelled")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
