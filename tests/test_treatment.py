@@ -1,18 +1,12 @@
 import pytest
 
-from meltmark import lots, treatment
+from meltmark import treatment
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR, seed_poured_mold
+from seed import ACTOR, seed_treatment
 
 START = "2026-12-26T08:00:00+00:00"
 END = "2026-12-26T12:00:00+00:00"
-
-
-def _ready(store: Store) -> None:
-    seed_poured_mold(store)
-    lots.shakeout_lot(store, ACTOR, "LOT-1", "M-1", 4)
-    treatment.create_unit(store, ACTOR, "OVEN-1", "Oven 1", "oven", 2_000_000)
 
 
 def _schedule(store: Store, code: str = "TC-1", start: str = START, end: str = END) -> dict:
@@ -22,7 +16,7 @@ def _schedule(store: Store, code: str = "TC-1", start: str = START, end: str = E
 
 
 def test_schedule_cycle(store: Store) -> None:
-    _ready(store)
+    seed_treatment(store)
     cycle = _schedule(store)
     assert cycle["status"] == "planned"
     assert cycle["unit_code"] == "OVEN-1"
@@ -33,7 +27,7 @@ def test_schedule_cycle(store: Store) -> None:
 
 
 def test_schedule_overlap_refused(store: Store) -> None:
-    _ready(store)
+    seed_treatment(store)
     _schedule(store)
     with pytest.raises(ConflictError, match="overlapping that window"):
         _schedule(store, "TC-2", "2026-12-26T11:00:00+00:00", "2026-12-26T13:00:00+00:00")
@@ -45,7 +39,7 @@ def test_schedule_overlap_refused(store: Store) -> None:
 
 
 def test_schedule_validation(store: Store) -> None:
-    _ready(store)
+    seed_treatment(store)
     with pytest.raises(ValidationError, match="planned end must be after"):
         _schedule(store, "TC-1", END, START)
     with pytest.raises(ValidationError, match="peak temperature"):
