@@ -217,4 +217,37 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        5,
+        """
+        ALTER TABLE alloys ADD COLUMN hardness_min_hb INTEGER;
+        ALTER TABLE alloys ADD COLUMN hardness_max_hb INTEGER;
+        CREATE TABLE treatment_units (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            max_load_g INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'available',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE treatment_cycles (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            unit_id INTEGER NOT NULL REFERENCES treatment_units(id),
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'planned',
+            planned_start TEXT NOT NULL,
+            planned_end TEXT NOT NULL,
+            actual_start TEXT,
+            actual_end TEXT,
+            peak_temp_c INTEGER NOT NULL,
+            soak_minutes INTEGER NOT NULL,
+            load_g INTEGER NOT NULL,
+            hardness_hb INTEGER,
+            created_at TEXT NOT NULL
+        );
+        """,
+    ),
 )
