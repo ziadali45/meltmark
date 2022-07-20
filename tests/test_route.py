@@ -1,16 +1,11 @@
 import pytest
 
-from meltmark import lots, route
+from meltmark import route
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR, seed_poured_mold
+from seed import ACTOR, seed_lot
 
 STEPS = ["cut_off", "grinding", "heat_treatment", "machining", "coating"]
-
-
-def _lot(store: Store) -> None:
-    seed_poured_mold(store)
-    lots.shakeout_lot(store, ACTOR, "LOT-1", "M-1", 4)
 
 
 def _run_step(store: Store, step: str, start: str, end: str) -> dict:
@@ -19,7 +14,7 @@ def _run_step(store: Store, step: str, start: str, end: str) -> dict:
 
 
 def test_route_runs_in_sequence_to_completion(store: Store) -> None:
-    _lot(store)
+    seed_lot(store)
     with pytest.raises(ConflictError, match="current step is cut_off"):
         route.start_step(store, ACTOR, "LOT-1", "grinding")
     with pytest.raises(ConflictError, match="is pending"):
@@ -43,7 +38,7 @@ def test_route_runs_in_sequence_to_completion(store: Store) -> None:
 
 
 def test_rework_loop_keeps_history(store: Store) -> None:
-    _lot(store)
+    seed_lot(store)
     _run_step(store, "cut_off", "2026-12-25T08:00:00+00:00", "2026-12-25T08:30:00+00:00")
     _run_step(store, "grinding", "2026-12-25T09:00:00+00:00", "2026-12-25T09:30:00+00:00")
     with pytest.raises(ValidationError, match="back to shakeout"):
@@ -68,7 +63,7 @@ def test_rework_loop_keeps_history(store: Store) -> None:
 
 
 def test_scrap_during_route(store: Store) -> None:
-    _lot(store)
+    seed_lot(store)
     lot = route.scrap_from_lot(store, ACTOR, "LOT-1", 1, "crack")
     assert (lot["quantity_good"], lot["quantity_scrap"], lot["scrap_bp"]) == (3, 1, 2500)
     with pytest.raises(ConflictError, match="cannot scrap 4"):
@@ -80,7 +75,7 @@ def test_scrap_during_route(store: Store) -> None:
 
 
 def test_step_timing_validation(store: Store) -> None:
-    _lot(store)
+    seed_lot(store)
     route.start_step(store, ACTOR, "LOT-1", "cut_off", at="2026-12-25T08:00:00+00:00")
     with pytest.raises(ConflictError, match="already in progress"):
         route.start_step(store, ACTOR, "LOT-1", "cut_off")
