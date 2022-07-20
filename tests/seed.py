@@ -61,10 +61,15 @@ def seed_poured_mold(store: Store) -> None:
     pouring.complete_pour(store, ACTOR, "P-1", leftover_g=10_000)
 
 
-def seed_treatment(store: Store) -> None:
-    """Poured mold shaken out as LOT-1 (4 good), hardness spec set, and an
-    available oven OVEN-1 ready to schedule cycles on."""
+def seed_lot(store: Store) -> None:
+    """Poured mold M-1 shaken out as lot LOT-1 with 4 good castings."""
     seed_poured_mold(store)
-    alloys.set_hardness_spec(store, ACTOR, "GJL250", 180, 240)
     lots.shakeout_lot(store, ACTOR, "LOT-1", "M-1", 4)
+
+
+def seed_treatment(store: Store) -> None:
+    """Lot LOT-1, hardness spec set, and an available oven OVEN-1 ready to
+    schedule cycles on."""
+    seed_lot(store)
+    alloys.set_hardness_spec(store, ACTOR, "GJL250", 180, 240)
     treatment.create_unit(store, ACTOR, "OVEN-1", "Oven 1", "oven", 2_000_000)
