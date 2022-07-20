@@ -35,6 +35,10 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     chem.add_argument("--min", required=True, dest="min_pct")
     chem.add_argument("--max", required=True, dest="max_pct")
     chem.add_argument("--target", dest="target_pct")
+    hardness = alloy_sub.add_parser("hardness-set", help="set the Brinell hardness spec (HB)")
+    hardness.add_argument("code")
+    hardness.add_argument("--min-hb", required=True, type=int)
+    hardness.add_argument("--max-hb", required=True, type=int)
     check = alloy_sub.add_parser(
         "chemistry-check", help="judge measured percents, e.g. C=3.40 Si=2.00"
     )
@@ -108,6 +112,11 @@ def _alloy(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
         return {"alloys": alloys.list_alloys(store, args.search, args.family)}, 0
     if args.alloy_command == "set-status":
         return alloys.set_status(store, config.actor, args.code, args.status), 0
+    if args.alloy_command == "hardness-set":
+        return (
+            alloys.set_hardness_spec(store, config.actor, args.code, args.min_hb, args.max_hb),
+            0,
+        )
     if args.alloy_command == "chemistry-set":
         return (
             alloys.set_chemistry(
