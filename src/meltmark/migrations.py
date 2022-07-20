@@ -250,4 +250,66 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        6,
+        """
+        CREATE TABLE inspection_plans (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            part_number TEXT NOT NULL,
+            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            revision INTEGER NOT NULL DEFAULT 1,
+            sample_size INTEGER NOT NULL DEFAULT 1,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE plan_checks (
+            id INTEGER PRIMARY KEY,
+            plan_id INTEGER NOT NULL REFERENCES inspection_plans(id),
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            min_value INTEGER,
+            max_value INTEGER,
+            nominal_value INTEGER,
+            UNIQUE (plan_id, name)
+        );
+        CREATE TABLE inspections (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            plan_id INTEGER NOT NULL REFERENCES inspection_plans(id),
+            status TEXT NOT NULL DEFAULT 'open',
+            decision_reason TEXT,
+            created_at TEXT NOT NULL,
+            decided_at TEXT,
+            decided_by TEXT
+        );
+        CREATE TABLE inspection_results (
+            id INTEGER PRIMARY KEY,
+            inspection_id INTEGER NOT NULL REFERENCES inspections(id),
+            check_id INTEGER NOT NULL REFERENCES plan_checks(id),
+            measured_value INTEGER,
+            verdict TEXT NOT NULL,
+            note TEXT,
+            recorded_by TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE (inspection_id, check_id)
+        );
+        CREATE TABLE nonconformances (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            inspection_id INTEGER REFERENCES inspections(id),
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            reason_code TEXT NOT NULL,
+            severity TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            disposition TEXT,
+            description TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            closed_at TEXT,
+            closed_by TEXT,
+            closure_note TEXT
+        );
+        """,
+    ),
 )

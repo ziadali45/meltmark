@@ -92,6 +92,18 @@ TREATMENT_UNIT_STATUSES = ("available", "maintenance", "retired")
 TREATMENT_KINDS = ("normalizing", "annealing", "quench", "temper", "stress_relief")
 CYCLE_STATUSES = ("planned", "running", "completed", "cancelled")
 
+# Inspection plan check kinds. Dimensional values are integer micrometres,
+# hardness integer Brinell HB; ndt/visual checks are judged pass/fail with
+# no numeric limits.
+CHECK_KINDS = ("dimensional", "hardness", "ndt", "visual")
+NUMERIC_CHECK_KINDS = ("dimensional", "hardness")
+PLAN_STATUSES = ("active", "retired")
+INSPECTION_STATUSES = ("open", "accepted", "rejected")
+RESULT_VERDICTS = ("pass", "fail")
+NCR_SEVERITIES = ("minor", "major", "critical")
+NCR_STATUSES = ("open", "closed")
+NCR_DISPOSITIONS = ("scrap", "rework", "use_as_is", "return_to_melt")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
