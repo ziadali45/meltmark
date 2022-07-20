@@ -15,6 +15,7 @@ from meltmark import (
     cli_pouring,
     cli_reference,
     cli_system,
+    cli_treatment,
 )
 from meltmark.cli_common import Handler
 from meltmark.config import Config
@@ -23,7 +24,15 @@ from meltmark.render import render
 from meltmark.store import Store
 
 # Command groups in the order their help sections should appear.
-_GROUPS = (cli_system, cli_reference, cli_orders, cli_molding, cli_pouring, cli_lots)
+_GROUPS = (
+    cli_system,
+    cli_reference,
+    cli_orders,
+    cli_molding,
+    cli_pouring,
+    cli_lots,
+    cli_treatment,
+)
 _HANDLERS: dict[str, Handler] = {}
 
 

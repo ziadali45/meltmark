@@ -18,7 +18,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (63)
+## Commands (74)
 
 | Command | Purpose |
 | --- | --- |
@@ -29,6 +29,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `alloy set-status CODE active\|retired` | Activate or retire an alloy |
 | `alloy chemistry-set CODE --element --min --max [--target]` | Set one element range (percent) |
 | `alloy chemistry-check CODE ELEMENT=PCT...` | Judge a measured composition; exit 1 if it fails |
+| `alloy hardness-set CODE --min-hb --max-hb` | Set the Brinell hardness spec judged on treatment certificates |
 | `customer add --code --name [--contact]` | Add a customer |
 | `customer list [--search]` | List customers with order counts |
 | `tooling add --code --kind pattern\|core_box --name [--alloy] [--cavities] [--material]` | Add tooling |
@@ -79,6 +80,16 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lot step-complete CODE STEP [--at] [--duration-minutes]` | Complete an in-progress step |
 | `lot rework CODE --step STEP --reason REASON` | Send a lot back to a completed step |
 | `lot scrap CODE --quantity N --reason REASON` | Scrap castings during finishing |
+| `treatment-unit add --code --name --kind --capacity-kg` | Register a furnace, oven or quench tank |
+| `treatment-unit list` | List treatment units with cycle counts |
+| `treatment-unit set-status CODE STATUS` | Set a unit available, maintenance or retired |
+| `treatment schedule --code --unit --lot --kind --start --end --peak-temp-c --soak-minutes --load-kg` | Book a cycle; overlapping cycles on one unit are refused |
+| `treatment show CODE` | Show one cycle |
+| `treatment list [--status] [--unit]` | List cycles |
+| `treatment start CODE [--at]` | Start a planned cycle |
+| `treatment complete CODE [--hardness-hb] [--at]` | Complete a running cycle, recording measured hardness |
+| `treatment cancel CODE` | Cancel a planned cycle, freeing its window |
+| `treatment certificate CODE` | Certificate data for a completed cycle, hardness judged vs alloy spec |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `audit list [--entity] [--code] [--actor-filter] [--limit]` | Audit entries, newest first |
 | `export [--out PATH]` | Export a JSON bundle |
