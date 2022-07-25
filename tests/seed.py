@@ -7,6 +7,7 @@ from meltmark import (
     customers,
     furnaces,
     heats,
+    inspection_plans,
     ladles,
     lots,
     molds,
@@ -65,6 +66,15 @@ def seed_lot(store: Store) -> None:
     """Poured mold M-1 shaken out as lot LOT-1 with 4 good castings."""
     seed_poured_mold(store)
     lots.shakeout_lot(store, ACTOR, "LOT-1", "M-1", 4)
+
+
+def seed_inspection_plan(store: Store) -> None:
+    """Plan IP-1 for part PH-100: bore 49.90-50.10 mm, hardness 180-240 HB,
+    and a pass/fail crack test."""
+    inspection_plans.create_plan(store, ACTOR, "IP-1", "PH-100", "GJL250", sample_size=2)
+    inspection_plans.add_check(store, ACTOR, "IP-1", "bore", "dimensional", 49_900, 50_100, 50_000)
+    inspection_plans.add_check(store, ACTOR, "IP-1", "hardness", "hardness", 180, 240)
+    inspection_plans.add_check(store, ACTOR, "IP-1", "crack test", "ndt")
 
 
 def seed_treatment(store: Store) -> None:
