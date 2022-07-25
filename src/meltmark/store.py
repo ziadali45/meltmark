@@ -143,6 +143,16 @@ class Store:
             raise NotFoundError(f"{what} not found: {code}")
         return row
 
+    def filtered(
+        self, sql: str, filters: Sequence[tuple[str, Any]], order_by: str
+    ) -> list[dict[str, Any]]:
+        """Run ``sql`` with the given ``(clause, value)`` filters, skipping
+        values that are None, so list queries share one WHERE builder.
+        Clauses are fixed strings from the caller; values stay bound."""
+        active = [(clause, value) for clause, value in filters if value is not None]
+        where = f" WHERE {' AND '.join(clause for clause, _ in active)}" if active else ""
+        return self.rows(sql + where + f" ORDER BY {order_by}", [v for _, v in active])
+
     def in_rows(self, table_sql: str, values: Sequence[Any]) -> list[dict[str, Any]]:
         """Fetch rows whose code is in ``values`` with one bound JSON parameter."""
         return self.rows(table_sql, (json.dumps(list(values)),))

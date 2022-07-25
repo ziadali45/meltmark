@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import molds, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, require_non_negative
+from meltmark.units import clean_code, code_filter, require_non_negative
 
 _SELECT = (
     "SELECT l.*, m.code AS mold_code, o.code AS order_code, o.part_number, "
@@ -131,12 +131,13 @@ def list_lots(
     order_code: str | None = None,
     heat_code: str | None = None,
 ) -> list[dict[str, Any]]:
-    s = specs.check_member(status, specs.LOT_STATUSES, "status") if status else None
-    order = clean_code(order_code, "order code") if order_code else None
-    heat = clean_code(heat_code, "heat code") if heat_code else None
-    rows = store.rows(
-        _SELECT + "WHERE (? IS NULL OR l.status = ?) AND (? IS NULL OR o.code = ?) "
-        "AND (? IS NULL OR h.code = ?) ORDER BY l.code",
-        (s, s, order, order, heat, heat),
+    rows = store.filtered(
+        _SELECT,
+        [
+            specs.member_filter("l.status = ?", status, specs.LOT_STATUSES, "status"),
+            code_filter("o.code = ?", order_code, "order code"),
+            code_filter("h.code = ?", heat_code, "heat code"),
+        ],
+        "l.code",
     )
     return [_decorate(r) for r in rows]

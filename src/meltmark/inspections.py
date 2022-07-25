@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import inspection_plans, lots, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, clean_text
+from meltmark.units import clean_code, clean_text, code_filter
 
 _SELECT = """
 SELECT i.*, l.code AS lot_code, m.code AS mold_code, o.code AS order_code,
@@ -83,16 +83,16 @@ def get_inspection(store: Store, code: str) -> dict[str, Any]:
 def list_inspections(
     store: Store, status: str | None = None, lot_code: str | None = None
 ) -> list[dict[str, Any]]:
-    clauses: list[str] = []
-    params: list[Any] = []
-    if status is not None:
-        clauses.append("i.status = ?")
-        params.append(specs.check_member(status, specs.INSPECTION_STATUSES, "inspection status"))
-    if lot_code is not None:
-        clauses.append("l.code = ?")
-        params.append(clean_code(lot_code, "lot code"))
-    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
-    return store.rows(_SELECT + where + " ORDER BY i.code", params)
+    return store.filtered(
+        _SELECT,
+        [
+            specs.member_filter(
+                "i.status = ?", status, specs.INSPECTION_STATUSES, "inspection status"
+            ),
+            code_filter("l.code = ?", lot_code, "lot code"),
+        ],
+        "i.code",
+    )
 
 
 def record_result(
