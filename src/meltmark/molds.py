@@ -11,7 +11,7 @@ from typing import Any
 from meltmark import heats, orders, specs, tooling
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, require_non_negative, require_positive
+from meltmark.units import clean_code, code_filter, require_non_negative, require_positive
 
 _SELECT = (
     "SELECT m.*, o.code AS order_code, o.part_number, a.code AS alloy_code, "
@@ -104,13 +104,14 @@ def list_molds(
     order_code: str | None = None,
     heat_code: str | None = None,
 ) -> list[dict[str, Any]]:
-    s = specs.check_member(status, specs.MOLD_STATUSES, "status") if status else None
-    order = clean_code(order_code, "order code") if order_code else None
-    heat = clean_code(heat_code, "heat code") if heat_code else None
-    rows = store.rows(
-        _SELECT + "WHERE (? IS NULL OR m.status = ?) AND (? IS NULL OR o.code = ?) "
-        "AND (? IS NULL OR h.code = ?) ORDER BY m.code",
-        (s, s, order, order, heat, heat),
+    rows = store.filtered(
+        _SELECT,
+        [
+            specs.member_filter("m.status = ?", status, specs.MOLD_STATUSES, "status"),
+            code_filter("o.code = ?", order_code, "order code"),
+            code_filter("h.code = ?", heat_code, "heat code"),
+        ],
+        "m.code",
     )
     return [_decorate(r) for r in rows]
 

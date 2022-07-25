@@ -57,16 +57,14 @@ def get_plan(store: Store, code: str) -> dict[str, Any]:
 def list_plans(
     store: Store, status: str | None = None, part_number: str | None = None
 ) -> list[dict[str, Any]]:
-    clauses: list[str] = []
-    params: list[Any] = []
-    if status is not None:
-        clauses.append("p.status = ?")
-        params.append(specs.check_member(status, specs.PLAN_STATUSES, "plan status"))
-    if part_number is not None:
-        clauses.append("p.part_number = ?")
-        params.append(clean_text(part_number, "part number"))
-    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
-    rows = store.rows(_PLAN_SQL + where + " ORDER BY p.code", params)
+    rows = store.filtered(
+        _PLAN_SQL,
+        [
+            specs.member_filter("p.status = ?", status, specs.PLAN_STATUSES, "plan status"),
+            ("p.part_number = ?", clean_text(part_number, "part number") if part_number else None),
+        ],
+        "p.code",
+    )
     counts = {
         row["plan_id"]: row["n"]
         for row in store.rows("SELECT plan_id, COUNT(*) AS n FROM plan_checks GROUP BY plan_id")

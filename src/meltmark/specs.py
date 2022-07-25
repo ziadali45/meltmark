@@ -126,6 +126,14 @@ def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
     return cleaned
 
 
+def member_filter(
+    clause: str, value: str | None, allowed: tuple[str, ...], what: str
+) -> tuple[str, str | None]:
+    """One optional list filter on a vocabulary column: validated when
+    given, skipped by Store.filtered when None."""
+    return clause, check_member(value, allowed, what) if value else None
+
+
 def check_transition(
     entity: str, code: str, current: str, target: str, transitions: dict[str, tuple[str, ...]]
 ) -> None:

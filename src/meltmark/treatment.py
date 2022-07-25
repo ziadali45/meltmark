@@ -12,6 +12,7 @@ from meltmark.store import Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
+    code_filter,
     parse_moment,
     require_non_negative,
     require_positive,
@@ -177,10 +178,11 @@ def get_cycle(store: Store, code: str) -> dict[str, Any]:
 def list_cycles(
     store: Store, status: str | None = None, unit_code: str | None = None
 ) -> list[dict[str, Any]]:
-    s = specs.check_member(status, specs.CYCLE_STATUSES, "status") if status else None
-    unit = clean_code(unit_code, "treatment unit code") if unit_code else None
-    return store.rows(
-        _CYCLE_SELECT + "WHERE (? IS NULL OR c.status = ?) AND (? IS NULL OR u.code = ?) "
-        "ORDER BY c.planned_start, c.code",
-        (s, s, unit, unit),
+    return store.filtered(
+        _CYCLE_SELECT,
+        [
+            specs.member_filter("c.status = ?", status, specs.CYCLE_STATUSES, "status"),
+            code_filter("u.code = ?", unit_code, "treatment unit code"),
+        ],
+        "c.planned_start, c.code",
     )
