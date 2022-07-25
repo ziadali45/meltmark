@@ -85,6 +85,11 @@ def clean_code(text: str, what: str = "code") -> str:
     return code
 
 
+def code_filter(clause: str, value: str | None, what: str) -> tuple[str, str | None]:
+    """One optional list filter on a business-code column."""
+    return clause, clean_code(value, what) if value else None
+
+
 def clean_text(text: str, what: str) -> str:
     cleaned = text.strip()
     if not cleaned:

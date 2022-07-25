@@ -42,6 +42,39 @@ def seed_furnace(db: Path, capsys: pytest.CaptureFixture[str]) -> dict:
     return payload
 
 
+def add_order(
+    db: Path,
+    capsys: pytest.CaptureFixture[str],
+    code: str,
+    quantity: str,
+    casting_weight_kg: str,
+    unit_price: str,
+) -> tuple[int, dict]:
+    """Add an ACME/GJL250/PH-100 order through the CLI."""
+    return run_json(
+        db,
+        capsys,
+        "--actor",
+        "sam",
+        "order",
+        "add",
+        "--code",
+        code,
+        "--customer",
+        "ACME",
+        "--alloy",
+        "GJL250",
+        "--part",
+        "PH-100",
+        "--quantity",
+        quantity,
+        "--casting-weight-kg",
+        casting_weight_kg,
+        "--unit-price",
+        unit_price,
+    )
+
+
 def seed_alloy(db: Path) -> None:
     """Add the standard GJL250 alloy through the CLI, as several tests need."""
     code = run(
