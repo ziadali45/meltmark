@@ -62,6 +62,15 @@ def format_bp(bp: int) -> str:
     return f"{sign}{whole}.{frac:02d}"
 
 
+def parse_micrometres(text: str) -> int:
+    """Parse millimetres like '50.10' into integer micrometres, refusing
+    sub-micrometre precision."""
+    micrometres = _decimal(text, "length (mm)") * 1000
+    if micrometres != micrometres.to_integral_value():
+        raise ValidationError(f"length has sub-micrometre precision: {text!r}")
+    return int(micrometres)
+
+
 def require_positive(value: int, what: str) -> int:
     if value <= 0:
         raise ValidationError(f"{what} must be positive, got {value}")

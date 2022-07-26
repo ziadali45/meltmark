@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from cliutil import run, run_json
+from cliutil import actor_json, run, run_json
 from meltmark.store import Store
 from seed import seed_treatment
 
@@ -77,22 +77,13 @@ def test_treatment_cli_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> Non
         == 1  # conflict
     )
     capsys.readouterr()
-    code, cycle = run_json(
-        db,
-        capsys,
-        "--actor",
-        "lee",
-        "treatment",
-        "start",
-        "TC-1",
-        "--at",
-        "2026-12-26T08:05:00+00:00",
+    code, cycle = actor_json(
+        db, capsys, "lee", "treatment", "start", "TC-1", "--at", "2026-12-26T08:05:00+00:00"
     )
     assert (code, cycle["status"]) == (0, "running")
-    code, cycle = run_json(
+    code, cycle = actor_json(
         db,
         capsys,
-        "--actor",
         "lee",
         "treatment",
         "complete",
