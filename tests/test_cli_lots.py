@@ -3,20 +3,11 @@ from pathlib import Path
 import pytest
 
 from cliutil import run_json
-from meltmark.store import Store
-from seed import seed_poured_mold
 
 
-@pytest.fixture()
-def db(tmp_path: Path) -> Path:
-    path = tmp_path / "cli.db"
-    store = Store(path)
-    seed_poured_mold(store)
-    store.close()
-    return path
+def test_lot_cli_route(poured_db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = poured_db
 
-
-def test_lot_cli_route(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     def j(*argv: str) -> tuple[int, dict]:
         return run_json(db, capsys, *argv)
 

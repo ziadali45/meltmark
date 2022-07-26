@@ -3,20 +3,10 @@ from pathlib import Path
 import pytest
 
 from cliutil import actor_json, run, run_json
-from meltmark.store import Store
-from seed import seed_treatment
 
 
-@pytest.fixture()
-def db(tmp_path: Path) -> Path:
-    path = tmp_path / "cli.db"
-    store = Store(path)
-    seed_treatment(store)
-    store.close()
-    return path
-
-
-def test_treatment_cli_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_treatment_cli_flow(treatment_db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = treatment_db
     code, payload = run_json(db, capsys, "treatment-unit", "list")
     assert code == 0
     assert [u["code"] for u in payload["treatment_units"]] == ["OVEN-1"]
@@ -100,7 +90,8 @@ def test_treatment_cli_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> Non
     assert [c["code"] for c in payload["cycles"]] == ["TC-1"]
 
 
-def test_hardness_set_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_hardness_set_cli(treatment_db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = treatment_db
     code, alloy = run_json(
         db,
         capsys,

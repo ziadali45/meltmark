@@ -3,20 +3,10 @@ from pathlib import Path
 import pytest
 
 from cliutil import run, run_json
-from meltmark.store import Store
-from seed import seed_foundry
 
 
-@pytest.fixture()
-def db(tmp_path: Path) -> Path:
-    path = tmp_path / "cli.db"
-    store = Store(path)
-    seed_foundry(store, melt_heat=True)
-    store.close()
-    return path
-
-
-def test_mold_and_core_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_mold_and_core_cli(melted_db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = melted_db
     code, mold = run_json(
         db,
         capsys,
