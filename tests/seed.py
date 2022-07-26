@@ -8,6 +8,7 @@ from meltmark import (
     furnaces,
     heats,
     inspection_plans,
+    inspections,
     ladles,
     lots,
     molds,
@@ -83,3 +84,40 @@ def seed_treatment(store: Store) -> None:
     seed_lot(store)
     alloys.set_hardness_spec(store, ACTOR, "GJL250", 180, 240)
     treatment.create_unit(store, ACTOR, "OVEN-1", "Oven 1", "oven", 2_000_000)
+
+
+def schedule_cycle(
+    store: Store,
+    code: str = "TC-1",
+    kind: str = "normalizing",
+    start: str = "2026-12-26T08:00:00+00:00",
+    end: str = "2026-12-26T12:00:00+00:00",
+    peak_temp_c: int = 900,
+    soak_minutes: int = 120,
+) -> None:
+    """Book a cycle on OVEN-1 for LOT-1 with a 50 kg load. Defaults are the
+    standard normalizing cycle, 2026-12-26 08:00-12:00 UTC."""
+    treatment.schedule_cycle(
+        store,
+        ACTOR,
+        code,
+        unit_code="OVEN-1",
+        lot_code="LOT-1",
+        kind=kind,
+        planned_start=start,
+        planned_end=end,
+        peak_temp_c=peak_temp_c,
+        soak_minutes=soak_minutes,
+        load_g=50_000,
+    )
+
+
+def seed_rejected_inspection(store: Store) -> None:
+    """Plan IP-1 plus inspection INSP-1 of LOT-1 rejected for an oversize
+    bore (50.25 mm against a 50.10 mm maximum)."""
+    seed_inspection_plan(store)
+    inspections.open_inspection(store, ACTOR, "INSP-1", "LOT-1", "IP-1")
+    inspections.record_result(store, ACTOR, "INSP-1", "bore", measured_value=50_250)
+    inspections.record_result(store, ACTOR, "INSP-1", "hardness", measured_value=210)
+    inspections.record_result(store, ACTOR, "INSP-1", "crack test", verdict="pass")
+    inspections.decide(store, ACTOR, "INSP-1", "rejected", reason="bore oversize")
