@@ -7,7 +7,16 @@ import json
 from pathlib import Path
 from typing import Any
 
-from meltmark import audit, backup, exporting, production_reports, reports, traceability, transfer
+from meltmark import (
+    audit,
+    backup,
+    exporting,
+    health,
+    production_reports,
+    reports,
+    traceability,
+    transfer,
+)
 from meltmark.cli_common import Handler
 from meltmark.config import Config
 from meltmark.errors import ValidationError
@@ -16,6 +25,7 @@ from meltmark.store import Store
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
     sub.add_parser("init", help="create the database if needed and report its state")
+    sub.add_parser("health", help="integrity, foreign keys, schema and file mode check")
 
     report = sub.add_parser("report", help="aggregation reports")
     report_sub = report.add_subparsers(dest="report_command", required=True)
@@ -54,6 +64,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
     return {
         "init": _init,
+        "health": _health,
         "report": _report,
         "audit": _audit,
         "export": _export,
@@ -65,6 +76,10 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 def _init(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     row = store.one("SELECT MAX(version) AS v FROM schema_migrations")
     return {"db": str(config.db_path), "schema_version": row["v"] if row else None}, 0
+
+
+def _health(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    return health.check(store, config.db_path)
 
 
 def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
