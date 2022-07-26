@@ -24,11 +24,12 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (92)
+## Commands (93)
 
 | Command | Purpose |
 | --- | --- |
 | `init` | Create the database if needed and report schema version |
+| `health` | Integrity, foreign-key, schema-version and file-mode check; exit 1 if unhealthy |
 | `alloy add --code --name --family [--melt-temp-c] [--pour-temp-c]` | Add an alloy |
 | `alloy show CODE` | Show one alloy with its chemistry |
 | `alloy list [--search] [--family]` | List alloys |
