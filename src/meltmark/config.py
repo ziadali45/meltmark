@@ -10,3 +10,4 @@ class Config:
     db_path: Path
     actor: str | None = None
     json_output: bool = False
+    log_level: str = "WARNING"
