@@ -3,13 +3,19 @@
 Global options come before the command:
 
 ```console
-meltmark [--db PATH] [--actor NAME] [--json] <command> ...
+meltmark [--db PATH] [--actor NAME] [--json] [--log-level LEVEL] <command> ...
 ```
 
-- `--db PATH` — SQLite database path (default `meltmark.db`), created `0600`.
-- `--actor NAME` — who is making the change. Required for every mutation;
-  recorded in the audit trail. This is attribution, not authentication.
+- `--db PATH` — SQLite database path (default `$MELTMARK_DB` or
+  `meltmark.db`), created `0600`.
+- `--actor NAME` — who is making the change (default `$MELTMARK_ACTOR`).
+  Required for every mutation; recorded in the audit trail. This is
+  attribution, not authentication.
 - `--json` — emit JSON instead of text.
+- `--log-level LEVEL` — structured JSON logs on stderr, one object per
+  line (`DEBUG`/`INFO`/`WARNING`/`ERROR`/`CRITICAL`, default
+  `$MELTMARK_LOG_LEVEL` or `WARNING`). Stdout carries only the payload.
+  See `.env.example` for the environment variables; there are no secrets.
 
 Exit codes everywhere: `0` answered, `1` negative or partial answer,
 `2` unusable input or environment.

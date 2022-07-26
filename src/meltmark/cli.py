@@ -3,7 +3,9 @@
 register their own parsers and handlers; this module only assembles them."""
 
 import argparse
+import os
 import sys
+import time
 from pathlib import Path
 
 from meltmark import (
@@ -21,6 +23,7 @@ from meltmark import (
 from meltmark.cli_common import Handler
 from meltmark.config import Config
 from meltmark.errors import MeltmarkError
+from meltmark.observability import LOG_LEVELS, configure_logging, get_logger
 from meltmark.render import render
 from meltmark.store import Store
 
@@ -44,9 +47,23 @@ def build_parser() -> argparse.ArgumentParser:
         description="Metal casting foundry operations: alloys, patterns, furnaces, "
         "heats, and casting orders.",
     )
-    parser.add_argument("--db", default="meltmark.db", help="database path (default meltmark.db)")
-    parser.add_argument("--actor", help="who is making the change; required for mutations")
+    parser.add_argument(
+        "--db",
+        default=os.environ.get("MELTMARK_DB", "meltmark.db"),
+        help="database path (default $MELTMARK_DB or meltmark.db)",
+    )
+    parser.add_argument(
+        "--actor",
+        default=os.environ.get("MELTMARK_ACTOR"),
+        help="who is making the change; required for mutations (default $MELTMARK_ACTOR)",
+    )
     parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
+    parser.add_argument(
+        "--log-level",
+        choices=LOG_LEVELS,
+        default=os.environ.get("MELTMARK_LOG_LEVEL", "WARNING").upper(),
+        help="structured JSON log level on stderr (default $MELTMARK_LOG_LEVEL or WARNING)",
+    )
     parser.add_argument("--version", action="version", version=f"meltmark {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     for group in _GROUPS:
@@ -57,7 +74,13 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    config = Config(db_path=Path(args.db), actor=args.actor, json_output=args.json)
+    config = Config(
+        db_path=Path(args.db), actor=args.actor, json_output=args.json, log_level=args.log_level
+    )
+    configure_logging(config.log_level)
+    log = get_logger()
+    started = time.monotonic()
+    log.info("command_started", command=args.command, actor=config.actor)
     try:
         if args.command == "restore":
             # Restore creates the destination; opening the store first would
@@ -70,8 +93,21 @@ def main(argv: list[str] | None = None) -> int:
             finally:
                 store.close()
     except MeltmarkError as exc:
+        log.warning(
+            "command_failed",
+            command=args.command,
+            error_code=exc.code,
+            exit_code=exc.exit_code,
+            duration_ms=round((time.monotonic() - started) * 1000),
+        )
         error = {"error": exc.message, "code": exc.code}
         print(render(error, config.json_output), file=sys.stderr)
         return exc.exit_code
+    log.info(
+        "command_completed",
+        command=args.command,
+        exit_code=exit_code,
+        duration_ms=round((time.monotonic() - started) * 1000),
+    )
     print(render(payload, config.json_output))
     return exit_code
