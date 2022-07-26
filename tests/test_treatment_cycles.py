@@ -3,24 +3,12 @@ import pytest
 from meltmark import treatment, treatment_cycles
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR, seed_treatment
+from seed import ACTOR, schedule_cycle, seed_treatment
 
 
 def _ready(store: Store) -> None:
     seed_treatment(store)
-    treatment.schedule_cycle(
-        store,
-        ACTOR,
-        "TC-1",
-        "OVEN-1",
-        "LOT-1",
-        "normalizing",
-        "2026-12-26T08:00:00+00:00",
-        "2026-12-26T12:00:00+00:00",
-        900,
-        120,
-        50_000,
-    )
+    schedule_cycle(store)
 
 
 def test_cycle_lifecycle_and_certificate(store: Store) -> None:
@@ -47,18 +35,14 @@ def test_cycle_lifecycle_and_certificate(store: Store) -> None:
 
 
 def _schedule_temper(store: Store, code: str) -> None:
-    treatment.schedule_cycle(
+    schedule_cycle(
         store,
-        ACTOR,
         code,
-        "OVEN-1",
-        "LOT-1",
-        "temper",
-        "2026-12-26T13:00:00+00:00",
-        "2026-12-26T15:00:00+00:00",
-        550,
-        60,
-        50_000,
+        kind="temper",
+        start="2026-12-26T13:00:00+00:00",
+        end="2026-12-26T15:00:00+00:00",
+        peak_temp_c=550,
+        soak_minutes=60,
     )
 
 

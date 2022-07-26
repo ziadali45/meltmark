@@ -3,17 +3,12 @@ import pytest
 from meltmark import inspections, nonconformances
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR, seed_inspection_plan, seed_lot
+from seed import ACTOR, seed_inspection_plan, seed_lot, seed_rejected_inspection
 
 
 def _rejected(store: Store) -> None:
     seed_lot(store)
-    seed_inspection_plan(store)
-    inspections.open_inspection(store, ACTOR, "INSP-1", "LOT-1", "IP-1")
-    inspections.record_result(store, ACTOR, "INSP-1", "bore", measured_value=50_250)
-    inspections.record_result(store, ACTOR, "INSP-1", "hardness", measured_value=210)
-    inspections.record_result(store, ACTOR, "INSP-1", "crack test", verdict="pass")
-    inspections.decide(store, ACTOR, "INSP-1", "rejected", reason="bore oversize")
+    seed_rejected_inspection(store)
 
 
 def test_ncr_from_rejected_inspection_and_close(store: Store) -> None:
