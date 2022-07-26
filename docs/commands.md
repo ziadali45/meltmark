@@ -18,7 +18,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (88)
+## Commands (92)
 
 | Command | Purpose |
 | --- | --- |
@@ -105,6 +105,10 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `ncr list [--status] [--lot]` | List nonconformances |
 | `ncr close CODE --disposition [--note]` | Close with scrap/rework/use-as-is/return-to-melt; use-as-is needs a note |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
+| `report yield-scrap [--since] [--until]` | Good vs scrap castings and mass by alloy, lots shaken out in `[since, until)` |
+| `report wip` | Lots and good castings waiting at each finishing route step |
+| `report utilisation` | Furnace, ladle and treatment-unit use with lining wear |
+| `report trace --heat CODE \| --lot CODE \| --order CODE` | Full order -> heat -> pour -> mold -> lot -> treatment/inspection/NCR chain |
 | `audit list [--entity] [--code] [--actor-filter] [--limit]` | Audit entries, newest first |
 | `export [--out PATH]` | Export a JSON bundle |
 | `import PATH` | Import a JSON bundle; partial import exits 1 |
