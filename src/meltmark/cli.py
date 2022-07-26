@@ -9,6 +9,7 @@ from pathlib import Path
 from meltmark import (
     __version__,
     backup,
+    cli_inspection,
     cli_lots,
     cli_molding,
     cli_orders,
@@ -32,6 +33,7 @@ _GROUPS = (
     cli_pouring,
     cli_lots,
     cli_treatment,
+    cli_inspection,
 )
 _HANDLERS: dict[str, Handler] = {}
 
