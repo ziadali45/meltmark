@@ -3,20 +3,10 @@ from pathlib import Path
 import pytest
 
 from cliutil import actor_json, run_json
-from meltmark.store import Store
-from seed import seed_lot
 
 
-@pytest.fixture()
-def db(tmp_path: Path) -> Path:
-    path = tmp_path / "cli.db"
-    store = Store(path)
-    seed_lot(store)
-    store.close()
-    return path
-
-
-def test_inspection_cli_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_inspection_cli_flow(lot_db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db = lot_db
     sam = ("--actor", "sam")
     code, plan = run_json(
         db,

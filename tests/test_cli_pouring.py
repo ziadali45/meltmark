@@ -5,18 +5,16 @@ import pytest
 from cliutil import run_json
 from meltmark import molds
 from meltmark.store import Store
-from seed import ACTOR, seed_foundry
+from seed import ACTOR
 
 
 @pytest.fixture()
-def db(tmp_path: Path) -> Path:
-    path = tmp_path / "cli.db"
-    store = Store(path)
-    seed_foundry(store, melt_heat=True)
+def db(melted_db: Path) -> Path:
+    store = Store(melted_db)
     molds.create_mold(store, ACTOR, "M-1", "ORD-1", gating_g=8_000, riser_g=6_000)
     molds.allocate_mold(store, ACTOR, "M-1", "H-1")
     store.close()
-    return path
+    return melted_db
 
 
 def test_ladle_pour_returns_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:

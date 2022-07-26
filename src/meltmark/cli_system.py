@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from meltmark import audit, backup, exporting, reports, transfer
+from meltmark import audit, backup, exporting, production_reports, reports, traceability, transfer
 from meltmark.cli_common import Handler
 from meltmark.config import Config
 from meltmark.errors import ValidationError
@@ -18,9 +18,23 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     sub.add_parser("init", help="create the database if needed and report its state")
 
     report = sub.add_parser("report", help="aggregation reports")
-    report.add_subparsers(dest="report_command", required=True).add_parser(
-        "summary", help="counts, open order value, yield by alloy, furnace use"
+    report_sub = report.add_subparsers(dest="report_command", required=True)
+    report_sub.add_parser("summary", help="counts, open order value, yield by alloy, furnace use")
+    yield_parser = report_sub.add_parser(
+        "yield-scrap", help="good vs scrap by alloy for lots shaken out in a period"
     )
+    yield_parser.add_argument("--since", help="ISO timestamp with offset, inclusive")
+    yield_parser.add_argument("--until", help="ISO timestamp with offset, exclusive")
+    report_sub.add_parser("wip", help="lots and castings waiting at each route step")
+    report_sub.add_parser(
+        "utilisation", help="furnace, ladle and treatment-unit use and lining wear"
+    )
+    trace_parser = report_sub.add_parser(
+        "trace", help="order -> heat -> mold -> lot -> inspection chain"
+    )
+    trace_parser.add_argument("--heat")
+    trace_parser.add_argument("--lot")
+    trace_parser.add_argument("--order")
     audit_parser = sub.add_parser("audit", help="audit trail")
     audit_sub = audit_parser.add_subparsers(dest="audit_command", required=True)
     alist = audit_sub.add_parser("list", help="list audit entries, newest first")
@@ -54,6 +68,19 @@ def _init(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
 
 
 def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    if args.report_command == "yield-scrap":
+        return production_reports.yield_scrap(store, since=args.since, until=args.until), 0
+    if args.report_command == "wip":
+        return production_reports.wip_by_step(store), 0
+    if args.report_command == "utilisation":
+        return production_reports.utilisation(store), 0
+    if args.report_command == "trace":
+        return (
+            traceability.trace(
+                store, heat_code=args.heat, lot_code=args.lot, order_code=args.order
+            ),
+            0,
+        )
     return reports.summary(store), 0
 
 
