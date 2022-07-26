@@ -18,7 +18,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (74)
+## Commands (88)
 
 | Command | Purpose |
 | --- | --- |
@@ -90,6 +90,20 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `treatment complete CODE [--hardness-hb] [--at]` | Complete a running cycle, recording measured hardness |
 | `treatment cancel CODE` | Cancel a planned cycle, freeing its window |
 | `treatment certificate CODE` | Certificate data for a completed cycle, hardness judged vs alloy spec |
+| `plan add --code --part --alloy [--revision] [--sample-size]` | Add an inspection plan for a part and alloy |
+| `plan check-add CODE --name --kind [--min] [--max] [--nominal]` | Add a check; dimensional limits in mm, hardness in HB, NDT/visual pass/fail |
+| `plan show CODE` | Show one plan with its checks |
+| `plan list [--status] [--part]` | List inspection plans |
+| `plan set-status CODE STATUS` | Activate or retire a plan; retired checks are frozen |
+| `inspection open --code --lot --plan` | Open an inspection of a lot against a matching plan |
+| `inspection record CODE --check [--measured-mm \| --measured-hb \| --verdict] [--note]` | Record one result; numeric checks are judged against plan limits |
+| `inspection decide CODE accepted\|rejected [--reason]` | Accept only complete all-passing inspections; rejection needs a reason |
+| `inspection show CODE` | Show one inspection with results and its order/heat/mold/lot chain |
+| `inspection list [--status] [--lot]` | List inspections |
+| `ncr raise --code --lot --reason --severity --description [--inspection]` | Raise a nonconformance against a lot |
+| `ncr show CODE` | Show one nonconformance |
+| `ncr list [--status] [--lot]` | List nonconformances |
+| `ncr close CODE --disposition [--note]` | Close with scrap/rework/use-as-is/return-to-melt; use-as-is needs a note |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `audit list [--entity] [--code] [--actor-filter] [--limit]` | Audit entries, newest first |
 | `export [--out PATH]` | Export a JSON bundle |

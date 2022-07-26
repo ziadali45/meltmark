@@ -17,9 +17,10 @@ def db(tmp_path: Path) -> Path:
 
 
 def test_lot_cli_route(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    code, lot = run_json(
-        db,
-        capsys,
+    def j(*argv: str) -> tuple[int, dict]:
+        return run_json(db, capsys, *argv)
+
+    code, lot = j(
         "--actor",
         "sam",
         "lot",
@@ -36,34 +37,15 @@ def test_lot_cli_route(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "porosity",
     )
     assert (code, lot["current_step"], lot["scrap_bp"]) == (0, "cut_off", 2500)
-    code, lot = run_json(db, capsys, "--actor", "lee", "lot", "step-start", "LOT-1", "cut_off")
+    code, lot = j("--actor", "lee", "lot", "step-start", "LOT-1", "cut_off")
     assert code == 0
-    code, lot = run_json(
-        db,
-        capsys,
-        "--actor",
-        "lee",
-        "lot",
-        "step-complete",
-        "LOT-1",
-        "cut_off",
-        "--duration-minutes",
-        "40",
+    code, lot = j(
+        "--actor", "lee", "lot", "step-complete", "LOT-1", "cut_off", "--duration-minutes", "40"
     )
     assert (code, lot["current_step"]) == (0, "grinding")
-    code, lot = run_json(
-        db,
-        capsys,
-        "--actor",
-        "sam",
-        "lot",
-        "rework",
-        "LOT-1",
-        "--step",
-        "cut_off",
-        "--reason",
-        "surface",
+    code, lot = j(
+        "--actor", "sam", "lot", "rework", "LOT-1", "--step", "cut_off", "--reason", "surface"
     )
     assert (code, lot["current_step"]) == (0, "cut_off")
-    code, listing = run_json(db, capsys, "lot", "list", "--order", "ORD-1")
+    code, listing = j("lot", "list", "--order", "ORD-1")
     assert [row["code"] for row in listing["lots"]] == ["LOT-1"]

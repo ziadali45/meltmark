@@ -18,6 +18,12 @@ def run_json(db: Path, capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[
     return code, json.loads(out) if out.strip() else {}
 
 
+def actor_json(
+    db: Path, capsys: pytest.CaptureFixture[str], actor: str, *argv: str
+) -> tuple[int, dict]:
+    return run_json(db, capsys, "--actor", actor, *argv)
+
+
 def seed_furnace(db: Path, capsys: pytest.CaptureFixture[str]) -> dict:
     """Add furnace F1 (1000 kg induction) through the CLI; returns payload."""
     code, payload = run_json(
