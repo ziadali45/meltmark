@@ -1,0 +1,48 @@
+name: Release
+
+# Builds and smoke-tests release artifacts on a version tag.
+# Nothing is published: no registry push, no PyPI upload.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: "3.12"
+      - name: Verify tag matches package version
+        run: |
+          python - <<'PY'
+          import os
+          import pathlib
+          import tomllib
+
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          project = tomllib.loads(pathlib.Path("pyproject.toml").read_text())
+          version = project["project"]["version"]
+          init = pathlib.Path("src/meltmark/__init__.py").read_text()
+          assert tag == version, f"tag {tag} != pyproject version {version}"
+          assert f'__version__ = "{version}"' in init, "__init__ version mismatch"
+          print(f"version {version} verified")
+          PY
+      - run: pip install -e ".[dev]"
+      - run: python -m flake8 .
+      - run: python -m mypy
+      - run: python scripts/check_duplication.py
+      - run: python -m pytest
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Build container image
+        run: docker build -t meltmark:${{ github.ref_name }} .
+      - name: Smoke-test container health and a mutation
+        run: |
+          docker run --rm meltmark:${{ github.ref_name }} health
+          docker run --rm -e MELTMARK_ACTOR=smoke meltmark:${{ github.ref_name }} \
+            alloy add --code GJL250 --name "Grey iron" --family iron

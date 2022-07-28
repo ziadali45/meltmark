@@ -4,36 +4,27 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import alloys, backup, customers, furnaces, heats, orders, tooling, transfer
+from meltmark import (
+    alloys,
+    backup,
+    exporting,
+    furnaces,
+    heats,
+    tooling,
+    transfer,
+)
 from meltmark.errors import ValidationError
 from meltmark.store import Store
+from seed import seed_foundry
 
 
 def seed(store: Store) -> None:
-    alloys.create_alloy(store, "sam", "GJL250", "Grey iron", "iron", 1200, 1400)
-    alloys.set_chemistry(store, "sam", "GJL250", "C", 320, 360, 340)
-    customers.create_customer(store, "sam", "ACME", "Acme", "ops@acme.example")
-    tooling.create_tooling(store, "sam", "PAT-1", "pattern", "Housing", alloy_code="GJL250")
-    furnaces.create_furnace(store, "sam", "F1", "Induction", "induction", 1_000_000, 50)
-    orders.create_order(
-        store,
-        "sam",
-        "ORD-1",
-        "ACME",
-        "GJL250",
-        "PH-100",
-        40,
-        12_500,
-        4599,
-        tooling_code="PAT-1",
-    )
-    heats.create_heat(store, "sam", "H-1", "F1", "GJL250")
-    heats.add_charge(store, "sam", "H-1", "pig_iron", "Pig", 800_000, 55)
+    seed_foundry(store)
 
 
 def test_export_bundle_uses_codes(store: Store) -> None:
     seed(store)
-    bundle = transfer.export_bundle(store)
+    bundle = exporting.export_bundle(store)
     assert bundle["version"] == 1
     assert bundle["alloys"][0]["chemistry"] == [
         {"element": "C", "min_bp": 320, "max_bp": 360, "target_bp": 340}
@@ -46,7 +37,7 @@ def test_export_bundle_uses_codes(store: Store) -> None:
 
 def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path) -> None:
     seed(store)
-    bundle = transfer.export_bundle(store)
+    bundle = exporting.export_bundle(store)
     bundle = {k: bundle[k] for k in ("version", "alloys", "customers", "tooling", "furnaces")}
     bundle["alloys"].append({"code": "BAD", "name": "x", "family": "unobtainium"})
     bundle["customers"].append({"code": "ACME", "name": "duplicate"})
@@ -57,7 +48,7 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
         assert result["imported"] == {
             "alloys": 1,
             "customers": 1,
-            "tooling": 1,
+            "tooling": 2,  # pattern and core box from the shared seed
             "furnaces": 1,
             "orders": 0,
             "heats": 0,
@@ -85,18 +76,17 @@ def test_import_rejects_bad_bundle_shape(store: Store) -> None:
 
 
 def test_full_round_trip(store: Store, tmp_path: Path) -> None:
-    seed(store)
-    orders.transition(store, "sam", "ORD-1", "confirmed")
+    seed(store)  # order arrives confirmed from the shared seed
     heats.transition(store, "sam", "H-1", "melted")
     heats.record_outcome(store, "sam", "H-1", 780_000, 624_000, 120_000)
-    bundle = transfer.export_bundle(store)
+    bundle = exporting.export_bundle(store)
     fresh = Store(tmp_path / "fresh.db")
     try:
         result = transfer.import_bundle(fresh, "sam", bundle)
         assert result["errors"] == []
         assert result["imported"]["orders"] == 1
         assert result["imported"]["heats"] == 1
-        assert transfer.export_bundle(fresh) == bundle
+        assert exporting.export_bundle(fresh) == bundle
         # Lining wear recorded once, not once per import step.
         assert furnaces.get_furnace(fresh, "F1")["lining_heats"] == 1
     finally:
@@ -116,7 +106,7 @@ def test_backup_and_restore(store: Store, tmp_path: Path) -> None:
     assert out["alloys"] == 1
     check = Store(restored)
     try:
-        assert alloys.get_alloy(check, "GJL250")["name"] == "Grey iron"
+        assert alloys.get_alloy(check, "GJL250")["name"] == "Grey iron 250"
     finally:
         check.close()
     with pytest.raises(ValidationError, match="does not exist"):

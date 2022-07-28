@@ -1,13 +1,12 @@
 """Patterns and core boxes. Tooling may be tied to one alloy; an order using
 it must then be cast in that alloy."""
 
-import sqlite3
 from typing import Any
 
 from meltmark import alloys, specs
-from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, clean_text
+from meltmark.units import clean_code, clean_text
 
 
 def create_tooling(
@@ -20,37 +19,34 @@ def create_tooling(
     cavities: int = 1,
     material: str = "other",
 ) -> dict[str, Any]:
-    who = clean_actor(actor)
     code = clean_code(code, "tooling code")
     kind = specs.check_member(kind, specs.TOOLING_KINDS, "kind")
     name = clean_text(name, "tooling name")
     material = specs.check_member(material, specs.TOOLING_MATERIALS, "material")
     if cavities < 1:
         raise ValidationError(f"cavities must be at least 1, got {cavities}")
-    with store.transaction():
+    with store.mutation(actor) as who:
         alloy_id = alloys.require_alloy(store, alloy_code)["id"] if alloy_code else None
-        try:
-            store.conn.execute(
-                "INSERT INTO tooling (code, kind, name, alloy_id, cavities, material, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (code, kind, name, alloy_id, cavities, material, utc_now()),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"tooling code already exists: {code}") from exc
+        store.insert_unique(
+            "INSERT INTO tooling (code, kind, name, alloy_id, cavities, material, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (code, kind, name, alloy_id, cavities, material, utc_now()),
+            "tooling",
+            code,
+        )
         store.audit(who, "create", "tooling", code, f"kind={kind}")
     return get_tooling(store, code)
 
 
 def get_tooling(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "tooling code")
-    row = store.one(
+    return store.one_or_raise(
         "SELECT t.*, a.code AS alloy_code FROM tooling t "
         "LEFT JOIN alloys a ON a.id = t.alloy_id WHERE t.code = ?",
         (code,),
+        "tooling",
+        code,
     )
-    if row is None:
-        raise NotFoundError(f"tooling not found: {code}")
-    return row
 
 
 def list_tooling(
@@ -67,9 +63,8 @@ def list_tooling(
 
 
 def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    who = clean_actor(actor)
     status = specs.check_member(status, specs.TOOLING_STATUSES, "status")
-    with store.transaction():
+    with store.mutation(actor) as who:
         tool = get_tooling(store, code)
         if tool["status"] == status:
             raise ConflictError(f"tooling {tool['code']} is already {status}")

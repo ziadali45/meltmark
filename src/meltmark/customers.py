@@ -1,36 +1,30 @@
 """Customers who place casting orders."""
 
-import sqlite3
 from typing import Any
 
-from meltmark.errors import ConflictError, NotFoundError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, clean_text, like_pattern
+from meltmark.units import clean_code, clean_text, like_pattern
 
 
 def create_customer(
     store: Store, actor: str | None, code: str, name: str, contact: str = ""
 ) -> dict[str, Any]:
-    who = clean_actor(actor)
     code = clean_code(code, "customer code")
     name = clean_text(name, "customer name")
-    with store.transaction():
-        try:
-            store.conn.execute(
-                "INSERT INTO customers (code, name, contact, created_at) VALUES (?, ?, ?, ?)",
-                (code, name, contact.strip(), utc_now()),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"customer code already exists: {code}") from exc
+    with store.mutation(actor) as who:
+        store.insert_unique(
+            "INSERT INTO customers (code, name, contact, created_at) VALUES (?, ?, ?, ?)",
+            (code, name, contact.strip(), utc_now()),
+            "customer",
+            code,
+        )
         store.audit(who, "create", "customer", code)
     return get_customer(store, code)
 
 
 def get_customer(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "customer code")
-    row = store.one("SELECT * FROM customers WHERE code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"customer not found: {code}")
+    row = store.one_or_raise("SELECT * FROM customers WHERE code = ?", (code,), "customer", code)
     return row
 
 

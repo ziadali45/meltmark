@@ -1,0 +1,123 @@
+"""Shared foundry seed for production tests: one alloy, customer, pattern,
+core box, furnace, confirmed order, and a charged heat. Seeding goes through
+the domain creators so tests exercise the same rules as the CLI."""
+
+from meltmark import (
+    alloys,
+    customers,
+    furnaces,
+    heats,
+    inspection_plans,
+    inspections,
+    ladles,
+    lots,
+    molds,
+    orders,
+    pouring,
+    tooling,
+    treatment,
+)
+from meltmark.store import Store
+
+ACTOR = "sam"
+
+
+def seed_foundry(store: Store, *, melt_heat: bool = False) -> None:
+    alloys.create_alloy(store, ACTOR, "GJL250", "Grey iron 250", "iron", 1200, 1400)
+    alloys.set_chemistry(store, ACTOR, "GJL250", "C", 320, 360, 340)
+    customers.create_customer(store, ACTOR, "ACME", "Acme Castings", "ops@acme.example")
+    tooling.create_tooling(
+        store, ACTOR, "PAT-1", "pattern", "Housing pattern", alloy_code="GJL250", cavities=4
+    )
+    tooling.create_tooling(store, ACTOR, "CB-1", "core_box", "Housing core box", cavities=2)
+    furnaces.create_furnace(store, ACTOR, "F1", "Induction 1", "induction", 1_000_000, 50)
+    orders.create_order(
+        store,
+        ACTOR,
+        "ORD-1",
+        "ACME",
+        "GJL250",
+        "PH-100",
+        40,
+        12_500,
+        4599,
+        tooling_code="PAT-1",
+    )
+    orders.transition(store, ACTOR, "ORD-1", "confirmed")
+    heats.create_heat(store, ACTOR, "H-1", "F1", "GJL250")
+    heats.add_charge(store, ACTOR, "H-1", "pig_iron", "Pig iron", 800_000, 55)
+    if melt_heat:
+        heats.transition(store, ACTOR, "H-1", "melted")
+
+
+def seed_poured_mold(store: Store) -> None:
+    """Foundry plus mold M-1 (4 cavities) poured from heat H-1 via ladle L-1
+    in pour P-1, ready for shakeout."""
+    seed_foundry(store, melt_heat=True)
+    ladles.create_ladle(store, ACTOR, "L-1", "Ladle 1", 500_000, lining_limit=20)
+    ladles.record_preheat(store, ACTOR, "L-1", 900)
+    molds.create_mold(store, ACTOR, "M-1", "ORD-1", gating_g=8_000, riser_g=6_000)
+    molds.allocate_mold(store, ACTOR, "M-1", "H-1")
+    pouring.start_pour(store, ACTOR, "P-1", "H-1", "L-1", temp_c=1420)
+    pouring.pour_mold(store, ACTOR, "P-1", "M-1", temp_c=1410)
+    pouring.complete_pour(store, ACTOR, "P-1", leftover_g=10_000)
+
+
+def seed_lot(store: Store) -> None:
+    """Poured mold M-1 shaken out as lot LOT-1 with 4 good castings."""
+    seed_poured_mold(store)
+    lots.shakeout_lot(store, ACTOR, "LOT-1", "M-1", 4)
+
+
+def seed_inspection_plan(store: Store) -> None:
+    """Plan IP-1 for part PH-100: bore 49.90-50.10 mm, hardness 180-240 HB,
+    and a pass/fail crack test."""
+    inspection_plans.create_plan(store, ACTOR, "IP-1", "PH-100", "GJL250", sample_size=2)
+    inspection_plans.add_check(store, ACTOR, "IP-1", "bore", "dimensional", 49_900, 50_100, 50_000)
+    inspection_plans.add_check(store, ACTOR, "IP-1", "hardness", "hardness", 180, 240)
+    inspection_plans.add_check(store, ACTOR, "IP-1", "crack test", "ndt")
+
+
+def seed_treatment(store: Store) -> None:
+    """Lot LOT-1, hardness spec set, and an available oven OVEN-1 ready to
+    schedule cycles on."""
+    seed_lot(store)
+    alloys.set_hardness_spec(store, ACTOR, "GJL250", 180, 240)
+    treatment.create_unit(store, ACTOR, "OVEN-1", "Oven 1", "oven", 2_000_000)
+
+
+def schedule_cycle(
+    store: Store,
+    code: str = "TC-1",
+    kind: str = "normalizing",
+    start: str = "2026-12-26T08:00:00+00:00",
+    end: str = "2026-12-26T12:00:00+00:00",
+    peak_temp_c: int = 900,
+    soak_minutes: int = 120,
+) -> None:
+    """Book a cycle on OVEN-1 for LOT-1 with a 50 kg load. Defaults are the
+    standard normalizing cycle, 2026-12-26 08:00-12:00 UTC."""
+    treatment.schedule_cycle(
+        store,
+        ACTOR,
+        code,
+        unit_code="OVEN-1",
+        lot_code="LOT-1",
+        kind=kind,
+        planned_start=start,
+        planned_end=end,
+        peak_temp_c=peak_temp_c,
+        soak_minutes=soak_minutes,
+        load_g=50_000,
+    )
+
+
+def seed_rejected_inspection(store: Store) -> None:
+    """Plan IP-1 plus inspection INSP-1 of LOT-1 rejected for an oversize
+    bore (50.25 mm against a 50.10 mm maximum)."""
+    seed_inspection_plan(store)
+    inspections.open_inspection(store, ACTOR, "INSP-1", "LOT-1", "IP-1")
+    inspections.record_result(store, ACTOR, "INSP-1", "bore", measured_value=50_250)
+    inspections.record_result(store, ACTOR, "INSP-1", "hardness", measured_value=210)
+    inspections.record_result(store, ACTOR, "INSP-1", "crack test", verdict="pass")
+    inspections.decide(store, ACTOR, "INSP-1", "rejected", reason="bore oversize")

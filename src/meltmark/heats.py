@@ -2,14 +2,12 @@
 mass balance when it is poured. Charge mass may never exceed furnace
 capacity; melting consumes one heat of refractory lining life."""
 
-import sqlite3
 from typing import Any
 
 from meltmark import alloys, furnaces, specs
-from meltmark.errors import ConflictError, NotFoundError, TransitionError, ValidationError
+from meltmark.errors import ConflictError, TransitionError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
-    clean_actor,
     clean_code,
     clean_text,
     require_non_negative,
@@ -26,18 +24,16 @@ _SELECT = (
 def create_heat(
     store: Store, actor: str | None, code: str, furnace_code: str, alloy_code: str
 ) -> dict[str, Any]:
-    who = clean_actor(actor)
     code = clean_code(code, "heat code")
-    with store.transaction():
+    with store.mutation(actor) as who:
         furnace = furnaces.require_available(store, furnace_code)
         alloy = alloys.require_alloy(store, alloy_code, active=True)
-        try:
-            store.conn.execute(
-                "INSERT INTO heats (code, furnace_id, alloy_id, created_at) VALUES (?, ?, ?, ?)",
-                (code, furnace["id"], alloy["id"], utc_now()),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"heat code already exists: {code}") from exc
+        store.insert_unique(
+            "INSERT INTO heats (code, furnace_id, alloy_id, created_at) VALUES (?, ?, ?, ?)",
+            (code, furnace["id"], alloy["id"], utc_now()),
+            "heat",
+            code,
+        )
         store.audit(who, "create", "heat", code, f"furnace={furnace['code']} alloy={alloy['code']}")
     return get_heat(store, code)
 
@@ -64,9 +60,7 @@ def charge_totals(store: Store, heat_id: int) -> dict[str, int]:
 
 def get_heat(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "heat code")
-    row = store.one(_SELECT + "WHERE h.code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"heat not found: {code}")
+    row = store.one_or_raise(_SELECT + "WHERE h.code = ?", (code,), "heat", code)
     row["charge"] = store.rows(
         "SELECT kind, description, mass_g, cost_cents_per_kg FROM charge_lines "
         "WHERE heat_id = ? ORDER BY id",
@@ -116,12 +110,11 @@ def add_charge(
     """Add one charge material line. Only a planned heat can still be charged,
     and the running total may never exceed the furnace capacity — both are
     re-read inside the transaction."""
-    who = clean_actor(actor)
     kind = specs.check_member(kind, specs.CHARGE_KINDS, "charge kind")
     description = clean_text(description, "charge description")
     require_positive(mass_g, "charge mass")
     require_non_negative(cost_cents_per_kg, "charge cost per kg")
-    with store.transaction():
+    with store.mutation(actor) as who:
         heat = get_heat(store, code)
         if heat["status"] != "planned":
             raise ConflictError(f"heat {heat['code']} is {heat['status']}; charge is closed")
@@ -145,18 +138,12 @@ def transition(store: Store, actor: str | None, code: str, target: str) -> dict[
     non-empty charge and consumes one heat of lining life in the same
     transaction. Pouring goes through record_outcome, which carries the
     mass balance, so a bare transition to poured is refused."""
-    who = clean_actor(actor)
     target = specs.check_member(target, specs.HEAT_STATUSES, "status")
     if target == "poured":
         raise ValidationError("record the pour with its outcome masses, not a bare transition")
-    with store.transaction():
+    with store.mutation(actor) as who:
         heat = get_heat(store, code)
-        allowed = specs.HEAT_TRANSITIONS[heat["status"]]
-        if target not in allowed:
-            raise TransitionError(
-                f"heat {heat['code']} cannot go {heat['status']} -> {target}; "
-                f"allowed: {', '.join(allowed) or 'none (terminal)'}"
-            )
+        specs.check_transition("heat", heat["code"], heat["status"], target, specs.HEAT_TRANSITIONS)
         if target == "melted":
             if heat["charge_mass_g"] <= 0:
                 raise ConflictError(f"heat {heat['code']} has no charge to melt")
@@ -177,7 +164,6 @@ def record_outcome(
     """Close a melted heat with its mass balance. Good castings plus returns
     cannot exceed what was poured, and poured cannot exceed the charge;
     the remainder is melt loss, derived in get_heat, never stored."""
-    who = clean_actor(actor)
     require_positive(poured_g, "poured mass")
     require_non_negative(good_g, "good casting mass")
     require_non_negative(returns_g, "returns mass")
@@ -185,7 +171,7 @@ def record_outcome(
         raise ValidationError(
             f"good ({good_g} g) + returns ({returns_g} g) exceeds poured ({poured_g} g)"
         )
-    with store.transaction():
+    with store.mutation(actor) as who:
         heat = get_heat(store, code)
         if heat["status"] != "melted":
             raise TransitionError(

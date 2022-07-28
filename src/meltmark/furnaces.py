@@ -1,12 +1,11 @@
 """Furnaces with capacity and refractory lining life."""
 
-import sqlite3
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError, NotFoundError
+from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, clean_text, require_positive
+from meltmark.units import clean_code, clean_text, decorate_lining, require_positive
 
 
 def create_furnace(
@@ -18,35 +17,28 @@ def create_furnace(
     capacity_g: int,
     lining_limit: int | None = None,
 ) -> dict[str, Any]:
-    who = clean_actor(actor)
     code = clean_code(code, "furnace code")
     name = clean_text(name, "furnace name")
     kind = specs.check_member(kind, specs.FURNACE_KINDS, "kind")
     require_positive(capacity_g, "furnace capacity")
     if lining_limit is not None:
         require_positive(lining_limit, "lining limit")
-    with store.transaction():
-        try:
-            store.conn.execute(
-                "INSERT INTO furnaces (code, name, kind, capacity_g, lining_limit, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (code, name, kind, capacity_g, lining_limit, utc_now()),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"furnace code already exists: {code}") from exc
+    with store.mutation(actor) as who:
+        store.insert_unique(
+            "INSERT INTO furnaces (code, name, kind, capacity_g, lining_limit, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (code, name, kind, capacity_g, lining_limit, utc_now()),
+            "furnace",
+            code,
+        )
         store.audit(who, "create", "furnace", code, f"kind={kind}")
     return get_furnace(store, code)
 
 
 def get_furnace(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "furnace code")
-    row = store.one("SELECT * FROM furnaces WHERE code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"furnace not found: {code}")
-    row["lining_remaining"] = (
-        row["lining_limit"] - row["lining_heats"] if row["lining_limit"] is not None else None
-    )
-    return row
+    row = store.one_or_raise("SELECT * FROM furnaces WHERE code = ?", (code,), "furnace", code)
+    return decorate_lining(row)
 
 
 def require_available(store: Store, code: str) -> dict[str, Any]:
@@ -69,17 +61,12 @@ def list_furnaces(store: Store, status: str | None = None) -> list[dict[str, Any
         "WHERE (? IS NULL OR f.status = ?) GROUP BY f.id ORDER BY f.code",
         (s, s),
     )
-    for row in rows:
-        row["lining_remaining"] = (
-            row["lining_limit"] - row["lining_heats"] if row["lining_limit"] is not None else None
-        )
-    return rows
+    return [decorate_lining(row) for row in rows]
 
 
 def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    who = clean_actor(actor)
     status = specs.check_member(status, specs.FURNACE_STATUSES, "status")
-    with store.transaction():
+    with store.mutation(actor) as who:
         furnace = get_furnace(store, code)
         if furnace["status"] == status:
             raise ConflictError(f"furnace {furnace['code']} is already {status}")

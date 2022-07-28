@@ -1,12 +1,11 @@
 """Alloys and their chemistry specifications."""
 
-import sqlite3
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_actor, clean_code, clean_text, like_pattern
+from meltmark.units import clean_code, clean_text, like_pattern
 
 
 def create_alloy(
@@ -18,7 +17,6 @@ def create_alloy(
     melt_temp_c: int | None = None,
     pour_temp_c: int | None = None,
 ) -> dict[str, Any]:
-    who = clean_actor(actor)
     code = clean_code(code, "alloy code")
     name = clean_text(name, "alloy name")
     family = specs.check_member(family, specs.ALLOY_FAMILIES, "family")
@@ -27,25 +25,21 @@ def create_alloy(
             raise ValidationError(f"{label} must be between 1 and 3000 C, got {temp}")
     if melt_temp_c is not None and pour_temp_c is not None and pour_temp_c < melt_temp_c:
         raise ValidationError("pour temperature must not be below melt temperature")
-    with store.transaction():
-        try:
-            cur = store.conn.execute(
-                "INSERT INTO alloys (code, name, family, melt_temp_c, pour_temp_c, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (code, name, family, melt_temp_c, pour_temp_c, utc_now()),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"alloy code already exists: {code}") from exc
+    with store.mutation(actor) as who:
+        alloy_id = store.insert_unique(
+            "INSERT INTO alloys (code, name, family, melt_temp_c, pour_temp_c, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (code, name, family, melt_temp_c, pour_temp_c, utc_now()),
+            "alloy",
+            code,
+        )
         store.audit(who, "create", "alloy", code, f"family={family}")
-        alloy_id = cur.lastrowid
     return get_alloy(store, code) | {"id": alloy_id}
 
 
 def get_alloy(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "alloy code")
-    row = store.one("SELECT * FROM alloys WHERE code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"alloy not found: {code}")
+    row = store.one_or_raise("SELECT * FROM alloys WHERE code = ?", (code,), "alloy", code)
     row["chemistry"] = store.rows(
         "SELECT element, min_bp, max_bp, target_bp FROM chemistry "
         "WHERE alloy_id = ? ORDER BY element",
@@ -76,15 +70,45 @@ def list_alloys(
 
 
 def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    who = clean_actor(actor)
     status = specs.check_member(status, specs.ALLOY_STATUSES, "status")
-    with store.transaction():
+    with store.mutation(actor) as who:
         alloy = get_alloy(store, code)
         if alloy["status"] == status:
             raise ConflictError(f"alloy {alloy['code']} is already {status}")
         store.conn.execute("UPDATE alloys SET status = ? WHERE id = ?", (status, alloy["id"]))
         store.audit(who, "set_status", "alloy", alloy["code"], f"status={status}")
     return get_alloy(store, code)
+
+
+def set_hardness_spec(
+    store: Store, actor: str | None, code: str, min_hb: int, max_hb: int
+) -> dict[str, Any]:
+    """Set the Brinell hardness specification heat treatment and inspection
+    judge results against."""
+    if not (0 < min_hb <= max_hb <= 1000):
+        raise ValidationError(
+            f"hardness spec must satisfy 0 < min <= max <= 1000 HB, got {min_hb}..{max_hb}"
+        )
+    with store.mutation(actor) as who:
+        alloy = get_alloy(store, code)
+        store.conn.execute(
+            "UPDATE alloys SET hardness_min_hb = ?, hardness_max_hb = ? WHERE id = ?",
+            (min_hb, max_hb, alloy["id"]),
+        )
+        store.audit(who, "set_hardness_spec", "alloy", alloy["code"], f"{min_hb}..{max_hb} HB")
+    return get_alloy(store, code)
+
+
+def hardness_verdict(alloy: dict[str, Any], hardness_hb: int) -> str:
+    """Judge a hardness result: in_spec, below_min, above_max, or no_spec
+    when the alloy declares no hardness specification."""
+    if alloy.get("hardness_min_hb") is None:
+        return "no_spec"
+    if hardness_hb < alloy["hardness_min_hb"]:
+        return "below_min"
+    if hardness_hb > alloy["hardness_max_hb"]:
+        return "above_max"
+    return "in_spec"
 
 
 def set_chemistry(
@@ -99,7 +123,6 @@ def set_chemistry(
     """Set one element range. The whole specification is re-validated inside the
     transaction: ranges ordered, target inside its range, and the sum of all
     minimums cannot exceed 100% (an impossible melt)."""
-    who = clean_actor(actor)
     element = specs.check_element(element)
     if not (0 <= min_bp <= max_bp <= 10_000):
         raise ValidationError(
@@ -107,7 +130,7 @@ def set_chemistry(
         )
     if target_bp is not None and not (min_bp <= target_bp <= max_bp):
         raise ValidationError(f"target {target_bp} bp is outside {min_bp}..{max_bp} bp")
-    with store.transaction():
+    with store.mutation(actor) as who:
         alloy = get_alloy(store, code)
         others = store.one(
             "SELECT COALESCE(SUM(min_bp), 0) AS s FROM chemistry "

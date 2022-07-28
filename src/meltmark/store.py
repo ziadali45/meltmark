@@ -1,6 +1,6 @@
-"""SQLite persistence: append-only migrations, one transaction boundary,
-audit trail. Values are always bound parameters; IN-lists go through
-json_each so no SQL text is ever assembled from values."""
+"""SQLite persistence: one transaction boundary and the audit trail.
+Schema lives in migrations.py. Values are always bound parameters;
+IN-lists go through json_each so no SQL text is assembled from values."""
 
 import json
 import os
@@ -11,106 +11,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from meltmark.errors import StoreError
-
-# Append-only: never edit a shipped migration, add the next number.
-MIGRATIONS: tuple[tuple[int, str], ...] = (
-    (
-        1,
-        """
-        CREATE TABLE alloys (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            name TEXT NOT NULL,
-            family TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'active',
-            melt_temp_c INTEGER,
-            pour_temp_c INTEGER,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE chemistry (
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
-            element TEXT NOT NULL,
-            min_bp INTEGER NOT NULL,
-            max_bp INTEGER NOT NULL,
-            target_bp INTEGER,
-            PRIMARY KEY (alloy_id, element)
-        );
-        CREATE TABLE customers (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            name TEXT NOT NULL,
-            contact TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE tooling (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            kind TEXT NOT NULL,
-            name TEXT NOT NULL,
-            alloy_id INTEGER REFERENCES alloys(id),
-            cavities INTEGER NOT NULL DEFAULT 1,
-            material TEXT NOT NULL DEFAULT 'other',
-            status TEXT NOT NULL DEFAULT 'available',
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE furnaces (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            name TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            capacity_g INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'available',
-            lining_heats INTEGER NOT NULL DEFAULT 0,
-            lining_limit INTEGER,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE orders (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            customer_id INTEGER NOT NULL REFERENCES customers(id),
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
-            tooling_id INTEGER REFERENCES tooling(id),
-            part_number TEXT NOT NULL,
-            revision TEXT NOT NULL DEFAULT 'A',
-            quantity INTEGER NOT NULL,
-            casting_weight_g INTEGER NOT NULL,
-            unit_price_cents INTEGER NOT NULL,
-            due_date TEXT,
-            status TEXT NOT NULL DEFAULT 'draft',
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE heats (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
-            furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
-            status TEXT NOT NULL DEFAULT 'planned',
-            poured_g INTEGER,
-            good_g INTEGER,
-            returns_g INTEGER,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE charge_lines (
-            id INTEGER PRIMARY KEY,
-            heat_id INTEGER NOT NULL REFERENCES heats(id),
-            kind TEXT NOT NULL,
-            description TEXT NOT NULL,
-            mass_g INTEGER NOT NULL,
-            cost_cents_per_kg INTEGER NOT NULL DEFAULT 0
-        );
-        CREATE TABLE audit (
-            id INTEGER PRIMARY KEY,
-            actor TEXT NOT NULL,
-            action TEXT NOT NULL,
-            entity TEXT NOT NULL,
-            entity_code TEXT NOT NULL,
-            detail TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
-        );
-        """,
-    ),
-)
+from meltmark.errors import ConflictError, NotFoundError, StoreError
+from meltmark.migrations import MIGRATIONS
+from meltmark.units import clean_actor
 
 
 def utc_now() -> str:
@@ -188,6 +91,14 @@ class Store:
             self._depth = 0
 
     @contextmanager
+    def mutation(self, actor: str | None) -> Iterator[str]:
+        """The boundary every mutation crosses: a required non-blank actor,
+        cleaned once, inside the one transaction. Yields the actor to audit."""
+        who = clean_actor(actor)
+        with self.transaction():
+            yield who
+
+    @contextmanager
     def savepoint(self, name: str) -> Iterator[None]:
         # Savepoint names are internal constants, never user input.
         self.conn.execute(f"SAVEPOINT {name}")
@@ -199,6 +110,16 @@ class Store:
             raise
         else:
             self.conn.execute(f"RELEASE {name}")
+
+    def insert_unique(self, sql: str, params: Sequence[Any], what: str, code: str) -> int:
+        """Insert a row whose business code is unique, translating the
+        integrity failure into the typed conflict every creator reports.
+        Returns the new row id."""
+        try:
+            cursor = self.conn.execute(sql, params)
+        except sqlite3.IntegrityError as exc:
+            raise ConflictError(f"{what} code already exists: {code}") from exc
+        return int(cursor.lastrowid or 0)
 
     def audit(self, actor: str, action: str, entity: str, code: str, detail: str = "") -> None:
         self.conn.execute(
@@ -213,6 +134,24 @@ class Store:
     def one(self, sql: str, params: Sequence[Any] = ()) -> dict[str, Any] | None:
         row = self.conn.execute(sql, params).fetchone()
         return dict(row) if row is not None else None
+
+    def one_or_raise(self, sql: str, params: Sequence[Any], what: str, code: str) -> dict[str, Any]:
+        """Fetch one row by business code or raise the typed not-found error
+        every getter reports."""
+        row = self.one(sql, params)
+        if row is None:
+            raise NotFoundError(f"{what} not found: {code}")
+        return row
+
+    def filtered(
+        self, sql: str, filters: Sequence[tuple[str, Any]], order_by: str
+    ) -> list[dict[str, Any]]:
+        """Run ``sql`` with the given ``(clause, value)`` filters, skipping
+        values that are None, so list queries share one WHERE builder.
+        Clauses are fixed strings from the caller; values stay bound."""
+        active = [(clause, value) for clause, value in filters if value is not None]
+        where = f" WHERE {' AND '.join(clause for clause, _ in active)}" if active else ""
+        return self.rows(sql + where + f" ORDER BY {order_by}", [v for _, v in active])
 
     def in_rows(self, table_sql: str, values: Sequence[Any]) -> list[dict[str, Any]]:
         """Fetch rows whose code is in ``values`` with one bound JSON parameter."""
