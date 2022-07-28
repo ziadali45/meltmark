@@ -1,35 +1,55 @@
 # Architecture
 
 Meltmark is a single-process Python CLI over one SQLite database. There is
-no server and no runtime dependency beyond the standard library.
+no server; the only runtime dependency is structlog, for structured JSON
+logging.
 
 ## Layers
 
-1. **Declarations** (`specs.py`) — closed vocabularies, element symbols, and
-   the order/heat transition tables. One home per piece of knowledge.
-2. **Store** (`store.py`) — SQLite connection, append-only contiguity-checked
-   migrations, the one transaction boundary (`BEGIN IMMEDIATE`; nested calls
-   join the outer transaction), savepoints for import rows, and the audit
-   writer. Values are always bound parameters; IN-lists are bound as one
-   JSON parameter through `json_each`.
-3. **Domain** (`alloys.py`, `customers.py`, `tooling.py`, `furnaces.py`,
-   `orders.py`, `heats.py`, `reports.py`, `transfer.py`, `backup.py`,
-   `audit.py`) — validation and cross-entity rules. Check-then-write rules
-   re-read inside the transaction. Every mutation requires a non-blank
-   actor and writes an audit row in the same transaction.
-4. **CLI** (`cli.py`, `render.py`) — parse, call the domain, format. The CLI
-   computes nothing domain-shaped; renderers only format.
+1. **Declarations** (`specs.py`) — closed vocabularies (alloy families,
+   statuses, route steps, reason codes, treatment and inspection kinds),
+   element symbols, and the state-machine transition tables. One home per
+   piece of knowledge.
+2. **Store** (`store.py`, `migrations.py`) — SQLite connection, append-only
+   contiguity-checked migrations (schema version 6), the one transaction
+   boundary (`BEGIN IMMEDIATE`; nested calls join the outer transaction),
+   savepoints for import rows, and the audit writer. `Store.mutation` is
+   the boundary every mutation crosses: a required cleaned actor inside
+   the transaction, yielded for audit. Values are always bound parameters;
+   IN-lists are bound as one JSON parameter through `json_each`, and list
+   queries share one optional-filter builder (`Store.filtered`).
+3. **Domain** — validation and cross-entity rules, one module per entity
+   or seam: reference data (`alloys.py`, `customers.py`, `tooling.py`,
+   `furnaces.py`), orders and heats (`orders.py`, `heats.py`), production
+   (`molds.py`, `cores.py`, `ladles.py`, `pouring.py`, `returns.py`,
+   `lots.py`, `route.py`, `treatment.py`, `treatment_cycles.py`), quality
+   (`inspection_plans.py`, `inspections.py`, `nonconformances.py`),
+   reporting (`reports.py`, `production_reports.py`, `traceability.py`),
+   and system (`exporting.py`, `transfer.py`, `backup.py`, `audit.py`,
+   `health.py`). Check-then-write rules re-read inside the transaction.
+   Every mutation requires a non-blank actor and writes an audit row in
+   the same transaction.
+4. **CLI** (`cli.py` plus one `cli_*.py` module per command group,
+   `render.py`) — parse, call the domain, format. The CLI computes nothing
+   domain-shaped; renderers only format. `cli.py` only assembles the
+   groups and owns the process boundary: configuration, logging, exit
+   codes.
 
 Configuration is injected (`config.py`): the domain never reads the
-environment.
+environment. The CLI reads `MELTMARK_DB`, `MELTMARK_ACTOR` and
+`MELTMARK_LOG_LEVEL` as defaults for its flags (see `.env.example`).
 
 ## Quantities
 
 Money is USD integer cents, parsed with `Decimal` and refusing fractional
-cents. Mass is integer grams. Chemistry and recipe percentages are integer
-basis points. Charge cost is exact: a sub-cent remainder is reported, never
-rounded away. Yield and melt loss are derived from recorded masses, never
-stored.
+cents. Mass is integer grams (kilograms on the command line). Chemistry
+and recipe percentages are integer basis points. Dimensional inspection
+values are integer micrometres (millimetres on the command line) and
+hardness integer Brinell HB, so verdicts are exact. Charge cost is exact:
+a sub-cent remainder is reported, never rounded away. Yield, scrap rates,
+lining wear and available returns are derived from recorded masses and
+counts in SQL, never stored as mutable balances. Reports aggregate in
+SQL; Python only derives basis points from aggregated integers.
 
 ## Errors and exit codes
 
@@ -39,10 +59,23 @@ use: `0` answered, `1` negative or partial answer, `2` unusable input or
 environment. Invalid input fails loudly; nothing is clamped, defaulted, or
 skipped silently. A partial import reports every rejected row and exits 1.
 
+## Logging and health
+
+Structured logs are JSON, one object per line on stderr via structlog
+(`observability.py`), configured by `--log-level` /
+`MELTMARK_LOG_LEVEL` (default `WARNING`). The CLI logs command start,
+completion and failure with command, actor, exit code and duration;
+stdout carries only the payload. The audit table remains the durable
+record of who changed what. `meltmark health` checks SQLite integrity,
+foreign-key violations, schema version against the shipped migrations,
+and database file mode; integrity/foreign-key/schema problems exit 1,
+loose file permissions are reported as degraded with exit 0. The
+container image healthchecks with it.
+
 ## Data and egress
 
-All data stays in the local database file (created `0600`, as are backups).
-The only outputs are stdout, an export bundle or backup the operator
-explicitly asks for, and nothing is sent over a network. There are no
-secrets to configure; the actor is attribution for the audit trail, not
-authentication (see `SECURITY.md`).
+All data stays in the local database file (created `0600`, as are
+backups). The only outputs are stdout, stderr logs, and an export bundle
+or backup the operator explicitly asks for; nothing is sent over a
+network. There are no secrets to configure; the actor is attribution for
+the audit trail, not authentication (see `SECURITY.md`).

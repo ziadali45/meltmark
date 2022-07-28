@@ -1,0 +1,104 @@
+"""JSON export. Bundles use business codes, never row ids, so a bundle can
+move between databases. Import lives in transfer.py."""
+
+from typing import Any
+
+from meltmark.store import Store
+
+BUNDLE_VERSION = 1
+
+
+def export_bundle(store: Store) -> dict[str, Any]:
+    # One joined query each for alloys+chemistry and heats+charge; grouping
+    # happens in Python so there is no query per row.
+    alloys: list[dict[str, Any]] = []
+    by_code: dict[str, dict[str, Any]] = {}
+    for row in store.rows(
+        "SELECT a.code, a.name, a.family, a.status, a.melt_temp_c, a.pour_temp_c, "
+        "a.hardness_min_hb, a.hardness_max_hb, "
+        "c.element, c.min_bp, c.max_bp, c.target_bp FROM alloys a "
+        "LEFT JOIN chemistry c ON c.alloy_id = a.id ORDER BY a.code, c.element"
+    ):
+        alloy = by_code.get(row["code"])
+        if alloy is None:
+            alloy = {
+                "code": row["code"],
+                "name": row["name"],
+                "family": row["family"],
+                "status": row["status"],
+                "melt_temp_c": row["melt_temp_c"],
+                "pour_temp_c": row["pour_temp_c"],
+                "hardness_min_hb": row["hardness_min_hb"],
+                "hardness_max_hb": row["hardness_max_hb"],
+                "chemistry": [],
+            }
+            by_code[row["code"]] = alloy
+            alloys.append(alloy)
+        if row["element"] is not None:
+            alloy["chemistry"].append(
+                {
+                    "element": row["element"],
+                    "min_bp": row["min_bp"],
+                    "max_bp": row["max_bp"],
+                    "target_bp": row["target_bp"],
+                }
+            )
+    return {
+        "version": BUNDLE_VERSION,
+        "alloys": alloys,
+        "customers": store.rows("SELECT code, name, contact FROM customers ORDER BY code"),
+        "tooling": store.rows(
+            "SELECT t.code, t.kind, t.name, a.code AS alloy_code, t.cavities, "
+            "t.material, t.status FROM tooling t "
+            "LEFT JOIN alloys a ON a.id = t.alloy_id ORDER BY t.code"
+        ),
+        "furnaces": store.rows(
+            "SELECT code, name, kind, capacity_g, status, lining_heats, lining_limit "
+            "FROM furnaces ORDER BY code"
+        ),
+        "orders": store.rows(
+            "SELECT o.code, c.code AS customer_code, a.code AS alloy_code, "
+            "t.code AS tooling_code, o.part_number, o.revision, o.quantity, "
+            "o.casting_weight_g, o.unit_price_cents, o.due_date, o.status "
+            "FROM orders o JOIN customers c ON c.id = o.customer_id "
+            "JOIN alloys a ON a.id = o.alloy_id "
+            "LEFT JOIN tooling t ON t.id = o.tooling_id ORDER BY o.code"
+        ),
+        "heats": _export_heats(store),
+    }
+
+
+def _export_heats(store: Store) -> list[dict[str, Any]]:
+    heats: list[dict[str, Any]] = []
+    by_code: dict[str, dict[str, Any]] = {}
+    for row in store.rows(
+        "SELECT h.code, f.code AS furnace_code, a.code AS alloy_code, h.status, "
+        "h.poured_g, h.good_g, h.returns_g, c.kind, c.description, c.mass_g, "
+        "c.cost_cents_per_kg FROM heats h "
+        "JOIN furnaces f ON f.id = h.furnace_id JOIN alloys a ON a.id = h.alloy_id "
+        "LEFT JOIN charge_lines c ON c.heat_id = h.id ORDER BY h.code, c.id"
+    ):
+        heat = by_code.get(row["code"])
+        if heat is None:
+            heat = {
+                "code": row["code"],
+                "furnace_code": row["furnace_code"],
+                "alloy_code": row["alloy_code"],
+                "status": row["status"],
+                "poured_g": row["poured_g"],
+                "good_g": row["good_g"],
+                "returns_g": row["returns_g"],
+                "charge": [],
+            }
+            by_code[row["code"]] = heat
+            heats.append(heat)
+        if row["kind"] is not None:
+            heat["charge"].append(
+                {
+                    "kind": row["kind"],
+                    "description": row["description"],
+                    "mass_g": row["mass_g"],
+                    "cost_cents_per_kg": row["cost_cents_per_kg"],
+                }
+            )
+    return heats

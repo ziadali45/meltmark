@@ -16,7 +16,7 @@ def test_create_heat_requires_available_furnace_and_active_alloy(store: Store) -
     assert heat["status"] == "planned"
     assert heat["charge_mass_g"] == 0
     assert heat["allowed_transitions"] == ["melted", "cancelled"]
-    with pytest.raises(ConflictError):
+    with pytest.raises(ConflictError, match="heat code already exists"):
         heats.create_heat(store, "sam", "H-1", "F1", "GJL250")
     furnaces.set_status(store, "sam", "F1", "maintenance")
     with pytest.raises(ConflictError, match="maintenance"):
@@ -48,9 +48,9 @@ def test_charge_mass_cost_and_capacity(store: Store) -> None:
     assert heat["capacity_used_bp"] == 7_000
     with pytest.raises(ConflictError, match="over furnace F1 capacity"):
         heats.add_charge(store, "sam", "H-1", "scrap", "Steel scrap", 300_001)
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="charge mass must be positive"):
         heats.add_charge(store, "sam", "H-1", "scrap", "Steel scrap", 0)
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="charge kind must be one of"):
         heats.add_charge(store, "sam", "H-1", "moon_rock", "x", 1000)
     # The refused lines left no trace.
     assert heats.get_heat(store, "H-1")["charge_lines"] == 2
@@ -97,5 +97,5 @@ def test_plan_charge_exact_allocation() -> None:
     }
     with pytest.raises(ValidationError, match="not 10000"):
         heats.plan_charge(1000, {"scrap": 5000})
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="charge kind must be one of"):
         heats.plan_charge(1000, {"moon_rock": 10_000})

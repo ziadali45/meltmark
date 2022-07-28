@@ -1,30 +1,15 @@
-import json
 from pathlib import Path
 
 import pytest
 
-from meltmark.cli import main
-
-
-def run(db: Path, *argv: str) -> int:
-    return main(["--db", str(db), *argv])
-
-
-def run_json(db: Path, capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, dict]:
-    code = run(db, "--json", *argv)
-    out = capsys.readouterr().out
-    return code, json.loads(out) if out.strip() else {}
-
-
-@pytest.fixture()
-def db(tmp_path: Path) -> Path:
-    return tmp_path / "cli.db"
+from cliutil import add_order, run, run_json, seed_alloy, seed_furnace
+from meltmark.migrations import MIGRATIONS
 
 
 def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     code, payload = run_json(db, capsys, "init")
     assert code == 0
-    assert payload["schema_version"] == 1
+    assert payload["schema_version"] == MIGRATIONS[-1][0]
     # Mutations require an actor.
     assert run(db, "alloy", "add", "--code", "GJL250", "--name", "Grey", "--family", "iron") == 2
     capsys.readouterr()
@@ -98,98 +83,26 @@ def test_tooling_and_furnace_cli(db: Path, capsys: pytest.CaptureFixture[str]) -
         == 0
     )
     capsys.readouterr()
-    code, payload = run_json(
-        db,
-        capsys,
-        "--actor",
-        "sam",
-        "furnace",
-        "add",
-        "--code",
-        "F1",
-        "--name",
-        "Induction 1",
-        "--kind",
-        "induction",
-        "--capacity-kg",
-        "1000",
-        "--lining-limit",
-        "50",
-    )
-    assert code == 0
+    payload = seed_furnace(db, capsys)
     assert payload["capacity_g"] == 1_000_000
     assert payload["lining_remaining"] == 50
     assert run(db, "--actor", "sam", "tooling", "set-status", "PAT-1", "maintenance") == 0
     capsys.readouterr()
     code, payload = run_json(db, capsys, "tooling", "list", "--status", "maintenance")
+    assert code == 0
     assert [t["code"] for t in payload["tooling"]] == ["PAT-1"]
 
 
 def test_order_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    run(
-        db,
-        "--actor",
-        "sam",
-        "alloy",
-        "add",
-        "--code",
-        "GJL250",
-        "--name",
-        "Grey",
-        "--family",
-        "iron",
-    )
+    seed_alloy(db)
     run(db, "--actor", "sam", "customer", "add", "--code", "ACME", "--name", "Acme")
     capsys.readouterr()
-    code, payload = run_json(
-        db,
-        capsys,
-        "--actor",
-        "sam",
-        "order",
-        "add",
-        "--code",
-        "ORD-1",
-        "--customer",
-        "ACME",
-        "--alloy",
-        "GJL250",
-        "--part",
-        "PH-100",
-        "--quantity",
-        "40",
-        "--casting-weight-kg",
-        "12.5",
-        "--unit-price",
-        "45.99",
-    )
+    code, payload = add_order(db, capsys, "ORD-1", "40", "12.5", "45.99")
     assert code == 0
     assert payload["total_cents"] == 40 * 4599
     # Fractional cents are refused, exit 2.
-    assert (
-        run(
-            db,
-            "--actor",
-            "sam",
-            "order",
-            "add",
-            "--code",
-            "ORD-2",
-            "--customer",
-            "ACME",
-            "--alloy",
-            "GJL250",
-            "--part",
-            "PH-100",
-            "--quantity",
-            "1",
-            "--casting-weight-kg",
-            "1",
-            "--unit-price",
-            "1.234",
-        )
-        == 2
-    )
+    code, _ = add_order(db, capsys, "ORD-2", "1", "1", "1.234")
+    assert code == 2
     capsys.readouterr()
     assert run(db, "--actor", "sam", "order", "transition", "ORD-1", "completed") == 1
     capsys.readouterr()
@@ -200,36 +113,9 @@ def test_order_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_heat_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    run(
-        db,
-        "--actor",
-        "sam",
-        "alloy",
-        "add",
-        "--code",
-        "GJL250",
-        "--name",
-        "Grey",
-        "--family",
-        "iron",
-    )
-    run(
-        db,
-        "--actor",
-        "sam",
-        "furnace",
-        "add",
-        "--code",
-        "F1",
-        "--name",
-        "F",
-        "--kind",
-        "induction",
-        "--capacity-kg",
-        "1000",
-        "--lining-limit",
-        "50",
-    )
+    seed_alloy(db)
+    capsys.readouterr()
+    seed_furnace(db, capsys)
     run(
         db, "--actor", "sam", "heat", "add", "--code", "H-1", "--furnace", "F1", "--alloy", "GJL250"
     )
@@ -289,19 +175,7 @@ def test_heat_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_report_and_audit_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    run(
-        db,
-        "--actor",
-        "sam",
-        "alloy",
-        "add",
-        "--code",
-        "GJL250",
-        "--name",
-        "Grey",
-        "--family",
-        "iron",
-    )
+    seed_alloy(db)
     capsys.readouterr()
     code, payload = run_json(db, capsys, "report", "summary")
     assert code == 0
@@ -316,19 +190,7 @@ def test_report_and_audit_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> N
 def test_export_import_backup_restore_cli(
     db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    run(
-        db,
-        "--actor",
-        "sam",
-        "alloy",
-        "add",
-        "--code",
-        "GJL250",
-        "--name",
-        "Grey",
-        "--family",
-        "iron",
-    )
+    seed_alloy(db)
     capsys.readouterr()
     bundle_path = tmp_path / "bundle.json"
     assert run(db, "export", "--out", str(bundle_path)) == 0
@@ -355,4 +217,14 @@ def test_bad_input_exit_2(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         run(db, "alloy", "add", "--code", "X", "--name", "x", "--family", "unobtainium")
     assert exc.value.code == 2
+    capsys.readouterr()
+
+
+def test_duplicate_assignment_refused(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    # A repeated recipe kind must not silently overwrite the first share.
+    code = run(db, "heat", "plan-charge", "--total-kg", "100", "ingot=50", "ingot=50")
+    assert code == 2
+    assert "given twice" in capsys.readouterr().err
+    code = run(db, "heat", "plan-charge", "--total-kg", "100", "ingot")
+    assert code == 2
     capsys.readouterr()

@@ -7,9 +7,9 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# Measured at introduction; lower these as duplication is removed.
-MAX_FILTERED_DUPLICATE_PCT = 12.0
-MAX_REPEATED_BLOCKS = 20
+# Ratcheted down as duplication is removed; never raise to pass.
+MAX_FILTERED_DUPLICATE_PCT = 11.5
+MAX_REPEATED_BLOCKS = 10
 BLOCK = 6
 # Lines that are structural, not logic: imports, blanks, closers.
 TRIVIAL_PREFIXES = ("import ", "from ", ")", "]", "}", "else:", "try:", "finally:")
