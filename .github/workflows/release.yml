@@ -1,0 +1,49 @@
+name: Release
+
+# Builds and smoke-tests release artifacts on a version tag.
+# Nothing is published: no registry push, no PyPI upload.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Verify tag matches package version
+        run: |
+          python - <<'PY'
+          import os
+          import pathlib
+          import tomllib
+
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          project = tomllib.loads(pathlib.Path("pyproject.toml").read_text())
+          version = project["project"]["version"]
+          init = pathlib.Path("src/meltmark/__init__.py").read_text()
+          assert tag == version, f"tag {tag} != pyproject version {version}"
+          assert f'__version__ = "{version}"' in init, "__init__ version mismatch"
+          print(f"version {version} verified")
+          PY
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run python scripts/check_duplication.py
+      - run: uv run pytest
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Build container image
+        run: docker build -t meltmark:${{ github.ref_name }} .
+      - name: Smoke-test container health and a mutation
+        run: |
+          docker run --rm meltmark:${{ github.ref_name }} health
+          docker run --rm -e MELTMARK_ACTOR=smoke meltmark:${{ github.ref_name }} \
+            alloy add --code GJL250 --name "Grey iron" --family iron

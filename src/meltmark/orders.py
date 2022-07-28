@@ -2,15 +2,13 @@
 machine. Cross-entity rules are re-read inside the transaction: confirming
 an order requires an active alloy and available, alloy-matching tooling."""
 
-import sqlite3
 from datetime import date
 from typing import Any
 
 from meltmark import alloys, customers, specs, tooling
-from meltmark.errors import ConflictError, NotFoundError, TransitionError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
-    clean_actor,
     clean_code,
     clean_text,
     like_pattern,
@@ -46,7 +44,6 @@ def create_order(
     revision: str = "A",
     due_date: str | None = None,
 ) -> dict[str, Any]:
-    who = clean_actor(actor)
     code = clean_code(code, "order code")
     part_number = clean_text(part_number, "part number")
     revision = clean_text(revision, "revision").upper()
@@ -58,7 +55,7 @@ def create_order(
             due_date = date.fromisoformat(due_date).isoformat()
         except ValueError as exc:
             raise ValidationError(f"due date must be YYYY-MM-DD, got {due_date!r}") from exc
-    with store.transaction():
+    with store.mutation(actor) as who:
         customer = customers.get_customer(store, customer_code)
         alloy = alloys.require_alloy(store, alloy_code)
         tooling_id: int | None = None
@@ -70,36 +67,33 @@ def create_order(
                     f"not {alloy['code']}"
                 )
             tooling_id = tool["id"]
-        try:
-            store.conn.execute(
-                "INSERT INTO orders (code, customer_id, alloy_id, tooling_id, part_number, "
-                "revision, quantity, casting_weight_g, unit_price_cents, due_date, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    code,
-                    customer["id"],
-                    alloy["id"],
-                    tooling_id,
-                    part_number,
-                    revision,
-                    quantity,
-                    casting_weight_g,
-                    unit_price_cents,
-                    due_date,
-                    utc_now(),
-                ),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise ConflictError(f"order code already exists: {code}") from exc
+        store.insert_unique(
+            "INSERT INTO orders (code, customer_id, alloy_id, tooling_id, part_number, "
+            "revision, quantity, casting_weight_g, unit_price_cents, due_date, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                customer["id"],
+                alloy["id"],
+                tooling_id,
+                part_number,
+                revision,
+                quantity,
+                casting_weight_g,
+                unit_price_cents,
+                due_date,
+                utc_now(),
+            ),
+            "order",
+            code,
+        )
         store.audit(who, "create", "order", code, f"qty={quantity} part={part_number}")
     return get_order(store, code)
 
 
 def get_order(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "order code")
-    row = store.one(_SELECT + "WHERE o.code = ?", (code,))
-    if row is None:
-        raise NotFoundError(f"order not found: {code}")
+    row = store.one_or_raise(_SELECT + "WHERE o.code = ?", (code,), "order", code)
     return _decorate(row)
 
 
@@ -117,16 +111,12 @@ def list_orders(
 
 
 def transition(store: Store, actor: str | None, code: str, target: str) -> dict[str, Any]:
-    who = clean_actor(actor)
     target = specs.check_member(target, specs.ORDER_STATUSES, "status")
-    with store.transaction():
+    with store.mutation(actor) as who:
         order = get_order(store, code)
-        allowed = specs.ORDER_TRANSITIONS[order["status"]]
-        if target not in allowed:
-            raise TransitionError(
-                f"order {order['code']} cannot go {order['status']} -> {target}; "
-                f"allowed: {', '.join(allowed) or 'none (terminal)'}"
-            )
+        specs.check_transition(
+            "order", order["code"], order["status"], target, specs.ORDER_TRANSITIONS
+        )
         if target == "confirmed":
             # Re-read the linked entities inside the lock: they may have been
             # retired or sent for maintenance since the draft was created.

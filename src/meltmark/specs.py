@@ -1,7 +1,7 @@
 """Declarations: the closed vocabularies and transition tables every other
 layer validates against. One home per piece of knowledge."""
 
-from meltmark.errors import ValidationError
+from meltmark.errors import TransitionError, ValidationError
 
 ALLOY_FAMILIES = ("iron", "steel", "aluminium", "copper", "zinc", "magnesium", "nickel", "other")
 ALLOY_STATUSES = ("active", "retired")
@@ -62,12 +62,89 @@ HEAT_TRANSITIONS: dict[str, tuple[str, ...]] = {
 
 CHARGE_KINDS = ("ingot", "scrap", "returns", "alloying", "pig_iron", "other")
 
+MOLD_STATUSES = ("prepared", "poured", "shakeout", "closed", "scrapped")
+# A mold is poured once, shaken out once, then closed; scrapping is the
+# escape hatch from any state before closing.
+MOLD_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "prepared": ("poured", "scrapped"),
+    "poured": ("shakeout", "scrapped"),
+    "shakeout": ("closed", "scrapped"),
+    "closed": (),
+    "scrapped": (),
+}
+
+CORE_STATUSES = ("made", "installed", "scrapped")
+BINDER_KINDS = ("resin", "sodium_silicate", "oil", "clay", "other")
+
+LADLE_STATUSES = ("available", "in_use", "maintenance", "relining", "retired")
+POUR_STATUSES = ("open", "completed", "cancelled")
+# Pouring temperature must stay within this window of the alloy's stated
+# pour temperature when the alloy declares one.
+POUR_TEMP_TOLERANCE_C = 60
+
+LOT_STATUSES = ("in_route", "completed", "scrapped")
+# The default finishing route every casting lot follows, in order.
+ROUTE_STEPS = ("shakeout", "cut_off", "grinding", "heat_treatment", "machining", "coating")
+STEP_STATUSES = ("pending", "in_progress", "completed", "reworked")
+# Shared scrap/rework/nonconformance reason vocabulary.
+TREATMENT_UNIT_KINDS = ("furnace", "oven", "quench_tank")
+TREATMENT_UNIT_STATUSES = ("available", "maintenance", "retired")
+TREATMENT_KINDS = ("normalizing", "annealing", "quench", "temper", "stress_relief")
+CYCLE_STATUSES = ("planned", "running", "completed", "cancelled")
+
+# Inspection plan check kinds. Dimensional values are integer micrometres,
+# hardness integer Brinell HB; ndt/visual checks are judged pass/fail with
+# no numeric limits.
+CHECK_KINDS = ("dimensional", "hardness", "ndt", "visual")
+NUMERIC_CHECK_KINDS = ("dimensional", "hardness")
+PLAN_STATUSES = ("active", "retired")
+INSPECTION_STATUSES = ("open", "accepted", "rejected")
+RESULT_VERDICTS = ("pass", "fail")
+NCR_SEVERITIES = ("minor", "major", "critical")
+NCR_STATUSES = ("open", "closed")
+NCR_DISPOSITIONS = ("scrap", "rework", "use_as_is", "return_to_melt")
+
+REASON_CODES = (
+    "porosity",
+    "shrinkage",
+    "crack",
+    "misrun",
+    "cold_shut",
+    "sand_inclusion",
+    "dimensional",
+    "hardness",
+    "surface",
+    "handling_damage",
+    "other",
+)
+
 
 def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
     cleaned = value.strip().lower()
     if cleaned not in allowed:
         raise ValidationError(f"{what} must be one of {', '.join(allowed)}; got {value!r}")
     return cleaned
+
+
+def member_filter(
+    clause: str, value: str | None, allowed: tuple[str, ...], what: str
+) -> tuple[str, str | None]:
+    """One optional list filter on a vocabulary column: validated when
+    given, skipped by Store.filtered when None."""
+    return clause, check_member(value, allowed, what) if value else None
+
+
+def check_transition(
+    entity: str, code: str, current: str, target: str, transitions: dict[str, tuple[str, ...]]
+) -> None:
+    """Raise TransitionError unless current -> target is in the table.
+    One message shape for every state machine in the system."""
+    allowed = transitions[current]
+    if target not in allowed:
+        raise TransitionError(
+            f"{entity} {code} cannot go {current} -> {target}; "
+            f"allowed: {', '.join(allowed) or 'none (terminal)'}"
+        )
 
 
 def check_element(value: str) -> str:
