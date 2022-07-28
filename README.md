@@ -1,12 +1,19 @@
 # Meltmark
 
-Metal casting foundry operations from the command line: alloys with chemistry
-specifications, patterns and core boxes, furnaces, heats with charge
-composition and yield arithmetic, and casting orders with a guarded state
-machine. Data lives in a single SQLite database; every mutation is audited
-with a required actor.
+Metal casting foundry operations from the command line, from order to
+inspected casting: alloys with chemistry and hardness specifications,
+patterns and core boxes, furnaces, heats with charge composition, molds
+and cores with exact gating/riser yield arithmetic, ladles and pours with
+temperature-window validation and returns accounting, casting lots on a
+finishing route with rework loops, heat-treatment cycles with overlap
+detection and certificates, and inspection plans, judged results,
+accept/reject decisions and nonconformance records. The whole chain —
+order -> heat -> pour -> mold -> lot -> treatment/inspection/NCR — is
+queryable with `report trace`. Data lives in a single SQLite database;
+every mutation is audited with a required actor.
 
-Requires Python 3.10 or newer. No runtime dependencies.
+Requires Python 3.10 or newer. The only runtime dependency is structlog,
+for structured JSON logging on stderr.
 
 ## Quick start
 
@@ -14,17 +21,37 @@ Requires Python 3.10 or newer. No runtime dependencies.
 $ meltmark --db foundry.db init
 $ meltmark --db foundry.db --actor sam alloy add --code GJL250 --name "Grey iron 250" --family iron
 $ meltmark --db foundry.db --json alloy list
+$ meltmark --db foundry.db health
 ```
 
-See `docs/commands.md` for the full command reference and
+Configuration can come from the environment (`MELTMARK_DB`,
+`MELTMARK_ACTOR`, `MELTMARK_LOG_LEVEL`; see `.env.example`), and
+`--log-level INFO` turns on structured JSON logs on stderr while stdout
+keeps carrying only the payload.
+
+See `docs/commands.md` for the full command reference (93 commands) and
 `docs/architecture.md` for the design. Money is USD integer cents; mass is
-integer grams; chemistry percentages are basis points (1 bp = 0.01%).
+integer grams (kilograms on the command line); chemistry percentages are
+basis points (1 bp = 0.01%); dimensional inspection values are integer
+micrometres (millimetres on the command line).
+
+## Container
+
+```console
+$ docker build -t meltmark .
+$ docker run --rm -v meltmark-data:/data meltmark health
+$ docker run --rm -v meltmark-data:/data -e MELTMARK_ACTOR=sam meltmark alloy list
+```
+
+The image installs locked dependencies, runs as a non-root user, stores
+the database on the `/data` volume, and healthchecks with `meltmark
+health`.
 
 ## Exit codes
 
 - `0` — answered
 - `1` — negative or partial answer (for example a chemistry check that fails,
-  or an import where some rows were rejected)
+  an import where some rows were rejected, or an unhealthy `health` check)
 - `2` — unusable input or environment
 
 ## Development
@@ -34,4 +61,5 @@ $ pip install -e .
 $ pytest
 $ ruff check . && ruff format --check .
 $ mypy
+$ uv run python scripts/check_duplication.py
 ```
