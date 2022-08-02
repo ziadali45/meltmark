@@ -98,3 +98,35 @@ def test_specified_lot_and_insufficient_stock(foundry: Store) -> None:
     assert materials.get_lot(foundry, "FE-SI")["remaining_g"] == 15_000
     with pytest.raises(ConflictError, match="insufficient ingot stock: 0 g"):
         materials.charge_from_stock(foundry, ACTOR, "H-1", 1_000, kind="ingot")
+
+
+def test_adjust_and_stock_report(store: Store) -> None:
+    materials.create_lot(
+        store,
+        ACTOR,
+        "ING-1",
+        "ingot",
+        "North",
+        100_500,
+        cost_cents_per_kg=33,
+        reorder_g=200_000,
+    )
+    materials.create_lot(store, ACTOR, "SCR-1", "scrap", "Yard", 50_000, cost_cents_per_kg=40)
+    lot = materials.adjust_lot(store, ACTOR, "ING-1", -500, "stocktake shrinkage")
+    assert lot["remaining_g"] == 100_000
+    assert lot["received_g"] == 100_500
+    lot = materials.adjust_lot(store, ACTOR, "SCR-1", 10_000, "found in bay 3")
+    assert (lot["received_g"], lot["remaining_g"]) == (60_000, 60_000)
+    with pytest.raises(ConflictError, match="would leave"):
+        materials.adjust_lot(store, ACTOR, "SCR-1", -60_001, "too much")
+    with pytest.raises(ValidationError, match="must not be zero"):
+        materials.adjust_lot(store, ACTOR, "SCR-1", 0, "noop")
+    report = materials.stock_report(store)
+    # 100 kg at 33 + 60 kg at 40 = 3300 + 2400 cents exactly.
+    assert report["total_value_cents"] == 5_700
+    assert report["total_value_remainder_milli_cents"] == 0
+    assert [r["code"] for r in report["low_stock"]] == ["ING-1"]
+    assert {r["kind"]: r["remaining_g"] for r in report["by_kind"]} == {
+        "ingot": 100_000,
+        "scrap": 60_000,
+    }
