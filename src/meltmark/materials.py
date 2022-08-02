@@ -217,3 +217,56 @@ def charge_from_stock(
     result = heats.get_heat(store, heat_code)
     result["stock_consumptions"] = drawn
     return result
+
+
+def adjust_lot(
+    store: Store, actor: str | None, code: str, delta_g: int, reason: str
+) -> dict[str, Any]:
+    """Correct a lot after a stocktake: positive delta is stock found (it
+    raises received too, so the mass balance still closes), negative delta
+    is write-off or shrinkage. The reason is required and audited; an
+    adjustment may never drive remaining below zero."""
+    if delta_g == 0:
+        raise ValidationError("adjustment must not be zero")
+    reason = clean_text(reason, "adjustment reason")
+    with store.mutation(actor) as who:
+        lot = get_lot(store, code)
+        if int(lot["remaining_g"]) + delta_g < 0:
+            raise ConflictError(
+                f"adjusting lot {lot['code']} by {delta_g} g would leave "
+                f"{int(lot['remaining_g']) + delta_g} g"
+            )
+        store.conn.execute(
+            "UPDATE material_lots SET remaining_g = remaining_g + ?, "
+            "received_g = received_g + ? WHERE id = ?",
+            (delta_g, max(delta_g, 0), lot["id"]),
+        )
+        store.conn.execute(
+            "INSERT INTO material_adjustments (lot_id, delta_g, reason, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (lot["id"], delta_g, reason, who, utc_now()),
+        )
+        store.audit(who, "adjust", "material_lot", lot["code"], f"{delta_g}g {reason}")
+    return get_lot(store, code)
+
+
+def stock_report(store: Store) -> dict[str, Any]:
+    """Stock position by kind with exact valuation, plus every lot at or
+    below its reorder level. Aggregation is one grouped SQL query."""
+    by_kind = store.rows(
+        "SELECT kind, COUNT(*) AS lots, SUM(received_g) AS received_g, "
+        "SUM(remaining_g) AS remaining_g, "
+        "SUM(remaining_g * cost_cents_per_kg) AS value_milli_cents "
+        "FROM material_lots GROUP BY kind ORDER BY kind"
+    )
+    total_mc = 0
+    for row in by_kind:
+        total_mc += int(row["value_milli_cents"])
+        row["value_cents"] = int(row["value_milli_cents"]) // 1000
+        row["value_remainder_milli_cents"] = int(row["value_milli_cents"]) % 1000
+    return {
+        "by_kind": by_kind,
+        "total_value_cents": total_mc // 1000,
+        "total_value_remainder_milli_cents": total_mc % 1000,
+        "low_stock": list_lots(store, low_only=True),
+    }
