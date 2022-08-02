@@ -54,3 +54,47 @@ def test_list_filters_and_low_stock(store: Store) -> None:
     low = materials.list_lots(store, low_only=True)
     assert [r["code"] for r in low] == ["SCR-1"]
     assert low[0]["low_stock"] is True
+
+
+def test_fifo_charge_draws_oldest_first(foundry: Store) -> None:
+    materials.create_lot(
+        foundry,
+        ACTOR,
+        "SCR-A",
+        "scrap",
+        "Yard",
+        100_000,
+        cost_cents_per_kg=40,
+        received_at="2026-12-18T08:00:00+00:00",
+    )
+    materials.create_lot(
+        foundry,
+        ACTOR,
+        "SCR-B",
+        "scrap",
+        "Yard",
+        100_000,
+        cost_cents_per_kg=50,
+        received_at="2026-12-19T08:00:00+00:00",
+    )
+    heat = materials.charge_from_stock(foundry, ACTOR, "H-1", 150_000, kind="scrap")
+    assert heat["stock_consumptions"] == [
+        {"lot_code": "SCR-A", "mass_g": 100_000, "mode": "fifo"},
+        {"lot_code": "SCR-B", "mass_g": 50_000, "mode": "fifo"},
+    ]
+    assert materials.get_lot(foundry, "SCR-A")["remaining_g"] == 0
+    assert materials.get_lot(foundry, "SCR-B")["remaining_g"] == 50_000
+    assert heat["charge"][-1]["material_lot_code"] == "SCR-B"
+    # 800 kg at 55 + 100 kg at 40 + 50 kg at 50 cents/kg, exact.
+    assert heat["charge_cost_cents"] == 44_000 + 4_000 + 2_500
+
+
+def test_specified_lot_and_insufficient_stock(foundry: Store) -> None:
+    materials.create_lot(foundry, ACTOR, "FE-SI", "ferroalloy", "Alloy Co", 20_000)
+    heat = materials.charge_from_stock(foundry, ACTOR, "H-1", 5_000, lot_code="FE-SI")
+    assert heat["charge"][-1]["kind"] == "alloying"
+    with pytest.raises(ConflictError, match="insufficient lot FE-SI"):
+        materials.charge_from_stock(foundry, ACTOR, "H-1", 16_000, lot_code="FE-SI")
+    assert materials.get_lot(foundry, "FE-SI")["remaining_g"] == 15_000
+    with pytest.raises(ConflictError, match="insufficient ingot stock: 0 g"):
+        materials.charge_from_stock(foundry, ACTOR, "H-1", 1_000, kind="ingot")
