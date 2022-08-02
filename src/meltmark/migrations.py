@@ -312,4 +312,47 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        7,
+        """
+        CREATE TABLE material_lots (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            supplier TEXT NOT NULL,
+            grade TEXT NOT NULL DEFAULT '',
+            alloy_id INTEGER REFERENCES alloys(id),
+            received_g INTEGER NOT NULL,
+            remaining_g INTEGER NOT NULL,
+            cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
+            reorder_g INTEGER NOT NULL DEFAULT 0,
+            received_at TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE material_chemistry (
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            element TEXT NOT NULL,
+            bp INTEGER NOT NULL,
+            PRIMARY KEY (lot_id, element)
+        );
+        CREATE TABLE material_consumptions (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            mass_g INTEGER NOT NULL,
+            mode TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE material_adjustments (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            delta_g INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        ALTER TABLE charge_lines ADD COLUMN material_lot_id INTEGER
+            REFERENCES material_lots(id);
+        """,
+    ),
 )

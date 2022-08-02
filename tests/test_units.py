@@ -7,10 +7,12 @@ from meltmark.units import (
     format_bp,
     format_cents,
     format_kg,
+    format_kwh,
     like_pattern,
     parse_bp,
     parse_cents,
     parse_grams,
+    parse_kwh,
 )
 
 
@@ -53,6 +55,15 @@ def test_codes_and_actor() -> None:
     with pytest.raises(ValidationError, match="actor is required"):
         clean_actor(None)
     assert clean_actor(" sam ") == "sam"
+
+
+def test_energy_is_exact_milli_kwh() -> None:
+    assert parse_kwh("1250.375") == 1_250_375
+    assert parse_kwh("0.001") == 1
+    assert format_kwh(1_250_375) == "1250.375"
+    assert format_kwh(-1500) == "-1.500"
+    with pytest.raises(ValidationError, match=r"finer than 0\.001"):
+        parse_kwh("1.0001")
 
 
 def test_like_pattern_escapes_wildcards() -> None:
