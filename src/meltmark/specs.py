@@ -62,6 +62,12 @@ HEAT_TRANSITIONS: dict[str, tuple[str, ...]] = {
 
 CHARGE_KINDS = ("ingot", "scrap", "returns", "alloying", "pig_iron", "other")
 
+# Charge-material stock kinds. Ferroalloys are stocked under their trade
+# name and charged as alloying additions; every other kind charges as itself.
+MATERIAL_KINDS = ("ingot", "scrap", "returns", "ferroalloy", "pig_iron", "alloying", "other")
+MATERIAL_CHARGE_KIND = {"ferroalloy": "alloying"}
+CONSUMPTION_MODES = ("fifo", "specified")
+
 MOLD_STATUSES = ("prepared", "poured", "shakeout", "closed", "scrapped")
 # A mold is poured once, shaken out once, then closed; scrapping is the
 # escape hatch from any state before closing.
