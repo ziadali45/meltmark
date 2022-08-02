@@ -8,8 +8,8 @@ is exact and whole cents are only reported with their remainder."""
 
 from typing import Any
 
-from meltmark import alloys, specs
-from meltmark.errors import ValidationError
+from meltmark import alloys, heats, specs
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
     clean_code,
@@ -127,3 +127,93 @@ def list_lots(
         "m.received_at, m.id",
     )
     return [_decorate(row) for row in rows]
+
+
+def charge_from_stock(
+    store: Store,
+    actor: str | None,
+    heat_code: str,
+    mass_g: int,
+    kind: str | None = None,
+    lot_code: str | None = None,
+) -> dict[str, Any]:
+    """Charge a planned heat from stock, oldest lot first (FIFO) or from one
+    named lot. The whole draw is checked before any lot is decremented:
+    insufficient stock, a full furnace, or a lot tied to another alloy all
+    fail loudly with nothing written. Each lot drawn becomes its own charge
+    line at that lot's cost, so heat cost stays exact per lot."""
+    require_positive(mass_g, "charge mass")
+    if lot_code is None and kind is None:
+        raise ValidationError("name a material kind for FIFO or a lot code to draw from")
+    wanted = specs.check_member(kind, specs.MATERIAL_KINDS, "material kind") if kind else None
+    drawn: list[dict[str, Any]] = []
+    with store.mutation(actor) as who:
+        heat = heats.get_heat(store, heat_code)
+        if heat["status"] != "planned":
+            raise ConflictError(f"heat {heat['code']} is {heat['status']}; charge is closed")
+        if heat["charge_mass_g"] + mass_g > heat["capacity_g"]:
+            raise ConflictError(
+                f"charge would total {heat['charge_mass_g'] + mass_g} g, over furnace "
+                f"{heat['furnace_code']} capacity {heat['capacity_g']} g"
+            )
+        if lot_code is not None:
+            lots = [get_lot(store, lot_code)]
+            if wanted is not None and lots[0]["kind"] != wanted:
+                raise ConflictError(f"lot {lots[0]['code']} is {lots[0]['kind']}, not {wanted}")
+            mode = "specified"
+        else:
+            lots = [
+                row
+                for row in list_lots(store, kind=wanted)
+                if row["remaining_g"] > 0 and row["alloy_id"] in (None, heat["alloy_id"])
+            ]
+            mode = "fifo"
+        for lot in lots:
+            if lot["alloy_id"] is not None and lot["alloy_id"] != heat["alloy_id"]:
+                raise ConflictError(
+                    f"lot {lot['code']} is tied to alloy {lot['alloy_code']}, "
+                    f"heat {heat['code']} is {heat['alloy_code']}"
+                )
+        available = sum(int(lot["remaining_g"]) for lot in lots)
+        if available < mass_g:
+            scope = f"lot {lots[0]['code']}" if lot_code else f"{wanted} stock"
+            raise ConflictError(
+                f"insufficient {scope}: {available} g available, {mass_g} g requested"
+            )
+        left = mass_g
+        for lot in lots:
+            if left == 0:
+                break
+            take = min(left, int(lot["remaining_g"]))
+            if take == 0:
+                continue
+            charge_kind = specs.MATERIAL_CHARGE_KIND.get(lot["kind"], lot["kind"])
+            store.conn.execute(
+                "UPDATE material_lots SET remaining_g = remaining_g - ? WHERE id = ?",
+                (take, lot["id"]),
+            )
+            store.conn.execute(
+                "INSERT INTO material_consumptions (lot_id, heat_id, mass_g, mode, "
+                "created_at) VALUES (?, ?, ?, ?, ?)",
+                (lot["id"], heat["id"], take, mode, utc_now()),
+            )
+            store.conn.execute(
+                "INSERT INTO charge_lines (heat_id, kind, description, mass_g, "
+                "cost_cents_per_kg, material_lot_id) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    heat["id"],
+                    charge_kind,
+                    f"{lot['code']} {lot['grade']}".strip(),
+                    take,
+                    lot["cost_cents_per_kg"],
+                    lot["id"],
+                ),
+            )
+            drawn.append({"lot_code": lot["code"], "mass_g": take, "mode": mode})
+            left -= take
+        store.audit(
+            who, "charge_from_stock", "heat", heat["code"], f"{mass_g}g {mode} {len(drawn)} lots"
+        )
+    result = heats.get_heat(store, heat_code)
+    result["stock_consumptions"] = drawn
+    return result
