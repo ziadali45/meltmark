@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (93)
+## Commands (99)
 
 | Command | Purpose |
 | --- | --- |
@@ -111,6 +111,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `ncr show CODE` | Show one nonconformance |
 | `ncr list [--status] [--lot]` | List nonconformances |
 | `ncr close CODE --disposition [--note]` | Close with scrap/rework/use-as-is/return-to-melt; use-as-is needs a note |
+| `material add --code --kind --supplier --mass-kg [--cost-per-kg] [--grade] [--alloy] [--reorder-kg] [--received-at] [--chemistry ELEMENT=PCT...]` | Receive a charge-material lot with its certificate chemistry |
+| `material show CODE` | Show one lot with chemistry, consumptions and valuation |
+| `material list [--kind] [--alloy] [--low]` | List lots oldest first; `--low` only at/below reorder level |
+| `material adjust CODE --delta-kg --reason` | Stocktake correction; negative is write-off, reason audited |
+| `material charge --heat --mass-kg (--kind \| --lot)` | Charge a planned heat FIFO by kind or from a named lot; insufficient stock fails |
+| `material report` | Stock by kind, exact valuation, and low-stock lots |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `report yield-scrap [--since] [--until]` | Good vs scrap castings and mass by alloy, lots shaken out in `[since, until)` |
 | `report wip` | Lots and good castings waiting at each finishing route step |
