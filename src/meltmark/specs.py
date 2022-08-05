@@ -68,6 +68,11 @@ MATERIAL_KINDS = ("ingot", "scrap", "returns", "ferroalloy", "pig_iron", "alloyi
 MATERIAL_CHARGE_KIND = {"ferroalloy": "alloying"}
 CONSUMPTION_MODES = ("fifo", "specified")
 
+# Physical assets that consume energy and receive maintenance. A treatment
+# unit of kind oven/furnace is the "oven" of the shop floor.
+ASSET_KINDS = ("furnace", "ladle", "treatment_unit")
+ENERGY_SOURCES = ("heat", "cycle")
+
 MOLD_STATUSES = ("prepared", "poured", "shakeout", "closed", "scrapped")
 # A mold is poured once, shaken out once, then closed; scrapping is the
 # escape hatch from any state before closing.
