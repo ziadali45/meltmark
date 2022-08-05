@@ -355,4 +355,31 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             REFERENCES material_lots(id);
         """,
     ),
+    (
+        8,
+        """
+        CREATE TABLE meter_readings (
+            id INTEGER PRIMARY KEY,
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            reading_milli_kwh INTEGER NOT NULL,
+            recorded_at TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE energy_entries (
+            id INTEGER PRIMARY KEY,
+            source_kind TEXT NOT NULL,
+            heat_id INTEGER REFERENCES heats(id),
+            cycle_id INTEGER REFERENCES treatment_cycles(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            milli_kwh INTEGER NOT NULL,
+            price_cents_per_kwh INTEGER NOT NULL DEFAULT 0,
+            recorded_at TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            CHECK ((heat_id IS NULL) != (cycle_id IS NULL))
+        );
+        """,
+    ),
 )
