@@ -36,3 +36,32 @@ def test_heat_energy_cost_is_exact(foundry: Store) -> None:
     odd = energy.record_energy(foundry, ACTOR, "heat", "H-1", 1, 12)
     assert (odd["cost_cents"], odd["cost_remainder_milli_cents"]) == (0, 12)
     assert [e["heat_code"] for e in energy.list_energy(foundry, "heat")] == ["H-1", "H-1"]
+
+
+def test_per_tonne_and_order_allocation(poured: Store) -> None:
+    energy.record_energy(poured, ACTOR, "heat", "H-1", 400_000, 10, at="2026-12-25T12:00:00+00:00")
+    energy.record_energy(poured, ACTOR, "heat", "H-1", 100_000, 10, at="2026-12-25T13:00:00+00:00")
+    report = energy.per_tonne(poured, "2026-12-25T00:00:00+00:00", "2026-12-26T00:00:00+00:00")
+    row = report["by_alloy"][0]
+    assert row["alloy_code"] == "GJL250"
+    assert row["charge_g"] == 800_000  # counted once despite two entries
+    assert row["milli_kwh_per_tonne"] == 625_000  # 500 kWh over 0.8 t
+    assert row["cost_cents"] == 5_000
+    allocation = energy.allocation_by_order(poured)
+    assert allocation["orders"] == [
+        {
+            "order_code": "ORD-1",
+            "milli_kwh": 500_000,
+            "cost_cents": 5_000,
+            "cost_remainder_milli_cents": 0,
+        }
+    ]
+    assert allocation["unallocated"] == {"milli_kwh": 0, "cost_milli_cents": 0}
+
+
+def test_unallocated_heat_energy_is_reported(foundry: Store) -> None:
+    heats.transition(foundry, ACTOR, "H-1", "melted")
+    energy.record_energy(foundry, ACTOR, "heat", "H-1", 10_000, 10)
+    allocation = energy.allocation_by_order(foundry)
+    assert allocation["orders"] == []
+    assert allocation["unallocated"] == {"milli_kwh": 10_000, "cost_milli_cents": 100_000}
