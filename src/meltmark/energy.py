@@ -163,3 +163,127 @@ def list_energy(
         (source, source, code, code),
     )
     return [_decorate(row) for row in rows]
+
+
+def _period(since: str | None, until: str | None) -> tuple[str | None, str | None]:
+    if since:
+        parse_moment(since, "since")
+    if until:
+        parse_moment(until, "until")
+    if since and until and parse_moment(until, "until") <= parse_moment(since, "since"):
+        raise ValidationError("until must be after since")
+    return since, until
+
+
+def per_tonne(store: Store, since: str | None = None, until: str | None = None) -> dict[str, Any]:
+    """Heat energy per tonne of charge, by alloy, over [since, until).
+    Charge mass is summed per heat in a subquery so joining energy entries
+    cannot multiply it. milli_kwh_per_tonne is exact integer division of
+    milli-kWh by tonnes, floored, with the raw totals beside it."""
+    since, until = _period(since, until)
+    rows = store.rows(
+        "SELECT a.code AS alloy_code, COUNT(DISTINCT e.heat_id) AS heats, "
+        "SUM(e.milli_kwh) AS milli_kwh, "
+        "SUM(e.milli_kwh * e.price_cents_per_kwh) AS cost_milli_cents "
+        "FROM energy_entries e JOIN heats h ON h.id = e.heat_id "
+        "JOIN alloys a ON a.id = h.alloy_id "
+        "WHERE e.source_kind = 'heat' "
+        "AND (? IS NULL OR e.recorded_at >= ?) AND (? IS NULL OR e.recorded_at < ?) "
+        "GROUP BY a.code ORDER BY a.code",
+        (since, since, until, until),
+    )
+    # Charge is summed over distinct heats, so several entries on one heat
+    # cannot multiply its charge mass.
+    charge = {
+        row["alloy_code"]: int(row["charge_g"])
+        for row in store.rows(
+            "WITH charged AS ("
+            "  SELECT DISTINCT e.heat_id FROM energy_entries e "
+            "  WHERE e.source_kind = 'heat' "
+            "  AND (? IS NULL OR e.recorded_at >= ?) AND (? IS NULL OR e.recorded_at < ?)"
+            ") SELECT a.code AS alloy_code, SUM(c.mass_g) AS charge_g FROM charged "
+            "JOIN heats h ON h.id = charged.heat_id JOIN alloys a ON a.id = h.alloy_id "
+            "JOIN charge_lines c ON c.heat_id = h.id GROUP BY a.code",
+            (since, since, until, until),
+        )
+    }
+    for row in rows:
+        row["charge_g"] = charge[row["alloy_code"]]
+        row["milli_kwh_per_tonne"] = (
+            int(row["milli_kwh"]) * 1_000_000 // int(row["charge_g"]) if row["charge_g"] else 0
+        )
+        row["cost_cents"] = int(row["cost_milli_cents"]) // 1000
+    return {"since": since, "until": until, "by_alloy": rows}
+
+
+def allocation_by_order(
+    store: Store, since: str | None = None, until: str | None = None
+) -> dict[str, Any]:
+    """Allocate energy cost to orders. Cycle energy belongs wholly to the
+    lot's order. Heat energy is split across the orders whose molds were
+    allocated to that heat, in proportion to mold required mass, using
+    largest-remainder so milli-cents and milli-kWh sum exactly. Heat energy
+    with no allocated molds is reported as unallocated, never dropped."""
+    since, until = _period(since, until)
+    totals: dict[str, dict[str, int]] = {}
+    unallocated = {"milli_kwh": 0, "cost_milli_cents": 0}
+
+    def add(order: str, milli_kwh: int, cost_mc: int) -> None:
+        slot = totals.setdefault(order, {"milli_kwh": 0, "cost_milli_cents": 0})
+        slot["milli_kwh"] += milli_kwh
+        slot["cost_milli_cents"] += cost_mc
+
+    for row in store.rows(
+        "SELECT o.code AS order_code, SUM(e.milli_kwh) AS milli_kwh, "
+        "SUM(e.milli_kwh * e.price_cents_per_kwh) AS cost_mc "
+        "FROM energy_entries e JOIN treatment_cycles c ON c.id = e.cycle_id "
+        "JOIN lots l ON l.id = c.lot_id JOIN orders o ON o.id = l.order_id "
+        "WHERE e.source_kind = 'cycle' "
+        "AND (? IS NULL OR e.recorded_at >= ?) AND (? IS NULL OR e.recorded_at < ?) "
+        "GROUP BY o.code",
+        (since, since, until, until),
+    ):
+        add(row["order_code"], int(row["milli_kwh"]), int(row["cost_mc"]))
+    weights: dict[int, list[tuple[str, int]]] = {}
+    for row in store.rows(
+        "SELECT m.heat_id, o.code AS order_code, "
+        "SUM(m.cavities * m.casting_g + m.gating_g + m.riser_g) AS weight_g "
+        "FROM molds m JOIN orders o ON o.id = m.order_id "
+        "WHERE m.heat_id IS NOT NULL GROUP BY m.heat_id, o.code"
+    ):
+        weights.setdefault(int(row["heat_id"]), []).append(
+            (row["order_code"], int(row["weight_g"]))
+        )
+    for entry in store.rows(
+        "SELECT heat_id, milli_kwh, milli_kwh * price_cents_per_kwh AS cost_mc "
+        "FROM energy_entries WHERE source_kind = 'heat' "
+        "AND (? IS NULL OR recorded_at >= ?) AND (? IS NULL OR recorded_at < ?)",
+        (since, since, until, until),
+    ):
+        shares = weights.get(int(entry["heat_id"]), [])
+        if not shares:
+            unallocated["milli_kwh"] += int(entry["milli_kwh"])
+            unallocated["cost_milli_cents"] += int(entry["cost_mc"])
+            continue
+        total_weight = sum(weight for _, weight in shares)
+        for field, key in (("milli_kwh", "milli_kwh"), ("cost_mc", "cost_milli_cents")):
+            amount = int(entry[field])
+            exact = [(order, amount * weight, weight) for order, weight in shares]
+            given = {order: value // total_weight for order, value, _ in exact}
+            leftover = amount - sum(given.values())
+            ranked = sorted(exact, key=lambda item: item[1] % total_weight, reverse=True)
+            for order, _, _ in ranked[:leftover]:
+                given[order] += 1
+            for order, value in given.items():
+                slot = totals.setdefault(order, {"milli_kwh": 0, "cost_milli_cents": 0})
+                slot[key] += value
+    orders = [
+        {
+            "order_code": code,
+            "milli_kwh": values["milli_kwh"],
+            "cost_cents": values["cost_milli_cents"] // 1000,
+            "cost_remainder_milli_cents": values["cost_milli_cents"] % 1000,
+        }
+        for code, values in sorted(totals.items())
+    ]
+    return {"since": since, "until": until, "orders": orders, "unallocated": unallocated}
