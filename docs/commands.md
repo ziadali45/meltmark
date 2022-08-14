@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (99)
+## Commands (105)
 
 | Command | Purpose |
 | --- | --- |
@@ -117,6 +117,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `material adjust CODE --delta-kg --reason` | Stocktake correction; negative is write-off, reason audited |
 | `material charge --heat --mass-kg (--kind \| --lot)` | Charge a planned heat FIFO by kind or from a named lot; insufficient stock fails |
 | `material report` | Stock by kind, exact valuation, and low-stock lots |
+| `meter add --asset-kind furnace\|ladle\|treatment_unit --asset --reading-kwh [--at]` | Record a cumulative meter reading; backwards readings fail |
+| `meter list [--asset-kind] [--asset]` | List meter readings |
+| `energy record --source heat\|cycle --code --kwh [--price-per-kwh] [--at]` | Attribute exact kWh to a melted heat or running/completed cycle |
+| `energy list [--source] [--asset]` | List energy entries with exact cost |
+| `energy per-tonne [--since] [--until]` | Heat energy per tonne of charge by alloy over `[since, until)` |
+| `energy allocation [--since] [--until]` | Energy cost allocated to orders; unallocated heat energy reported |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `report yield-scrap [--since] [--until]` | Good vs scrap castings and mass by alloy, lots shaken out in `[since, until)` |
 | `report wip` | Lots and good castings waiting at each finishing route step |
