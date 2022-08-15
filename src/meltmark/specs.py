@@ -73,6 +73,15 @@ CONSUMPTION_MODES = ("fifo", "specified")
 ASSET_KINDS = ("furnace", "ladle", "treatment_unit")
 ENERGY_SOURCES = ("heat", "cycle")
 
+WORK_ORDER_KINDS = ("preventive", "breakdown", "reline", "inspection")
+WORK_ORDER_STATUSES = ("open", "in_progress", "completed", "cancelled")
+WORK_ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "open": ("in_progress", "cancelled"),
+    "in_progress": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
+
 MOLD_STATUSES = ("prepared", "poured", "shakeout", "closed", "scrapped")
 # A mold is poured once, shaken out once, then closed; scrapping is the
 # escape hatch from any state before closing.
