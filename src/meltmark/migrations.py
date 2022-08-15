@@ -382,4 +382,50 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        9,
+        """
+        CREATE TABLE maintenance_plans (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            title TEXT NOT NULL,
+            interval_days INTEGER,
+            interval_heats INTEGER,
+            lining_threshold INTEGER,
+            baseline_heats INTEGER NOT NULL DEFAULT 0,
+            last_done_at TEXT,
+            next_due_at TEXT,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE work_orders (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            plan_id INTEGER REFERENCES maintenance_plans(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            title TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            due_at TEXT,
+            started_at TEXT,
+            completed_at TEXT,
+            downtime_minutes INTEGER,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE relining_records (
+            id INTEGER PRIMARY KEY,
+            work_order_id INTEGER NOT NULL UNIQUE REFERENCES work_orders(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            previous_heats INTEGER NOT NULL,
+            lining_limit INTEGER,
+            completed_at TEXT NOT NULL,
+            actor TEXT NOT NULL
+        );
+        """,
+    ),
 )
