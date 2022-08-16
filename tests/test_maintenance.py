@@ -66,3 +66,22 @@ def test_breakdown_takes_furnace_out_of_service(foundry: Store) -> None:
     report = maintenance.overdue_report(foundry, "2026-12-27T08:00:00+00:00")
     assert [row["code"] for row in report["overdue"]] == ["WO-1"]
     assert [row["code"] for row in maintenance.list_work_orders(foundry, "open")] == ["WO-1"]
+
+
+def test_reline_resets_lining_and_records_downtime(foundry: Store) -> None:
+    heats.transition(foundry, ACTOR, "H-1", "melted")
+    assert furnaces.get_furnace(foundry, "F1")["lining_heats"] == 1
+    maintenance.create_work_order(foundry, ACTOR, "WO-R", "furnace", "F1", "reline", "Reline")
+    # Planned reline does not block the furnace until it starts.
+    assert furnaces.get_furnace(foundry, "F1")["status"] == "available"
+    maintenance.start_work_order(foundry, ACTOR, "WO-R", at="2026-12-26T08:00:00+00:00")
+    assert furnaces.get_furnace(foundry, "F1")["status"] == "relining"
+    done = maintenance.complete_work_order(foundry, ACTOR, "WO-R", at="2026-12-26T20:30:00+00:00")
+    assert done["downtime_minutes"] == 750
+    furnace = furnaces.get_furnace(foundry, "F1")
+    assert (furnace["status"], furnace["lining_heats"]) == ("available", 0)
+    records = maintenance.list_relinings(foundry, "F1")
+    assert records[0]["previous_heats"] == 1
+    assert records[0]["work_order_code"] == "WO-R"
+    report = maintenance.overdue_report(foundry)
+    assert report["downtime_by_asset"][0]["downtime_minutes"] == 750
