@@ -271,3 +271,160 @@ def overdue_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
         "GROUP BY asset_kind, asset_code ORDER BY asset_kind, asset_code"
     )
     return {"as_of": stamp, "overdue": overdue, "downtime_by_asset": downtime}
+
+
+def _release_asset(store: Store, order: dict[str, Any]) -> None:
+    """Return the asset to service unless other open work still holds it:
+    an in-progress order, or an open breakdown (the asset is still down)."""
+    held = store.one(
+        "SELECT COUNT(*) AS n FROM work_orders WHERE asset_kind = ? AND asset_code = ? "
+        "AND id != ? AND (status = 'in_progress' "
+        "OR (status = 'open' AND kind = 'breakdown'))",
+        (order["asset_kind"], order["asset_code"], order["id"]),
+    )
+    assert held is not None
+    if held["n"]:
+        return
+    asset = assets.get_asset(store, order["asset_kind"], order["asset_code"])
+    if asset["status"] in ("maintenance", "relining"):
+        assets.set_asset_status(store, order["asset_kind"], int(asset["id"]), "available")
+
+
+def start_work_order(
+    store: Store, actor: str | None, code: str, at: str | None = None
+) -> dict[str, Any]:
+    """Start planned work: the asset leaves service now. A reline puts a
+    furnace or ladle into relining; everything else is maintenance."""
+    stamp = at or utc_now()
+    parse_moment(stamp, "started at")
+    with store.mutation(actor) as who:
+        order = get_work_order(store, code)
+        specs.check_transition(
+            "work order",
+            order["code"],
+            order["status"],
+            "in_progress",
+            specs.WORK_ORDER_TRANSITIONS,
+        )
+        asset = assets.get_asset(store, order["asset_kind"], order["asset_code"])
+        if asset["status"] == "in_use":
+            raise ConflictError(f"ladle {asset['asset_code']} is in use; finish the pour first")
+        held_status = (
+            "relining"
+            if order["kind"] == "reline" and order["asset_kind"] != "treatment_unit"
+            else "maintenance"
+        )
+        store.conn.execute(
+            "UPDATE work_orders SET status = 'in_progress', started_at = ? WHERE id = ?",
+            (stamp, order["id"]),
+        )
+        assets.set_asset_status(store, order["asset_kind"], int(asset["id"]), held_status)
+        store.audit(who, "start", "work_order", order["code"], held_status)
+    return get_work_order(store, code)
+
+
+def complete_work_order(
+    store: Store,
+    actor: str | None,
+    code: str,
+    downtime_minutes: int | None = None,
+    at: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Complete work in progress. Downtime defaults to elapsed time since
+    start. A reline records the old lining's heats and resets the counter;
+    a plan order advances the plan's baseline and next calendar due."""
+    if downtime_minutes is not None and downtime_minutes < 0:
+        raise ValidationError("downtime must not be negative")
+    stamp = at or utc_now()
+    finished = parse_moment(stamp, "completed at")
+    with store.mutation(actor) as who:
+        order = get_work_order(store, code)
+        specs.check_transition(
+            "work order",
+            order["code"],
+            order["status"],
+            "completed",
+            specs.WORK_ORDER_TRANSITIONS,
+        )
+        if order["started_at"] and finished < parse_moment(order["started_at"], "started at"):
+            raise ValidationError("completion is before the work started")
+        if downtime_minutes is None:
+            started = parse_moment(order["started_at"], "started at")
+            downtime_minutes = int((finished - started).total_seconds()) // 60
+        asset = assets.get_asset(store, order["asset_kind"], order["asset_code"])
+        if order["kind"] == "reline":
+            if asset["lining_heats"] is None:
+                raise ConflictError(
+                    f"{order['asset_kind']} {order['asset_code']} has no lining to reline"
+                )
+            store.conn.execute(
+                "INSERT INTO relining_records (work_order_id, asset_kind, asset_code, "
+                "previous_heats, lining_limit, completed_at, actor) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    order["id"],
+                    order["asset_kind"],
+                    order["asset_code"],
+                    asset["lining_heats"],
+                    asset["lining_limit"],
+                    stamp,
+                    who,
+                ),
+            )
+            assets.reset_lining(store, order["asset_kind"], int(asset["id"]))
+        store.conn.execute(
+            "UPDATE work_orders SET status = 'completed', completed_at = ?, "
+            "downtime_minutes = ?, notes = CASE WHEN ? != '' THEN ? ELSE notes END "
+            "WHERE id = ?",
+            (stamp, downtime_minutes, notes.strip(), notes.strip(), order["id"]),
+        )
+        if order["plan_id"] is not None:
+            plan = store.one_or_raise(
+                "SELECT * FROM maintenance_plans WHERE id = ?",
+                (order["plan_id"],),
+                "maintenance plan",
+                str(order["plan_id"]),
+            )
+            fresh = assets.get_asset(store, order["asset_kind"], order["asset_code"])
+            next_due = (
+                (finished + timedelta(days=int(plan["interval_days"]))).isoformat()
+                if plan["interval_days"]
+                else None
+            )
+            store.conn.execute(
+                "UPDATE maintenance_plans SET last_done_at = ?, baseline_heats = ?, "
+                "next_due_at = ? WHERE id = ?",
+                (stamp, fresh["lining_heats"] or 0, next_due, plan["id"]),
+            )
+        _release_asset(store, order)
+        store.audit(who, "complete", "work_order", order["code"], f"downtime={downtime_minutes}m")
+    return get_work_order(store, code)
+
+
+def cancel_work_order(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    with store.mutation(actor) as who:
+        order = get_work_order(store, code)
+        specs.check_transition(
+            "work order",
+            order["code"],
+            order["status"],
+            "cancelled",
+            specs.WORK_ORDER_TRANSITIONS,
+        )
+        store.conn.execute(
+            "UPDATE work_orders SET status = 'cancelled' WHERE id = ?", (order["id"],)
+        )
+        _release_asset(store, order)
+        store.audit(who, "cancel", "work_order", order["code"])
+    return get_work_order(store, code)
+
+
+def list_relinings(store: Store, asset_code: str | None = None) -> list[dict[str, Any]]:
+    code = clean_code(asset_code, "asset code") if asset_code else None
+    return store.rows(
+        "SELECT r.*, w.code AS work_order_code FROM relining_records r "
+        "JOIN work_orders w ON w.id = r.work_order_id "
+        "WHERE (? IS NULL OR r.asset_code = ?) ORDER BY r.completed_at, r.id",
+        (code, code),
+    )
