@@ -1,7 +1,7 @@
 import pytest
 
-from meltmark import heats, maintenance
-from meltmark.errors import ValidationError
+from meltmark import furnaces, heats, maintenance
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
 from seed import ACTOR
 
@@ -46,3 +46,23 @@ def test_heats_and_lining_triggers(foundry: Store) -> None:
     created = maintenance.generate_due(foundry, ACTOR)["created"]
     kinds = {row["plan_code"]: row["kind"] for row in created}
     assert kinds == {"PM-HEATS": "preventive", "PM-LINING": "reline"}
+
+
+def test_breakdown_takes_furnace_out_of_service(foundry: Store) -> None:
+    order = maintenance.create_work_order(
+        foundry,
+        ACTOR,
+        "WO-1",
+        "furnace",
+        "F1",
+        "breakdown",
+        "Burner fault",
+        due_at="2026-12-26T08:00:00+00:00",
+    )
+    assert order["allowed_transitions"] == ["in_progress", "cancelled"]
+    assert furnaces.get_furnace(foundry, "F1")["status"] == "maintenance"
+    with pytest.raises(ConflictError, match="not available"):
+        heats.create_heat(foundry, ACTOR, "H-2", "F1", "GJL250")
+    report = maintenance.overdue_report(foundry, "2026-12-27T08:00:00+00:00")
+    assert [row["code"] for row in report["overdue"]] == ["WO-1"]
+    assert [row["code"] for row in maintenance.list_work_orders(foundry, "open")] == ["WO-1"]
