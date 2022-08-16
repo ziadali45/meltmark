@@ -10,7 +10,7 @@ open work still holds it."""
 from datetime import timedelta
 from typing import Any
 
-from meltmark import assets
+from meltmark import assets, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_moment, require_positive
@@ -179,3 +179,95 @@ def generate_due(store: Store, actor: str | None, as_of: str | None = None) -> d
                 }
             )
     return {"as_of": stamp, "created": created}
+
+
+def create_work_order(
+    store: Store,
+    actor: str | None,
+    code: str,
+    asset_kind: str,
+    asset_code: str,
+    kind: str,
+    title: str,
+    due_at: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Raise a work order. A breakdown takes the asset out of service at
+    once — it is already down — while planned work blocks the asset only
+    when it starts."""
+    code = clean_code(code, "work order code")
+    kind = specs.check_member(kind, specs.WORK_ORDER_KINDS, "work order kind")
+    title = clean_text(title, "work order title")
+    if due_at:
+        parse_moment(due_at, "due at")
+    with store.mutation(actor) as who:
+        asset = assets.get_asset(store, asset_kind, asset_code)
+        if asset["status"] == "retired":
+            raise ConflictError(f"{asset['asset_kind']} {asset['asset_code']} is retired")
+        store.insert_unique(
+            "INSERT INTO work_orders (code, asset_kind, asset_code, kind, title, "
+            "due_at, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                asset["asset_kind"],
+                asset["asset_code"],
+                kind,
+                title,
+                due_at,
+                notes.strip(),
+                utc_now(),
+            ),
+            "work order",
+            code,
+        )
+        if kind == "breakdown":
+            assets.set_asset_status(store, asset["asset_kind"], int(asset["id"]), "maintenance")
+        store.audit(who, "create", "work_order", code, f"{kind} {asset['asset_code']}")
+    return get_work_order(store, code)
+
+
+def get_work_order(store: Store, code: str) -> dict[str, Any]:
+    code = clean_code(code, "work order code")
+    row = store.one_or_raise(
+        "SELECT w.*, p.code AS plan_code FROM work_orders w "
+        "LEFT JOIN maintenance_plans p ON p.id = w.plan_id WHERE w.code = ?",
+        (code,),
+        "work order",
+        code,
+    )
+    row["allowed_transitions"] = list(specs.WORK_ORDER_TRANSITIONS[row["status"]])
+    return row
+
+
+def list_work_orders(
+    store: Store, status: str | None = None, asset_code: str | None = None
+) -> list[dict[str, Any]]:
+    s = specs.check_member(status, specs.WORK_ORDER_STATUSES, "status") if status else None
+    code = clean_code(asset_code, "asset code") if asset_code else None
+    return store.rows(
+        "SELECT w.*, p.code AS plan_code FROM work_orders w "
+        "LEFT JOIN maintenance_plans p ON p.id = w.plan_id "
+        "WHERE (? IS NULL OR w.status = ?) AND (? IS NULL OR w.asset_code = ?) "
+        "ORDER BY w.due_at IS NULL, w.due_at, w.code",
+        (s, s, code, code),
+    )
+
+
+def overdue_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Open work past its due time, and recorded downtime by asset."""
+    stamp = as_of or utc_now()
+    moment = parse_moment(stamp, "as of")
+    overdue = [
+        row
+        for row in list_work_orders(store)
+        if row["status"] in ("open", "in_progress")
+        and row["due_at"]
+        and parse_moment(row["due_at"], "due at") < moment
+    ]
+    downtime = store.rows(
+        "SELECT asset_kind, asset_code, COUNT(*) AS completed, "
+        "COALESCE(SUM(downtime_minutes), 0) AS downtime_minutes "
+        "FROM work_orders WHERE status = 'completed' "
+        "GROUP BY asset_kind, asset_code ORDER BY asset_kind, asset_code"
+    )
+    return {"as_of": stamp, "overdue": overdue, "downtime_by_asset": downtime}
