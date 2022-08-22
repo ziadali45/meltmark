@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (105)
+## Commands (117)
 
 | Command | Purpose |
 | --- | --- |
@@ -123,6 +123,18 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `energy list [--source] [--asset]` | List energy entries with exact cost |
 | `energy per-tonne [--since] [--until]` | Heat energy per tonne of charge by alloy over `[since, until)` |
 | `energy allocation [--since] [--until]` | Energy cost allocated to orders; unallocated heat energy reported |
+| `plan-maint add --code --asset-kind --asset --title [--interval-days] [--interval-heats] [--lining-threshold] [--at]` | Preventive plan; at least one trigger required |
+| `plan-maint list [--as-of]` | Plans with due state and reasons |
+| `plan-maint retire CODE` | Retire a plan |
+| `plan-maint generate [--as-of]` | Raise work orders for due plans (idempotent) |
+| `work add --code --asset-kind --asset --kind preventive\|breakdown\|reline\|inspection --title [--due-at] [--notes]` | Raise a work order; a breakdown downs the asset at once |
+| `work show CODE` | Show one work order |
+| `work list [--status] [--asset]` | List work orders |
+| `work start CODE [--at]` | Start work; asset leaves service (reline where applicable) |
+| `work complete CODE [--downtime-minutes] [--at] [--notes]` | Complete; reline resets lining, downtime recorded |
+| `work cancel CODE` | Cancel a work order, releasing the asset if held |
+| `work overdue [--as-of]` | Overdue open work and downtime by asset |
+| `work relinings [--asset]` | Refractory relining records |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `report yield-scrap [--since] [--until]` | Good vs scrap castings and mass by alloy, lots shaken out in `[since, until)` |
 | `report wip` | Lots and good castings waiting at each finishing route step |
