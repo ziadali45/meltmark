@@ -5,7 +5,10 @@ from typing import Any
 
 from meltmark.store import Store
 
-BUNDLE_VERSION = 1
+BUNDLE_VERSION = 2
+# Version 1 bundles (reference data, orders, heats) still import; sections
+# they do not carry simply import as empty.
+SUPPORTED_BUNDLE_VERSIONS = (1, 2)
 
 
 def export_bundle(store: Store) -> dict[str, Any]:
