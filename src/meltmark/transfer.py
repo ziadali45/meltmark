@@ -15,6 +15,7 @@ from meltmark.bundle_rows import row as _row
 from meltmark.bundle_rows import text as _text
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
+from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.store import Store
 
 
@@ -247,6 +248,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     ("furnaces", _import_furnace),
     ("orders", _import_order),
     ("heats", _import_heat),
+    *PRODUCTION_SECTIONS,
 )
 
 
