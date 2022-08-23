@@ -26,4 +26,60 @@ def production_sections(store: Store) -> dict[str, Any]:
             "JOIN molds m ON m.id = c.mold_id "
             "LEFT JOIN tooling t ON t.id = c.core_box_id ORDER BY c.code"
         ),
+        "pours": _pours(store),
+        "lots": _lots(store),
     }
+
+
+def _pours(store: Store) -> list[dict[str, Any]]:
+    pours = store.rows(
+        "SELECT p.id, p.code, h.code AS heat_code, l.code AS ladle_code, p.status, "
+        "p.initial_temp_c, p.leftover_g, p.started_at, p.finished_at, p.created_at "
+        "FROM pours p JOIN heats h ON h.id = p.heat_id "
+        "JOIN ladles l ON l.id = p.ladle_id ORDER BY p.code"
+    )
+    molds: dict[int, list[dict[str, Any]]] = {}
+    for entry in store.rows(
+        "SELECT pm.pour_id, m.code AS mold_code, pm.sequence, pm.poured_g, "
+        "pm.temp_c, pm.poured_at FROM pour_molds pm JOIN molds m ON m.id = pm.mold_id "
+        "ORDER BY pm.pour_id, pm.sequence"
+    ):
+        molds.setdefault(int(entry.pop("pour_id")), []).append(entry)
+    readings: dict[int, list[dict[str, Any]]] = {}
+    for entry in store.rows(
+        "SELECT r.pour_id, m.code AS mold_code, r.temp_c, r.recorded_at, r.actor "
+        "FROM pour_readings r LEFT JOIN molds m ON m.id = r.mold_id ORDER BY r.id"
+    ):
+        readings.setdefault(int(entry.pop("pour_id")), []).append(entry)
+    returns: dict[int, list[dict[str, Any]]] = {}
+    for entry in store.rows(
+        "SELECT rc.pour_id, h.code AS heat_code, rc.mass_g, rc.created_at "
+        "FROM return_consumptions rc JOIN heats h ON h.id = rc.heat_id ORDER BY rc.id"
+    ):
+        returns.setdefault(int(entry.pop("pour_id")), []).append(entry)
+    for pour in pours:
+        pour_id = int(pour.pop("id"))
+        pour["molds"] = molds.get(pour_id, [])
+        pour["readings"] = readings.get(pour_id, [])
+        pour["return_consumptions"] = returns.get(pour_id, [])
+    return pours
+
+
+def _lots(store: Store) -> list[dict[str, Any]]:
+    lots = store.rows(
+        "SELECT l.id, l.code, m.code AS mold_code, o.code AS order_code, "
+        "h.code AS heat_code, l.quantity_good, l.quantity_scrap, l.scrap_reason, "
+        "l.status, l.created_at FROM lots l JOIN molds m ON m.id = l.mold_id "
+        "JOIN orders o ON o.id = l.order_id "
+        "LEFT JOIN heats h ON h.id = l.heat_id ORDER BY l.code"
+    )
+    steps: dict[int, list[dict[str, Any]]] = {}
+    for entry in store.rows(
+        "SELECT lot_id, step, sequence, attempt, status, operator, started_at, "
+        "completed_at, duration_minutes, reason_code FROM route_steps "
+        "ORDER BY lot_id, attempt, sequence"
+    ):
+        steps.setdefault(int(entry.pop("lot_id")), []).append(entry)
+    for lot in lots:
+        lot["route_steps"] = steps.get(int(lot.pop("id")), [])
+    return lots
