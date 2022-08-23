@@ -3,6 +3,7 @@ move between databases. Import lives in transfer.py."""
 
 from typing import Any
 
+from meltmark.exporting_production import production_sections
 from meltmark.store import Store
 
 BUNDLE_VERSION = 2
@@ -68,6 +69,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
             "LEFT JOIN tooling t ON t.id = o.tooling_id ORDER BY o.code"
         ),
         "heats": _export_heats(store),
+        **production_sections(store),
     }
 
 
