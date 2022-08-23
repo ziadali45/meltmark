@@ -9,7 +9,16 @@ from collections.abc import Callable
 from typing import Any
 
 from meltmark import specs
-from meltmark.bundle_rows import insert_recorded, integer, opt_int, opt_text, resolve, row, text
+from meltmark.bundle_rows import (
+    insert_recorded,
+    integer,
+    nested,
+    opt_int,
+    opt_text,
+    resolve,
+    row,
+    text,
+)
 from meltmark.store import Store, utc_now
 
 Handler = Callable[[Store, str, Any, int], None]
@@ -144,8 +153,183 @@ def _core(store: Store, actor: str, raw: Any, index: int) -> None:
     store.audit(actor, "import", "core", code)
 
 
+def _pour(store: Store, actor: str, raw: Any, index: int) -> None:
+    data = row(
+        raw,
+        "pours",
+        index,
+        {
+            "code",
+            "heat_code",
+            "ladle_code",
+            "status",
+            "initial_temp_c",
+            "leftover_g",
+            "started_at",
+            "finished_at",
+            "created_at",
+            "molds",
+            "readings",
+            "return_consumptions",
+        },
+    )
+    code = text(data, "code")
+    pour_id = insert_recorded(
+        store,
+        "pour",
+        {
+            "code": code,
+            "heat_id": resolve(store, "heat", text(data, "heat_code")),
+            "ladle_id": resolve(store, "ladle", text(data, "ladle_code")),
+            "status": specs.check_member(
+                opt_text(data, "status") or "open", specs.POUR_STATUSES, "status"
+            ),
+            "initial_temp_c": opt_int(data, "initial_temp_c"),
+            "leftover_g": opt_int(data, "leftover_g"),
+            "started_at": text(data, "started_at"),
+            "finished_at": opt_text(data, "finished_at"),
+            "created_at": opt_text(data, "created_at") or utc_now(),
+        },
+        code,
+    )
+    for j, item in enumerate(nested(data, "molds", "pours", index)):
+        entry = row(
+            item,
+            f"pours[{index}].molds",
+            j,
+            {"mold_code", "sequence", "poured_g", "temp_c", "poured_at"},
+        )
+        insert_recorded(
+            store,
+            "pour_mold",
+            {
+                "pour_id": pour_id,
+                "mold_id": resolve(store, "mold", text(entry, "mold_code")),
+                "sequence": integer(entry, "sequence"),
+                "poured_g": integer(entry, "poured_g"),
+                "temp_c": opt_int(entry, "temp_c"),
+                "poured_at": text(entry, "poured_at"),
+            },
+        )
+    for j, item in enumerate(nested(data, "readings", "pours", index)):
+        entry = row(
+            item, f"pours[{index}].readings", j, {"mold_code", "temp_c", "recorded_at", "actor"}
+        )
+        insert_recorded(
+            store,
+            "pour_reading",
+            {
+                "pour_id": pour_id,
+                "mold_id": resolve(store, "mold", opt_text(entry, "mold_code")),
+                "temp_c": integer(entry, "temp_c"),
+                "recorded_at": text(entry, "recorded_at"),
+                "actor": text(entry, "actor"),
+            },
+        )
+    for j, item in enumerate(nested(data, "return_consumptions", "pours", index)):
+        entry = row(
+            item, f"pours[{index}].return_consumptions", j, {"heat_code", "mass_g", "created_at"}
+        )
+        insert_recorded(
+            store,
+            "return_consumption",
+            {
+                "pour_id": pour_id,
+                "heat_id": resolve(store, "heat", text(entry, "heat_code")),
+                "mass_g": integer(entry, "mass_g"),
+                "created_at": opt_text(entry, "created_at") or utc_now(),
+            },
+        )
+    store.audit(actor, "import", "pour", code)
+
+
+def _lot(store: Store, actor: str, raw: Any, index: int) -> None:
+    data = row(
+        raw,
+        "lots",
+        index,
+        {
+            "code",
+            "mold_code",
+            "order_code",
+            "heat_code",
+            "quantity_good",
+            "quantity_scrap",
+            "scrap_reason",
+            "status",
+            "created_at",
+            "route_steps",
+        },
+    )
+    code = text(data, "code")
+    reason = opt_text(data, "scrap_reason")
+    lot_id = insert_recorded(
+        store,
+        "lot",
+        {
+            "code": code,
+            "mold_id": resolve(store, "mold", text(data, "mold_code")),
+            "order_id": resolve(store, "order", text(data, "order_code")),
+            "heat_id": resolve(store, "heat", opt_text(data, "heat_code")),
+            "quantity_good": integer(data, "quantity_good"),
+            "quantity_scrap": integer(data, "quantity_scrap") if "quantity_scrap" in data else 0,
+            "scrap_reason": (
+                specs.check_member(reason, specs.REASON_CODES, "scrap reason") if reason else None
+            ),
+            "status": specs.check_member(
+                opt_text(data, "status") or "in_route", specs.LOT_STATUSES, "status"
+            ),
+            "created_at": opt_text(data, "created_at") or utc_now(),
+        },
+        code,
+    )
+    for j, item in enumerate(nested(data, "route_steps", "lots", index)):
+        entry = row(
+            item,
+            f"lots[{index}].route_steps",
+            j,
+            {
+                "step",
+                "sequence",
+                "attempt",
+                "status",
+                "operator",
+                "started_at",
+                "completed_at",
+                "duration_minutes",
+                "reason_code",
+            },
+        )
+        step_reason = opt_text(entry, "reason_code")
+        insert_recorded(
+            store,
+            "route_step",
+            {
+                "lot_id": lot_id,
+                "step": specs.check_member(text(entry, "step"), specs.ROUTE_STEPS, "route step"),
+                "sequence": integer(entry, "sequence"),
+                "attempt": integer(entry, "attempt") if "attempt" in entry else 1,
+                "status": specs.check_member(
+                    opt_text(entry, "status") or "pending", specs.STEP_STATUSES, "status"
+                ),
+                "operator": opt_text(entry, "operator"),
+                "started_at": opt_text(entry, "started_at"),
+                "completed_at": opt_text(entry, "completed_at"),
+                "duration_minutes": opt_int(entry, "duration_minutes"),
+                "reason_code": (
+                    specs.check_member(step_reason, specs.REASON_CODES, "reason")
+                    if step_reason
+                    else None
+                ),
+            },
+        )
+    store.audit(actor, "import", "lot", code)
+
+
 PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ("ladles", _ladle),
     ("molds", _mold),
     ("cores", _core),
+    ("pours", _pour),
+    ("lots", _lot),
 )

@@ -31,6 +31,10 @@ TABLES = {
     "material_lot": "material_lots",
     "maintenance_plan": "maintenance_plans",
     "work_order": "work_orders",
+    "pour_mold": "pour_molds",
+    "pour_reading": "pour_readings",
+    "return_consumption": "return_consumptions",
+    "route_step": "route_steps",
 }
 
 
