@@ -127,6 +127,7 @@ def get_lot(store: Store, code: str) -> dict[str, Any]:
 
 def list_lots(
     store: Store,
+    *,
     status: str | None = None,
     order_code: str | None = None,
     heat_code: str | None = None,

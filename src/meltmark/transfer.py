@@ -8,40 +8,17 @@ from collections.abc import Callable
 from typing import Any
 
 from meltmark import alloys, customers, furnaces, heats, orders, specs, tooling
+from meltmark.bundle_rows import integer as _int
+from meltmark.bundle_rows import opt_int as _opt_int
+from meltmark.bundle_rows import opt_text as _opt_text
+from meltmark.bundle_rows import resolve
+from meltmark.bundle_rows import row as _row
+from meltmark.bundle_rows import text as _text
 from meltmark.errors import MeltmarkError, ValidationError
-from meltmark.exporting import BUNDLE_VERSION
+from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
+from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
+from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.store import Store
-
-
-def _row(value: Any, section: str, index: int, fields: set[str]) -> dict[str, Any]:
-    if not isinstance(value, dict):
-        raise ValidationError(f"{section}[{index}] must be an object")
-    unknown = set(value) - fields
-    if unknown:
-        raise ValidationError(f"{section}[{index}] has unknown fields: {sorted(unknown)}")
-    return value
-
-
-def _text(row: dict[str, Any], field: str) -> str:
-    value = row.get(field)
-    if not isinstance(value, str):
-        raise ValidationError(f"field {field} must be text, got {value!r}")
-    return value
-
-
-def _int(row: dict[str, Any], field: str) -> int:
-    value = row.get(field)
-    if not isinstance(value, int) or isinstance(value, bool):
-        raise ValidationError(f"field {field} must be an integer, got {value!r}")
-    return value
-
-
-def _opt_int(row: dict[str, Any], field: str) -> int | None:
-    return None if row.get(field) is None else _int(row, field)
-
-
-def _opt_text(row: dict[str, Any], field: str) -> str | None:
-    return None if row.get(field) is None else _text(row, field)
 
 
 def _import_alloy(store: Store, actor: str, raw: Any, index: int) -> None:
@@ -230,7 +207,7 @@ def _import_heat(store: Store, actor: str, raw: Any, index: int) -> None:
             item,
             f"heats[{index}].charge",
             j,
-            {"kind", "description", "mass_g", "cost_cents_per_kg"},
+            {"kind", "description", "mass_g", "cost_cents_per_kg", "material_lot_code"},
         )
         heats.add_charge(
             store,
@@ -241,6 +218,15 @@ def _import_heat(store: Store, actor: str, raw: Any, index: int) -> None:
             _int(line, "mass_g"),
             _int(line, "cost_cents_per_kg") if "cost_cents_per_kg" in line else 0,
         )
+        lot_code = _opt_text(line, "material_lot_code")
+        if lot_code:
+            # The lot's remaining mass already reflects this draw; only the
+            # charge line's link to the lot is restored here.
+            store.conn.execute(
+                "UPDATE charge_lines SET material_lot_id = ? WHERE id = "
+                "(SELECT MAX(id) FROM charge_lines WHERE heat_id = ?)",
+                (resolve(store, "material_lot", lot_code), heat["id"]),
+            )
     status = specs.check_member(
         _opt_text(row, "status") or "planned", specs.HEAT_STATUSES, "status"
     )
@@ -271,8 +257,11 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     ("customers", _import_customer),
     ("tooling", _import_tooling),
     ("furnaces", _import_furnace),
+    *MATERIAL_LOT_SECTIONS,
     ("orders", _import_order),
     ("heats", _import_heat),
+    *PRODUCTION_SECTIONS,
+    *OPERATION_SECTIONS,
 )
 
 
@@ -284,9 +273,10 @@ def import_bundle(store: Store, actor: str | None, bundle: Any) -> dict[str, Any
     unknown = set(bundle) - {"version", *(name for name, _ in _SECTIONS)}
     if unknown:
         raise ValidationError(f"bundle has unknown sections: {sorted(unknown)}")
-    if bundle.get("version") != BUNDLE_VERSION:
+    if bundle.get("version") not in SUPPORTED_BUNDLE_VERSIONS:
         raise ValidationError(
-            f"bundle version must be {BUNDLE_VERSION}, got {bundle.get('version')!r}"
+            f"bundle version must be one of {SUPPORTED_BUNDLE_VERSIONS}, "
+            f"got {bundle.get('version')!r}"
         )
     imported: dict[str, int] = {}
     errors: list[dict[str, Any]] = []

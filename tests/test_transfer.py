@@ -7,15 +7,24 @@ import pytest
 from meltmark import (
     alloys,
     backup,
+    cores,
+    energy,
     exporting,
     furnaces,
     heats,
+    inspection_plans,
+    inspections,
+    maintenance,
+    materials,
+    molds,
+    nonconformances,
     tooling,
     transfer,
+    treatment,
 )
 from meltmark.errors import ValidationError
 from meltmark.store import Store
-from seed import seed_foundry
+from seed import seed_foundry, seed_lot
 
 
 def seed(store: Store) -> None:
@@ -25,7 +34,7 @@ def seed(store: Store) -> None:
 def test_export_bundle_uses_codes(store: Store) -> None:
     seed(store)
     bundle = exporting.export_bundle(store)
-    assert bundle["version"] == 1
+    assert bundle["version"] == 2
     assert bundle["alloys"][0]["chemistry"] == [
         {"element": "C", "min_bp": 320, "max_bp": 360, "target_bp": 340}
     ]
@@ -52,6 +61,25 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "furnaces": 1,
             "orders": 0,
             "heats": 0,
+            "ladles": 0,
+            "molds": 0,
+            "cores": 0,
+            "pours": 0,
+            "lots": 0,
+            "treatment_units": 0,
+            "treatment_cycles": 0,
+            "inspection_plans": 0,
+            "inspections": 0,
+            "nonconformances": 0,
+            "material_lots": 0,
+            "material_consumptions": 0,
+            "material_adjustments": 0,
+            "meter_readings": 0,
+            "energy_entries": 0,
+            "maintenance_plans": 0,
+            "work_orders": 0,
+            "relining_records": 0,
+            "audit": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
@@ -68,6 +96,9 @@ def test_import_rejects_bad_bundle_shape(store: Store) -> None:
         transfer.import_bundle(store, "sam", {"version": 99})
     with pytest.raises(ValidationError, match="unknown sections"):
         transfer.import_bundle(store, "sam", {"version": 1, "widgets": []})
+    # A version 1 bundle still imports; sections it lacks import as empty.
+    legacy = transfer.import_bundle(store, "sam", {"version": 1, "customers": []})
+    assert legacy["errors"] == []
     result = transfer.import_bundle(
         store, "sam", {"version": 1, "alloys": [{"code": "X", "surprise": 1}]}
     )
@@ -86,7 +117,15 @@ def test_full_round_trip(store: Store, tmp_path: Path) -> None:
         assert result["errors"] == []
         assert result["imported"]["orders"] == 1
         assert result["imported"]["heats"] == 1
-        assert exporting.export_bundle(fresh) == bundle
+        exported = exporting.export_bundle(fresh)
+        # Every section round-trips exactly; audit is append-only, so the
+        # imported trail is present plus the import's own audit entries.
+        assert {k: v for k, v in exported.items() if k != "audit"} == {
+            k: v for k, v in bundle.items() if k != "audit"
+        }
+        for entry in bundle["audit"]:
+            assert entry in exported["audit"]
+        assert len(exported["audit"]) > len(bundle["audit"])
         # Lining wear recorded once, not once per import step.
         assert furnaces.get_furnace(fresh, "F1")["lining_heats"] == 1
     finally:
@@ -111,3 +150,93 @@ def test_backup_and_restore(store: Store, tmp_path: Path) -> None:
         check.close()
     with pytest.raises(ValidationError, match="does not exist"):
         backup.restore(tmp_path / "nope.db", tmp_path / "x.db")
+
+
+def test_bundle_v2_production_round_trip(store: Store, tmp_path: Path) -> None:
+    seed_lot(store)  # order, heat, ladle, pour, mold, lot with route steps
+    molds.create_mold(store, "sam", "M-2", "ORD-1")
+    cores.create_cores(
+        store, "sam", "CORE-1", "M-2", 4, 40_000, 2_000, "resin", core_box_code="CB-1"
+    )
+    materials.create_lot(
+        store,
+        "sam",
+        "SCR-1",
+        "scrap",
+        "Yard",
+        500_000,
+        cost_cents_per_kg=40,
+        chemistry_bp={"C": 300},
+    )
+    heats.create_heat(store, "sam", "H-2", "F1", "GJL250")
+    materials.charge_from_stock(store, "sam", "H-2", 100_000, kind="scrap")
+    materials.adjust_lot(store, "sam", "SCR-1", -1_000, "stocktake")
+    energy.record_meter(store, "sam", "furnace", "F1", 1_000_000, at="2026-12-25T08:00:00+00:00")
+    energy.record_energy(store, "sam", "heat", "H-1", 400_000, 10, at="2026-12-25T12:00:00+00:00")
+    treatment.create_unit(store, "sam", "OVEN-1", "Oven 1", "oven", 2_000_000)
+    treatment.schedule_cycle(
+        store,
+        "sam",
+        "TC-1",
+        "OVEN-1",
+        "LOT-1",
+        "normalizing",
+        "2026-12-26T08:00:00+00:00",
+        "2026-12-26T12:00:00+00:00",
+        900,
+        120,
+        50_000,
+    )
+    inspection_plans.create_plan(store, "sam", "IP-1", "PH-100", "GJL250")
+    inspection_plans.add_check(store, "sam", "IP-1", "bore", "dimensional", 49_900, 50_100, 50_000)
+    inspections.open_inspection(store, "sam", "INSP-1", "LOT-1", "IP-1")
+    inspections.record_result(store, "sam", "INSP-1", "bore", measured_value=50_250)
+    nonconformances.raise_ncr(
+        store,
+        "sam",
+        "NCR-1",
+        "LOT-1",
+        "dimensional",
+        "major",
+        "bore oversize",
+        inspection_code="INSP-1",
+    )
+    maintenance.create_plan(
+        store,
+        "sam",
+        "PM-1",
+        "furnace",
+        "F1",
+        "Inspect",
+        interval_days=30,
+        at="2026-12-01T08:00:00+00:00",
+    )
+    maintenance.create_work_order(store, "sam", "WO-1", "ladle", "L-1", "preventive", "Ladle check")
+    bundle = exporting.export_bundle(store)
+    fresh = Store(tmp_path / "fresh.db")
+    try:
+        result = transfer.import_bundle(fresh, "sam", bundle)
+        assert result["errors"] == []
+        for section in (
+            "ladles",
+            "molds",
+            "cores",
+            "pours",
+            "lots",
+            "treatment_cycles",
+            "inspections",
+            "nonconformances",
+            "material_lots",
+            "material_consumptions",
+            "energy_entries",
+            "maintenance_plans",
+            "work_orders",
+        ):
+            assert result["imported"][section] >= 1, section
+        exported = exporting.export_bundle(fresh)
+        assert {k: v for k, v in exported.items() if k != "audit"} == {
+            k: v for k, v in bundle.items() if k != "audit"
+        }
+        assert materials.get_lot(fresh, "SCR-1")["remaining_g"] == 399_000
+    finally:
+        fresh.close()

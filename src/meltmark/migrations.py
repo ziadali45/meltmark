@@ -312,4 +312,120 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        7,
+        """
+        CREATE TABLE material_lots (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            supplier TEXT NOT NULL,
+            grade TEXT NOT NULL DEFAULT '',
+            alloy_id INTEGER REFERENCES alloys(id),
+            received_g INTEGER NOT NULL,
+            remaining_g INTEGER NOT NULL,
+            cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
+            reorder_g INTEGER NOT NULL DEFAULT 0,
+            received_at TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE material_chemistry (
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            element TEXT NOT NULL,
+            bp INTEGER NOT NULL,
+            PRIMARY KEY (lot_id, element)
+        );
+        CREATE TABLE material_consumptions (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            mass_g INTEGER NOT NULL,
+            mode TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE material_adjustments (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            delta_g INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        ALTER TABLE charge_lines ADD COLUMN material_lot_id INTEGER
+            REFERENCES material_lots(id);
+        """,
+    ),
+    (
+        8,
+        """
+        CREATE TABLE meter_readings (
+            id INTEGER PRIMARY KEY,
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            reading_milli_kwh INTEGER NOT NULL,
+            recorded_at TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE energy_entries (
+            id INTEGER PRIMARY KEY,
+            source_kind TEXT NOT NULL,
+            heat_id INTEGER REFERENCES heats(id),
+            cycle_id INTEGER REFERENCES treatment_cycles(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            milli_kwh INTEGER NOT NULL,
+            price_cents_per_kwh INTEGER NOT NULL DEFAULT 0,
+            recorded_at TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            CHECK ((heat_id IS NULL) != (cycle_id IS NULL))
+        );
+        """,
+    ),
+    (
+        9,
+        """
+        CREATE TABLE maintenance_plans (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            title TEXT NOT NULL,
+            interval_days INTEGER,
+            interval_heats INTEGER,
+            lining_threshold INTEGER,
+            baseline_heats INTEGER NOT NULL DEFAULT 0,
+            last_done_at TEXT,
+            next_due_at TEXT,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE work_orders (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            plan_id INTEGER REFERENCES maintenance_plans(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            title TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            due_at TEXT,
+            started_at TEXT,
+            completed_at TEXT,
+            downtime_minutes INTEGER,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE relining_records (
+            id INTEGER PRIMARY KEY,
+            work_order_id INTEGER NOT NULL UNIQUE REFERENCES work_orders(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            previous_heats INTEGER NOT NULL,
+            lining_limit INTEGER,
+            completed_at TEXT NOT NULL,
+            actor TEXT NOT NULL
+        );
+        """,
+    ),
 )
