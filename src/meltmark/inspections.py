@@ -81,7 +81,7 @@ def get_inspection(store: Store, code: str) -> dict[str, Any]:
 
 
 def list_inspections(
-    store: Store, status: str | None = None, lot_code: str | None = None
+    store: Store, *, status: str | None = None, lot_code: str | None = None
 ) -> list[dict[str, Any]]:
     return store.filtered(
         _SELECT,

@@ -61,31 +61,16 @@ def test_inspection_cli_flow(lot_db: Path, capsys: pytest.CaptureFixture[str]) -
         "IP-1",
     )
     assert (code, inspection["heat_code"]) == (0, "H-1")
-    code, inspection = actor_json(
-        db,
-        capsys,
-        "lee",
-        "inspection",
-        "record",
-        "INSP-1",
-        "--check",
-        "bore",
-        "--measured-mm",
-        "50.25",
-    )
+
+    def record(check: str, *args: str) -> dict:
+        _, payload = actor_json(
+            db, capsys, "lee", "inspection", "record", "INSP-1", "--check", check, *args
+        )
+        return payload
+
+    inspection = record("bore", "--measured-mm", "50.25")
     assert inspection["failed_checks"] == ["bore"]
-    actor_json(
-        db,
-        capsys,
-        "lee",
-        "inspection",
-        "record",
-        "INSP-1",
-        "--check",
-        "crack test",
-        "--verdict",
-        "pass",
-    )
+    record("crack test", "--verdict", "pass")
     code, inspection = run_json(
         db, capsys, *sam, "inspection", "decide", "INSP-1", "rejected", "--reason", "bore oversize"
     )

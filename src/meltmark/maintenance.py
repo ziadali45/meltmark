@@ -290,6 +290,16 @@ def _release_asset(store: Store, order: dict[str, Any]) -> None:
         assets.set_asset_status(store, order["asset_kind"], int(asset["id"]), "available")
 
 
+def _checked_order(store: Store, code: str, target: str) -> dict[str, Any]:
+    """Fetch a work order inside the caller's transaction and verify the
+    requested transition against the state machine."""
+    order = get_work_order(store, code)
+    specs.check_transition(
+        "work order", order["code"], order["status"], target, specs.WORK_ORDER_TRANSITIONS
+    )
+    return order
+
+
 def start_work_order(
     store: Store, actor: str | None, code: str, at: str | None = None
 ) -> dict[str, Any]:
@@ -298,14 +308,7 @@ def start_work_order(
     stamp = at or utc_now()
     parse_moment(stamp, "started at")
     with store.mutation(actor) as who:
-        order = get_work_order(store, code)
-        specs.check_transition(
-            "work order",
-            order["code"],
-            order["status"],
-            "in_progress",
-            specs.WORK_ORDER_TRANSITIONS,
-        )
+        order = _checked_order(store, code, "in_progress")
         asset = assets.get_asset(store, order["asset_kind"], order["asset_code"])
         if asset["status"] == "in_use":
             raise ConflictError(f"ladle {asset['asset_code']} is in use; finish the pour first")
@@ -339,14 +342,7 @@ def complete_work_order(
     stamp = at or utc_now()
     finished = parse_moment(stamp, "completed at")
     with store.mutation(actor) as who:
-        order = get_work_order(store, code)
-        specs.check_transition(
-            "work order",
-            order["code"],
-            order["status"],
-            "completed",
-            specs.WORK_ORDER_TRANSITIONS,
-        )
+        order = _checked_order(store, code, "completed")
         if order["started_at"] and finished < parse_moment(order["started_at"], "started at"):
             raise ValidationError("completion is before the work started")
         if downtime_minutes is None:
@@ -404,14 +400,7 @@ def complete_work_order(
 
 def cancel_work_order(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     with store.mutation(actor) as who:
-        order = get_work_order(store, code)
-        specs.check_transition(
-            "work order",
-            order["code"],
-            order["status"],
-            "cancelled",
-            specs.WORK_ORDER_TRANSITIONS,
-        )
+        order = _checked_order(store, code, "cancelled")
         store.conn.execute(
             "UPDATE work_orders SET status = 'cancelled' WHERE id = ?", (order["id"],)
         )

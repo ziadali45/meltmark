@@ -65,7 +65,10 @@ def _lot(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
     if args.lot_command == "show":
         return lots.get_lot(store, args.code), 0
     if args.lot_command == "list":
-        return {"lots": lots.list_lots(store, args.status, args.order, args.heat)}, 0
+        listed = lots.list_lots(
+            store, status=args.status, order_code=args.order, heat_code=args.heat
+        )
+        return {"lots": listed}, 0
     if args.lot_command == "step-start":
         return route.start_step(store, config.actor, args.code, args.step, at=args.at), 0
     if args.lot_command == "step-complete":

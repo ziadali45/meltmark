@@ -85,3 +85,32 @@ def test_reline_resets_lining_and_records_downtime(foundry: Store) -> None:
     assert records[0]["work_order_code"] == "WO-R"
     report = maintenance.overdue_report(foundry)
     assert report["downtime_by_asset"][0]["downtime_minutes"] == 750
+
+
+def test_plan_completion_advances_and_cancel_releases(foundry: Store) -> None:
+    maintenance.create_plan(
+        foundry,
+        ACTOR,
+        "PM-1",
+        "furnace",
+        "F1",
+        "Inspect",
+        interval_days=30,
+        at="2026-12-01T08:00:00+00:00",
+    )
+    maintenance.generate_due(foundry, ACTOR, "2027-01-02T08:00:00+00:00")
+    maintenance.start_work_order(foundry, ACTOR, "PM-1-WO-1", at="2027-01-02T09:00:00+00:00")
+    assert furnaces.get_furnace(foundry, "F1")["status"] == "maintenance"
+    done = maintenance.complete_work_order(
+        foundry, ACTOR, "PM-1-WO-1", downtime_minutes=45, at="2027-01-02T10:00:00+00:00"
+    )
+    assert done["downtime_minutes"] == 45
+    plan = maintenance.get_plan(foundry, "PM-1", as_of="2027-01-03T08:00:00+00:00")
+    assert plan["due"] is False
+    assert plan["next_due_at"].startswith("2027-02-01")
+    assert furnaces.get_furnace(foundry, "F1")["status"] == "available"
+    maintenance.create_work_order(foundry, ACTOR, "WO-B", "furnace", "F1", "breakdown", "Fault")
+    assert furnaces.get_furnace(foundry, "F1")["status"] == "maintenance"
+    maintenance.cancel_work_order(foundry, ACTOR, "WO-B")
+    assert furnaces.get_furnace(foundry, "F1")["status"] == "available"
+    assert maintenance.retire_plan(foundry, ACTOR, "PM-1")["status"] == "retired"

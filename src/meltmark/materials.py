@@ -8,12 +8,11 @@ is exact and whole cents are only reported with their remainder."""
 
 from typing import Any
 
-from meltmark import alloys, heats, specs
+from meltmark import alloys, heats, specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
     clean_code,
-    clean_text,
     code_filter,
     parse_moment,
     require_non_negative,
@@ -53,7 +52,7 @@ def create_lot(
     basis points per element; it is stored as declared, never normalised."""
     code = clean_code(code, "material lot code")
     kind = specs.check_member(kind, specs.MATERIAL_KINDS, "material kind")
-    supplier = clean_text(supplier, "supplier")
+    supplier = units.clean_text(supplier, "supplier")
     require_positive(received_g, "received mass")
     require_non_negative(cost_cents_per_kg, "cost per kg")
     require_non_negative(reorder_g, "reorder level")
@@ -228,7 +227,7 @@ def adjust_lot(
     adjustment may never drive remaining below zero."""
     if delta_g == 0:
         raise ValidationError("adjustment must not be zero")
-    reason = clean_text(reason, "adjustment reason")
+    reason = units.clean_text(reason, "adjustment reason")
     with store.mutation(actor) as who:
         lot = get_lot(store, code)
         if int(lot["remaining_g"]) + delta_g < 0:
