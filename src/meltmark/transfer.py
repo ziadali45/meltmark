@@ -11,10 +11,12 @@ from meltmark import alloys, customers, furnaces, heats, orders, specs, tooling
 from meltmark.bundle_rows import integer as _int
 from meltmark.bundle_rows import opt_int as _opt_int
 from meltmark.bundle_rows import opt_text as _opt_text
+from meltmark.bundle_rows import resolve
 from meltmark.bundle_rows import row as _row
 from meltmark.bundle_rows import text as _text
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
+from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
 from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.store import Store
 
@@ -205,7 +207,7 @@ def _import_heat(store: Store, actor: str, raw: Any, index: int) -> None:
             item,
             f"heats[{index}].charge",
             j,
-            {"kind", "description", "mass_g", "cost_cents_per_kg"},
+            {"kind", "description", "mass_g", "cost_cents_per_kg", "material_lot_code"},
         )
         heats.add_charge(
             store,
@@ -216,6 +218,15 @@ def _import_heat(store: Store, actor: str, raw: Any, index: int) -> None:
             _int(line, "mass_g"),
             _int(line, "cost_cents_per_kg") if "cost_cents_per_kg" in line else 0,
         )
+        lot_code = _opt_text(line, "material_lot_code")
+        if lot_code:
+            # The lot's remaining mass already reflects this draw; only the
+            # charge line's link to the lot is restored here.
+            store.conn.execute(
+                "UPDATE charge_lines SET material_lot_id = ? WHERE id = "
+                "(SELECT MAX(id) FROM charge_lines WHERE heat_id = ?)",
+                (resolve(store, "material_lot", lot_code), heat["id"]),
+            )
     status = specs.check_member(
         _opt_text(row, "status") or "planned", specs.HEAT_STATUSES, "status"
     )
@@ -246,9 +257,11 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     ("customers", _import_customer),
     ("tooling", _import_tooling),
     ("furnaces", _import_furnace),
+    *MATERIAL_LOT_SECTIONS,
     ("orders", _import_order),
     ("heats", _import_heat),
     *PRODUCTION_SECTIONS,
+    *OPERATION_SECTIONS,
 )
 
 

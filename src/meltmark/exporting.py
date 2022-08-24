@@ -3,6 +3,7 @@ move between databases. Import lives in transfer.py."""
 
 from typing import Any
 
+from meltmark.exporting_operations import material_sections
 from meltmark.exporting_production import production_sections
 from meltmark.store import Store
 
@@ -70,6 +71,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         ),
         "heats": _export_heats(store),
         **production_sections(store),
+        **material_sections(store),
     }
 
 
@@ -79,9 +81,10 @@ def _export_heats(store: Store) -> list[dict[str, Any]]:
     for row in store.rows(
         "SELECT h.code, f.code AS furnace_code, a.code AS alloy_code, h.status, "
         "h.poured_g, h.good_g, h.returns_g, c.kind, c.description, c.mass_g, "
-        "c.cost_cents_per_kg FROM heats h "
+        "c.cost_cents_per_kg, m.code AS material_lot_code FROM heats h "
         "JOIN furnaces f ON f.id = h.furnace_id JOIN alloys a ON a.id = h.alloy_id "
-        "LEFT JOIN charge_lines c ON c.heat_id = h.id ORDER BY h.code, c.id"
+        "LEFT JOIN charge_lines c ON c.heat_id = h.id "
+        "LEFT JOIN material_lots m ON m.id = c.material_lot_id ORDER BY h.code, c.id"
     ):
         heat = by_code.get(row["code"])
         if heat is None:
@@ -104,6 +107,7 @@ def _export_heats(store: Store) -> list[dict[str, Any]]:
                     "description": row["description"],
                     "mass_g": row["mass_g"],
                     "cost_cents_per_kg": row["cost_cents_per_kg"],
+                    "material_lot_code": row["material_lot_code"],
                 }
             )
     return heats
