@@ -1,9 +1,9 @@
 import pytest
 
-from meltmark import energy, heats
+from meltmark import energy, heats, treatment_cycles
 from meltmark.errors import ConflictError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, schedule_cycle, seed_treatment
 
 
 def test_meter_readings_are_monotonic(foundry: Store) -> None:
@@ -65,3 +65,17 @@ def test_unallocated_heat_energy_is_reported(foundry: Store) -> None:
     allocation = energy.allocation_by_order(foundry)
     assert allocation["orders"] == []
     assert allocation["unallocated"] == {"milli_kwh": 10_000, "cost_milli_cents": 100_000}
+
+
+def test_cycle_energy_allocates_to_lot_order(store: Store) -> None:
+    seed_treatment(store)
+    schedule_cycle(store)
+    with pytest.raises(ConflictError, match="no energy yet"):
+        energy.record_energy(store, ACTOR, "cycle", "TC-1", 80_000, 10)
+    treatment_cycles.start_cycle(store, ACTOR, "TC-1", at="2026-12-26T08:00:00+00:00")
+    entry = energy.record_energy(store, ACTOR, "cycle", "TC-1", 80_000, 10)
+    assert entry["asset_code"] == "OVEN-1"
+    assert entry["cost_cents"] == 800
+    allocation = energy.allocation_by_order(store)
+    assert allocation["orders"][0]["order_code"] == "ORD-1"
+    assert allocation["orders"][0]["milli_kwh"] == 80_000

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from cliutil import add_order, run, run_json, seed_alloy, seed_furnace
+from cliutil import actor_json, add_order, run, run_json, seed_alloy, seed_furnace
 from meltmark.migrations import MIGRATIONS
 
 
@@ -13,10 +13,9 @@ def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> No
     # Mutations require an actor.
     assert run(db, "alloy", "add", "--code", "GJL250", "--name", "Grey", "--family", "iron") == 2
     capsys.readouterr()
-    code, payload = run_json(
+    code, payload = actor_json(
         db,
         capsys,
-        "--actor",
         "sam",
         "alloy",
         "add",
