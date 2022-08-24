@@ -28,6 +28,60 @@ def production_sections(store: Store) -> dict[str, Any]:
         ),
         "pours": _pours(store),
         "lots": _lots(store),
+        **quality_sections(store),
+    }
+
+
+def quality_sections(store: Store) -> dict[str, Any]:
+    plans = store.rows(
+        "SELECT p.id, p.code, p.part_number, a.code AS alloy_code, p.revision, "
+        "p.sample_size, p.status, p.created_at FROM inspection_plans p "
+        "JOIN alloys a ON a.id = p.alloy_id ORDER BY p.code"
+    )
+    checks: dict[int, list[dict[str, Any]]] = {}
+    for entry in store.rows(
+        "SELECT plan_id, name, kind, min_value, max_value, nominal_value "
+        "FROM plan_checks ORDER BY plan_id, id"
+    ):
+        checks.setdefault(int(entry.pop("plan_id")), []).append(entry)
+    for plan in plans:
+        plan["checks"] = checks.get(int(plan.pop("id")), [])
+    inspections = store.rows(
+        "SELECT i.id, i.code, l.code AS lot_code, p.code AS plan_code, i.status, "
+        "i.decision_reason, i.created_at, i.decided_at, i.decided_by "
+        "FROM inspections i JOIN lots l ON l.id = i.lot_id "
+        "JOIN inspection_plans p ON p.id = i.plan_id ORDER BY i.code"
+    )
+    results: dict[int, list[dict[str, Any]]] = {}
+    for entry in store.rows(
+        "SELECT r.inspection_id, c.name AS check_name, r.measured_value, r.verdict, "
+        "r.note, r.recorded_by, r.created_at FROM inspection_results r "
+        "JOIN plan_checks c ON c.id = r.check_id ORDER BY r.id"
+    ):
+        results.setdefault(int(entry.pop("inspection_id")), []).append(entry)
+    for inspection in inspections:
+        inspection["results"] = results.get(int(inspection.pop("id")), [])
+    return {
+        "treatment_units": store.rows(
+            "SELECT code, name, kind, max_load_g, status, created_at "
+            "FROM treatment_units ORDER BY code"
+        ),
+        "treatment_cycles": store.rows(
+            "SELECT c.code, u.code AS unit_code, l.code AS lot_code, c.kind, c.status, "
+            "c.planned_start, c.planned_end, c.actual_start, c.actual_end, "
+            "c.peak_temp_c, c.soak_minutes, c.load_g, c.hardness_hb, c.created_at "
+            "FROM treatment_cycles c JOIN treatment_units u ON u.id = c.unit_id "
+            "JOIN lots l ON l.id = c.lot_id ORDER BY c.code"
+        ),
+        "inspection_plans": plans,
+        "inspections": inspections,
+        "nonconformances": store.rows(
+            "SELECT n.code, i.code AS inspection_code, l.code AS lot_code, "
+            "n.reason_code, n.severity, n.status, n.disposition, n.description, "
+            "n.created_at, n.closed_at, n.closed_by, n.closure_note "
+            "FROM nonconformances n JOIN lots l ON l.id = n.lot_id "
+            "LEFT JOIN inspections i ON i.id = n.inspection_id ORDER BY n.code"
+        ),
     }
 
 
