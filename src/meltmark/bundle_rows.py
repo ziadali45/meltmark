@@ -37,6 +37,10 @@ TABLES = {
     "route_step": "route_steps",
     "plan_check": "plan_checks",
     "inspection_result": "inspection_results",
+    "meter_reading": "meter_readings",
+    "energy_entry": "energy_entries",
+    "relining_record": "relining_records",
+    "audit_entry": "audit",
 }
 
 

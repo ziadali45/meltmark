@@ -65,6 +65,12 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "material_lots": 0,
             "material_consumptions": 0,
             "material_adjustments": 0,
+            "meter_readings": 0,
+            "energy_entries": 0,
+            "maintenance_plans": 0,
+            "work_orders": 0,
+            "relining_records": 0,
+            "audit": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
@@ -102,7 +108,15 @@ def test_full_round_trip(store: Store, tmp_path: Path) -> None:
         assert result["errors"] == []
         assert result["imported"]["orders"] == 1
         assert result["imported"]["heats"] == 1
-        assert exporting.export_bundle(fresh) == bundle
+        exported = exporting.export_bundle(fresh)
+        # Every section round-trips exactly; audit is append-only, so the
+        # imported trail is present plus the import's own audit entries.
+        assert {k: v for k, v in exported.items() if k != "audit"} == {
+            k: v for k, v in bundle.items() if k != "audit"
+        }
+        for entry in bundle["audit"]:
+            assert entry in exported["audit"]
+        assert len(exported["audit"]) > len(bundle["audit"])
         # Lining wear recorded once, not once per import step.
         assert furnaces.get_furnace(fresh, "F1")["lining_heats"] == 1
     finally:
