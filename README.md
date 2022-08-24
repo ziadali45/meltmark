@@ -7,10 +7,14 @@ and cores with exact gating/riser yield arithmetic, ladles and pours with
 temperature-window validation and returns accounting, casting lots on a
 finishing route with rework loops, heat-treatment cycles with overlap
 detection and certificates, and inspection plans, judged results,
-accept/reject decisions and nonconformance records. The whole chain —
-order -> heat -> pour -> mold -> lot -> treatment/inspection/NCR — is
-queryable with `report trace`. Data lives in a single SQLite database;
-every mutation is audited with a required actor.
+accept/reject decisions and nonconformance records. Charge-material lots
+are stocked by supplier and certificate chemistry and drawn into heats
+FIFO or by named lot; energy is metered per asset and costed per heat,
+cycle and order; preventive maintenance plans and work orders track
+breakdowns, relining and downtime. The whole chain — order -> heat ->
+pour -> mold -> lot -> treatment/inspection/NCR — is queryable with
+`report trace`. Data lives in a single SQLite database; every mutation is
+audited with a required actor.
 
 Requires Python 3.10 or newer. The only runtime dependency is structlog,
 for structured JSON logging on stderr.
@@ -29,11 +33,12 @@ Configuration can come from the environment (`MELTMARK_DB`,
 `--log-level INFO` turns on structured JSON logs on stderr while stdout
 keeps carrying only the payload.
 
-See `docs/commands.md` for the full command reference (93 commands) and
+See `docs/commands.md` for the full command reference (117 commands) and
 `docs/architecture.md` for the design. Money is USD integer cents; mass is
 integer grams (kilograms on the command line); chemistry percentages are
 basis points (1 bp = 0.01%); dimensional inspection values are integer
-micrometres (millimetres on the command line).
+micrometres (millimetres on the command line); energy is integer
+milli-kWh (kWh on the command line).
 
 ## Container
 

@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.3.0
+
+- Charge-material inventory: lots of ingot, scrap, returns and ferroalloys
+  with supplier, grade and certificate chemistry; heats charged from stock
+  FIFO or by named lot with exact gram accounting, loud insufficient-stock
+  failure, stocktake adjustments, valuation and low-stock reporting.
+- Energy: cumulative meter readings per furnace, ladle and treatment unit;
+  exact milli-kWh entries per heat and treatment cycle with cost, energy
+  per tonne of charge by alloy and period, and energy cost allocation to
+  orders with unallocated energy reported.
+- Maintenance: preventive plans firing on calendar, heats-since-last-run
+  or lining-remaining triggers; work orders for preventive work,
+  breakdowns, relining and inspection; asset out-of-service state blocks
+  heats, pours and cycles; relining records reset lining life; downtime
+  and overdue reporting.
+- Bundle version 2: export/import now covers production, treatment,
+  quality, inventory, energy, maintenance and the audit trail (appended,
+  never wiped), with per-row errors and a fresh-database round trip.
+  Version 1 bundles still import.
+- Schema migrations 7-9; CLI grows from 93 to 117 commands.
+
 ## 0.2.0
 
 - Production depth: molds and cores with gating/riser yield arithmetic and

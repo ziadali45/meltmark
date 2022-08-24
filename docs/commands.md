@@ -157,3 +157,48 @@ Mold statuses: `prepared -> poured -> shakeout -> closed`, with `scrapped`
 reachable before closing. A mold's required metal is cavities times casting
 weight plus gating and riser allowances; allocation promises that metal
 against a heat's charge, and live allocations may never exceed the charge.
+
+## Charge-material inventory
+
+Material lots are received with supplier, grade, certificate chemistry and
+cost per kilogram. `material charge` draws a planned heat's charge from
+stock oldest-first (`--kind`, FIFO) or from one named lot (`--lot`); each
+lot drawn becomes its own charge line at that lot's cost. Insufficient
+stock, a full furnace, or a lot tied to another alloy fail with nothing
+written. `material adjust` records stocktake corrections with a reason;
+`material report` values remaining stock exactly (whole cents plus the
+milli-cent remainder) and lists lots at or below their reorder level.
+
+## Energy
+
+Meter readings are cumulative kWh per furnace, ladle or treatment unit and
+must not run backwards. `energy record` attributes exact kWh (stored as
+integer milli-kWh) and a price per kWh to a melted/poured heat or a
+running/completed treatment cycle. `energy per-tonne` reports heat energy
+per tonne of charge by alloy over a period; `energy allocation` splits
+heat energy across orders by allocated mold mass (largest-remainder, so
+totals sum exactly), attributes cycle energy to the lot's order, and
+reports heat energy with no allocated molds as unallocated.
+
+## Maintenance
+
+Preventive plans (`plan-maint`) fire on a calendar interval, heats since
+the plan last ran, or lining remaining at/below a threshold;
+`plan-maint generate` raises work orders for due plans and is idempotent.
+A breakdown work order takes its asset out of service at once; planned
+work does so when it starts. An asset in maintenance or relining cannot
+take new heats, pours or treatment cycles. Completing a reline records
+the old lining's heats and resets the counter; downtime is recorded on
+completion and summarised by `work overdue`.
+
+## Bundles
+
+`export` writes a version 2 JSON bundle covering reference data, orders,
+heats, production (molds, cores, ladles, pours, lots and route steps),
+treatment, inspection and nonconformances, charge-material inventory,
+energy, maintenance, and the audit trail — all by business code, never
+row ids. `import` also accepts version 1 bundles. Import runs in one
+transaction with a savepoint per row: good rows land, bad rows are
+reported by section and index, and any rejection makes the import partial
+(exit 1). Imported audit rows are appended; the existing trail is never
+wiped.
