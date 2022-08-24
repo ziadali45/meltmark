@@ -71,6 +71,21 @@ def parse_micrometres(text: str) -> int:
     return int(micrometres)
 
 
+def parse_kwh(text: str) -> int:
+    """Parse kilowatt-hours like '1250.375' into integer milli-kWh (watt-hours),
+    refusing finer precision so energy arithmetic stays exact."""
+    milli = _decimal(text, "energy (kWh)") * 1000
+    if milli != milli.to_integral_value():
+        raise ValidationError(f"energy is finer than 0.001 kWh: {text!r}")
+    return int(milli)
+
+
+def format_kwh(milli_kwh: int) -> str:
+    sign = "-" if milli_kwh < 0 else ""
+    whole, frac = divmod(abs(milli_kwh), 1000)
+    return f"{sign}{whole}.{frac:03d}"
+
+
 def require_positive(value: int, what: str) -> int:
     if value <= 0:
         raise ValidationError(f"{what} must be positive, got {value}")

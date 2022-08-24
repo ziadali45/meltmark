@@ -164,7 +164,8 @@ def _inspection(store: Store, config: Config, args: argparse.Namespace) -> tuple
         )
     if args.inspection_command == "show":
         return inspections.get_inspection(store, args.code), 0
-    return {"inspections": inspections.list_inspections(store, args.status, args.lot)}, 0
+    listed = inspections.list_inspections(store, status=args.status, lot_code=args.lot)
+    return {"inspections": listed}, 0
 
 
 def _ncr(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:

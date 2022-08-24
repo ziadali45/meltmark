@@ -1,0 +1,214 @@
+"""Shared bundle-row validation and recorded-state insertion.
+
+Import restores recorded state by business code: references are resolved
+to row ids here, vocabulary and field shapes are checked loudly, and no
+section re-implements that plumbing. Table names come from the closed
+mapping below, never from bundle content."""
+
+import sqlite3
+from collections.abc import Callable
+from typing import Any
+
+from meltmark import specs
+from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark.store import Store, utc_now
+
+# One bundle section handler: restore one row, raising a typed error the
+# importer reports against that row's section and index.
+Handler = Callable[[Store, str, Any, int], None]
+
+TABLES = {
+    "alloy": "alloys",
+    "customer": "customers",
+    "tooling": "tooling",
+    "furnace": "furnaces",
+    "order": "orders",
+    "heat": "heats",
+    "ladle": "ladles",
+    "mold": "molds",
+    "core": "cores",
+    "pour": "pours",
+    "lot": "lots",
+    "treatment_unit": "treatment_units",
+    "treatment_cycle": "treatment_cycles",
+    "inspection_plan": "inspection_plans",
+    "inspection": "inspections",
+    "nonconformance": "nonconformances",
+    "material_lot": "material_lots",
+    "maintenance_plan": "maintenance_plans",
+    "work_order": "work_orders",
+    "pour_mold": "pour_molds",
+    "pour_reading": "pour_readings",
+    "return_consumption": "return_consumptions",
+    "route_step": "route_steps",
+    "plan_check": "plan_checks",
+    "inspection_result": "inspection_results",
+    "meter_reading": "meter_readings",
+    "energy_entry": "energy_entries",
+    "relining_record": "relining_records",
+    "audit_entry": "audit",
+    "material_chemistry": "material_chemistry",
+    "material_consumption": "material_consumptions",
+    "material_adjustment": "material_adjustments",
+}
+
+
+def row(value: Any, section: str, index: int, fields: set[str]) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise ValidationError(f"{section}[{index}] must be an object")
+    unknown = set(value) - fields
+    if unknown:
+        raise ValidationError(f"{section}[{index}] has unknown fields: {sorted(unknown)}")
+    return value
+
+
+def text(data: dict[str, Any], field: str) -> str:
+    value = data.get(field)
+    if not isinstance(value, str):
+        raise ValidationError(f"field {field} must be text, got {value!r}")
+    return value
+
+
+def integer(data: dict[str, Any], field: str) -> int:
+    value = data.get(field)
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise ValidationError(f"field {field} must be an integer, got {value!r}")
+    return value
+
+
+def opt_int(data: dict[str, Any], field: str) -> int | None:
+    return None if data.get(field) is None else integer(data, field)
+
+
+def opt_text(data: dict[str, Any], field: str) -> str | None:
+    return None if data.get(field) is None else text(data, field)
+
+
+def member(data: dict[str, Any], field: str, allowed: tuple[str, ...], default: str) -> str:
+    """One vocabulary field with its recorded-state default, validated."""
+    return specs.check_member(opt_text(data, field) or default, allowed, field)
+
+
+def created_at(data: dict[str, Any]) -> str:
+    return opt_text(data, "created_at") or utc_now()
+
+
+def nested(data: dict[str, Any], field: str, section: str, index: int) -> list[Any]:
+    value = data.get(field, [])
+    if not isinstance(value, list):
+        raise ValidationError(f"{section}[{index}].{field} must be a list")
+    return value
+
+
+def resolve(store: Store, what: str, code: str | None) -> int | None:
+    """Business code -> row id, or None for an absent optional reference."""
+    if code is None:
+        return None
+    found = store.one(f"SELECT id FROM {TABLES[what]} WHERE code = ?", (code,))
+    if found is None:
+        raise NotFoundError(f"{what} not found: {code}")
+    return int(found["id"])
+
+
+# A field spec is (column, kind, *args): text/int/opt_int/opt_text/created
+# read the same-named bundle field; int0 defaults to 0; member takes
+# (allowed, default) with default None meaning required; opt_member takes
+# (allowed,); ref/opt_ref take (what, source_field) and resolve a code;
+# element validates a chemistry symbol.
+Field = tuple[Any, ...]
+# (bundle field, table key, foreign-key column, fields)
+Nested = tuple[str, str, str, tuple[Field, ...]]
+# Nested tables that carry their own created_at column.
+_NESTED_CREATED = {"return_consumption"}
+
+
+def _field_value(store: Store, data: dict[str, Any], spec: Field) -> Any:
+    column, kind = spec[0], spec[1]
+    if kind == "text":
+        return text(data, column)
+    if kind == "int":
+        return integer(data, column)
+    if kind == "int0":
+        return integer(data, column) if column in data else 0
+    if kind == "opt_int":
+        return opt_int(data, column)
+    if kind == "opt_text":
+        return opt_text(data, column)
+    if kind == "text0":
+        return opt_text(data, column) or ""
+    if kind == "created":
+        return created_at(data)
+    if kind == "member":
+        allowed, default = spec[2], spec[3]
+        if default is None:
+            return specs.check_member(text(data, column), allowed, column)
+        return member(data, column, allowed, default)
+    if kind == "opt_member":
+        value = opt_text(data, column)
+        return specs.check_member(value, spec[2], column) if value else None
+    if kind == "ref":
+        return resolve(store, spec[2], text(data, spec[3]))
+    if kind == "opt_ref":
+        return resolve(store, spec[2], opt_text(data, spec[3]))
+    if kind == "element":
+        return specs.check_element(text(data, column))
+    raise ValidationError(f"unknown bundle field kind {kind!r}")
+
+
+def _source_fields(fields: tuple[Field, ...]) -> set[str]:
+    return {spec[3] if spec[1] in ("ref", "opt_ref") else spec[0] for spec in fields}
+
+
+def recorded_handler(
+    section: str,
+    what: str,
+    fields: tuple[Field, ...],
+    nested_specs: tuple[Nested, ...] = (),
+    audit_field: str = "code",
+    created: bool = True,
+) -> Handler:
+    """Build one section handler from its field declaration: validate the
+    row shape, restore the recorded values, restore nested rows against
+    the new parent id, and audit the import. Sections declare data, not
+    procedure, so restoration logic has one home. A created_at column is
+    restored implicitly unless the section declares it or opts out."""
+    if created and all(spec[0] != "created_at" for spec in fields):
+        fields = (*fields, ("created_at", "created"))
+
+    def handle(store: Store, actor: str, raw: Any, index: int) -> None:
+        allowed = _source_fields(fields) | {name for name, *_ in nested_specs}
+        data = row(raw, section, index, allowed)
+        values = {spec[0]: _field_value(store, data, spec) for spec in fields}
+        code = data.get("code") if isinstance(data.get("code"), str) else None
+        parent_id = insert_recorded(store, what, values, code)
+        for name, sub_what, fk_column, sub_fields in nested_specs:
+            if sub_what in _NESTED_CREATED:
+                sub_fields = (*sub_fields, ("created_at", "created"))
+            for j, item in enumerate(nested(data, name, section, index)):
+                entry = row(item, f"{section}[{index}].{name}", j, _source_fields(sub_fields))
+                sub_values = {fk_column: parent_id}
+                sub_values.update(
+                    {spec[0]: _field_value(store, entry, spec) for spec in sub_fields}
+                )
+                insert_recorded(store, sub_what, sub_values)
+        if audit_field:
+            store.audit(actor, "import", what, text(data, audit_field))
+
+    return handle
+
+
+def insert_recorded(
+    store: Store, what: str, values: dict[str, Any], code: str | None = None
+) -> int:
+    """Insert one recorded row. Column names are fixed by the caller in
+    code; only values come from the bundle and they stay bound."""
+    columns = ", ".join(values)
+    marks = ", ".join("?" for _ in values)
+    try:
+        cursor = store.conn.execute(
+            f"INSERT INTO {TABLES[what]} ({columns}) VALUES ({marks})",
+            tuple(values.values()),
+        )
+    except sqlite3.IntegrityError as exc:
+        raise ConflictError(f"{what} code already exists: {code}") from exc
+    return int(cursor.lastrowid or 0)
