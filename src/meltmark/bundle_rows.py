@@ -35,6 +35,8 @@ TABLES = {
     "pour_reading": "pour_readings",
     "return_consumption": "return_consumptions",
     "route_step": "route_steps",
+    "plan_check": "plan_checks",
+    "inspection_result": "inspection_results",
 }
 
 
