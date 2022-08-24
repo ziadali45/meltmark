@@ -19,6 +19,7 @@ from meltmark.bundle_rows import (
     row,
     text,
 )
+from meltmark.errors import NotFoundError
 from meltmark.store import Store, utc_now
 
 Handler = Callable[[Store, str, Any, int], None]
@@ -326,10 +327,268 @@ def _lot(store: Store, actor: str, raw: Any, index: int) -> None:
     store.audit(actor, "import", "lot", code)
 
 
+def _unit(store: Store, actor: str, raw: Any, index: int) -> None:
+    data = row(
+        raw,
+        "treatment_units",
+        index,
+        {"code", "name", "kind", "max_load_g", "status", "created_at"},
+    )
+    code = text(data, "code")
+    insert_recorded(
+        store,
+        "treatment_unit",
+        {
+            "code": code,
+            "name": text(data, "name"),
+            "kind": specs.check_member(text(data, "kind"), specs.TREATMENT_UNIT_KINDS, "unit kind"),
+            "max_load_g": integer(data, "max_load_g"),
+            "status": specs.check_member(
+                opt_text(data, "status") or "available",
+                specs.TREATMENT_UNIT_STATUSES,
+                "status",
+            ),
+            "created_at": opt_text(data, "created_at") or utc_now(),
+        },
+        code,
+    )
+    store.audit(actor, "import", "treatment_unit", code)
+
+
+def _cycle(store: Store, actor: str, raw: Any, index: int) -> None:
+    data = row(
+        raw,
+        "treatment_cycles",
+        index,
+        {
+            "code",
+            "unit_code",
+            "lot_code",
+            "kind",
+            "status",
+            "planned_start",
+            "planned_end",
+            "actual_start",
+            "actual_end",
+            "peak_temp_c",
+            "soak_minutes",
+            "load_g",
+            "hardness_hb",
+            "created_at",
+        },
+    )
+    code = text(data, "code")
+    insert_recorded(
+        store,
+        "treatment_cycle",
+        {
+            "code": code,
+            "unit_id": resolve(store, "treatment_unit", text(data, "unit_code")),
+            "lot_id": resolve(store, "lot", text(data, "lot_code")),
+            "kind": specs.check_member(text(data, "kind"), specs.TREATMENT_KINDS, "kind"),
+            "status": specs.check_member(
+                opt_text(data, "status") or "planned", specs.CYCLE_STATUSES, "status"
+            ),
+            "planned_start": text(data, "planned_start"),
+            "planned_end": text(data, "planned_end"),
+            "actual_start": opt_text(data, "actual_start"),
+            "actual_end": opt_text(data, "actual_end"),
+            "peak_temp_c": integer(data, "peak_temp_c"),
+            "soak_minutes": integer(data, "soak_minutes"),
+            "load_g": integer(data, "load_g"),
+            "hardness_hb": opt_int(data, "hardness_hb"),
+            "created_at": opt_text(data, "created_at") or utc_now(),
+        },
+        code,
+    )
+    store.audit(actor, "import", "treatment_cycle", code)
+
+
+def _plan(store: Store, actor: str, raw: Any, index: int) -> None:
+    data = row(
+        raw,
+        "inspection_plans",
+        index,
+        {
+            "code",
+            "part_number",
+            "alloy_code",
+            "revision",
+            "sample_size",
+            "status",
+            "created_at",
+            "checks",
+        },
+    )
+    code = text(data, "code")
+    plan_id = insert_recorded(
+        store,
+        "inspection_plan",
+        {
+            "code": code,
+            "part_number": text(data, "part_number"),
+            "alloy_id": resolve(store, "alloy", text(data, "alloy_code")),
+            "revision": integer(data, "revision") if "revision" in data else 1,
+            "sample_size": integer(data, "sample_size") if "sample_size" in data else 1,
+            "status": specs.check_member(
+                opt_text(data, "status") or "active", specs.PLAN_STATUSES, "status"
+            ),
+            "created_at": opt_text(data, "created_at") or utc_now(),
+        },
+        code,
+    )
+    for j, item in enumerate(nested(data, "checks", "inspection_plans", index)):
+        entry = row(
+            item,
+            f"inspection_plans[{index}].checks",
+            j,
+            {"name", "kind", "min_value", "max_value", "nominal_value"},
+        )
+        insert_recorded(
+            store,
+            "plan_check",
+            {
+                "plan_id": plan_id,
+                "name": text(entry, "name"),
+                "kind": specs.check_member(text(entry, "kind"), specs.CHECK_KINDS, "check kind"),
+                "min_value": opt_int(entry, "min_value"),
+                "max_value": opt_int(entry, "max_value"),
+                "nominal_value": opt_int(entry, "nominal_value"),
+            },
+        )
+    store.audit(actor, "import", "inspection_plan", code)
+
+
+def _inspection(store: Store, actor: str, raw: Any, index: int) -> None:
+    data = row(
+        raw,
+        "inspections",
+        index,
+        {
+            "code",
+            "lot_code",
+            "plan_code",
+            "status",
+            "decision_reason",
+            "created_at",
+            "decided_at",
+            "decided_by",
+            "results",
+        },
+    )
+    code = text(data, "code")
+    plan_id = resolve(store, "inspection_plan", text(data, "plan_code"))
+    inspection_id = insert_recorded(
+        store,
+        "inspection",
+        {
+            "code": code,
+            "lot_id": resolve(store, "lot", text(data, "lot_code")),
+            "plan_id": plan_id,
+            "status": specs.check_member(
+                opt_text(data, "status") or "open", specs.INSPECTION_STATUSES, "status"
+            ),
+            "decision_reason": opt_text(data, "decision_reason"),
+            "created_at": opt_text(data, "created_at") or utc_now(),
+            "decided_at": opt_text(data, "decided_at"),
+            "decided_by": opt_text(data, "decided_by"),
+        },
+        code,
+    )
+    for j, item in enumerate(nested(data, "results", "inspections", index)):
+        entry = row(
+            item,
+            f"inspections[{index}].results",
+            j,
+            {"check_name", "measured_value", "verdict", "note", "recorded_by", "created_at"},
+        )
+        check = store.one(
+            "SELECT id FROM plan_checks WHERE plan_id = ? AND name = ?",
+            (plan_id, text(entry, "check_name")),
+        )
+        if check is None:
+            raise NotFoundError(f"plan check not found: {entry['check_name']}")
+        insert_recorded(
+            store,
+            "inspection_result",
+            {
+                "inspection_id": inspection_id,
+                "check_id": int(check["id"]),
+                "measured_value": opt_int(entry, "measured_value"),
+                "verdict": specs.check_member(
+                    text(entry, "verdict"), specs.RESULT_VERDICTS, "verdict"
+                ),
+                "note": opt_text(entry, "note"),
+                "recorded_by": text(entry, "recorded_by"),
+                "created_at": opt_text(entry, "created_at") or utc_now(),
+            },
+        )
+    store.audit(actor, "import", "inspection", code)
+
+
+def _ncr(store: Store, actor: str, raw: Any, index: int) -> None:
+    data = row(
+        raw,
+        "nonconformances",
+        index,
+        {
+            "code",
+            "inspection_code",
+            "lot_code",
+            "reason_code",
+            "severity",
+            "status",
+            "disposition",
+            "description",
+            "created_at",
+            "closed_at",
+            "closed_by",
+            "closure_note",
+        },
+    )
+    code = text(data, "code")
+    disposition = opt_text(data, "disposition")
+    insert_recorded(
+        store,
+        "nonconformance",
+        {
+            "code": code,
+            "inspection_id": resolve(store, "inspection", opt_text(data, "inspection_code")),
+            "lot_id": resolve(store, "lot", text(data, "lot_code")),
+            "reason_code": specs.check_member(
+                text(data, "reason_code"), specs.REASON_CODES, "reason"
+            ),
+            "severity": specs.check_member(
+                text(data, "severity"), specs.NCR_SEVERITIES, "severity"
+            ),
+            "status": specs.check_member(
+                opt_text(data, "status") or "open", specs.NCR_STATUSES, "status"
+            ),
+            "disposition": (
+                specs.check_member(disposition, specs.NCR_DISPOSITIONS, "disposition")
+                if disposition
+                else None
+            ),
+            "description": text(data, "description"),
+            "created_at": opt_text(data, "created_at") or utc_now(),
+            "closed_at": opt_text(data, "closed_at"),
+            "closed_by": opt_text(data, "closed_by"),
+            "closure_note": opt_text(data, "closure_note"),
+        },
+        code,
+    )
+    store.audit(actor, "import", "nonconformance", code)
+
+
 PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ("ladles", _ladle),
     ("molds", _mold),
     ("cores", _core),
     ("pours", _pour),
     ("lots", _lot),
+    ("treatment_units", _unit),
+    ("treatment_cycles", _cycle),
+    ("inspection_plans", _plan),
+    ("inspections", _inspection),
+    ("nonconformances", _ncr),
 )
