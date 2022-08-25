@@ -8,7 +8,7 @@ from meltmark.store import Store
 
 
 def summary(store: Store) -> dict[str, Any]:
-    counts = store.one(
+    counts = store.aggregate(
         "SELECT (SELECT COUNT(*) FROM alloys) AS alloys, "
         "(SELECT COUNT(*) FROM customers) AS customers, "
         "(SELECT COUNT(*) FROM tooling) AS tooling, "
@@ -16,19 +16,17 @@ def summary(store: Store) -> dict[str, Any]:
         "(SELECT COUNT(*) FROM orders) AS orders, "
         "(SELECT COUNT(*) FROM heats) AS heats"
     )
-    assert counts is not None
     orders_by_status = store.rows(
         "SELECT status, COUNT(*) AS orders, "
         "COALESCE(SUM(quantity * unit_price_cents), 0) AS value_cents, "
         "COALESCE(SUM(quantity * casting_weight_g), 0) AS casting_g "
         "FROM orders GROUP BY status ORDER BY status"
     )
-    open_value = store.one(
+    open_value = store.aggregate(
         "SELECT COALESCE(SUM(quantity * unit_price_cents), 0) AS v FROM orders "
         "WHERE status IN (SELECT value FROM json_each(?))",
         (json.dumps(["confirmed", "in_production"]),),
     )
-    assert open_value is not None
     yield_by_alloy = store.rows(
         "SELECT a.code AS alloy_code, COUNT(h.id) AS poured_heats, "
         "COALESCE(SUM(c.mass_g), 0) AS charge_g, "
