@@ -113,11 +113,10 @@ def set_core_status(store: Store, actor: str | None, code: str, status: str) -> 
 def mold_core_totals(store: Store, mold_code: str) -> dict[str, Any]:
     """Sand/binder totals for one mold, aggregated in SQL."""
     mold = molds.get_mold(store, mold_code)
-    row = store.one(
+    row = store.aggregate(
         "SELECT COUNT(*) AS batches, COALESCE(SUM(quantity), 0) AS cores, "
         "COALESCE(SUM(sand_g), 0) AS sand_g, COALESCE(SUM(binder_g), 0) AS binder_g "
         "FROM cores WHERE mold_id = ? AND status != 'scrapped'",
         (mold["id"],),
     )
-    assert row is not None
     return {"mold_code": mold["code"], **row}
