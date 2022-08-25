@@ -9,7 +9,13 @@ from typing import Any
 from meltmark import assets, heats, specs, treatment
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, parse_moment, require_non_negative, require_positive
+from meltmark.units import (
+    clean_code,
+    parse_moment,
+    require_non_negative,
+    require_positive,
+    split_largest_remainder,
+)
 
 
 def _decorate(row: dict[str, Any]) -> dict[str, Any]:
@@ -265,16 +271,10 @@ def allocation_by_order(
             unallocated["milli_kwh"] += int(entry["milli_kwh"])
             unallocated["cost_milli_cents"] += int(entry["cost_mc"])
             continue
-        total_weight = sum(weight for _, weight in shares)
+        share_weights = [weight for _, weight in shares]
         for field, key in (("milli_kwh", "milli_kwh"), ("cost_mc", "cost_milli_cents")):
-            amount = int(entry[field])
-            exact = [(order, amount * weight, weight) for order, weight in shares]
-            given = {order: value // total_weight for order, value, _ in exact}
-            leftover = amount - sum(given.values())
-            ranked = sorted(exact, key=lambda item: item[1] % total_weight, reverse=True)
-            for order, _, _ in ranked[:leftover]:
-                given[order] += 1
-            for order, value in given.items():
+            parts = split_largest_remainder(int(entry[field]), share_weights)
+            for (order, _), value in zip(shares, parts, strict=True):
                 slot = totals.setdefault(order, {"milli_kwh": 0, "cost_milli_cents": 0})
                 slot[key] += value
     orders = [

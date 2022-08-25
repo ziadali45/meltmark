@@ -12,6 +12,7 @@ from meltmark.units import (
     clean_text,
     require_non_negative,
     require_positive,
+    split_largest_remainder,
 )
 
 _SELECT = (
@@ -204,12 +205,9 @@ def plan_charge(total_g: int, recipe_bp: dict[str, int]) -> list[dict[str, Any]]
             raise ValidationError(f"recipe share for {kind} must be 0..100%, got {bp} bp")
     if sum(kinds.values()) != 10_000:
         raise ValidationError(f"recipe shares sum to {sum(kinds.values())} bp, not 10000 bp (100%)")
-    exact = {k: total_g * bp for k, bp in kinds.items()}  # gram-basis-points
-    grams = {k: v // 10_000 for k, v in exact.items()}
-    leftover = total_g - sum(grams.values())
-    by_remainder = sorted(kinds, key=lambda k: exact[k] % 10_000, reverse=True)
-    for kind in by_remainder[:leftover]:
-        grams[kind] += 1
+    ordered = sorted(kinds)
+    grams = split_largest_remainder(total_g, [kinds[kind] for kind in ordered])
     return [
-        {"kind": kind, "share_bp": kinds[kind], "mass_g": grams[kind]} for kind in sorted(kinds)
+        {"kind": kind, "share_bp": kinds[kind], "mass_g": mass}
+        for kind, mass in zip(ordered, grams, strict=True)
     ]
