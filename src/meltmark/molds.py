@@ -120,12 +120,11 @@ def allocated_g(store: Store, heat_id: int) -> int:
     """Metal already promised to prepared/poured molds of one heat, in grams.
     Scrapped molds release their allocation; closed molds already consumed it
     but their pour is finished, so only live states count here."""
-    row = store.one(
+    row = store.aggregate(
         "SELECT COALESCE(SUM(cavities * casting_g + gating_g + riser_g), 0) AS g "
         "FROM molds WHERE heat_id = ? AND status IN ('prepared', 'poured', 'shakeout')",
         (heat_id,),
     )
-    assert row is not None
     return int(row["g"])
 
 

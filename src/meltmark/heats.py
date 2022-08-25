@@ -39,13 +39,12 @@ def create_heat(
 
 
 def charge_totals(store: Store, heat_id: int) -> dict[str, int]:
-    row = store.one(
+    row = store.aggregate(
         "SELECT COALESCE(SUM(mass_g), 0) AS mass_g, "
         "COALESCE(SUM(mass_g * cost_cents_per_kg), 0) AS cost_milli_cents, "
         "COUNT(*) AS lines FROM charge_lines WHERE heat_id = ?",
         (heat_id,),
     )
-    assert row is not None
     # cost is stored per kilogram; mass_g * cents_per_kg is milli-cents.
     # Refuse to round: the caller sees exact milli-cents and whole cents only
     # when the division is exact, otherwise the remainder is reported too.

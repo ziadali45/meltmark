@@ -76,11 +76,10 @@ def set_unit_status(store: Store, actor: str | None, code: str, status: str) -> 
             raise ConflictError(f"treatment unit {unit['code']} is already {status}")
         if unit["status"] == "retired":
             raise ConflictError(f"treatment unit {unit['code']} is retired")
-        running = store.one(
+        running = store.aggregate(
             "SELECT COUNT(*) AS n FROM treatment_cycles WHERE unit_id = ? AND status = 'running'",
             (unit["id"],),
         )
-        assert running is not None
         if running["n"]:
             raise ConflictError(f"treatment unit {unit['code']} has a running cycle")
         store.conn.execute(

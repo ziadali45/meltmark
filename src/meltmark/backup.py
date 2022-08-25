@@ -36,7 +36,7 @@ def restore(source: Path, destination: Path) -> dict[str, Any]:
         raise ValidationError(f"restore destination already exists: {destination}")
     probe = Store(source)
     try:
-        counts = probe.one("SELECT COUNT(*) AS alloys FROM alloys")
+        counts = probe.aggregate("SELECT COUNT(*) AS alloys FROM alloys")
     finally:
         probe.close()
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -50,5 +50,4 @@ def restore(source: Path, destination: Path) -> dict[str, Any]:
     finally:
         src.close()
         dst.close()
-    assert counts is not None
     return {"path": str(destination), "alloys": counts["alloys"]}

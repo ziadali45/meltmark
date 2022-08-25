@@ -30,11 +30,10 @@ def available_g(store: Store, pour_code: str) -> int:
     pour = pouring.get_pour(store, pour_code)
     if pour["status"] != "completed" or not pour["leftover_g"]:
         return 0
-    row = store.one(
+    row = store.aggregate(
         "SELECT COALESCE(SUM(mass_g), 0) AS g FROM return_consumptions WHERE pour_id = ?",
         (pour["id"],),
     )
-    assert row is not None
     return int(pour["leftover_g"]) - int(row["g"])
 
 

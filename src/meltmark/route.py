@@ -72,7 +72,8 @@ def complete_step(
         _require_in_route(lot)
         rows = _current_rows(store, lot["id"])
         row = next((r for r in rows if r["step"] == step), None)
-        assert row is not None
+        if row is None:
+            raise ConflictError(f"lot {lot['code']} has no route step {step}")
         if row["status"] != "in_progress":
             raise ConflictError(f"step {step} on lot {lot['code']} is {row['status']}")
         stamp = at or utc_now()
