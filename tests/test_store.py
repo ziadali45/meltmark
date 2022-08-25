@@ -45,3 +45,7 @@ def test_savepoint_rolls_back_one_row(store: Store) -> None:
             raise RuntimeError("bad row")
     codes = [r["entity_code"] for r in store.rows("SELECT entity_code FROM audit ORDER BY id")]
     assert codes == ["KEEP"]
+
+
+def test_aggregate_always_returns_a_row(store: Store) -> None:
+    assert store.aggregate("SELECT COUNT(*) AS n FROM alloys") == {"n": 0}

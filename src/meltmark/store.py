@@ -135,6 +135,15 @@ class Store:
         row = self.conn.execute(sql, params).fetchone()
         return dict(row) if row is not None else None
 
+    def aggregate(self, sql: str, params: Sequence[Any] = ()) -> dict[str, Any]:
+        """Fetch an aggregate row (COUNT/SUM without GROUP BY), which SQLite
+        always returns. A missing row means the store is broken, so it is a
+        typed store error rather than an assert callers must narrow."""
+        row = self.one(sql, params)
+        if row is None:
+            raise StoreError("aggregate query returned no row")
+        return row
+
     def one_or_raise(self, sql: str, params: Sequence[Any], what: str, code: str) -> dict[str, Any]:
         """Fetch one row by business code or raise the typed not-found error
         every getter reports."""
