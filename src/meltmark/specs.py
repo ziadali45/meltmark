@@ -124,6 +124,49 @@ NCR_SEVERITIES = ("minor", "major", "critical")
 NCR_STATUSES = ("open", "closed")
 NCR_DISPOSITIONS = ("scrap", "rework", "use_as_is", "return_to_melt")
 
+# Commercial vocabularies. Quotations move draft -> sent -> a decision;
+# expiry is a decision the calendar makes, recorded like any other.
+RATE_CARD_STATUSES = ("active", "retired")
+QUOTE_STATUSES = ("draft", "sent", "accepted", "rejected", "expired", "cancelled")
+QUOTE_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("sent", "cancelled"),
+    "sent": ("accepted", "rejected", "expired", "cancelled"),
+    "accepted": (),
+    "rejected": (),
+    "expired": (),
+    "cancelled": (),
+}
+
+SUPPLIER_STATUSES = ("active", "inactive")
+PURCHASE_ORDER_STATUSES = ("draft", "sent", "partially_received", "received", "cancelled")
+# Receipts drive partially_received/received; the manual transitions are
+# sending a draft and cancelling before anything has arrived.
+PURCHASE_ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("sent", "cancelled"),
+    "sent": ("partially_received", "received", "cancelled"),
+    "partially_received": ("received",),
+    "received": (),
+    "cancelled": (),
+}
+
+SHIPMENT_STATUSES = ("draft", "dispatched", "delivered", "cancelled")
+SHIPMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("dispatched", "cancelled"),
+    "dispatched": ("delivered",),
+    "delivered": (),
+    "cancelled": (),
+}
+
+INVOICE_STATUSES = ("draft", "issued", "partially_paid", "paid", "void")
+CREDIT_NOTE_STATUSES = ("issued", "applied", "void")
+PAYMENT_METHODS = ("bank_transfer", "card", "cash", "cheque", "other")
+ALLOCATION_MODES = ("oldest", "proportional")
+
+# Calendar entries book one asset for one window. A maintenance entry is a
+# window that blocks production bookings on that asset, not work itself.
+SCHEDULE_KINDS = ("heat", "treatment", "pour", "maintenance")
+SCHEDULE_STATUSES = ("planned", "done", "cancelled")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
