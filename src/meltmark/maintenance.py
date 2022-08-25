@@ -137,18 +137,16 @@ def generate_due(store: Store, actor: str | None, as_of: str | None = None) -> d
         for plan in list_plans(store, stamp):
             if not plan["due"]:
                 continue
-            open_row = store.one(
+            open_row = store.aggregate(
                 "SELECT COUNT(*) AS n FROM work_orders WHERE plan_id = ? "
                 "AND status IN ('open', 'in_progress')",
                 (plan["id"],),
             )
-            assert open_row is not None
             if open_row["n"]:
                 continue
-            count = store.one(
+            count = store.aggregate(
                 "SELECT COUNT(*) AS n FROM work_orders WHERE plan_id = ?", (plan["id"],)
             )
-            assert count is not None
             code = f"{plan['code']}-WO-{int(count['n']) + 1}"
             kind = "reline" if "lining" in plan["due_reasons"] else "preventive"
             store.insert_unique(
@@ -276,13 +274,12 @@ def overdue_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
 def _release_asset(store: Store, order: dict[str, Any]) -> None:
     """Return the asset to service unless other open work still holds it:
     an in-progress order, or an open breakdown (the asset is still down)."""
-    held = store.one(
+    held = store.aggregate(
         "SELECT COUNT(*) AS n FROM work_orders WHERE asset_kind = ? AND asset_code = ? "
         "AND id != ? AND (status = 'in_progress' "
         "OR (status = 'open' AND kind = 'breakdown'))",
         (order["asset_kind"], order["asset_code"], order["id"]),
     )
-    assert held is not None
     if held["n"]:
         return
     asset = assets.get_asset(store, order["asset_kind"], order["asset_code"])
