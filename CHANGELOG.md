@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.1
+
+- Aggregate queries return a row or raise a typed store error; no bare
+  asserts remain in the domain layer, and completing a missing route step
+  is a typed conflict.
+
 ## 0.3.0
 
 - Charge-material inventory: lots of ingot, scrap, returns and ferroalloys
