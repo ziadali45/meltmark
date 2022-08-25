@@ -88,12 +88,11 @@ def get_pour(store: Store, code: str) -> dict[str, Any]:
         "LEFT JOIN molds m ON m.id = r.mold_id WHERE r.pour_id = ? ORDER BY r.id",
         (row["id"],),
     )
-    totals = store.one(
+    totals = store.aggregate(
         "SELECT COALESCE(SUM(poured_g), 0) AS poured_g, COUNT(*) AS mold_count "
         "FROM pour_molds WHERE pour_id = ?",
         (row["id"],),
     )
-    assert totals is not None
     row["poured_into_molds_g"] = int(totals["poured_g"])
     row["mold_count"] = int(totals["mold_count"])
     row["ladle_remaining_g"] = row["ladle_capacity_g"] - row["poured_into_molds_g"]
@@ -180,12 +179,11 @@ def pour_mold(
                 f"capacity {pour['ladle_capacity_g']} g"
             )
         heat = heats.get_heat(store, pour["heat_code"])
-        already = store.one(
+        already = store.aggregate(
             "SELECT COALESCE(SUM(pm.poured_g), 0) AS g FROM pour_molds pm "
             "JOIN pours p ON p.id = pm.pour_id WHERE p.heat_id = ?",
             (pour["heat_id"],),
         )
-        assert already is not None
         if int(already["g"]) + mass > heat["charge_mass_g"]:
             raise ConflictError(
                 f"heat {heat['code']} charge {heat['charge_mass_g']} g cannot cover "
