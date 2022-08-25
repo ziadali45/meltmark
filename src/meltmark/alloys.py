@@ -132,12 +132,11 @@ def set_chemistry(
         raise ValidationError(f"target {target_bp} bp is outside {min_bp}..{max_bp} bp")
     with store.mutation(actor) as who:
         alloy = get_alloy(store, code)
-        others = store.one(
+        others = store.aggregate(
             "SELECT COALESCE(SUM(min_bp), 0) AS s FROM chemistry "
             "WHERE alloy_id = ? AND element != ?",
             (alloy["id"], element),
         )
-        assert others is not None
         if others["s"] + min_bp > 10_000:
             raise ValidationError(
                 f"element minimums would sum to {others['s'] + min_bp} bp, over 100%"
