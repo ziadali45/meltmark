@@ -428,4 +428,50 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        10,
+        """
+        CREATE TABLE rate_cards (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            material_cents_per_kg INTEGER NOT NULL,
+            energy_milli_kwh_per_kg INTEGER NOT NULL,
+            energy_cents_per_kwh INTEGER NOT NULL,
+            labour_minutes_per_unit INTEGER NOT NULL,
+            labour_cents_per_minute INTEGER NOT NULL,
+            overhead_bp INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE quotations (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            rate_card_id INTEGER REFERENCES rate_cards(id),
+            status TEXT NOT NULL DEFAULT 'draft',
+            valid_until TEXT NOT NULL,
+            lead_time_days INTEGER NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            decided_at TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE quote_lines (
+            id INTEGER PRIMARY KEY,
+            quote_id INTEGER NOT NULL REFERENCES quotations(id),
+            line_no INTEGER NOT NULL,
+            part_number TEXT NOT NULL,
+            revision TEXT NOT NULL DEFAULT 'A',
+            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            tooling_id INTEGER REFERENCES tooling(id),
+            quantity INTEGER NOT NULL,
+            casting_weight_g INTEGER NOT NULL,
+            unit_price_cents INTEGER NOT NULL,
+            tooling_charge_cents INTEGER NOT NULL DEFAULT 0,
+            lead_time_days INTEGER,
+            order_id INTEGER REFERENCES orders(id),
+            UNIQUE (quote_id, line_no)
+        );
+        """,
+    ),
 )
