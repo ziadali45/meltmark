@@ -18,7 +18,7 @@ from meltmark.units import (
 )
 
 
-def _decorate(row: dict[str, Any]) -> dict[str, Any]:
+def _with_energy_cost(row: dict[str, Any]) -> dict[str, Any]:
     cost_mc = int(row["milli_kwh"]) * int(row["price_cents_per_kwh"])
     row["cost_cents"] = cost_mc // 1000
     row["cost_remainder_milli_cents"] = cost_mc % 1000
@@ -148,7 +148,7 @@ def record_energy(
         "energy entry",
         str(entry_id),
     )
-    return _decorate(row)
+    return _with_energy_cost(row)
 
 
 def list_energy(
@@ -168,7 +168,7 @@ def list_energy(
         "ORDER BY e.recorded_at, e.id",
         (source, source, code, code),
     )
-    return [_decorate(row) for row in rows]
+    return [_with_energy_cost(row) for row in rows]
 
 
 def _period(since: str | None, until: str | None) -> tuple[str | None, str | None]:

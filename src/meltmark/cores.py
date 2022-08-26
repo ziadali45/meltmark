@@ -17,7 +17,7 @@ _SELECT = (
 )
 
 
-def _decorate(row: dict[str, Any]) -> dict[str, Any]:
+def _with_binder_share(row: dict[str, Any]) -> dict[str, Any]:
     total = row["sand_g"] + row["binder_g"]
     row["total_g"] = total
     row["binder_bp"] = row["binder_g"] * 10_000 // total if total else 0
@@ -74,7 +74,7 @@ def create_cores(
 def get_cores(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "core batch code")
     row = store.one_or_raise(_SELECT + "WHERE c.code = ?", (code,), "core batch", code)
-    return _decorate(row)
+    return _with_binder_share(row)
 
 
 def list_cores(
@@ -86,7 +86,7 @@ def list_cores(
         _SELECT + "WHERE (? IS NULL OR m.code = ?) AND (? IS NULL OR c.status = ?) ORDER BY c.code",
         (mold, mold, s, s),
     )
-    return [_decorate(r) for r in rows]
+    return [_with_binder_share(r) for r in rows]
 
 
 def set_core_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:

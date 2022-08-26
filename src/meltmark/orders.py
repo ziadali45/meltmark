@@ -23,7 +23,7 @@ _SELECT = (
 )
 
 
-def _decorate(row: dict[str, Any]) -> dict[str, Any]:
+def _with_order_totals(row: dict[str, Any]) -> dict[str, Any]:
     row["total_cents"] = row["quantity"] * row["unit_price_cents"]
     row["total_casting_g"] = row["quantity"] * row["casting_weight_g"]
     row["allowed_transitions"] = list(specs.ORDER_TRANSITIONS[row["status"]])
@@ -94,7 +94,7 @@ def create_order(
 def get_order(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "order code")
     row = store.one_or_raise(_SELECT + "WHERE o.code = ?", (code,), "order", code)
-    return _decorate(row)
+    return _with_order_totals(row)
 
 
 def list_orders(
@@ -107,7 +107,7 @@ def list_orders(
         "ORDER BY o.code",
         (s, s, search, like_pattern(search or ""), like_pattern(search or "")),
     )
-    return [_decorate(r) for r in rows]
+    return [_with_order_totals(r) for r in rows]
 
 
 def transition(store: Store, actor: str | None, code: str, target: str) -> dict[str, Any]:

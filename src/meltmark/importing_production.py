@@ -107,7 +107,6 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("lining_limit", "opt_int"),
                 ("preheat_temp_c", "opt_int"),
                 ("last_preheat_at", "opt_text"),
-                ("created_at", "created"),
             ),
         ),
     ),
@@ -128,7 +127,6 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("status", "member", specs.MOLD_STATUSES, "prepared"),
                 ("heat_id", "opt_ref", "heat", "heat_code"),
                 ("poured_g", "opt_int"),
-                ("created_at", "created"),
                 ("poured_at", "opt_text"),
                 ("shakeout_at", "opt_text"),
             ),
@@ -148,7 +146,6 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("binder_g", "int"),
                 ("binder_kind", "member", specs.BINDER_KINDS, None),
                 ("status", "member", specs.CORE_STATUSES, "made"),
-                ("created_at", "created"),
             ),
         ),
     ),
@@ -166,7 +163,6 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("leftover_g", "opt_int"),
                 ("started_at", "text"),
                 ("finished_at", "opt_text"),
-                ("created_at", "created"),
             ),
             nested_specs=(
                 (
@@ -218,7 +214,6 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("quantity_scrap", "int0"),
                 ("scrap_reason", "opt_member", specs.REASON_CODES),
                 ("status", "member", specs.LOT_STATUSES, "in_route"),
-                ("created_at", "created"),
             ),
             nested_specs=(
                 (
@@ -251,7 +246,6 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("kind", "member", specs.TREATMENT_UNIT_KINDS, None),
                 ("max_load_g", "int"),
                 ("status", "member", specs.TREATMENT_UNIT_STATUSES, "available"),
-                ("created_at", "created"),
             ),
         ),
     ),
@@ -274,7 +268,6 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("soak_minutes", "int"),
                 ("load_g", "int"),
                 ("hardness_hb", "opt_int"),
-                ("created_at", "created"),
             ),
         ),
     ),
@@ -290,7 +283,6 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("revision", "int"),
                 ("sample_size", "int"),
                 ("status", "member", specs.PLAN_STATUSES, "active"),
-                ("created_at", "created"),
             ),
             nested_specs=(
                 (
@@ -323,7 +315,6 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("status", "member", specs.NCR_STATUSES, "open"),
                 ("disposition", "opt_member", specs.NCR_DISPOSITIONS),
                 ("description", "text"),
-                ("created_at", "created"),
                 ("closed_at", "opt_text"),
                 ("closed_by", "opt_text"),
                 ("closure_note", "opt_text"),
