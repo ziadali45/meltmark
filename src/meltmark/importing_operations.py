@@ -25,7 +25,6 @@ MATERIAL_LOT_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("cost_cents_per_kg", "int0"),
                 ("reorder_g", "int0"),
                 ("received_at", "text"),
-                ("created_at", "created"),
             ),
             nested_specs=(
                 (
@@ -118,7 +117,6 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("last_done_at", "opt_text"),
                 ("next_due_at", "opt_text"),
                 ("status", "member", specs.PLAN_STATUSES, "active"),
-                ("created_at", "created"),
             ),
         ),
     ),
@@ -140,7 +138,6 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("completed_at", "opt_text"),
                 ("downtime_minutes", "opt_int"),
                 ("notes", "text0"),
-                ("created_at", "created"),
             ),
         ),
     ),
@@ -173,7 +170,6 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("entity", "text"),
                 ("entity_code", "text"),
                 ("detail", "text0"),
-                ("created_at", "created"),
             ),
             audit_field="",
         ),

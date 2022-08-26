@@ -24,7 +24,7 @@ _SELECT = (
 )
 
 
-def _decorate(row: dict[str, Any]) -> dict[str, Any]:
+def _with_stock_valuation(row: dict[str, Any]) -> dict[str, Any]:
     # remaining_g * cents_per_kg is milli-cents; never round it away.
     value_mc = int(row["remaining_g"]) * int(row["cost_cents_per_kg"])
     row["value_cents"] = value_mc // 1000
@@ -107,7 +107,7 @@ def get_lot(store: Store, code: str) -> dict[str, Any]:
         "WHERE c.lot_id = ? ORDER BY c.id",
         (row["id"],),
     )
-    return _decorate(row)
+    return _with_stock_valuation(row)
 
 
 def list_lots(
@@ -125,7 +125,7 @@ def list_lots(
         ],
         "m.received_at, m.id",
     )
-    return [_decorate(row) for row in rows]
+    return [_with_stock_valuation(row) for row in rows]
 
 
 def charge_from_stock(

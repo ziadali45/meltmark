@@ -21,7 +21,7 @@ _SELECT = (
 )
 
 
-def _decorate(row: dict[str, Any]) -> dict[str, Any]:
+def _with_mold_yield(row: dict[str, Any]) -> dict[str, Any]:
     row["casting_total_g"] = row["cavities"] * row["casting_g"]
     row["required_g"] = row["casting_total_g"] + row["gating_g"] + row["riser_g"]
     # Yield is good casting mass over metal the mold needs; gating and
@@ -95,7 +95,7 @@ def create_mold(
 def get_mold(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "mold code")
     row = store.one_or_raise(_SELECT + "WHERE m.code = ?", (code,), "mold", code)
-    return _decorate(row)
+    return _with_mold_yield(row)
 
 
 def list_molds(
@@ -113,7 +113,7 @@ def list_molds(
         ],
         "m.code",
     )
-    return [_decorate(r) for r in rows]
+    return [_with_mold_yield(r) for r in rows]
 
 
 def allocated_g(store: Store, heat_id: int) -> int:

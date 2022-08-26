@@ -19,7 +19,7 @@ _SELECT = (
 )
 
 
-def _decorate(row: dict[str, Any]) -> dict[str, Any]:
+def _with_lot_scrap_share(row: dict[str, Any]) -> dict[str, Any]:
     total = row["quantity_good"] + row["quantity_scrap"]
     row["quantity_total"] = total
     row["scrap_bp"] = row["quantity_scrap"] * 10_000 // total if total else 0
@@ -113,7 +113,7 @@ def shakeout_lot(
 def get_lot(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "lot code")
     row = store.one_or_raise(_SELECT + "WHERE l.code = ?", (code,), "lot", code)
-    row = _decorate(row)
+    row = _with_lot_scrap_share(row)
     row["route"] = store.rows(
         "SELECT step, sequence, attempt, status, operator, started_at, completed_at, "
         "duration_minutes, reason_code FROM route_steps WHERE lot_id = ? "
@@ -141,4 +141,4 @@ def list_lots(
         ],
         "l.code",
     )
-    return [_decorate(r) for r in rows]
+    return [_with_lot_scrap_share(r) for r in rows]
