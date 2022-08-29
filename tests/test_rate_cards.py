@@ -7,7 +7,7 @@ from meltmark.store import Store
 
 def make_card(store: Store, code: str = "RC-1") -> dict:
     return rate_cards.create_rate_card(
-        store, "sam", code, "Standard 2026", 80, 450_000, 12, 35, 90, overhead_bp=1_000
+        store, "sam", code, "Standard 2026", 80, 450, 12, 35, 90, overhead_bp=1_000
     )
 
 
