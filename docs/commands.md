@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (117)
+## Commands (133)
 
 | Command | Purpose |
 | --- | --- |
@@ -48,6 +48,22 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `order add --code --customer --alloy --part --quantity --casting-weight-kg --unit-price [--tooling] [--revision] [--due-date]` | Add a casting order |
 | `order show CODE` | Show one order with totals and allowed transitions |
 | `order list [--status] [--search]` | List orders |
+| `rate-card add --code --name --material-per-kg --energy-kwh-per-kg --energy-price-per-kwh --labour-minutes-per-unit --labour-per-minute [--overhead-pct]` | Add an immutable cost rate card |
+| `rate-card show CODE` | Show one rate card |
+| `rate-card list [--status]` | List rate cards with quotation counts |
+| `rate-card retire CODE` | Retire a rate card; existing quotations keep their costing |
+| `quote add --code --customer --valid-until --lead-time-days [--rate-card] [--notes]` | Draft a quotation |
+| `quote line-add CODE --part --alloy --quantity --casting-weight-kg --unit-price [--tooling] [--revision] [--tooling-charge] [--lead-time-days]` | Add a priced line to a draft |
+| `quote line-remove CODE LINE` | Remove a draft line, renumbering the rest |
+| `quote show CODE` | Show one quotation with lines and totals |
+| `quote list [--status] [--customer]` | List quotations with totals |
+| `quote costing CODE` | Exact-cent cost build-up and margin against the rate card |
+| `quote send CODE` | Send a draft quotation; lines freeze |
+| `quote accept CODE [--order-prefix] [--as-of]` | Accept into one confirmed order per line |
+| `quote reject CODE [--reason]` | Record a customer rejection |
+| `quote expire CODE [--as-of]` | Expire a sent quotation past its validity date |
+| `quote expire-overdue [--as-of]` | Expire every sent quotation past validity |
+| `quote cancel CODE` | Withdraw a quotation before a decision |
 | `order transition CODE STATUS` | Move an order through its state machine |
 | `heat add --code --furnace --alloy` | Plan a heat |
 | `heat show CODE` | Show one heat with charge, cost, and yield |
