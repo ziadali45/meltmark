@@ -11,6 +11,7 @@ from pathlib import Path
 from meltmark import (
     __version__,
     backup,
+    cli_commercial,
     cli_energy,
     cli_inspection,
     cli_lots,
@@ -34,6 +35,7 @@ from meltmark.store import Store
 _GROUPS = (
     cli_system,
     cli_reference,
+    cli_commercial,
     cli_orders,
     cli_materials,
     cli_molding,
