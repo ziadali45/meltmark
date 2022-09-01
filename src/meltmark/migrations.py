@@ -474,4 +474,55 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        11,
+        """
+        CREATE TABLE suppliers (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            contact TEXT NOT NULL DEFAULT '',
+            lead_time_days INTEGER NOT NULL DEFAULT 0,
+            payment_terms_days INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE purchase_orders (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            status TEXT NOT NULL DEFAULT 'draft',
+            ordered_at TEXT,
+            expected_at TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE po_lines (
+            id INTEGER PRIMARY KEY,
+            po_id INTEGER NOT NULL REFERENCES purchase_orders(id),
+            line_no INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            grade TEXT NOT NULL DEFAULT '',
+            alloy_id INTEGER REFERENCES alloys(id),
+            quantity_g INTEGER NOT NULL,
+            received_g INTEGER NOT NULL DEFAULT 0,
+            unit_cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
+            delivery_date TEXT,
+            UNIQUE (po_id, line_no)
+        );
+        CREATE TABLE goods_receipts (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            po_line_id INTEGER NOT NULL REFERENCES po_lines(id),
+            material_lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            mass_g INTEGER NOT NULL,
+            cert_ref TEXT NOT NULL DEFAULT '',
+            received_at TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        ALTER TABLE material_lots ADD COLUMN supplier_id INTEGER REFERENCES suppliers(id);
+        ALTER TABLE material_lots ADD COLUMN cert_ref TEXT NOT NULL DEFAULT '';
+        """,
+    ),
 )
