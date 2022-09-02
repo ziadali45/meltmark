@@ -20,7 +20,8 @@ from meltmark.units import (
 )
 
 _SELECT = (
-    "SELECT m.*, a.code AS alloy_code FROM material_lots m LEFT JOIN alloys a ON a.id = m.alloy_id "
+    "SELECT m.*, a.code AS alloy_code, s.code AS supplier_code FROM material_lots m "
+    "LEFT JOIN alloys a ON a.id = m.alloy_id LEFT JOIN suppliers s ON s.id = m.supplier_id "
 )
 
 
@@ -47,6 +48,8 @@ def create_lot(
     reorder_g: int = 0,
     received_at: str | None = None,
     chemistry_bp: dict[str, int] | None = None,
+    supplier_id: int | None = None,
+    cert_ref: str = "",
 ) -> dict[str, Any]:
     """Receive one material lot. Chemistry is the supplier certificate in
     basis points per element; it is stored as declared, never normalised."""
@@ -68,7 +71,7 @@ def create_lot(
         lot_id = store.insert_unique(
             "INSERT INTO material_lots (code, kind, supplier, grade, alloy_id, "
             "received_g, remaining_g, cost_cents_per_kg, reorder_g, received_at, "
-            "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "created_at, supplier_id, cert_ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 code,
                 kind,
@@ -81,6 +84,8 @@ def create_lot(
                 reorder_g,
                 stamp,
                 utc_now(),
+                supplier_id,
+                cert_ref.strip(),
             ),
             "material lot",
             code,
