@@ -98,6 +98,12 @@ def get_mold(store: Store, code: str) -> dict[str, Any]:
     return _with_mold_yield(row)
 
 
+def require_prepared(mold: dict[str, Any], consequence: str) -> None:
+    """Only a prepared mold can still receive cores, allocation or metal."""
+    if mold["status"] != "prepared":
+        raise ConflictError(f"mold {mold['code']} is {mold['status']}; {consequence}")
+
+
 def list_molds(
     store: Store,
     status: str | None = None,
@@ -136,8 +142,7 @@ def allocate_mold(
     every live allocation including this one — re-read inside the lock."""
     with store.mutation(actor) as who:
         mold = get_mold(store, mold_code)
-        if mold["status"] != "prepared":
-            raise ConflictError(f"mold {mold['code']} is {mold['status']}, not prepared")
+        require_prepared(mold, "allocation needs a prepared mold")
         if mold["heat_id"] is not None:
             raise ConflictError(
                 f"mold {mold['code']} is already allocated to heat {mold['heat_code']}"
@@ -170,8 +175,7 @@ def deallocate_mold(store: Store, actor: str | None, mold_code: str) -> dict[str
         mold = get_mold(store, mold_code)
         if mold["heat_id"] is None:
             raise ConflictError(f"mold {mold['code']} is not allocated to a heat")
-        if mold["status"] != "prepared":
-            raise ConflictError(f"mold {mold['code']} is {mold['status']}; too late to release")
+        require_prepared(mold, "too late to release")
         store.conn.execute("UPDATE molds SET heat_id = NULL WHERE id = ?", (mold["id"],))
         store.audit(who, "deallocate", "mold", mold["code"], f"heat={mold['heat_code']}")
     return get_mold(store, mold_code)
