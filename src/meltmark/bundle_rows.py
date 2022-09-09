@@ -116,6 +116,11 @@ def resolve(store: Store, what: str, code: str | None) -> int | None:
 # (allowed,); ref/opt_ref take (what, source_field) and resolve a code;
 # element validates a chemistry symbol.
 Field = tuple[Any, ...]
+# The asset pair every energy/maintenance section carries, declared once.
+ASSET_FIELDS: tuple[Field, ...] = (
+    ("asset_kind", "member", specs.ASSET_KINDS, None),
+    ("asset_code", "text"),
+)
 # (bundle field, table key, foreign-key column, fields)
 Nested = tuple[str, str, str, tuple[Field, ...]]
 # Nested tables that carry their own created_at column.
