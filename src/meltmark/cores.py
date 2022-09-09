@@ -48,10 +48,7 @@ def create_cores(
         raise ValidationError(f"binder {binder_g} g exceeds sand {sand_g} g")
     with store.mutation(actor) as who:
         mold = molds.get_mold(store, mold_code)
-        if mold["status"] != "prepared":
-            raise ConflictError(
-                f"mold {mold['code']} is {mold['status']}; cores go into prepared molds"
-            )
+        molds.require_prepared(mold, "cores go into prepared molds")
         core_box_id: int | None = None
         if core_box_code:
             box = tooling.get_tooling(store, core_box_code)
@@ -101,10 +98,7 @@ def set_core_status(store: Store, actor: str | None, code: str, status: str) -> 
             raise ConflictError(f"core batch {batch['code']} is already made")
         if status == "installed":
             mold = molds.get_mold(store, batch["mold_code"])
-            if mold["status"] != "prepared":
-                raise ConflictError(
-                    f"mold {mold['code']} is {mold['status']}; cores can no longer be installed"
-                )
+            molds.require_prepared(mold, "cores can no longer be installed")
         store.conn.execute("UPDATE cores SET status = ? WHERE id = ?", (status, batch["id"]))
         store.audit(who, "set_status", "core", batch["code"], f"status={status}")
     return get_cores(store, code)
