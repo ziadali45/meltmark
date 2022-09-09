@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (133)
+## Commands (146)
 
 | Command | Purpose |
 | --- | --- |
@@ -64,6 +64,19 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `quote expire CODE [--as-of]` | Expire a sent quotation past its validity date |
 | `quote expire-overdue [--as-of]` | Expire every sent quotation past validity |
 | `quote cancel CODE` | Withdraw a quotation before a decision |
+| `supplier add --code --name [--contact] [--lead-time-days] [--payment-terms-days]` | Add a charge-material supplier |
+| `supplier show CODE` | Show one supplier |
+| `supplier list [--status] [--search]` | List suppliers with order and lot counts |
+| `supplier set-status CODE active\\|inactive` | Activate or deactivate a supplier |
+| `supplier performance [--since] [--until]` | Spend, outstanding mass, lead time and on-time share |
+| `purchase add --code --supplier [--expected-date] [--notes]` | Draft a purchase order |
+| `purchase line-add CODE --kind --mass-kg [--cost-per-kg] [--grade] [--alloy] [--delivery-date]` | Add an order line |
+| `purchase show CODE` | Show one purchase order with lines |
+| `purchase list [--status] [--supplier]` | List purchase orders |
+| `purchase send CODE [--at]` | Send a draft purchase order |
+| `purchase cancel CODE` | Cancel before any receipt |
+| `purchase receive CODE --line --receipt-code --lot-code --mass-kg [--cert-ref] [--chemistry ELEMENT=PCT...] [--reorder-kg] [--at]` | Receive goods into a linked material lot; ferroalloys need a certificate |
+| `purchase receipts [--purchase-order]` | List goods receipts |
 | `order transition CODE STATUS` | Move an order through its state machine |
 | `heat add --code --furnace --alloy` | Plan a heat |
 | `heat show CODE` | Show one heat with charge, cost, and yield |
