@@ -525,4 +525,30 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         ALTER TABLE material_lots ADD COLUMN cert_ref TEXT NOT NULL DEFAULT '';
         """,
     ),
+    (
+        12,
+        """
+        CREATE TABLE shipments (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            status TEXT NOT NULL DEFAULT 'draft',
+            carrier TEXT NOT NULL DEFAULT '',
+            reference TEXT NOT NULL DEFAULT '',
+            dispatched_at TEXT,
+            delivered_at TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE shipment_lines (
+            id INTEGER PRIMARY KEY,
+            shipment_id INTEGER NOT NULL REFERENCES shipments(id),
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            order_id INTEGER NOT NULL REFERENCES orders(id),
+            quantity INTEGER NOT NULL,
+            unit_weight_g INTEGER NOT NULL,
+            packing_g INTEGER NOT NULL DEFAULT 0,
+            UNIQUE (shipment_id, lot_id)
+        );
+        """,
+    ),
 )
