@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (146)
+## Commands (155)
 
 | Command | Purpose |
 | --- | --- |
@@ -164,6 +164,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `work cancel CODE` | Cancel a work order, releasing the asset if held |
 | `work overdue [--as-of]` | Overdue open work and downtime by asset |
 | `work relinings [--asset]` | Refractory relining records |
+| `shipment add --code --customer [--carrier] [--reference]` | Draft a shipment |
+| `shipment line-add CODE --lot --quantity [--packing-kg]` | Add QC-accepted castings from a lot |
+| `shipment show CODE` | Show one shipment with exact gram weights and value |
+| `shipment list [--status] [--customer]` | List shipments |
+| `shipment dispatch CODE [--at]` | Dispatch a drafted shipment |
+| `shipment deliver CODE [--at]` | Confirm delivery |
+| `shipment cancel CODE` | Cancel a draft shipment, freeing its castings |
+| `shipment fulfilment [--as-of]` | Ordered vs produced vs accepted vs shipped per order |
+| `shipment backorders [--as-of]` | Orders still owed castings, most overdue first |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `report yield-scrap [--since] [--until]` | Good vs scrap castings and mass by alloy, lots shaken out in `[since, until)` |
 | `report wip` | Lots and good castings waiting at each finishing route step |
