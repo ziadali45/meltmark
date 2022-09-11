@@ -8,10 +8,10 @@ weight is arithmetic, not an estimate."""
 
 from typing import Any
 
-from meltmark import customers, lots, specs
+from meltmark import customers, lots, specs, units
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, parse_moment, require_non_negative, require_positive
+from meltmark.units import clean_code, code_filter, require_non_negative, require_positive
 
 _SELECT = (
     "SELECT s.*, c.code AS customer_code FROM shipments s JOIN customers c ON c.id = s.customer_id "
@@ -161,17 +161,18 @@ def get_shipment(store: Store, code: str) -> dict[str, Any]:
 def list_shipments(
     store: Store, status: str | None = None, customer_code: str | None = None
 ) -> list[dict[str, Any]]:
-    wanted = specs.check_member(status, specs.SHIPMENT_STATUSES, "status") if status else None
-    customer = clean_code(customer_code, "customer code") if customer_code else None
-    return store.rows(
+    return store.filtered(
         "SELECT s.*, c.code AS customer_code, COUNT(sl.id) AS lines, "
         "COALESCE(SUM(sl.quantity), 0) AS quantity, "
         "COALESCE(SUM(sl.quantity * sl.unit_weight_g + sl.packing_g), 0) AS gross_g "
         "FROM shipments s JOIN customers c ON c.id = s.customer_id "
-        "LEFT JOIN shipment_lines sl ON sl.shipment_id = s.id "
-        "WHERE (? IS NULL OR s.status = ?) AND (? IS NULL OR c.code = ?) "
-        "GROUP BY s.id ORDER BY s.code",
-        (wanted, wanted, customer, customer),
+        "LEFT JOIN shipment_lines sl ON sl.shipment_id = s.id",
+        [
+            specs.member_filter("s.status = ?", status, specs.SHIPMENT_STATUSES, "status"),
+            code_filter("c.code = ?", customer_code, "customer code"),
+        ],
+        "s.code",
+        group_by="s.id",
     )
 
 
@@ -179,7 +180,7 @@ def _move_shipment(
     store: Store, actor: str | None, code: str, target: str, at: str | None
 ) -> dict[str, Any]:
     stamp = at or utc_now()
-    parse_moment(stamp, "shipment time")
+    units.parse_moment(stamp, "shipment time")
     with store.mutation(actor) as who:
         shipment = get_shipment(store, code)
         specs.check_transition(

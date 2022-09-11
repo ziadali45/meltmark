@@ -1,7 +1,7 @@
 import pytest
 
 from meltmark import quotations
-from meltmark.errors import ConflictError, ValidationError
+from meltmark.errors import ConflictError, NotFoundError, ValidationError
 from meltmark.store import Store
 from seed import ACTOR, seed_foundry
 from test_rate_cards import make_card
@@ -59,7 +59,7 @@ def test_remove_line_renumbers(store: Store) -> None:
         (1, "PH-200"),
         (2, "PH-300"),
     ]
-    with pytest.raises(ValidationError, match="has no line 9"):
+    with pytest.raises(NotFoundError, match="has no line 9"):
         quotations.remove_line(store, ACTOR, "Q-1", 9)
 
 

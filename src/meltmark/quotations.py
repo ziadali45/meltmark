@@ -10,11 +10,12 @@ quote_decisions.py, so this module owns the offer itself."""
 from typing import Any
 
 from meltmark import alloys, customers, rate_cards, specs, tooling
-from meltmark.errors import ConflictError, ValidationError
+from meltmark.errors import ConflictError, NotFoundError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
+    code_filter,
     parse_date,
     require_non_negative,
     require_positive,
@@ -87,9 +88,7 @@ def add_line(
     if lead_time_days is not None:
         require_non_negative(lead_time_days, "line lead time days")
     with store.mutation(actor) as who:
-        quote = _quote_row(store, code)
-        if quote["status"] != "draft":
-            raise ConflictError(f"quotation {quote['code']} is {quote['status']}; lines are frozen")
+        quote = _draft_quote(store, code)
         alloy = alloys.require_alloy(store, alloy_code)
         tooling_id = _checked_tooling(store, tooling_code, alloy)
         next_no = store.aggregate(
@@ -129,6 +128,13 @@ def _checked_tooling(store: Store, tooling_code: str | None, alloy: dict[str, An
     return int(tool["id"])
 
 
+def _draft_quote(store: Store, code: str) -> dict[str, Any]:
+    quote = _quote_row(store, code)
+    if quote["status"] != "draft":
+        raise ConflictError(f"quotation {quote['code']} is {quote['status']}; lines are frozen")
+    return quote
+
+
 def _quote_row(store: Store, code: str) -> dict[str, Any]:
     cleaned = clean_code(code, "quotation code")
     return store.one_or_raise(_SELECT + "WHERE q.code = ?", (cleaned,), "quotation", cleaned)
@@ -156,20 +162,20 @@ def get_quotation(store: Store, code: str) -> dict[str, Any]:
 def list_quotations(
     store: Store, status: str | None = None, customer_code: str | None = None
 ) -> list[dict[str, Any]]:
-    wanted = specs.check_member(status, specs.QUOTE_STATUSES, "status") if status else None
-    customer = clean_code(customer_code, "customer code") if customer_code else None
-    rows = store.rows(
+    return store.filtered(
         "SELECT q.*, c.code AS customer_code, r.code AS rate_card_code, "
         "COUNT(l.id) AS lines, COALESCE(SUM(l.quantity * l.unit_price_cents "
         "+ l.tooling_charge_cents), 0) AS total_cents FROM quotations q "
         "JOIN customers c ON c.id = q.customer_id "
         "LEFT JOIN rate_cards r ON r.id = q.rate_card_id "
-        "LEFT JOIN quote_lines l ON l.quote_id = q.id "
-        "WHERE (? IS NULL OR q.status = ?) AND (? IS NULL OR c.code = ?) "
-        "GROUP BY q.id ORDER BY q.code",
-        (wanted, wanted, customer, customer),
+        "LEFT JOIN quote_lines l ON l.quote_id = q.id",
+        [
+            specs.member_filter("q.status = ?", status, specs.QUOTE_STATUSES, "status"),
+            code_filter("c.code = ?", customer_code, "customer code"),
+        ],
+        "q.code",
+        group_by="q.id",
     )
-    return rows
 
 
 def remove_line(store: Store, actor: str | None, code: str, line_no: int) -> dict[str, Any]:
@@ -177,14 +183,12 @@ def remove_line(store: Store, actor: str | None, code: str, line_no: int) -> dic
     customer will see stay contiguous from 1."""
     require_positive(line_no, "line number")
     with store.mutation(actor) as who:
-        quote = _quote_row(store, code)
-        if quote["status"] != "draft":
-            raise ConflictError(f"quotation {quote['code']} is {quote['status']}; lines are frozen")
+        quote = _draft_quote(store, code)
         cursor = store.conn.execute(
             "DELETE FROM quote_lines WHERE quote_id = ? AND line_no = ?", (quote["id"], line_no)
         )
         if cursor.rowcount == 0:
-            raise ValidationError(f"quotation {quote['code']} has no line {line_no}")
+            raise NotFoundError(f"quotation {quote['code']} has no line {line_no}")
         # Renumber through negative values so the unique constraint holds
         # at every intermediate step.
         store.conn.execute(
