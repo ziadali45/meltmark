@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from meltmark.exporting_production import grouped_children
 from meltmark.store import Store
 
 
@@ -12,11 +13,11 @@ def material_sections(store: Store) -> dict[str, Any]:
         "m.received_at, m.created_at FROM material_lots m "
         "LEFT JOIN alloys a ON a.id = m.alloy_id ORDER BY m.code"
     )
-    chemistry: dict[int, list[dict[str, Any]]] = {}
-    for entry in store.rows(
-        "SELECT lot_id, element, bp FROM material_chemistry ORDER BY lot_id, element"
-    ):
-        chemistry.setdefault(int(entry.pop("lot_id")), []).append(entry)
+    chemistry = grouped_children(
+        store,
+        "SELECT lot_id, element, bp FROM material_chemistry ORDER BY lot_id, element",
+        "lot_id",
+    )
     for lot in lots:
         lot["chemistry"] = chemistry.get(int(lot.pop("id")), [])
     return {
