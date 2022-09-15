@@ -551,4 +551,61 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        13,
+        """
+        CREATE TABLE invoices (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            shipment_id INTEGER NOT NULL REFERENCES shipments(id),
+            status TEXT NOT NULL DEFAULT 'draft',
+            tax_bp INTEGER NOT NULL DEFAULT 0,
+            subtotal_cents INTEGER NOT NULL,
+            tax_cents INTEGER NOT NULL,
+            total_cents INTEGER NOT NULL,
+            issued_at TEXT,
+            due_date TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE invoice_lines (
+            id INTEGER PRIMARY KEY,
+            invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+            shipment_line_id INTEGER NOT NULL REFERENCES shipment_lines(id),
+            quantity INTEGER NOT NULL,
+            unit_price_cents INTEGER NOT NULL,
+            amount_cents INTEGER NOT NULL,
+            tax_cents INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE credit_notes (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            invoice_id INTEGER REFERENCES invoices(id),
+            ncr_id INTEGER REFERENCES nonconformances(id),
+            return_ref TEXT NOT NULL DEFAULT '',
+            amount_cents INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'issued',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE payments (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            amount_cents INTEGER NOT NULL,
+            method TEXT NOT NULL DEFAULT 'bank_transfer',
+            reference TEXT NOT NULL DEFAULT '',
+            received_at TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE payment_allocations (
+            id INTEGER PRIMARY KEY,
+            payment_id INTEGER NOT NULL REFERENCES payments(id),
+            invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+            amount_cents INTEGER NOT NULL,
+            UNIQUE (payment_id, invoice_id)
+        );
+        """,
+    ),
 )
