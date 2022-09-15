@@ -134,6 +134,22 @@ def allocated_g(store: Store, heat_id: int) -> int:
     return int(row["g"])
 
 
+def heat_order_weights(store: Store) -> dict[int, list[tuple[str, int]]]:
+    """Required mold mass per order for every heat, the weights heat-level
+    costs (energy, charge material) are split across orders by."""
+    weights: dict[int, list[tuple[str, int]]] = {}
+    for row in store.rows(
+        "SELECT m.heat_id, o.code AS order_code, "
+        "SUM(m.cavities * m.casting_g + m.gating_g + m.riser_g) AS weight_g "
+        "FROM molds m JOIN orders o ON o.id = m.order_id "
+        "WHERE m.heat_id IS NOT NULL GROUP BY m.heat_id, o.code"
+    ):
+        weights.setdefault(int(row["heat_id"]), []).append(
+            (row["order_code"], int(row["weight_g"]))
+        )
+    return weights
+
+
 def allocate_mold(
     store: Store, actor: str | None, mold_code: str, heat_code: str
 ) -> dict[str, Any]:
