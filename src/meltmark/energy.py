@@ -6,7 +6,7 @@ never rounded. Meter readings are cumulative and must not run backwards."""
 
 from typing import Any
 
-from meltmark import assets, heats, specs, treatment
+from meltmark import assets, heats, molds, specs, treatment
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
@@ -250,16 +250,7 @@ def allocation_by_order(
         (since, since, until, until),
     ):
         add(row["order_code"], int(row["milli_kwh"]), int(row["cost_mc"]))
-    weights: dict[int, list[tuple[str, int]]] = {}
-    for row in store.rows(
-        "SELECT m.heat_id, o.code AS order_code, "
-        "SUM(m.cavities * m.casting_g + m.gating_g + m.riser_g) AS weight_g "
-        "FROM molds m JOIN orders o ON o.id = m.order_id "
-        "WHERE m.heat_id IS NOT NULL GROUP BY m.heat_id, o.code"
-    ):
-        weights.setdefault(int(row["heat_id"]), []).append(
-            (row["order_code"], int(row["weight_g"]))
-        )
+    weights = molds.heat_order_weights(store)
     for entry in store.rows(
         "SELECT heat_id, milli_kwh, milli_kwh * price_cents_per_kwh AS cost_mc "
         "FROM energy_entries WHERE source_kind = 'heat' "
