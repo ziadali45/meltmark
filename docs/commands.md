@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (155)
+## Commands (172)
 
 | Command | Purpose |
 | --- | --- |
@@ -64,6 +64,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `quote expire CODE [--as-of]` | Expire a sent quotation past its validity date |
 | `quote expire-overdue [--as-of]` | Expire every sent quotation past validity |
 | `quote cancel CODE` | Withdraw a quotation before a decision |
+| `quote margin CODE` | Quote-versus-actual cost and margin for an accepted quotation |
 | `supplier add --code --name [--contact] [--lead-time-days] [--payment-terms-days]` | Add a charge-material supplier |
 | `supplier show CODE` | Show one supplier |
 | `supplier list [--status] [--search]` | List suppliers with order and lot counts |
@@ -173,6 +174,22 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `shipment cancel CODE` | Cancel a draft shipment, freeing its castings |
 | `shipment fulfilment [--as-of]` | Ordered vs produced vs accepted vs shipped per order |
 | `shipment backorders [--as-of]` | Orders still owed castings, most overdue first |
+| `invoice add --code --shipment [--tax-pct] [--quantities LOT=QTY...]` | Draft an invoice; never more than shipped |
+| `invoice show CODE` | Show one invoice with lines and balance |
+| `invoice list [--status] [--customer]` | List invoices with balances |
+| `invoice issue CODE [--issued-at] [--terms-days]` | Issue a draft invoice with a due date |
+| `invoice void CODE` | Void an invoice no money moved against |
+| `invoice ageing [--as-of]` | Open balances bucketed by days overdue |
+| `invoice statement --customer` | Customer ledger with running balance |
+| `credit add --code --customer --amount --reason [--invoice] [--ncr] [--return-ref]` | Raise a credit note; needs an NCR or returns reference |
+| `credit show CODE` | Show one credit note |
+| `credit list [--status] [--customer]` | List credit notes |
+| `credit apply CODE` | Apply a credit note to its invoice |
+| `credit void CODE` | Void an unapplied credit note |
+| `payment add --code --customer --amount [--received-at] [--method] [--reference]` | Record a customer payment |
+| `payment show CODE` | Show one payment with allocations |
+| `payment list [--customer]` | List payments with unallocated balances |
+| `payment allocate CODE [--mode oldest\\|proportional] [--invoices CODE...]` | Allocate to open invoices |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `report yield-scrap [--since] [--until]` | Good vs scrap castings and mass by alloy, lots shaken out in `[since, until)` |
 | `report wip` | Lots and good castings waiting at each finishing route step |
