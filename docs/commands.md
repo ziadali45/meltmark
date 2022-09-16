@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (179)
+## Commands (182)
 
 | Command | Purpose |
 | --- | --- |
@@ -200,6 +200,9 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `report yield-scrap [--since] [--until]` | Good vs scrap castings and mass by alloy, lots shaken out in `[since, until)` |
 | `report wip` | Lots and good castings waiting at each finishing route step |
+| `report scrap-cost --rate-card [--group-by reason\\|alloy\\|period] [--since] [--until]` | Scrap material, energy and labour cost |
+| `report rework-cost --rate-card [--since] [--until]` | Rework attempts, minutes and labour cost by step |
+| `report first-pass-yield` | Monthly first-pass yield trend |
 | `report utilisation` | Furnace, ladle and treatment-unit use with lining wear |
 | `report trace --heat CODE \| --lot CODE \| --order CODE` | Full order -> heat -> pour -> mold -> lot -> treatment/inspection/NCR chain |
 | `audit list [--entity] [--code] [--actor-filter] [--limit]` | Audit entries, newest first |
