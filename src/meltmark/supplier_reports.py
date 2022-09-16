@@ -7,8 +7,8 @@ delivery date, falling back to the order's expected date."""
 
 from typing import Any
 
+from meltmark import energy
 from meltmark.store import Store
-from meltmark.units import parse_moment
 
 
 def supplier_performance(
@@ -16,9 +16,7 @@ def supplier_performance(
 ) -> dict[str, Any]:
     """Per-supplier orders, spend, outstanding mass, average actual lead
     days and on-time share for receipts in [since, until)."""
-    for stamp, label in ((since, "since"), (until, "until")):
-        if stamp:
-            parse_moment(stamp, label)
+    params = energy.period_params(since, until)
     rows = store.rows(
         "SELECT s.code AS supplier_code, s.name AS supplier_name, s.lead_time_days, "
         "COUNT(DISTINCT po.id) AS purchase_orders, "
@@ -43,7 +41,7 @@ def supplier_performance(
             "JOIN suppliers s ON s.id = po.supplier_id "
             "WHERE (? IS NULL OR g.received_at >= ?) AND (? IS NULL OR g.received_at < ?) "
             "GROUP BY s.code",
-            (since, since, until, until),
+            params,
         )
     }
     for row in rows:
