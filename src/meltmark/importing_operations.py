@@ -25,6 +25,8 @@ MATERIAL_LOT_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("cost_cents_per_kg", "int0"),
                 ("reorder_g", "int0"),
                 ("received_at", "text"),
+                ("supplier_id", "opt_ref", "supplier", "supplier_code"),
+                ("cert_ref", "text0"),
             ),
             nested_specs=(
                 (

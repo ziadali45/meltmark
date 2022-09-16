@@ -50,6 +50,10 @@ TABLES = {
     "material_chemistry": "material_chemistry",
     "material_consumption": "material_consumptions",
     "material_adjustment": "material_adjustments",
+    "rate_card": "rate_cards",
+    "quotation": "quotations",
+    "quote_line": "quote_lines",
+    "supplier": "suppliers",
 }
 
 
