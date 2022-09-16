@@ -171,14 +171,18 @@ def list_energy(
     return [_with_energy_cost(row) for row in rows]
 
 
-def _period(since: str | None, until: str | None) -> tuple[str | None, str | None]:
+def period_params(
+    since: str | None, until: str | None
+) -> tuple[str | None, str | None, str | None, str | None]:
+    """Validate a [since, until) window and return the bound parameters
+    the nullable-filter SQL shape needs, in order."""
     if since:
         parse_moment(since, "since")
     if until:
         parse_moment(until, "until")
     if since and until and parse_moment(until, "until") <= parse_moment(since, "since"):
         raise ValidationError("until must be after since")
-    return since, until
+    return since, since, until, until
 
 
 def per_tonne(store: Store, since: str | None = None, until: str | None = None) -> dict[str, Any]:
@@ -186,7 +190,7 @@ def per_tonne(store: Store, since: str | None = None, until: str | None = None) 
     Charge mass is summed per heat in a subquery so joining energy entries
     cannot multiply it. milli_kwh_per_tonne is exact integer division of
     milli-kWh by tonnes, floored, with the raw totals beside it."""
-    since, until = _period(since, until)
+    params = period_params(since, until)
     rows = store.rows(
         "SELECT a.code AS alloy_code, COUNT(DISTINCT e.heat_id) AS heats, "
         "SUM(e.milli_kwh) AS milli_kwh, "
@@ -196,7 +200,7 @@ def per_tonne(store: Store, since: str | None = None, until: str | None = None) 
         "WHERE e.source_kind = 'heat' "
         "AND (? IS NULL OR e.recorded_at >= ?) AND (? IS NULL OR e.recorded_at < ?) "
         "GROUP BY a.code ORDER BY a.code",
-        (since, since, until, until),
+        params,
     )
     # Charge is summed over distinct heats, so several entries on one heat
     # cannot multiply its charge mass.
@@ -210,7 +214,7 @@ def per_tonne(store: Store, since: str | None = None, until: str | None = None) 
             ") SELECT a.code AS alloy_code, SUM(c.mass_g) AS charge_g FROM charged "
             "JOIN heats h ON h.id = charged.heat_id JOIN alloys a ON a.id = h.alloy_id "
             "JOIN charge_lines c ON c.heat_id = h.id GROUP BY a.code",
-            (since, since, until, until),
+            params,
         )
     }
     for row in rows:
@@ -230,7 +234,7 @@ def allocation_by_order(
     allocated to that heat, in proportion to mold required mass, using
     largest-remainder so milli-cents and milli-kWh sum exactly. Heat energy
     with no allocated molds is reported as unallocated, never dropped."""
-    since, until = _period(since, until)
+    params = period_params(since, until)
     totals: dict[str, dict[str, int]] = {}
     unallocated = {"milli_kwh": 0, "cost_milli_cents": 0}
 
@@ -247,7 +251,7 @@ def allocation_by_order(
         "WHERE e.source_kind = 'cycle' "
         "AND (? IS NULL OR e.recorded_at >= ?) AND (? IS NULL OR e.recorded_at < ?) "
         "GROUP BY o.code",
-        (since, since, until, until),
+        params,
     ):
         add(row["order_code"], int(row["milli_kwh"]), int(row["cost_mc"]))
     weights = molds.heat_order_weights(store)
@@ -255,7 +259,7 @@ def allocation_by_order(
         "SELECT heat_id, milli_kwh, milli_kwh * price_cents_per_kwh AS cost_mc "
         "FROM energy_entries WHERE source_kind = 'heat' "
         "AND (? IS NULL OR recorded_at >= ?) AND (? IS NULL OR recorded_at < ?)",
-        (since, since, until, until),
+        params,
     ):
         shares = weights.get(int(entry["heat_id"]), [])
         if not shares:
