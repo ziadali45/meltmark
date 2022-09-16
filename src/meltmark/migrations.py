@@ -608,4 +608,35 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        14,
+        """
+        CREATE TABLE schedule_entries (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            heat_id INTEGER REFERENCES heats(id),
+            cycle_id INTEGER REFERENCES treatment_cycles(id),
+            work_order_id INTEGER REFERENCES work_orders(id),
+            title TEXT NOT NULL DEFAULT '',
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'planned',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE schedule_changes (
+            id INTEGER PRIMARY KEY,
+            entry_id INTEGER NOT NULL REFERENCES schedule_entries(id),
+            old_starts_at TEXT NOT NULL,
+            old_ends_at TEXT NOT NULL,
+            new_starts_at TEXT NOT NULL,
+            new_ends_at TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        """,
+    ),
 )

@@ -136,6 +136,16 @@ def schedule_cycle(
             raise ConflictError(
                 f"unit {unit['code']} already has cycle {clash['code']} overlapping that window"
             )
+        window = store.one(
+            "SELECT code FROM schedule_entries WHERE asset_kind = 'treatment_unit' "
+            "AND asset_code = ? AND status = 'planned' AND kind = 'maintenance' "
+            "AND starts_at < ? AND ends_at > ? ORDER BY starts_at LIMIT 1",
+            (unit["code"], planned_end, planned_start),
+        )
+        if window is not None:
+            raise ConflictError(
+                f"unit {unit['code']} is under maintenance window {window['code']} then"
+            )
         store.insert_unique(
             "INSERT INTO treatment_cycles (code, unit_id, lot_id, kind, planned_start, "
             "planned_end, peak_temp_c, soak_minutes, load_g, created_at) "
