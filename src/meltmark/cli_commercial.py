@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import quotations, quote_costing, quote_decisions, rate_cards, specs
+from meltmark import quotations, quote_costing, quote_decisions, quote_margin, rate_cards, specs
 from meltmark.cli_common import Handler
 from meltmark.config import Config
 from meltmark.store import Store
@@ -71,6 +71,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     sweep = quote_sub.add_parser("expire-overdue", help="expire every sent quotation past validity")
     sweep.add_argument("--as-of", help="YYYY-MM-DD, defaults to today")
     quote_sub.add_parser("cancel", help="withdraw a quotation").add_argument("code")
+    margin = quote_sub.add_parser("margin", help="quote-versus-actual margin for an accepted quote")
+    margin.add_argument("code")
     return {"rate-card": _rate_card, "quote": _quote}
 
 
@@ -155,4 +157,6 @@ def _quote(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
         return quote_decisions.expire_quotation(store, config.actor, args.code, args.as_of), 0
     if command == "expire-overdue":
         return quote_decisions.expire_overdue(store, config.actor, args.as_of), 0
+    if command == "margin":
+        return quote_margin.quote_vs_actual(store, args.code), 0
     return quote_decisions.cancel_quotation(store, config.actor, args.code), 0
