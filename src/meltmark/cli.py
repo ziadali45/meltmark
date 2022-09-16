@@ -24,6 +24,7 @@ from meltmark import (
     cli_pouring,
     cli_purchasing,
     cli_reference,
+    cli_scheduling,
     cli_system,
     cli_treatment,
 )
@@ -38,6 +39,7 @@ from meltmark.store import Store
 _GROUPS = (
     cli_system,
     cli_reference,
+    cli_scheduling,
     cli_commercial,
     cli_purchasing,
     cli_orders,
