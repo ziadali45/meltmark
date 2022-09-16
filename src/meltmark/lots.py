@@ -6,7 +6,7 @@ the finishing route in specs.ROUTE_STEPS; route.py drives the steps."""
 
 from typing import Any
 
-from meltmark import molds, specs
+from meltmark import molds, scrap_costs, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, code_filter, require_non_negative
@@ -97,6 +97,10 @@ def shakeout_lot(
                     stamp if done else None,
                     0 if done else None,
                 ),
+            )
+        if quantity_scrap > 0 and reason is not None:
+            scrap_costs.record_scrap_event(
+                store, lot_id, quantity_scrap, reason, "shakeout", who, at=stamp
             )
         molds.transition_mold(store, who, mold["code"], "shakeout")
         molds.transition_mold(store, who, mold["code"], "closed")
