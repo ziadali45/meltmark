@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (172)
+## Commands (179)
 
 | Command | Purpose |
 | --- | --- |
@@ -190,6 +190,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `payment show CODE` | Show one payment with allocations |
 | `payment list [--customer]` | List payments with unallocated balances |
 | `payment allocate CODE [--mode oldest\\|proportional] [--invoices CODE...]` | Allocate to open invoices |
+| `schedule book --code --kind --starts-at --ends-at [--asset-kind --asset] [--heat] [--cycle] [--work-order] [--title]` | Book a heat, cycle, pour or maintenance window; overlaps refused |
+| `schedule show CODE` | Show one booking with its reschedule history |
+| `schedule list [--asset] [--kind] [--since] [--until]` | Calendar entries in a window |
+| `schedule reschedule CODE --starts-at --ends-at --reason` | Move a planned booking, keeping the old window |
+| `schedule cancel CODE` | Cancel a planned booking, freeing the window |
+| `schedule done CODE` | Mark a booking done |
+| `schedule risk [--as-of] [--steps-per-day] [--melt-lead-days]` | Due-date risk for open orders |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `report yield-scrap [--since] [--until]` | Good vs scrap castings and mass by alloy, lots shaken out in `[since, until)` |
 | `report wip` | Lots and good castings waiting at each finishing route step |
