@@ -54,6 +54,9 @@ TABLES = {
     "quotation": "quotations",
     "quote_line": "quote_lines",
     "supplier": "suppliers",
+    "purchase_order": "purchase_orders",
+    "po_line": "po_lines",
+    "goods_receipt": "goods_receipts",
 }
 
 

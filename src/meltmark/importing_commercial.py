@@ -5,8 +5,67 @@ commercial rules: an accepted quote's orders, a received purchase
 order's lots and an issued invoice's balances already exist as their
 own rows, so nothing is created twice."""
 
+from typing import Any
+
 from meltmark import specs
-from meltmark.bundle_rows import Handler, recorded_handler
+from meltmark.bundle_rows import (
+    Handler,
+    created_at,
+    insert_recorded,
+    integer,
+    opt_text,
+    recorded_handler,
+    resolve,
+)
+from meltmark.bundle_rows import row as bundle_row
+from meltmark.bundle_rows import text as bundle_text
+from meltmark.errors import NotFoundError
+from meltmark.store import Store
+
+
+def _goods_receipt_section(store: Store, actor: str, raw: Any, index: int) -> None:
+    """A receipt names its purchase-order line by order code and line
+    number, a composite reference a plain code cannot carry."""
+    fields = {
+        "code",
+        "purchase_order_code",
+        "line_no",
+        "material_lot_code",
+        "mass_g",
+        "cert_ref",
+        "received_at",
+        "actor",
+        "created_at",
+    }
+    data = bundle_row(raw, "goods_receipts", index, fields)
+    po_id = resolve(store, "purchase_order", bundle_text(data, "purchase_order_code"))
+    line = store.one(
+        "SELECT id FROM po_lines WHERE po_id = ? AND line_no = ?",
+        (po_id, integer(data, "line_no")),
+    )
+    if line is None:
+        raise NotFoundError(
+            f"purchase order {data['purchase_order_code']} has no line {data['line_no']}"
+        )
+    insert_recorded(
+        store,
+        "goods_receipt",
+        {
+            "code": bundle_text(data, "code"),
+            "po_line_id": int(line["id"]),
+            "material_lot_id": resolve(
+                store, "material_lot", bundle_text(data, "material_lot_code")
+            ),
+            "mass_g": integer(data, "mass_g"),
+            "cert_ref": opt_text(data, "cert_ref") or "",
+            "received_at": bundle_text(data, "received_at"),
+            "actor": bundle_text(data, "actor"),
+            "created_at": created_at(data),
+        },
+        bundle_text(data, "code"),
+    )
+    store.audit(actor, "import", "goods_receipt", bundle_text(data, "code"))
+
 
 # Rate cards and suppliers are reference data other sections point at;
 # the rest restore after production and operations rows exist.
@@ -84,4 +143,37 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ),
         ),
     ),
+    (
+        "purchase_orders",
+        recorded_handler(
+            "purchase_orders",
+            "purchase_order",
+            (
+                ("code", "text"),
+                ("supplier_id", "ref", "supplier", "supplier_code"),
+                ("status", "member", specs.PURCHASE_ORDER_STATUSES, "draft"),
+                ("ordered_at", "opt_text"),
+                ("expected_at", "opt_text"),
+                ("notes", "text0"),
+            ),
+            nested_specs=(
+                (
+                    "lines",
+                    "po_line",
+                    "po_id",
+                    (
+                        ("line_no", "int"),
+                        ("kind", "member", specs.MATERIAL_KINDS, None),
+                        ("grade", "text0"),
+                        ("alloy_id", "opt_ref", "alloy", "alloy_code"),
+                        ("quantity_g", "int"),
+                        ("received_g", "int0"),
+                        ("unit_cost_cents_per_kg", "int0"),
+                        ("delivery_date", "opt_text"),
+                    ),
+                ),
+            ),
+        ),
+    ),
+    ("goods_receipts", _goods_receipt_section),
 )
