@@ -57,6 +57,8 @@ TABLES = {
     "purchase_order": "purchase_orders",
     "po_line": "po_lines",
     "goods_receipt": "goods_receipts",
+    "shipment": "shipments",
+    "shipment_line": "shipment_lines",
 }
 
 
