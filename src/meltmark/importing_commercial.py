@@ -176,4 +176,34 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
     ("goods_receipts", _goods_receipt_section),
+    (
+        "shipments",
+        recorded_handler(
+            "shipments",
+            "shipment",
+            (
+                ("code", "text"),
+                ("customer_id", "ref", "customer", "customer_code"),
+                ("status", "member", specs.SHIPMENT_STATUSES, "draft"),
+                ("carrier", "text0"),
+                ("reference", "text0"),
+                ("dispatched_at", "opt_text"),
+                ("delivered_at", "opt_text"),
+            ),
+            nested_specs=(
+                (
+                    "lines",
+                    "shipment_line",
+                    "shipment_id",
+                    (
+                        ("lot_id", "ref", "lot", "lot_code"),
+                        ("order_id", "ref", "order", "order_code"),
+                        ("quantity", "int"),
+                        ("unit_weight_g", "int"),
+                        ("packing_g", "int0"),
+                    ),
+                ),
+            ),
+        ),
+    ),
 )
