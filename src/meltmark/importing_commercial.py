@@ -9,7 +9,9 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.bundle_rows import (
+    ASSET_FIELDS,
     CUSTOMER_FIELD,
+    LOT_FIELD,
     Handler,
     created_at,
     insert_recorded,
@@ -270,7 +272,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
                     "shipment_line",
                     "shipment_id",
                     (
-                        ("lot_id", "ref", "lot", "lot_code"),
+                        LOT_FIELD,
                         ("order_id", "ref", "order", "order_code"),
                         ("quantity", "int"),
                         ("unit_weight_g", "int"),
@@ -322,6 +324,56 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
                     ),
                 ),
             ),
+        ),
+    ),
+    (
+        "schedule_entries",
+        recorded_handler(
+            "schedule_entries",
+            "schedule_entry",
+            (
+                ("code", "text"),
+                ("kind", "member", specs.SCHEDULE_KINDS, None),
+                *ASSET_FIELDS,
+                ("heat_id", "opt_ref", "heat", "heat_code"),
+                ("cycle_id", "opt_ref", "treatment_cycle", "cycle_code"),
+                ("work_order_id", "opt_ref", "work_order", "work_order_code"),
+                ("title", "text0"),
+                ("starts_at", "text"),
+                ("ends_at", "text"),
+                ("status", "member", specs.SCHEDULE_STATUSES, "planned"),
+            ),
+            nested_specs=(
+                (
+                    "changes",
+                    "schedule_change",
+                    "entry_id",
+                    (
+                        ("old_starts_at", "text"),
+                        ("old_ends_at", "text"),
+                        ("new_starts_at", "text"),
+                        ("new_ends_at", "text"),
+                        ("reason", "text"),
+                        ("actor", "text"),
+                        ("created_at", "created"),
+                    ),
+                ),
+            ),
+        ),
+    ),
+    (
+        "scrap_events",
+        recorded_handler(
+            "scrap_events",
+            "scrap_event",
+            (
+                LOT_FIELD,
+                ("quantity", "int"),
+                ("reason_code", "member", specs.REASON_CODES, None),
+                ("step", "text0"),
+                ("actor", "text"),
+            ),
+            audit_field="lot_code",
         ),
     ),
 )
