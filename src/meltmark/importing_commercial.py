@@ -19,7 +19,7 @@ from meltmark.bundle_rows import (
 )
 from meltmark.bundle_rows import row as bundle_row
 from meltmark.bundle_rows import text as bundle_text
-from meltmark.errors import NotFoundError
+from meltmark.errors import NotFoundError, ValidationError
 from meltmark.store import Store
 
 
@@ -65,6 +65,79 @@ def _goods_receipt_section(store: Store, actor: str, raw: Any, index: int) -> No
         bundle_text(data, "code"),
     )
     store.audit(actor, "import", "goods_receipt", bundle_text(data, "code"))
+
+
+def _invoice_section(store: Store, actor: str, raw: Any, index: int) -> None:
+    """An invoice line names the shipment line it bills by lot code
+    within the invoice's shipment."""
+    fields = {
+        "code",
+        "customer_code",
+        "shipment_code",
+        "status",
+        "tax_bp",
+        "subtotal_cents",
+        "tax_cents",
+        "total_cents",
+        "issued_at",
+        "due_date",
+        "created_at",
+        "lines",
+    }
+    data = bundle_row(raw, "invoices", index, fields)
+    shipment_id = resolve(store, "shipment", bundle_text(data, "shipment_code"))
+    invoice_id = insert_recorded(
+        store,
+        "invoice",
+        {
+            "code": bundle_text(data, "code"),
+            "customer_id": resolve(store, "customer", bundle_text(data, "customer_code")),
+            "shipment_id": shipment_id,
+            "status": specs.check_member(
+                opt_text(data, "status") or "draft", specs.INVOICE_STATUSES, "status"
+            ),
+            "tax_bp": integer(data, "tax_bp") if "tax_bp" in data else 0,
+            "subtotal_cents": integer(data, "subtotal_cents"),
+            "tax_cents": integer(data, "tax_cents") if "tax_cents" in data else 0,
+            "total_cents": integer(data, "total_cents"),
+            "issued_at": opt_text(data, "issued_at"),
+            "due_date": opt_text(data, "due_date"),
+            "created_at": created_at(data),
+        },
+        bundle_text(data, "code"),
+    )
+    lines = data.get("lines", [])
+    if not isinstance(lines, list):
+        raise ValidationError(f"invoices[{index}].lines must be a list")
+    for j, item in enumerate(lines):
+        entry = bundle_row(
+            item,
+            f"invoices[{index}].lines",
+            j,
+            {"lot_code", "quantity", "unit_price_cents", "amount_cents", "tax_cents"},
+        )
+        shipment_line = store.one(
+            "SELECT sl.id FROM shipment_lines sl JOIN lots l ON l.id = sl.lot_id "
+            "WHERE sl.shipment_id = ? AND l.code = ?",
+            (shipment_id, bundle_text(entry, "lot_code")),
+        )
+        if shipment_line is None:
+            raise NotFoundError(
+                f"shipment {data['shipment_code']} has no line for lot {entry['lot_code']}"
+            )
+        insert_recorded(
+            store,
+            "invoice_line",
+            {
+                "invoice_id": invoice_id,
+                "shipment_line_id": int(shipment_line["id"]),
+                "quantity": integer(entry, "quantity"),
+                "unit_price_cents": integer(entry, "unit_price_cents"),
+                "amount_cents": integer(entry, "amount_cents"),
+                "tax_cents": integer(entry, "tax_cents") if "tax_cents" in entry else 0,
+            },
+        )
+    store.audit(actor, "import", "invoice", bundle_text(data, "code"))
 
 
 # Rate cards and suppliers are reference data other sections point at;
@@ -206,4 +279,5 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ),
         ),
     ),
+    ("invoices", _invoice_section),
 )
