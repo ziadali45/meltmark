@@ -59,6 +59,8 @@ TABLES = {
     "goods_receipt": "goods_receipts",
     "shipment": "shipments",
     "shipment_line": "shipment_lines",
+    "invoice": "invoices",
+    "invoice_line": "invoice_lines",
 }
 
 
