@@ -9,6 +9,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.bundle_rows import (
+    CUSTOMER_FIELD,
     Handler,
     created_at,
     insert_recorded,
@@ -186,7 +187,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "quotation",
             (
                 ("code", "text"),
-                ("customer_id", "ref", "customer", "customer_code"),
+                CUSTOMER_FIELD,
                 ("rate_card_id", "opt_ref", "rate_card", "rate_card_code"),
                 ("status", "member", specs.QUOTE_STATUSES, "draft"),
                 ("valid_until", "opt_text"),
@@ -256,7 +257,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "shipment",
             (
                 ("code", "text"),
-                ("customer_id", "ref", "customer", "customer_code"),
+                CUSTOMER_FIELD,
                 ("status", "member", specs.SHIPMENT_STATUSES, "draft"),
                 ("carrier", "text0"),
                 ("reference", "text0"),
@@ -280,4 +281,47 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
     ("invoices", _invoice_section),
+    (
+        "credit_notes",
+        recorded_handler(
+            "credit_notes",
+            "credit_note",
+            (
+                ("code", "text"),
+                CUSTOMER_FIELD,
+                ("invoice_id", "opt_ref", "invoice", "invoice_code"),
+                ("ncr_id", "opt_ref", "nonconformance", "ncr_code"),
+                ("return_ref", "text0"),
+                ("amount_cents", "int"),
+                ("reason", "text"),
+                ("status", "member", specs.CREDIT_NOTE_STATUSES, "issued"),
+            ),
+        ),
+    ),
+    (
+        "payments",
+        recorded_handler(
+            "payments",
+            "payment",
+            (
+                ("code", "text"),
+                CUSTOMER_FIELD,
+                ("amount_cents", "int"),
+                ("method", "member", specs.PAYMENT_METHODS, "bank_transfer"),
+                ("reference", "text0"),
+                ("received_at", "text"),
+            ),
+            nested_specs=(
+                (
+                    "allocations",
+                    "payment_allocation",
+                    "payment_id",
+                    (
+                        ("invoice_id", "ref", "invoice", "invoice_code"),
+                        ("amount_cents", "int"),
+                    ),
+                ),
+            ),
+        ),
+    ),
 )

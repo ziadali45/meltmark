@@ -61,6 +61,9 @@ TABLES = {
     "shipment_line": "shipment_lines",
     "invoice": "invoices",
     "invoice_line": "invoice_lines",
+    "credit_note": "credit_notes",
+    "payment": "payments",
+    "payment_allocation": "payment_allocations",
 }
 
 
@@ -132,6 +135,8 @@ ASSET_FIELDS: tuple[Field, ...] = (
     ("asset_kind", "member", specs.ASSET_KINDS, None),
     ("asset_code", "text"),
 )
+# The customer reference every commercial section carries.
+CUSTOMER_FIELD: Field = ("customer_id", "ref", "customer", "customer_code")
 # (bundle field, table key, foreign-key column, fields)
 Nested = tuple[str, str, str, tuple[Field, ...]]
 # Nested tables that carry their own created_at column.
