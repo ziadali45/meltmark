@@ -4,9 +4,11 @@ move between databases. Import lives in transfer.py."""
 from typing import Any
 
 from meltmark.exporting_commercial import (
+    billing_sections,
     commercial_reference_sections,
     purchasing_sections,
     quotation_sections,
+    scheduling_sections,
     shipment_sections,
 )
 from meltmark.exporting_operations import material_sections, operation_sections
@@ -83,6 +85,8 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **quotation_sections(store),
         **purchasing_sections(store),
         **shipment_sections(store),
+        **billing_sections(store),
+        **scheduling_sections(store),
     }
 
 

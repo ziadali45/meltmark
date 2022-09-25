@@ -14,6 +14,18 @@ def grouped_children(store: Store, sql: str, key: str) -> dict[int, list[dict[st
     return grouped
 
 
+def attach_children(
+    parents: list[dict[str, Any]],
+    children: dict[int, list[dict[str, Any]]],
+    field: str,
+) -> list[dict[str, Any]]:
+    """Nest grouped child rows under each parent, dropping the parent id
+    the grouping needed so no row id reaches the bundle."""
+    for parent in parents:
+        parent[field] = children.get(int(parent.pop("id")), [])
+    return parents
+
+
 def production_sections(store: Store) -> dict[str, Any]:
     return {
         "ladles": store.rows(
@@ -53,8 +65,7 @@ def quality_sections(store: Store) -> dict[str, Any]:
         "FROM plan_checks ORDER BY plan_id, id",
         "plan_id",
     )
-    for plan in plans:
-        plan["checks"] = checks.get(int(plan.pop("id")), [])
+    attach_children(plans, checks, "checks")
     inspections = store.rows(
         "SELECT i.id, i.code, l.code AS lot_code, p.code AS plan_code, i.status, "
         "i.decision_reason, i.created_at, i.decided_at, i.decided_by "
@@ -68,8 +79,7 @@ def quality_sections(store: Store) -> dict[str, Any]:
         "JOIN plan_checks c ON c.id = r.check_id ORDER BY r.id",
         "inspection_id",
     )
-    for inspection in inspections:
-        inspection["results"] = results.get(int(inspection.pop("id")), [])
+    attach_children(inspections, results, "results")
     return {
         "treatment_units": store.rows(
             "SELECT code, name, kind, max_load_g, status, created_at "
@@ -143,6 +153,4 @@ def _lots(store: Store) -> list[dict[str, Any]]:
         "ORDER BY lot_id, attempt, sequence",
         "lot_id",
     )
-    for lot in lots:
-        lot["route_steps"] = steps.get(int(lot.pop("id")), [])
-    return lots
+    return attach_children(lots, steps, "route_steps")

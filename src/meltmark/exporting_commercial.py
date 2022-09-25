@@ -5,7 +5,7 @@ sections in importing_commercial.py field for field."""
 
 from typing import Any
 
-from meltmark.exporting_production import grouped_children
+from meltmark.exporting_production import attach_children, grouped_children
 from meltmark.store import Store
 
 
@@ -40,9 +40,7 @@ def quotation_sections(store: Store) -> dict[str, Any]:
         "LEFT JOIN orders o ON o.id = l.order_id ORDER BY l.quote_id, l.line_no",
         "quote_id",
     )
-    for quotation in quotations:
-        quotation["lines"] = lines.get(int(quotation.pop("id")), [])
-    return {"quotations": quotations}
+    return {"quotations": attach_children(quotations, lines, "lines")}
 
 
 def purchasing_sections(store: Store) -> dict[str, Any]:
@@ -59,8 +57,7 @@ def purchasing_sections(store: Store) -> dict[str, Any]:
         "ORDER BY l.po_id, l.line_no",
         "po_id",
     )
-    for order in orders:
-        order["lines"] = lines.get(int(order.pop("id")), [])
+    attach_children(orders, lines, "lines")
     receipts = store.rows(
         "SELECT g.code, po.code AS purchase_order_code, l.line_no, "
         "m.code AS material_lot_code, g.mass_g, g.cert_ref, g.received_at, "
@@ -86,6 +83,70 @@ def shipment_sections(store: Store) -> dict[str, Any]:
         "ORDER BY sl.shipment_id, l.code",
         "shipment_id",
     )
-    for shipment in shipments:
-        shipment["lines"] = lines.get(int(shipment.pop("id")), [])
-    return {"shipments": shipments}
+    return {"shipments": attach_children(shipments, lines, "lines")}
+
+
+def billing_sections(store: Store) -> dict[str, Any]:
+    invoices = store.rows(
+        "SELECT i.id, i.code, c.code AS customer_code, s.code AS shipment_code, "
+        "i.status, i.tax_bp, i.subtotal_cents, i.tax_cents, i.total_cents, "
+        "i.issued_at, i.due_date, i.created_at FROM invoices i "
+        "JOIN customers c ON c.id = i.customer_id "
+        "JOIN shipments s ON s.id = i.shipment_id ORDER BY i.code"
+    )
+    lines = grouped_children(
+        store,
+        "SELECT il.invoice_id, l.code AS lot_code, il.quantity, "
+        "il.unit_price_cents, il.amount_cents, il.tax_cents "
+        "FROM invoice_lines il JOIN shipment_lines sl ON sl.id = il.shipment_line_id "
+        "JOIN lots l ON l.id = sl.lot_id ORDER BY il.invoice_id, l.code",
+        "invoice_id",
+    )
+    attach_children(invoices, lines, "lines")
+    credit_notes = store.rows(
+        "SELECT cn.code, c.code AS customer_code, i.code AS invoice_code, "
+        "n.code AS ncr_code, cn.return_ref, cn.amount_cents, cn.reason, "
+        "cn.status, cn.created_at FROM credit_notes cn "
+        "JOIN customers c ON c.id = cn.customer_id "
+        "LEFT JOIN invoices i ON i.id = cn.invoice_id "
+        "LEFT JOIN nonconformances n ON n.id = cn.ncr_id ORDER BY cn.code"
+    )
+    payments = store.rows(
+        "SELECT p.id, p.code, c.code AS customer_code, p.amount_cents, p.method, "
+        "p.reference, p.received_at, p.created_at FROM payments p "
+        "JOIN customers c ON c.id = p.customer_id ORDER BY p.code"
+    )
+    allocations = grouped_children(
+        store,
+        "SELECT pa.payment_id, i.code AS invoice_code, pa.amount_cents "
+        "FROM payment_allocations pa JOIN invoices i ON i.id = pa.invoice_id "
+        "ORDER BY pa.payment_id, i.code",
+        "payment_id",
+    )
+    attach_children(payments, allocations, "allocations")
+    return {"invoices": invoices, "credit_notes": credit_notes, "payments": payments}
+
+
+def scheduling_sections(store: Store) -> dict[str, Any]:
+    entries = store.rows(
+        "SELECT e.id, e.code, e.kind, e.asset_kind, e.asset_code, "
+        "h.code AS heat_code, tc.code AS cycle_code, w.code AS work_order_code, "
+        "e.title, e.starts_at, e.ends_at, e.status, e.created_at "
+        "FROM schedule_entries e LEFT JOIN heats h ON h.id = e.heat_id "
+        "LEFT JOIN treatment_cycles tc ON tc.id = e.cycle_id "
+        "LEFT JOIN work_orders w ON w.id = e.work_order_id ORDER BY e.code"
+    )
+    changes = grouped_children(
+        store,
+        "SELECT entry_id, old_starts_at, old_ends_at, new_starts_at, new_ends_at, "
+        "reason, actor, created_at FROM schedule_changes ORDER BY entry_id, id",
+        "entry_id",
+    )
+    scrap = store.rows(
+        "SELECT l.code AS lot_code, e.quantity, e.reason_code, e.step, e.actor, "
+        "e.created_at FROM scrap_events e JOIN lots l ON l.id = e.lot_id ORDER BY e.id"
+    )
+    return {
+        "schedule_entries": attach_children(entries, changes, "changes"),
+        "scrap_events": scrap,
+    }
