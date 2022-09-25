@@ -6,13 +6,13 @@ after acceptance. If any line cannot become an order — retired alloy,
 unavailable tooling, a colliding order code — nothing is created and the
 quotation stays sent, so the failure is fixed and retried, not half-done."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Any
 
 from meltmark import orders, quotations, specs
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
-from meltmark.units import parse_date
+from meltmark.units import as_of_date, parse_date
 
 
 def _move(store: Store, actor: str | None, code: str, target: str, detail: str) -> dict[str, Any]:
@@ -51,7 +51,7 @@ def expire_quotation(
 ) -> dict[str, Any]:
     """Expire a sent quotation whose validity date has passed. Expiring
     early is refused: the customer still holds a live offer."""
-    today = parse_date(as_of, "as of") if as_of else date.today()
+    today = as_of_date(as_of)
     quote = quotations.get_quotation(store, code)
     if parse_date(quote["valid_until"], "valid until") >= today:
         raise ConflictError(
@@ -63,7 +63,7 @@ def expire_quotation(
 def expire_overdue(store: Store, actor: str | None, as_of: str | None = None) -> dict[str, Any]:
     """Expire every sent quotation past its validity date, in one
     transaction. Drafts never expire; they were never offered."""
-    today = parse_date(as_of, "as of") if as_of else date.today()
+    today = as_of_date(as_of)
     expired: list[str] = []
     with store.mutation(actor) as who:
         rows = store.rows(
@@ -94,7 +94,7 @@ def accept_quotation(
 
     Order codes are ``<prefix>-<line>`` (prefix defaults to the quotation
     code); due dates are acceptance plus the line or quotation lead time."""
-    today = parse_date(as_of, "as of") if as_of else date.today()
+    today = as_of_date(as_of)
     created: list[str] = []
     with store.mutation(actor) as who:
         quote = quotations.get_quotation(store, code)

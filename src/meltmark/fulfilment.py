@@ -10,7 +10,7 @@ from datetime import date
 from typing import Any
 
 from meltmark.store import Store
-from meltmark.units import parse_date
+from meltmark.units import as_of_date, parse_date
 
 _FULFILMENT_SQL = """
 SELECT o.code AS order_code, c.code AS customer_code, o.part_number,
@@ -46,7 +46,7 @@ def _decorate_fulfilment(row: dict[str, Any], today: date) -> dict[str, Any]:
 
 
 def fulfilment_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
-    today = parse_date(as_of, "as of") if as_of else date.today()
+    today = as_of_date(as_of)
     rows = store.rows(_FULFILMENT_SQL + "ORDER BY o.code")
     return {
         "as_of": today.isoformat(),
@@ -57,7 +57,7 @@ def fulfilment_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
 def backorder_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """Orders still owed castings, excluding draft/cancelled/completed,
     most overdue first so the shop floor sees the worst promise first."""
-    today = parse_date(as_of, "as of") if as_of else date.today()
+    today = as_of_date(as_of)
     rows = store.rows(
         _FULFILMENT_SQL + "WHERE o.status IN ('confirmed', 'in_production') "
         "ORDER BY o.due_date IS NULL, o.due_date, o.code"
