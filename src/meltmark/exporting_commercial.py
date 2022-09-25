@@ -43,3 +43,49 @@ def quotation_sections(store: Store) -> dict[str, Any]:
     for quotation in quotations:
         quotation["lines"] = lines.get(int(quotation.pop("id")), [])
     return {"quotations": quotations}
+
+
+def purchasing_sections(store: Store) -> dict[str, Any]:
+    orders = store.rows(
+        "SELECT po.id, po.code, s.code AS supplier_code, po.status, po.ordered_at, "
+        "po.expected_at, po.notes, po.created_at FROM purchase_orders po "
+        "JOIN suppliers s ON s.id = po.supplier_id ORDER BY po.code"
+    )
+    lines = grouped_children(
+        store,
+        "SELECT l.po_id, l.line_no, l.kind, l.grade, a.code AS alloy_code, "
+        "l.quantity_g, l.received_g, l.unit_cost_cents_per_kg, l.delivery_date "
+        "FROM po_lines l LEFT JOIN alloys a ON a.id = l.alloy_id "
+        "ORDER BY l.po_id, l.line_no",
+        "po_id",
+    )
+    for order in orders:
+        order["lines"] = lines.get(int(order.pop("id")), [])
+    receipts = store.rows(
+        "SELECT g.code, po.code AS purchase_order_code, l.line_no, "
+        "m.code AS material_lot_code, g.mass_g, g.cert_ref, g.received_at, "
+        "g.actor, g.created_at FROM goods_receipts g "
+        "JOIN po_lines l ON l.id = g.po_line_id "
+        "JOIN purchase_orders po ON po.id = l.po_id "
+        "JOIN material_lots m ON m.id = g.material_lot_id ORDER BY g.code"
+    )
+    return {"purchase_orders": orders, "goods_receipts": receipts}
+
+
+def shipment_sections(store: Store) -> dict[str, Any]:
+    shipments = store.rows(
+        "SELECT s.id, s.code, c.code AS customer_code, s.status, s.carrier, "
+        "s.reference, s.dispatched_at, s.delivered_at, s.created_at "
+        "FROM shipments s JOIN customers c ON c.id = s.customer_id ORDER BY s.code"
+    )
+    lines = grouped_children(
+        store,
+        "SELECT sl.shipment_id, l.code AS lot_code, o.code AS order_code, "
+        "sl.quantity, sl.unit_weight_g, sl.packing_g FROM shipment_lines sl "
+        "JOIN lots l ON l.id = sl.lot_id JOIN orders o ON o.id = sl.order_id "
+        "ORDER BY sl.shipment_id, l.code",
+        "shipment_id",
+    )
+    for shipment in shipments:
+        shipment["lines"] = lines.get(int(shipment.pop("id")), [])
+    return {"shipments": shipments}
