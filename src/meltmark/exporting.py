@@ -15,10 +15,11 @@ from meltmark.exporting_operations import material_sections, operation_sections
 from meltmark.exporting_production import production_sections
 from meltmark.store import Store
 
-BUNDLE_VERSION = 2
-# Version 1 bundles (reference data, orders, heats) still import; sections
-# they do not carry simply import as empty.
-SUPPORTED_BUNDLE_VERSIONS = (1, 2)
+BUNDLE_VERSION = 3
+# Version 1 bundles (reference data, orders, heats) and version 2 bundles
+# (production, inventory, operations) still import; sections they do not
+# carry simply import as empty.
+SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3)
 
 
 def export_bundle(store: Store) -> dict[str, Any]:
