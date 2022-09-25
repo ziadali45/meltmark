@@ -6,13 +6,13 @@ plus a melt lead when nothing has been cast yet. At a configurable
 steps-per-day pace that gives a projected finish date; orders are
 bucketed overdue, at risk (projected after due), or on track."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ValidationError
 from meltmark.store import Store
-from meltmark.units import parse_date, require_positive
+from meltmark.units import as_of_date, parse_date, require_positive
 
 
 def due_date_risk(
@@ -24,7 +24,7 @@ def due_date_risk(
     require_positive(steps_per_day, "steps per day")
     if melt_lead_days < 0:
         raise ValidationError("melt lead days must not be negative")
-    today = parse_date(as_of, "as of") if as_of else date.today()
+    report_day = as_of_date(as_of)
     rows = store.rows(
         "SELECT o.code AS order_code, c.code AS customer_code, o.part_number, "
         "o.status, o.due_date, o.quantity, "
@@ -51,11 +51,11 @@ def due_date_risk(
             steps_left = len(specs.ROUTE_STEPS)
         else:
             projected_days = _ceil_div(steps_left, steps_per_day)
-        projected = today + timedelta(days=projected_days)
+        projected = report_day + timedelta(days=projected_days)
         due = parse_date(row["due_date"], "due date") if row["due_date"] else None
         if due is None:
             risk = "no_due_date"
-        elif due < today:
+        elif due < report_day:
             risk = "overdue"
         elif projected > due:
             risk = "at_risk"
@@ -67,7 +67,7 @@ def due_date_risk(
                 "outstanding": outstanding,
                 "remaining_steps": steps_left,
                 "projected_finish": projected.isoformat(),
-                "days_to_due": (due - today).days if due else None,
+                "days_to_due": (due - report_day).days if due else None,
                 "risk": risk,
             }
         )
@@ -76,7 +76,7 @@ def due_date_risk(
         key=lambda row: (order[row["risk"]], row["due_date"] or "9999", row["order_code"])
     )
     return {
-        "as_of": today.isoformat(),
+        "as_of": report_day.isoformat(),
         "steps_per_day": steps_per_day,
         "orders": assessed,
         "overdue": sum(1 for row in assessed if row["risk"] == "overdue"),

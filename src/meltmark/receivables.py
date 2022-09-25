@@ -6,18 +6,17 @@ applied credits, so a partly paid invoice ages only what it still owes.
 The statement is the chronological ledger for one customer with a
 running balance."""
 
-from datetime import date
 from typing import Any
 
 from meltmark import customers
 from meltmark.store import Store
-from meltmark.units import parse_date
+from meltmark.units import as_of_date
 
 _BUCKETS = ("current", "days_1_30", "days_31_60", "days_61_90", "over_90")
 
 
 def ageing_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
-    today = parse_date(as_of, "as of") if as_of else date.today()
+    ageing_day = as_of_date(as_of)
     rows = store.rows(
         "SELECT c.code AS customer_code, i.code AS invoice_code, i.due_date, "
         "i.total_cents - COALESCE(pa.paid, 0) - COALESCE(cn.credited, 0) AS balance_cents, "
@@ -28,7 +27,7 @@ def ageing_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
         "LEFT JOIN (SELECT invoice_id, SUM(amount_cents) AS credited FROM credit_notes "
         "           WHERE status = 'applied' GROUP BY invoice_id) cn ON cn.invoice_id = i.id "
         "WHERE i.status IN ('issued', 'partially_paid') ORDER BY c.code, i.due_date, i.code",
-        (today.isoformat(),),
+        (ageing_day.isoformat(),),
     )
     by_customer: dict[str, dict[str, Any]] = {}
     for row in rows:
@@ -66,7 +65,7 @@ def ageing_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
         customers_out.append(entry)
     totals = {bucket: sum(int(e[bucket]) for e in customers_out) for bucket in _BUCKETS}
     totals["total_cents"] = sum(totals.values())
-    return {"as_of": today.isoformat(), "customers": customers_out, "totals": totals}
+    return {"as_of": ageing_day.isoformat(), "customers": customers_out, "totals": totals}
 
 
 def customer_statement(store: Store, customer_code: str) -> dict[str, Any]:
