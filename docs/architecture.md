@@ -11,7 +11,7 @@ logging.
    element symbols, and the state-machine transition tables. One home per
    piece of knowledge.
 2. **Store** (`store.py`, `migrations.py`) — SQLite connection, append-only
-   contiguity-checked migrations (schema version 9), the one transaction
+   contiguity-checked migrations (schema version 15), the one transaction
    boundary (`BEGIN IMMEDIATE`; nested calls join the outer transaction),
    savepoints for import rows, and the audit writer. `Store.mutation` is
    the boundary every mutation crosses: a required cleaned actor inside
@@ -26,8 +26,14 @@ logging.
    (`inspection_plans.py`, `inspections.py`, `nonconformances.py`),
    inventory/energy/maintenance (`materials.py`, `energy.py`,
    `maintenance.py`, with `assets.py` resolving furnace/ladle/treatment
-   unit behind one vocabulary), reporting (`reports.py`,
-   `production_reports.py`, `traceability.py`), and system
+   unit behind one vocabulary), commercial (`rate_cards.py`,
+   `quotations.py`, `quote_costing.py`, `quote_decisions.py`,
+   `quote_margin.py`, `suppliers.py`, `purchasing.py`,
+   `goods_receipts.py`, `supplier_reports.py`, `shipments.py`,
+   `fulfilment.py`, `invoices.py`, `credit_notes.py`, `payments.py`,
+   `receivables.py`), scheduling (`scheduling.py`, `due_risk.py`),
+   reporting (`reports.py`, `production_reports.py`, `scrap_costs.py`,
+   `traceability.py`), and system
    (`exporting*.py`, `transfer.py`, `importing_*.py`, `bundle_rows.py`,
    `backup.py`, `audit.py`, `health.py`). Check-then-write rules re-read
    inside the transaction.
@@ -46,7 +52,11 @@ environment. The CLI reads `MELTMARK_DB`, `MELTMARK_ACTOR` and
 ## Quantities
 
 Money is USD integer cents, parsed with `Decimal` and refusing fractional
-cents. Mass is integer grams (kilograms on the command line). Chemistry
+cents. Percentages that price money (invoice tax, rate-card overhead)
+are basis points applied with round-half-up; splits that must sum
+exactly (line tax, payment allocation, cost components, energy and
+material shares) use largest-remainder with ties broken by position.
+Mass is integer grams (kilograms on the command line). Chemistry
 and recipe percentages are integer basis points. Dimensional inspection
 values are integer micrometres (millimetres on the command line) and
 hardness integer Brinell HB, so verdicts are exact. Energy is integer
