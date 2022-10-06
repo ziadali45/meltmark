@@ -11,10 +11,19 @@ accept/reject decisions and nonconformance records. Charge-material lots
 are stocked by supplier and certificate chemistry and drawn into heats
 FIFO or by named lot; energy is metered per asset and costed per heat,
 cycle and order; preventive maintenance plans and work orders track
-breakdowns, relining and downtime. The whole chain — order -> heat ->
-pour -> mold -> lot -> treatment/inspection/NCR — is queryable with
-`report trace`. Data lives in a single SQLite database; every mutation is
-audited with a required actor.
+breakdowns, relining and downtime. The commercial chain runs alongside:
+rate cards and quotations with exact cost build-up, accept-to-order,
+quote-versus-actual margin; suppliers, purchase orders and goods
+receipts that create charge-material lots; shipments of QC-accepted
+castings with fulfilment and backorder tracking; invoices with exact
+tax, credit notes, payment allocation, ageing and customer statements.
+A production calendar books heats, treatment cycles, pours and
+maintenance windows with conflict detection and due-date risk, and
+scrap/rework cost reports price recorded history by reason, alloy and
+period. The whole chain — order -> heat -> pour -> mold -> lot ->
+treatment/inspection/NCR — is queryable with `report trace`. Data lives
+in a single SQLite database; every mutation is audited with a required
+actor.
 
 Requires Python 3.10 or newer. The only runtime dependency is structlog,
 for structured JSON logging on stderr.
@@ -33,8 +42,11 @@ Configuration can come from the environment (`MELTMARK_DB`,
 `--log-level INFO` turns on structured JSON logs on stderr while stdout
 keeps carrying only the payload.
 
-See `docs/commands.md` for the full command reference (117 commands) and
-`docs/architecture.md` for the design. Money is USD integer cents; mass is
+See `docs/commands.md` for the full command reference (182 commands),
+`docs/architecture.md` for the design, `docs/commercial.md` and
+`docs/scheduling-and-costs.md` for those workflows, and
+`docs/operator-guide.md` and `docs/runbook.md` for running it. Money is
+USD integer cents; mass is
 integer grams (kilograms on the command line); chemistry percentages are
 basis points (1 bp = 0.01%); dimensional inspection values are integer
 micrometres (millimetres on the command line); energy is integer
