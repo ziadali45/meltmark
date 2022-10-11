@@ -21,7 +21,7 @@ _SELECT = (
 )
 
 
-def _decorate(row: dict[str, Any]) -> dict[str, Any]:
+def _with_mold_yield(row: dict[str, Any]) -> dict[str, Any]:
     row["casting_total_g"] = row["cavities"] * row["casting_g"]
     row["required_g"] = row["casting_total_g"] + row["gating_g"] + row["riser_g"]
     # Yield is good casting mass over metal the mold needs; gating and
@@ -95,7 +95,13 @@ def create_mold(
 def get_mold(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "mold code")
     row = store.one_or_raise(_SELECT + "WHERE m.code = ?", (code,), "mold", code)
-    return _decorate(row)
+    return _with_mold_yield(row)
+
+
+def require_prepared(mold: dict[str, Any], consequence: str) -> None:
+    """Only a prepared mold can still receive cores, allocation or metal."""
+    if mold["status"] != "prepared":
+        raise ConflictError(f"mold {mold['code']} is {mold['status']}; {consequence}")
 
 
 def list_molds(
@@ -113,7 +119,7 @@ def list_molds(
         ],
         "m.code",
     )
-    return [_decorate(r) for r in rows]
+    return [_with_mold_yield(r) for r in rows]
 
 
 def allocated_g(store: Store, heat_id: int) -> int:
@@ -128,6 +134,22 @@ def allocated_g(store: Store, heat_id: int) -> int:
     return int(row["g"])
 
 
+def heat_order_weights(store: Store) -> dict[int, list[tuple[str, int]]]:
+    """Required mold mass per order for every heat, the weights heat-level
+    costs (energy, charge material) are split across orders by."""
+    weights: dict[int, list[tuple[str, int]]] = {}
+    for row in store.rows(
+        "SELECT m.heat_id, o.code AS order_code, "
+        "SUM(m.cavities * m.casting_g + m.gating_g + m.riser_g) AS weight_g "
+        "FROM molds m JOIN orders o ON o.id = m.order_id "
+        "WHERE m.heat_id IS NOT NULL GROUP BY m.heat_id, o.code"
+    ):
+        weights.setdefault(int(row["heat_id"]), []).append(
+            (row["order_code"], int(row["weight_g"]))
+        )
+    return weights
+
+
 def allocate_mold(
     store: Store, actor: str | None, mold_code: str, heat_code: str
 ) -> dict[str, Any]:
@@ -136,8 +158,7 @@ def allocate_mold(
     every live allocation including this one — re-read inside the lock."""
     with store.mutation(actor) as who:
         mold = get_mold(store, mold_code)
-        if mold["status"] != "prepared":
-            raise ConflictError(f"mold {mold['code']} is {mold['status']}, not prepared")
+        require_prepared(mold, "allocation needs a prepared mold")
         if mold["heat_id"] is not None:
             raise ConflictError(
                 f"mold {mold['code']} is already allocated to heat {mold['heat_code']}"
@@ -170,8 +191,7 @@ def deallocate_mold(store: Store, actor: str | None, mold_code: str) -> dict[str
         mold = get_mold(store, mold_code)
         if mold["heat_id"] is None:
             raise ConflictError(f"mold {mold['code']} is not allocated to a heat")
-        if mold["status"] != "prepared":
-            raise ConflictError(f"mold {mold['code']} is {mold['status']}; too late to release")
+        require_prepared(mold, "too late to release")
         store.conn.execute("UPDATE molds SET heat_id = NULL WHERE id = ?", (mold["id"],))
         store.audit(who, "deallocate", "mold", mold["code"], f"heat={mold['heat_code']}")
     return get_mold(store, mold_code)

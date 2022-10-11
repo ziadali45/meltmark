@@ -5,6 +5,27 @@ from typing import Any
 from meltmark.store import Store
 
 
+def grouped_children(store: Store, sql: str, key: str) -> dict[int, list[dict[str, Any]]]:
+    """Child rows grouped by their parent id, the id itself removed so the
+    bundle carries business codes only. One query per child table."""
+    grouped: dict[int, list[dict[str, Any]]] = {}
+    for entry in store.rows(sql):
+        grouped.setdefault(int(entry.pop(key)), []).append(entry)
+    return grouped
+
+
+def attach_children(
+    parents: list[dict[str, Any]],
+    children: dict[int, list[dict[str, Any]]],
+    field: str,
+) -> list[dict[str, Any]]:
+    """Nest grouped child rows under each parent, dropping the parent id
+    the grouping needed so no row id reaches the bundle."""
+    for parent in parents:
+        parent[field] = children.get(int(parent.pop("id")), [])
+    return parents
+
+
 def production_sections(store: Store) -> dict[str, Any]:
     return {
         "ladles": store.rows(
@@ -38,29 +59,27 @@ def quality_sections(store: Store) -> dict[str, Any]:
         "p.sample_size, p.status, p.created_at FROM inspection_plans p "
         "JOIN alloys a ON a.id = p.alloy_id ORDER BY p.code"
     )
-    checks: dict[int, list[dict[str, Any]]] = {}
-    for entry in store.rows(
+    checks = grouped_children(
+        store,
         "SELECT plan_id, name, kind, min_value, max_value, nominal_value "
-        "FROM plan_checks ORDER BY plan_id, id"
-    ):
-        checks.setdefault(int(entry.pop("plan_id")), []).append(entry)
-    for plan in plans:
-        plan["checks"] = checks.get(int(plan.pop("id")), [])
+        "FROM plan_checks ORDER BY plan_id, id",
+        "plan_id",
+    )
+    attach_children(plans, checks, "checks")
     inspections = store.rows(
         "SELECT i.id, i.code, l.code AS lot_code, p.code AS plan_code, i.status, "
         "i.decision_reason, i.created_at, i.decided_at, i.decided_by "
         "FROM inspections i JOIN lots l ON l.id = i.lot_id "
         "JOIN inspection_plans p ON p.id = i.plan_id ORDER BY i.code"
     )
-    results: dict[int, list[dict[str, Any]]] = {}
-    for entry in store.rows(
+    results = grouped_children(
+        store,
         "SELECT r.inspection_id, c.name AS check_name, r.measured_value, r.verdict, "
         "r.note, r.recorded_by, r.created_at FROM inspection_results r "
-        "JOIN plan_checks c ON c.id = r.check_id ORDER BY r.id"
-    ):
-        results.setdefault(int(entry.pop("inspection_id")), []).append(entry)
-    for inspection in inspections:
-        inspection["results"] = results.get(int(inspection.pop("id")), [])
+        "JOIN plan_checks c ON c.id = r.check_id ORDER BY r.id",
+        "inspection_id",
+    )
+    attach_children(inspections, results, "results")
     return {
         "treatment_units": store.rows(
             "SELECT code, name, kind, max_load_g, status, created_at "
@@ -92,25 +111,25 @@ def _pours(store: Store) -> list[dict[str, Any]]:
         "FROM pours p JOIN heats h ON h.id = p.heat_id "
         "JOIN ladles l ON l.id = p.ladle_id ORDER BY p.code"
     )
-    molds: dict[int, list[dict[str, Any]]] = {}
-    for entry in store.rows(
+    molds = grouped_children(
+        store,
         "SELECT pm.pour_id, m.code AS mold_code, pm.sequence, pm.poured_g, "
         "pm.temp_c, pm.poured_at FROM pour_molds pm JOIN molds m ON m.id = pm.mold_id "
-        "ORDER BY pm.pour_id, pm.sequence"
-    ):
-        molds.setdefault(int(entry.pop("pour_id")), []).append(entry)
-    readings: dict[int, list[dict[str, Any]]] = {}
-    for entry in store.rows(
+        "ORDER BY pm.pour_id, pm.sequence",
+        "pour_id",
+    )
+    readings = grouped_children(
+        store,
         "SELECT r.pour_id, m.code AS mold_code, r.temp_c, r.recorded_at, r.actor "
-        "FROM pour_readings r LEFT JOIN molds m ON m.id = r.mold_id ORDER BY r.id"
-    ):
-        readings.setdefault(int(entry.pop("pour_id")), []).append(entry)
-    returns: dict[int, list[dict[str, Any]]] = {}
-    for entry in store.rows(
+        "FROM pour_readings r LEFT JOIN molds m ON m.id = r.mold_id ORDER BY r.id",
+        "pour_id",
+    )
+    returns = grouped_children(
+        store,
         "SELECT rc.pour_id, h.code AS heat_code, rc.mass_g, rc.created_at "
-        "FROM return_consumptions rc JOIN heats h ON h.id = rc.heat_id ORDER BY rc.id"
-    ):
-        returns.setdefault(int(entry.pop("pour_id")), []).append(entry)
+        "FROM return_consumptions rc JOIN heats h ON h.id = rc.heat_id ORDER BY rc.id",
+        "pour_id",
+    )
     for pour in pours:
         pour_id = int(pour.pop("id"))
         pour["molds"] = molds.get(pour_id, [])
@@ -127,13 +146,11 @@ def _lots(store: Store) -> list[dict[str, Any]]:
         "JOIN orders o ON o.id = l.order_id "
         "LEFT JOIN heats h ON h.id = l.heat_id ORDER BY l.code"
     )
-    steps: dict[int, list[dict[str, Any]]] = {}
-    for entry in store.rows(
+    steps = grouped_children(
+        store,
         "SELECT lot_id, step, sequence, attempt, status, operator, started_at, "
         "completed_at, duration_minutes, reason_code FROM route_steps "
-        "ORDER BY lot_id, attempt, sequence"
-    ):
-        steps.setdefault(int(entry.pop("lot_id")), []).append(entry)
-    for lot in lots:
-        lot["route_steps"] = steps.get(int(lot.pop("id")), [])
-    return lots
+        "ORDER BY lot_id, attempt, sequence",
+        "lot_id",
+    )
+    return attach_children(lots, steps, "route_steps")

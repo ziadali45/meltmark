@@ -6,13 +6,19 @@ never rounded. Meter readings are cumulative and must not run backwards."""
 
 from typing import Any
 
-from meltmark import assets, heats, specs, treatment
+from meltmark import assets, heats, molds, specs, treatment
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, parse_moment, require_non_negative, require_positive
+from meltmark.units import (
+    clean_code,
+    parse_moment,
+    require_non_negative,
+    require_positive,
+    split_largest_remainder,
+)
 
 
-def _decorate(row: dict[str, Any]) -> dict[str, Any]:
+def _with_energy_cost(row: dict[str, Any]) -> dict[str, Any]:
     cost_mc = int(row["milli_kwh"]) * int(row["price_cents_per_kwh"])
     row["cost_cents"] = cost_mc // 1000
     row["cost_remainder_milli_cents"] = cost_mc % 1000
@@ -142,7 +148,7 @@ def record_energy(
         "energy entry",
         str(entry_id),
     )
-    return _decorate(row)
+    return _with_energy_cost(row)
 
 
 def list_energy(
@@ -162,17 +168,21 @@ def list_energy(
         "ORDER BY e.recorded_at, e.id",
         (source, source, code, code),
     )
-    return [_decorate(row) for row in rows]
+    return [_with_energy_cost(row) for row in rows]
 
 
-def _period(since: str | None, until: str | None) -> tuple[str | None, str | None]:
+def period_params(
+    since: str | None, until: str | None
+) -> tuple[str | None, str | None, str | None, str | None]:
+    """Validate a [since, until) window and return the bound parameters
+    the nullable-filter SQL shape needs, in order."""
     if since:
         parse_moment(since, "since")
     if until:
         parse_moment(until, "until")
     if since and until and parse_moment(until, "until") <= parse_moment(since, "since"):
         raise ValidationError("until must be after since")
-    return since, until
+    return since, since, until, until
 
 
 def per_tonne(store: Store, since: str | None = None, until: str | None = None) -> dict[str, Any]:
@@ -180,7 +190,7 @@ def per_tonne(store: Store, since: str | None = None, until: str | None = None) 
     Charge mass is summed per heat in a subquery so joining energy entries
     cannot multiply it. milli_kwh_per_tonne is exact integer division of
     milli-kWh by tonnes, floored, with the raw totals beside it."""
-    since, until = _period(since, until)
+    params = period_params(since, until)
     rows = store.rows(
         "SELECT a.code AS alloy_code, COUNT(DISTINCT e.heat_id) AS heats, "
         "SUM(e.milli_kwh) AS milli_kwh, "
@@ -190,7 +200,7 @@ def per_tonne(store: Store, since: str | None = None, until: str | None = None) 
         "WHERE e.source_kind = 'heat' "
         "AND (? IS NULL OR e.recorded_at >= ?) AND (? IS NULL OR e.recorded_at < ?) "
         "GROUP BY a.code ORDER BY a.code",
-        (since, since, until, until),
+        params,
     )
     # Charge is summed over distinct heats, so several entries on one heat
     # cannot multiply its charge mass.
@@ -204,7 +214,7 @@ def per_tonne(store: Store, since: str | None = None, until: str | None = None) 
             ") SELECT a.code AS alloy_code, SUM(c.mass_g) AS charge_g FROM charged "
             "JOIN heats h ON h.id = charged.heat_id JOIN alloys a ON a.id = h.alloy_id "
             "JOIN charge_lines c ON c.heat_id = h.id GROUP BY a.code",
-            (since, since, until, until),
+            params,
         )
     }
     for row in rows:
@@ -224,7 +234,7 @@ def allocation_by_order(
     allocated to that heat, in proportion to mold required mass, using
     largest-remainder so milli-cents and milli-kWh sum exactly. Heat energy
     with no allocated molds is reported as unallocated, never dropped."""
-    since, until = _period(since, until)
+    params = period_params(since, until)
     totals: dict[str, dict[str, int]] = {}
     unallocated = {"milli_kwh": 0, "cost_milli_cents": 0}
 
@@ -241,40 +251,25 @@ def allocation_by_order(
         "WHERE e.source_kind = 'cycle' "
         "AND (? IS NULL OR e.recorded_at >= ?) AND (? IS NULL OR e.recorded_at < ?) "
         "GROUP BY o.code",
-        (since, since, until, until),
+        params,
     ):
         add(row["order_code"], int(row["milli_kwh"]), int(row["cost_mc"]))
-    weights: dict[int, list[tuple[str, int]]] = {}
-    for row in store.rows(
-        "SELECT m.heat_id, o.code AS order_code, "
-        "SUM(m.cavities * m.casting_g + m.gating_g + m.riser_g) AS weight_g "
-        "FROM molds m JOIN orders o ON o.id = m.order_id "
-        "WHERE m.heat_id IS NOT NULL GROUP BY m.heat_id, o.code"
-    ):
-        weights.setdefault(int(row["heat_id"]), []).append(
-            (row["order_code"], int(row["weight_g"]))
-        )
+    weights = molds.heat_order_weights(store)
     for entry in store.rows(
         "SELECT heat_id, milli_kwh, milli_kwh * price_cents_per_kwh AS cost_mc "
         "FROM energy_entries WHERE source_kind = 'heat' "
         "AND (? IS NULL OR recorded_at >= ?) AND (? IS NULL OR recorded_at < ?)",
-        (since, since, until, until),
+        params,
     ):
         shares = weights.get(int(entry["heat_id"]), [])
         if not shares:
             unallocated["milli_kwh"] += int(entry["milli_kwh"])
             unallocated["cost_milli_cents"] += int(entry["cost_mc"])
             continue
-        total_weight = sum(weight for _, weight in shares)
+        share_weights = [weight for _, weight in shares]
         for field, key in (("milli_kwh", "milli_kwh"), ("cost_mc", "cost_milli_cents")):
-            amount = int(entry[field])
-            exact = [(order, amount * weight, weight) for order, weight in shares]
-            given = {order: value // total_weight for order, value, _ in exact}
-            leftover = amount - sum(given.values())
-            ranked = sorted(exact, key=lambda item: item[1] % total_weight, reverse=True)
-            for order, _, _ in ranked[:leftover]:
-                given[order] += 1
-            for order, value in given.items():
+            parts = split_largest_remainder(int(entry[field]), share_weights)
+            for (order, _), value in zip(shares, parts, strict=True):
                 slot = totals.setdefault(order, {"milli_kwh": 0, "cost_milli_cents": 0})
                 slot[key] += value
     orders = [

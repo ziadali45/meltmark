@@ -17,7 +17,7 @@ _SELECT = (
 )
 
 
-def _decorate(row: dict[str, Any]) -> dict[str, Any]:
+def _with_binder_share(row: dict[str, Any]) -> dict[str, Any]:
     total = row["sand_g"] + row["binder_g"]
     row["total_g"] = total
     row["binder_bp"] = row["binder_g"] * 10_000 // total if total else 0
@@ -48,10 +48,7 @@ def create_cores(
         raise ValidationError(f"binder {binder_g} g exceeds sand {sand_g} g")
     with store.mutation(actor) as who:
         mold = molds.get_mold(store, mold_code)
-        if mold["status"] != "prepared":
-            raise ConflictError(
-                f"mold {mold['code']} is {mold['status']}; cores go into prepared molds"
-            )
+        molds.require_prepared(mold, "cores go into prepared molds")
         core_box_id: int | None = None
         if core_box_code:
             box = tooling.get_tooling(store, core_box_code)
@@ -74,7 +71,7 @@ def create_cores(
 def get_cores(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "core batch code")
     row = store.one_or_raise(_SELECT + "WHERE c.code = ?", (code,), "core batch", code)
-    return _decorate(row)
+    return _with_binder_share(row)
 
 
 def list_cores(
@@ -86,7 +83,7 @@ def list_cores(
         _SELECT + "WHERE (? IS NULL OR m.code = ?) AND (? IS NULL OR c.status = ?) ORDER BY c.code",
         (mold, mold, s, s),
     )
-    return [_decorate(r) for r in rows]
+    return [_with_binder_share(r) for r in rows]
 
 
 def set_core_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
@@ -101,10 +98,7 @@ def set_core_status(store: Store, actor: str | None, code: str, status: str) -> 
             raise ConflictError(f"core batch {batch['code']} is already made")
         if status == "installed":
             mold = molds.get_mold(store, batch["mold_code"])
-            if mold["status"] != "prepared":
-                raise ConflictError(
-                    f"mold {mold['code']} is {mold['status']}; cores can no longer be installed"
-                )
+            molds.require_prepared(mold, "cores can no longer be installed")
         store.conn.execute("UPDATE cores SET status = ? WHERE id = ?", (status, batch["id"]))
         store.audit(who, "set_status", "core", batch["code"], f"status={status}")
     return get_cores(store, code)

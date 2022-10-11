@@ -6,7 +6,7 @@ the finishing route in specs.ROUTE_STEPS; route.py drives the steps."""
 
 from typing import Any
 
-from meltmark import molds, specs
+from meltmark import molds, scrap_costs, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, code_filter, require_non_negative
@@ -19,7 +19,7 @@ _SELECT = (
 )
 
 
-def _decorate(row: dict[str, Any]) -> dict[str, Any]:
+def _with_lot_scrap_share(row: dict[str, Any]) -> dict[str, Any]:
     total = row["quantity_good"] + row["quantity_scrap"]
     row["quantity_total"] = total
     row["scrap_bp"] = row["quantity_scrap"] * 10_000 // total if total else 0
@@ -98,6 +98,10 @@ def shakeout_lot(
                     0 if done else None,
                 ),
             )
+        if quantity_scrap > 0 and reason is not None:
+            scrap_costs.record_scrap_event(
+                store, lot_id, quantity_scrap, reason, "shakeout", who, at=stamp
+            )
         molds.transition_mold(store, who, mold["code"], "shakeout")
         molds.transition_mold(store, who, mold["code"], "closed")
         store.audit(
@@ -113,7 +117,7 @@ def shakeout_lot(
 def get_lot(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "lot code")
     row = store.one_or_raise(_SELECT + "WHERE l.code = ?", (code,), "lot", code)
-    row = _decorate(row)
+    row = _with_lot_scrap_share(row)
     row["route"] = store.rows(
         "SELECT step, sequence, attempt, status, operator, started_at, completed_at, "
         "duration_minutes, reason_code FROM route_steps WHERE lot_id = ? "
@@ -141,4 +145,4 @@ def list_lots(
         ],
         "l.code",
     )
-    return [_decorate(r) for r in rows]
+    return [_with_lot_scrap_share(r) for r in rows]

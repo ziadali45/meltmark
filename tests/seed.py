@@ -14,6 +14,8 @@ from meltmark import (
     molds,
     orders,
     pouring,
+    route,
+    specs,
     tooling,
     treatment,
 )
@@ -110,6 +112,33 @@ def schedule_cycle(
         soak_minutes=soak_minutes,
         load_g=50_000,
     )
+
+
+def complete_route(store: Store, lot_code: str = "LOT-1", minutes: int = 60) -> None:
+    """Run a lot through every remaining finishing step, an hour each."""
+    for step in specs.ROUTE_STEPS[1:]:
+        route.start_step(store, ACTOR, lot_code, step, at="2026-12-26T08:00:00+00:00")
+        route.complete_step(
+            store,
+            ACTOR,
+            lot_code,
+            step,
+            at="2026-12-26T09:00:00+00:00",
+            duration_minutes=minutes,
+        )
+
+
+def seed_accepted_lot(store: Store) -> None:
+    """Lot LOT-1 (4 good) route-complete with an accepted inspection,
+    ready to ship against order ORD-1."""
+    seed_lot(store)
+    complete_route(store)
+    seed_inspection_plan(store)
+    inspections.open_inspection(store, ACTOR, "INSP-1", "LOT-1", "IP-1")
+    inspections.record_result(store, ACTOR, "INSP-1", "bore", measured_value=50_000)
+    inspections.record_result(store, ACTOR, "INSP-1", "hardness", measured_value=210)
+    inspections.record_result(store, ACTOR, "INSP-1", "crack test", verdict="pass")
+    inspections.decide(store, ACTOR, "INSP-1", "accepted")
 
 
 def seed_rejected_inspection(store: Store) -> None:
