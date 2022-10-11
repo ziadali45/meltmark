@@ -50,6 +50,23 @@ TABLES = {
     "material_chemistry": "material_chemistry",
     "material_consumption": "material_consumptions",
     "material_adjustment": "material_adjustments",
+    "rate_card": "rate_cards",
+    "quotation": "quotations",
+    "quote_line": "quote_lines",
+    "supplier": "suppliers",
+    "purchase_order": "purchase_orders",
+    "po_line": "po_lines",
+    "goods_receipt": "goods_receipts",
+    "shipment": "shipments",
+    "shipment_line": "shipment_lines",
+    "invoice": "invoices",
+    "invoice_line": "invoice_lines",
+    "credit_note": "credit_notes",
+    "payment": "payments",
+    "payment_allocation": "payment_allocations",
+    "schedule_entry": "schedule_entries",
+    "schedule_change": "schedule_changes",
+    "scrap_event": "scrap_events",
 }
 
 
@@ -116,6 +133,14 @@ def resolve(store: Store, what: str, code: str | None) -> int | None:
 # (allowed,); ref/opt_ref take (what, source_field) and resolve a code;
 # element validates a chemistry symbol.
 Field = tuple[Any, ...]
+# The asset pair every energy/maintenance section carries, declared once.
+ASSET_FIELDS: tuple[Field, ...] = (
+    ("asset_kind", "member", specs.ASSET_KINDS, None),
+    ("asset_code", "text"),
+)
+# The customer reference every commercial section carries.
+CUSTOMER_FIELD: Field = ("customer_id", "ref", "customer", "customer_code")
+LOT_FIELD: Field = ("lot_id", "ref", "lot", "lot_code")
 # (bundle field, table key, foreign-key column, fields)
 Nested = tuple[str, str, str, tuple[Field, ...]]
 # Nested tables that carry their own created_at column.

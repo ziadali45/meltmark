@@ -99,6 +99,13 @@ def get_pour(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
+def _open_pour(store: Store, pour_code: str, consequence: str) -> dict[str, Any]:
+    pour = get_pour(store, pour_code)
+    if pour["status"] != "open":
+        raise ConflictError(f"pour {pour['code']} is {pour['status']}; {consequence}")
+    return pour
+
+
 def list_pours(
     store: Store, status: str | None = None, heat_code: str | None = None
 ) -> list[dict[str, Any]]:
@@ -127,9 +134,7 @@ def add_reading(
     against the alloy window; an out-of-window reading is refused loudly
     rather than filed as if it were acceptable."""
     with store.mutation(actor) as who:
-        pour = get_pour(store, pour_code)
-        if pour["status"] != "open":
-            raise ConflictError(f"pour {pour['code']} is {pour['status']}; readings are closed")
+        pour = _open_pour(store, pour_code, "readings are closed")
         check_pour_temperature(alloys.get_alloy(store, pour["alloy_code"]), temp_c)
         mold_id: int | None = None
         if mold_code:
@@ -159,12 +164,9 @@ def pour_mold(
     if poured_g is not None:
         require_positive(poured_g, "poured mass")
     with store.mutation(actor) as who:
-        pour = get_pour(store, pour_code)
-        if pour["status"] != "open":
-            raise ConflictError(f"pour {pour['code']} is {pour['status']}; molds are closed")
+        pour = _open_pour(store, pour_code, "molds are closed")
         mold = molds.get_mold(store, mold_code)
-        if mold["status"] != "prepared":
-            raise ConflictError(f"mold {mold['code']} is {mold['status']}, not prepared")
+        molds.require_prepared(mold, "only prepared molds are poured")
         if mold["heat_id"] != pour["heat_id"]:
             raise ConflictError(
                 f"mold {mold['code']} is allocated to heat {mold['heat_code']}, "
@@ -217,9 +219,7 @@ def complete_pour(
     returns stock. Completing wears the ladle lining and spends its preheat."""
     require_non_negative(leftover_g, "leftover mass")
     with store.mutation(actor) as who:
-        pour = get_pour(store, pour_code)
-        if pour["status"] != "open":
-            raise ConflictError(f"pour {pour['code']} is {pour['status']}; cannot complete")
+        pour = _open_pour(store, pour_code, "cannot complete")
         if pour["mold_count"] == 0:
             raise ConflictError(f"pour {pour['code']} poured no molds; cancel it instead")
         if pour["poured_into_molds_g"] + leftover_g > pour["ladle_capacity_g"]:
@@ -248,9 +248,7 @@ def complete_pour(
 def cancel_pour(store: Store, actor: str | None, pour_code: str) -> dict[str, Any]:
     """Cancel an open pour that has not poured any mold yet, freeing the ladle."""
     with store.mutation(actor) as who:
-        pour = get_pour(store, pour_code)
-        if pour["status"] != "open":
-            raise ConflictError(f"pour {pour['code']} is {pour['status']}; cannot cancel")
+        pour = _open_pour(store, pour_code, "cannot cancel")
         if pour["mold_count"] > 0:
             raise ConflictError(f"pour {pour['code']} already poured molds; complete it instead")
         store.conn.execute(

@@ -7,7 +7,7 @@ was done, by whom, and why it was redone is never overwritten."""
 
 from typing import Any
 
-from meltmark import lots, specs
+from meltmark import lots, scrap_costs, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import parse_moment, require_non_negative, require_positive
@@ -156,6 +156,13 @@ def scrap_from_lot(
             "UPDATE lots SET quantity_good = ?, quantity_scrap = quantity_scrap + ?, "
             "scrap_reason = ?, status = ? WHERE id = ?",
             (good, quantity, reason, "in_route" if good else "scrapped", lot["id"]),
+        )
+        current = next(
+            (row for row in _current_rows(store, lot["id"]) if row["status"] != "completed"),
+            None,
+        )
+        scrap_costs.record_scrap_event(
+            store, lot["id"], quantity, reason, current["step"] if current else "", who
         )
         store.audit(who, "scrap", "lot", lot["code"], f"{quantity} x {reason}")
     return lots.get_lot(store, lot_code)

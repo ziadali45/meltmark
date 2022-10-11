@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (117)
+## Commands (182)
 
 | Command | Purpose |
 | --- | --- |
@@ -48,6 +48,36 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `order add --code --customer --alloy --part --quantity --casting-weight-kg --unit-price [--tooling] [--revision] [--due-date]` | Add a casting order |
 | `order show CODE` | Show one order with totals and allowed transitions |
 | `order list [--status] [--search]` | List orders |
+| `rate-card add --code --name --material-per-kg --energy-kwh-per-kg --energy-price-per-kwh --labour-minutes-per-unit --labour-per-minute [--overhead-pct]` | Add an immutable cost rate card |
+| `rate-card show CODE` | Show one rate card |
+| `rate-card list [--status]` | List rate cards with quotation counts |
+| `rate-card retire CODE` | Retire a rate card; existing quotations keep their costing |
+| `quote add --code --customer --valid-until --lead-time-days [--rate-card] [--notes]` | Draft a quotation |
+| `quote line-add CODE --part --alloy --quantity --casting-weight-kg --unit-price [--tooling] [--revision] [--tooling-charge] [--lead-time-days]` | Add a priced line to a draft |
+| `quote line-remove CODE LINE` | Remove a draft line, renumbering the rest |
+| `quote show CODE` | Show one quotation with lines and totals |
+| `quote list [--status] [--customer]` | List quotations with totals |
+| `quote costing CODE` | Exact-cent cost build-up and margin against the rate card |
+| `quote send CODE` | Send a draft quotation; lines freeze |
+| `quote accept CODE [--order-prefix] [--as-of]` | Accept into one confirmed order per line |
+| `quote reject CODE [--reason]` | Record a customer rejection |
+| `quote expire CODE [--as-of]` | Expire a sent quotation past its validity date |
+| `quote expire-overdue [--as-of]` | Expire every sent quotation past validity |
+| `quote cancel CODE` | Withdraw a quotation before a decision |
+| `quote margin CODE` | Quote-versus-actual cost and margin for an accepted quotation |
+| `supplier add --code --name [--contact] [--lead-time-days] [--payment-terms-days]` | Add a charge-material supplier |
+| `supplier show CODE` | Show one supplier |
+| `supplier list [--status] [--search]` | List suppliers with order and lot counts |
+| `supplier set-status CODE active\\|inactive` | Activate or deactivate a supplier |
+| `supplier performance [--since] [--until]` | Spend, outstanding mass, lead time and on-time share |
+| `purchase add --code --supplier [--expected-date] [--notes]` | Draft a purchase order |
+| `purchase line-add CODE --kind --mass-kg [--cost-per-kg] [--grade] [--alloy] [--delivery-date]` | Add an order line |
+| `purchase show CODE` | Show one purchase order with lines |
+| `purchase list [--status] [--supplier]` | List purchase orders |
+| `purchase send CODE [--at]` | Send a draft purchase order |
+| `purchase cancel CODE` | Cancel before any receipt |
+| `purchase receive CODE --line --receipt-code --lot-code --mass-kg [--cert-ref] [--chemistry ELEMENT=PCT...] [--reorder-kg] [--at]` | Receive goods into a linked material lot; ferroalloys need a certificate |
+| `purchase receipts [--purchase-order]` | List goods receipts |
 | `order transition CODE STATUS` | Move an order through its state machine |
 | `heat add --code --furnace --alloy` | Plan a heat |
 | `heat show CODE` | Show one heat with charge, cost, and yield |
@@ -135,9 +165,44 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `work cancel CODE` | Cancel a work order, releasing the asset if held |
 | `work overdue [--as-of]` | Overdue open work and downtime by asset |
 | `work relinings [--asset]` | Refractory relining records |
+| `shipment add --code --customer [--carrier] [--reference]` | Draft a shipment |
+| `shipment line-add CODE --lot --quantity [--packing-kg]` | Add QC-accepted castings from a lot |
+| `shipment show CODE` | Show one shipment with exact gram weights and value |
+| `shipment list [--status] [--customer]` | List shipments |
+| `shipment dispatch CODE [--at]` | Dispatch a drafted shipment |
+| `shipment deliver CODE [--at]` | Confirm delivery |
+| `shipment cancel CODE` | Cancel a draft shipment, freeing its castings |
+| `shipment fulfilment [--as-of]` | Ordered vs produced vs accepted vs shipped per order |
+| `shipment backorders [--as-of]` | Orders still owed castings, most overdue first |
+| `invoice add --code --shipment [--tax-pct] [--quantities LOT=QTY...]` | Draft an invoice; never more than shipped |
+| `invoice show CODE` | Show one invoice with lines and balance |
+| `invoice list [--status] [--customer]` | List invoices with balances |
+| `invoice issue CODE [--issued-at] [--terms-days]` | Issue a draft invoice with a due date |
+| `invoice void CODE` | Void an invoice no money moved against |
+| `invoice ageing [--as-of]` | Open balances bucketed by days overdue |
+| `invoice statement --customer` | Customer ledger with running balance |
+| `credit add --code --customer --amount --reason [--invoice] [--ncr] [--return-ref]` | Raise a credit note; needs an NCR or returns reference |
+| `credit show CODE` | Show one credit note |
+| `credit list [--status] [--customer]` | List credit notes |
+| `credit apply CODE` | Apply a credit note to its invoice |
+| `credit void CODE` | Void an unapplied credit note |
+| `payment add --code --customer --amount [--received-at] [--method] [--reference]` | Record a customer payment |
+| `payment show CODE` | Show one payment with allocations |
+| `payment list [--customer]` | List payments with unallocated balances |
+| `payment allocate CODE [--mode oldest\\|proportional] [--invoices CODE...]` | Allocate to open invoices |
+| `schedule book --code --kind --starts-at --ends-at [--asset-kind --asset] [--heat] [--cycle] [--work-order] [--title]` | Book a heat, cycle, pour or maintenance window; overlaps refused |
+| `schedule show CODE` | Show one booking with its reschedule history |
+| `schedule list [--asset] [--kind] [--since] [--until]` | Calendar entries in a window |
+| `schedule reschedule CODE --starts-at --ends-at --reason` | Move a planned booking, keeping the old window |
+| `schedule cancel CODE` | Cancel a planned booking, freeing the window |
+| `schedule done CODE` | Mark a booking done |
+| `schedule risk [--as-of] [--steps-per-day] [--melt-lead-days]` | Due-date risk for open orders |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `report yield-scrap [--since] [--until]` | Good vs scrap castings and mass by alloy, lots shaken out in `[since, until)` |
 | `report wip` | Lots and good castings waiting at each finishing route step |
+| `report scrap-cost --rate-card [--group-by reason\\|alloy\\|period] [--since] [--until]` | Scrap material, energy and labour cost |
+| `report rework-cost --rate-card [--since] [--until]` | Rework attempts, minutes and labour cost by step |
+| `report first-pass-yield` | Monthly first-pass yield trend |
 | `report utilisation` | Furnace, ladle and treatment-unit use with lining wear |
 | `report trace --heat CODE \| --lot CODE \| --order CODE` | Full order -> heat -> pour -> mold -> lot -> treatment/inspection/NCR chain |
 | `audit list [--entity] [--code] [--actor-filter] [--limit]` | Audit entries, newest first |
@@ -193,11 +258,14 @@ completion and summarised by `work overdue`.
 
 ## Bundles
 
-`export` writes a version 2 JSON bundle covering reference data, orders,
+`export` writes a version 3 JSON bundle covering reference data, orders,
 heats, production (molds, cores, ladles, pours, lots and route steps),
 treatment, inspection and nonconformances, charge-material inventory,
-energy, maintenance, and the audit trail — all by business code, never
-row ids. `import` also accepts version 1 bundles. Import runs in one
+energy, maintenance, rate cards, quotations, suppliers, purchase orders
+and goods receipts, shipments, invoices, credit notes, payments, the
+production calendar, scrap events, and the audit trail — all by business
+code, never row ids. `import` also accepts version 1 and 2 bundles;
+sections they do not carry import as empty. Import runs in one
 transaction with a savepoint per row: good rows land, bad rows are
 reported by section and index, and any rejection makes the import partial
 (exit 1). Imported audit rows are appended; the existing trail is never

@@ -3,7 +3,7 @@ chemistry percentages integer basis points (1 bp = 0.01%). Decimal parsing
 refuses anything that would need rounding: fractional cents are an error,
 never silently rounded."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -148,6 +148,52 @@ def parse_moment(text: str, what: str) -> datetime:
     if parsed.tzinfo is None:
         raise ValidationError(f"{what} must carry a timezone offset, got {text!r}")
     return parsed
+
+
+def parse_date(text: str, what: str) -> date:
+    """Parse a YYYY-MM-DD calendar date, refusing timestamps and free text."""
+    try:
+        parsed = date.fromisoformat(text.strip())
+    except (ValueError, AttributeError) as exc:
+        raise ValidationError(f"{what} must be YYYY-MM-DD, got {text!r}") from exc
+    if parsed.isoformat() != text.strip():
+        raise ValidationError(f"{what} must be YYYY-MM-DD, got {text!r}")
+    return parsed
+
+
+def as_of_date(as_of: str | None) -> date:
+    """The report date: an explicit YYYY-MM-DD, else today."""
+    return parse_date(as_of, "as of") if as_of else date.today()
+
+
+def split_largest_remainder(total: int, weights: list[int]) -> list[int]:
+    """Split ``total`` across ``weights`` so the parts sum exactly to it.
+
+    Each part starts at its floored share; the leftover units go one each
+    to the largest fractional remainders, ties broken by position so the
+    result is deterministic. This is the one home for the allocation
+    arithmetic money, mass and energy splits all need."""
+    if total < 0:
+        raise ValidationError(f"cannot split a negative total: {total}")
+    if not weights or any(weight < 0 for weight in weights) or sum(weights) <= 0:
+        raise ValidationError("split weights must be non-negative with a positive sum")
+    weight_sum = sum(weights)
+    parts = [total * weight // weight_sum for weight in weights]
+    leftover = total - sum(parts)
+    ranked = sorted(range(len(weights)), key=lambda i: (-(total * weights[i] % weight_sum), i))
+    for index in ranked[:leftover]:
+        parts[index] += 1
+    return parts
+
+
+def bp_amount(amount_cents: int, bp: int) -> int:
+    """``bp`` basis points of an amount, rounded half up to whole cents.
+
+    The one documented rounding rule for tax and overhead: a fraction of
+    exactly half a cent rounds up, never to even and never down."""
+    if bp < 0:
+        raise ValidationError(f"basis points must not be negative, got {bp}")
+    return (amount_cents * bp + 5_000) // 10_000
 
 
 def like_pattern(term: str) -> str:
