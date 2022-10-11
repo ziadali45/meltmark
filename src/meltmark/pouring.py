@@ -10,12 +10,7 @@ from typing import Any
 from meltmark import alloys, heats, ladles, molds, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import (
-    clean_code,
-    parse_moment,
-    require_non_negative,
-    require_positive,
-)
+from meltmark.units import clean_code, parse_moment, require_non_negative, require_positive
 
 _SELECT = (
     "SELECT p.*, h.code AS heat_code, h.alloy_id, a.code AS alloy_code, "
