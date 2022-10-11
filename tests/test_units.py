@@ -2,6 +2,7 @@ import pytest
 
 from meltmark.errors import ValidationError
 from meltmark.units import (
+    bp_amount,
     clean_actor,
     clean_code,
     format_bp,
@@ -11,8 +12,10 @@ from meltmark.units import (
     like_pattern,
     parse_bp,
     parse_cents,
+    parse_date,
     parse_grams,
     parse_kwh,
+    split_largest_remainder,
 )
 
 
@@ -68,3 +71,33 @@ def test_energy_is_exact_milli_kwh() -> None:
 
 def test_like_pattern_escapes_wildcards() -> None:
     assert like_pattern("50%_x\\") == "%50\\%\\_x\\\\%"
+
+
+def test_split_largest_remainder_is_exact_and_deterministic() -> None:
+    assert split_largest_remainder(100, [1, 1, 1]) == [34, 33, 33]
+    assert split_largest_remainder(101, [50, 25, 25]) == [51, 25, 25]
+    assert split_largest_remainder(7, [0, 3, 4]) == [0, 3, 4]
+    assert split_largest_remainder(0, [5, 5]) == [0, 0]
+    for total in range(50):
+        assert sum(split_largest_remainder(total, [7, 11, 13])) == total
+    with pytest.raises(ValidationError, match="weights"):
+        split_largest_remainder(10, [0, 0])
+    with pytest.raises(ValidationError, match="negative"):
+        split_largest_remainder(-1, [1])
+
+
+def test_bp_amount_rounds_half_up() -> None:
+    assert bp_amount(10_000, 2_000) == 2_000
+    assert bp_amount(333, 1_500) == 50  # 49.95 -> 50
+    assert bp_amount(50, 1_000) == 5
+    assert bp_amount(5, 1_000) == 1  # exactly half a cent rounds up
+    assert bp_amount(4, 1_000) == 0
+    with pytest.raises(ValidationError, match="basis points"):
+        bp_amount(100, -1)
+
+
+def test_parse_date_refuses_timestamps() -> None:
+    assert parse_date("2026-12-25", "due date").isoformat() == "2026-12-25"
+    for bad in ("2026-12-25T08:00:00+00:00", "25/12/2026", "2026-13-01", ""):
+        with pytest.raises(ValidationError, match="YYYY-MM-DD"):
+            parse_date(bad, "due date")

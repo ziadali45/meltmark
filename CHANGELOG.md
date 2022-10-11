@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 0.4.0
+
+- Quotations: rate cards, priced lines with tooling charges, exact cost
+  build-up (micro-cent components, half-up overhead, largest-remainder
+  splits), send/accept/reject/expire, accept creates confirmed orders,
+  and a quote-versus-actual margin report.
+- Purchasing: suppliers with lead time and payment terms, purchase
+  orders with priced lines, goods receipts creating linked material
+  lots (ferroalloy chemistry certificate required), partial receipts,
+  and supplier spend/lead-time reporting.
+- Shipments of QC-accepted castings only, exact packing weights,
+  dispatch/delivery, order fulfilment and backorder reports.
+- Invoicing from shipments (never past shipped value) with basis-point
+  tax rounding half-up and largest-remainder line tax, credit notes
+  linked to nonconformances or returns, payment allocation (explicit,
+  oldest-first, proportional), ageing and customer statements.
+- Production calendar: heat, treatment, pour and maintenance bookings
+  with SQL overlap conflict detection, maintenance windows blocking
+  treatment cycles, reschedule history, and due-date risk reporting.
+- Scrap events with reason and step, scrap cost by reason/alloy/period,
+  rework cost, and first-pass yield trend.
+- Bundle version 3 covers the commercial, scheduling and scrap sections;
+  version 1 and 2 bundles still import, audit append-only preserved.
+- Schema migrations 10-15; CLI grows from 117 to 182 commands. New
+  guides: commercial, scheduling-and-costs, operator guide, runbook.
+
 ## 0.3.1
 
 - Aggregate queries return a row or raise a typed store error; no bare

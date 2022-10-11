@@ -34,7 +34,7 @@ def seed(store: Store) -> None:
 def test_export_bundle_uses_codes(store: Store) -> None:
     seed(store)
     bundle = exporting.export_bundle(store)
-    assert bundle["version"] == 2
+    assert bundle["version"] == 3
     assert bundle["alloys"][0]["chemistry"] == [
         {"element": "C", "min_bp": 320, "max_bp": 360, "target_bp": 340}
     ]
@@ -80,6 +80,17 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "work_orders": 0,
             "relining_records": 0,
             "audit": 0,
+            "rate_cards": 0,
+            "suppliers": 0,
+            "quotations": 0,
+            "purchase_orders": 0,
+            "goods_receipts": 0,
+            "shipments": 0,
+            "invoices": 0,
+            "credit_notes": 0,
+            "payments": 0,
+            "schedule_entries": 0,
+            "scrap_events": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
@@ -96,9 +107,11 @@ def test_import_rejects_bad_bundle_shape(store: Store) -> None:
         transfer.import_bundle(store, "sam", {"version": 99})
     with pytest.raises(ValidationError, match="unknown sections"):
         transfer.import_bundle(store, "sam", {"version": 1, "widgets": []})
-    # A version 1 bundle still imports; sections it lacks import as empty.
+    # Version 1 and 2 bundles still import; sections they lack import as empty.
     legacy = transfer.import_bundle(store, "sam", {"version": 1, "customers": []})
     assert legacy["errors"] == []
+    previous = transfer.import_bundle(store, "sam", {"version": 2, "customers": []})
+    assert previous["errors"] == []
     result = transfer.import_bundle(
         store, "sam", {"version": 1, "alloys": [{"code": "X", "surprise": 1}]}
     )

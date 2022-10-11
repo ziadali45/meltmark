@@ -14,6 +14,7 @@ from meltmark import (
     health,
     production_reports,
     reports,
+    scrap_costs,
     traceability,
     transfer,
 )
@@ -45,6 +46,20 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     trace_parser.add_argument("--heat")
     trace_parser.add_argument("--lot")
     trace_parser.add_argument("--order")
+    scrap_parser = report_sub.add_parser(
+        "scrap-cost", help="scrap material, energy and labour cost by reason, alloy or period"
+    )
+    scrap_parser.add_argument("--rate-card", required=True)
+    scrap_parser.add_argument("--group-by", choices=("reason", "alloy", "period"), default="reason")
+    scrap_parser.add_argument("--since", help="ISO timestamp with offset, inclusive")
+    scrap_parser.add_argument("--until", help="ISO timestamp with offset, exclusive")
+    rework_parser = report_sub.add_parser(
+        "rework-cost", help="rework attempts, minutes and labour cost by step"
+    )
+    rework_parser.add_argument("--rate-card", required=True)
+    rework_parser.add_argument("--since", help="ISO timestamp with offset, inclusive")
+    rework_parser.add_argument("--until", help="ISO timestamp with offset, exclusive")
+    report_sub.add_parser("first-pass-yield", help="monthly first-pass yield trend")
     audit_parser = sub.add_parser("audit", help="audit trail")
     audit_sub = audit_parser.add_subparsers(dest="audit_command", required=True)
     alist = audit_sub.add_parser("list", help="list audit entries, newest first")
@@ -96,6 +111,20 @@ def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
             ),
             0,
         )
+    if args.report_command == "scrap-cost":
+        return (
+            scrap_costs.scrap_cost_report(
+                store, args.rate_card, since=args.since, until=args.until, group_by=args.group_by
+            ),
+            0,
+        )
+    if args.report_command == "rework-cost":
+        return (
+            scrap_costs.rework_report(store, args.rate_card, since=args.since, until=args.until),
+            0,
+        )
+    if args.report_command == "first-pass-yield":
+        return scrap_costs.first_pass_yield(store), 0
     return reports.summary(store), 0
 
 

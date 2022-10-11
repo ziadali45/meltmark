@@ -428,4 +428,229 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        10,
+        """
+        CREATE TABLE rate_cards (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            material_cents_per_kg INTEGER NOT NULL,
+            energy_milli_kwh_per_kg INTEGER NOT NULL,
+            energy_cents_per_kwh INTEGER NOT NULL,
+            labour_minutes_per_unit INTEGER NOT NULL,
+            labour_cents_per_minute INTEGER NOT NULL,
+            overhead_bp INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE quotations (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            rate_card_id INTEGER REFERENCES rate_cards(id),
+            status TEXT NOT NULL DEFAULT 'draft',
+            valid_until TEXT NOT NULL,
+            lead_time_days INTEGER NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            decided_at TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE quote_lines (
+            id INTEGER PRIMARY KEY,
+            quote_id INTEGER NOT NULL REFERENCES quotations(id),
+            line_no INTEGER NOT NULL,
+            part_number TEXT NOT NULL,
+            revision TEXT NOT NULL DEFAULT 'A',
+            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            tooling_id INTEGER REFERENCES tooling(id),
+            quantity INTEGER NOT NULL,
+            casting_weight_g INTEGER NOT NULL,
+            unit_price_cents INTEGER NOT NULL,
+            tooling_charge_cents INTEGER NOT NULL DEFAULT 0,
+            lead_time_days INTEGER,
+            order_id INTEGER REFERENCES orders(id),
+            UNIQUE (quote_id, line_no)
+        );
+        """,
+    ),
+    (
+        11,
+        """
+        CREATE TABLE suppliers (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            contact TEXT NOT NULL DEFAULT '',
+            lead_time_days INTEGER NOT NULL DEFAULT 0,
+            payment_terms_days INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE purchase_orders (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            status TEXT NOT NULL DEFAULT 'draft',
+            ordered_at TEXT,
+            expected_at TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE po_lines (
+            id INTEGER PRIMARY KEY,
+            po_id INTEGER NOT NULL REFERENCES purchase_orders(id),
+            line_no INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            grade TEXT NOT NULL DEFAULT '',
+            alloy_id INTEGER REFERENCES alloys(id),
+            quantity_g INTEGER NOT NULL,
+            received_g INTEGER NOT NULL DEFAULT 0,
+            unit_cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
+            delivery_date TEXT,
+            UNIQUE (po_id, line_no)
+        );
+        CREATE TABLE goods_receipts (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            po_line_id INTEGER NOT NULL REFERENCES po_lines(id),
+            material_lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            mass_g INTEGER NOT NULL,
+            cert_ref TEXT NOT NULL DEFAULT '',
+            received_at TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        ALTER TABLE material_lots ADD COLUMN supplier_id INTEGER REFERENCES suppliers(id);
+        ALTER TABLE material_lots ADD COLUMN cert_ref TEXT NOT NULL DEFAULT '';
+        """,
+    ),
+    (
+        12,
+        """
+        CREATE TABLE shipments (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            status TEXT NOT NULL DEFAULT 'draft',
+            carrier TEXT NOT NULL DEFAULT '',
+            reference TEXT NOT NULL DEFAULT '',
+            dispatched_at TEXT,
+            delivered_at TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE shipment_lines (
+            id INTEGER PRIMARY KEY,
+            shipment_id INTEGER NOT NULL REFERENCES shipments(id),
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            order_id INTEGER NOT NULL REFERENCES orders(id),
+            quantity INTEGER NOT NULL,
+            unit_weight_g INTEGER NOT NULL,
+            packing_g INTEGER NOT NULL DEFAULT 0,
+            UNIQUE (shipment_id, lot_id)
+        );
+        """,
+    ),
+    (
+        13,
+        """
+        CREATE TABLE invoices (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            shipment_id INTEGER NOT NULL REFERENCES shipments(id),
+            status TEXT NOT NULL DEFAULT 'draft',
+            tax_bp INTEGER NOT NULL DEFAULT 0,
+            subtotal_cents INTEGER NOT NULL,
+            tax_cents INTEGER NOT NULL,
+            total_cents INTEGER NOT NULL,
+            issued_at TEXT,
+            due_date TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE invoice_lines (
+            id INTEGER PRIMARY KEY,
+            invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+            shipment_line_id INTEGER NOT NULL REFERENCES shipment_lines(id),
+            quantity INTEGER NOT NULL,
+            unit_price_cents INTEGER NOT NULL,
+            amount_cents INTEGER NOT NULL,
+            tax_cents INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE credit_notes (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            invoice_id INTEGER REFERENCES invoices(id),
+            ncr_id INTEGER REFERENCES nonconformances(id),
+            return_ref TEXT NOT NULL DEFAULT '',
+            amount_cents INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'issued',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE payments (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            amount_cents INTEGER NOT NULL,
+            method TEXT NOT NULL DEFAULT 'bank_transfer',
+            reference TEXT NOT NULL DEFAULT '',
+            received_at TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE payment_allocations (
+            id INTEGER PRIMARY KEY,
+            payment_id INTEGER NOT NULL REFERENCES payments(id),
+            invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+            amount_cents INTEGER NOT NULL,
+            UNIQUE (payment_id, invoice_id)
+        );
+        """,
+    ),
+    (
+        14,
+        """
+        CREATE TABLE schedule_entries (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            heat_id INTEGER REFERENCES heats(id),
+            cycle_id INTEGER REFERENCES treatment_cycles(id),
+            work_order_id INTEGER REFERENCES work_orders(id),
+            title TEXT NOT NULL DEFAULT '',
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'planned',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE schedule_changes (
+            id INTEGER PRIMARY KEY,
+            entry_id INTEGER NOT NULL REFERENCES schedule_entries(id),
+            old_starts_at TEXT NOT NULL,
+            old_ends_at TEXT NOT NULL,
+            new_starts_at TEXT NOT NULL,
+            new_ends_at TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        """,
+    ),
+    (
+        15,
+        """
+        CREATE TABLE scrap_events (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            quantity INTEGER NOT NULL,
+            reason_code TEXT NOT NULL,
+            step TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        """,
+    ),
 )
