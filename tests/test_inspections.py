@@ -67,7 +67,7 @@ def test_record_result_validation(store: Store) -> None:
     with pytest.raises(ValidationError, match="takes no measured value"):
         inspections.record_result(store, ACTOR, "INSP-1", "crack test", measured_value=1)
     inspections.record_result(store, ACTOR, "INSP-1", "bore", measured_value=50_000)
-    with pytest.raises(ConflictError, match="already exists"):
+    with pytest.raises(ConflictError, match="inspection result code already exists: bore"):
         inspections.record_result(store, ACTOR, "INSP-1", "bore", measured_value=50_010)
     assert [i["code"] for i in inspections.list_inspections(store, lot_code="LOT-1")] == ["INSP-1"]
     assert inspections.list_inspections(store, status="accepted") == []
