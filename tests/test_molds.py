@@ -36,7 +36,7 @@ def test_create_mold_rejections(foundry: Store) -> None:
     with pytest.raises(ValidationError, match="cavities"):
         molds.create_mold(foundry, ACTOR, "M-3", "ORD-1", cavities=0)
     molds.create_mold(foundry, ACTOR, "M-3", "ORD-1")
-    with pytest.raises(ConflictError, match="already exists"):
+    with pytest.raises(ConflictError, match="exists: M-3"):
         molds.create_mold(foundry, ACTOR, "M-3", "ORD-1")
     with pytest.raises(NotFoundError, match="mold not found"):
         molds.get_mold(foundry, "NOPE")

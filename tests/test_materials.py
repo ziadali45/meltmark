@@ -40,7 +40,7 @@ def test_receive_refuses_bad_input(store: Store) -> None:
             store, ACTOR, "X-1", "scrap", "S", 1000, received_at="2026-12-20T08:00:00"
         )
     materials.create_lot(store, ACTOR, "X-1", "scrap", "S", 1000)
-    with pytest.raises(ConflictError, match="already exists"):
+    with pytest.raises(ConflictError, match="exists: X-1"):
         materials.create_lot(store, ACTOR, "X-1", "scrap", "S", 1000)
     with pytest.raises(NotFoundError, match="material lot not found"):
         materials.get_lot(store, "NOPE")
