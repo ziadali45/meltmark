@@ -167,6 +167,14 @@ ALLOCATION_MODES = ("oldest", "proportional")
 SCHEDULE_KINDS = ("heat", "treatment", "pour", "maintenance")
 SCHEDULE_STATUSES = ("planned", "done", "cancelled")
 
+# Molding sand. A batch is judged by its latest test against the ranges it
+# declares; moisture and clay are basis points, permeability is the AFS
+# number, green strength is deci-kPa so every value stays an integer.
+SAND_KINDS = ("green", "resin", "silicate", "core", "facing", "backing")
+SAND_BATCH_STATUSES = ("active", "quarantined", "retired")
+SAND_EVENT_KINDS = ("prepare", "reclaim", "discard", "adjust")
+SAND_VERDICTS = ("in_spec", "out_of_spec")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",

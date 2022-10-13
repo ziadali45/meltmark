@@ -653,4 +653,47 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        16,
+        """
+        CREATE TABLE sand_batches (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL, kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            stock_g INTEGER NOT NULL DEFAULT 0,
+            cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
+            moisture_min_bp INTEGER NOT NULL, moisture_max_bp INTEGER NOT NULL,
+            permeability_min INTEGER NOT NULL, permeability_max INTEGER NOT NULL,
+            green_strength_min_dkpa INTEGER NOT NULL,
+            green_strength_max_dkpa INTEGER NOT NULL,
+            clay_min_bp INTEGER NOT NULL, clay_max_bp INTEGER NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE sand_tests (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
+            moisture_bp INTEGER NOT NULL, permeability INTEGER NOT NULL,
+            green_strength_dkpa INTEGER NOT NULL, clay_bp INTEGER NOT NULL,
+            verdict TEXT NOT NULL, tested_at TEXT NOT NULL,
+            actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE sand_events (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
+            kind TEXT NOT NULL, mass_g INTEGER NOT NULL,
+            mold_id INTEGER REFERENCES molds(id),
+            actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE mold_sand_consumption (
+            id INTEGER PRIMARY KEY,
+            mold_id INTEGER NOT NULL UNIQUE REFERENCES molds(id),
+            batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
+            mass_g INTEGER NOT NULL, cost_milli_cents INTEGER NOT NULL,
+            test_code TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL
+        );
+        """,
+    ),
 )
