@@ -25,7 +25,8 @@ def create_alloy(
             raise ValidationError(f"{label} must be between 1 and 3000 C, got {temp}")
     if melt_temp_c is not None and pour_temp_c is not None and pour_temp_c < melt_temp_c:
         raise ValidationError("pour temperature must not be below melt temperature")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "alloy", code) as entry:
+        entry.detail = f"family={family}"
         alloy_id = store.insert_unique(
             "INSERT INTO alloys (code, name, family, melt_temp_c, pour_temp_c, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?)",
@@ -33,7 +34,6 @@ def create_alloy(
             "alloy",
             code,
         )
-        store.audit(who, "create", "alloy", code, f"family={family}")
     return get_alloy(store, code) | {"id": alloy_id}
 
 
@@ -71,12 +71,12 @@ def list_alloys(
 
 def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.ALLOY_STATUSES, "status")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "set_status", "alloy", code) as entry:
         alloy = get_alloy(store, code)
         if alloy["status"] == status:
             raise ConflictError(f"alloy {alloy['code']} is already {status}")
         store.conn.execute("UPDATE alloys SET status = ? WHERE id = ?", (status, alloy["id"]))
-        store.audit(who, "set_status", "alloy", alloy["code"], f"status={status}")
+        entry.code, entry.detail = alloy["code"], f"status={status}"
     return get_alloy(store, code)
 
 
@@ -89,13 +89,13 @@ def set_hardness_spec(
         raise ValidationError(
             f"hardness spec must satisfy 0 < min <= max <= 1000 HB, got {min_hb}..{max_hb}"
         )
-    with store.mutation(actor) as who:
+    with store.audited(actor, "set_hardness_spec", "alloy", code) as entry:
         alloy = get_alloy(store, code)
         store.conn.execute(
             "UPDATE alloys SET hardness_min_hb = ?, hardness_max_hb = ? WHERE id = ?",
             (min_hb, max_hb, alloy["id"]),
         )
-        store.audit(who, "set_hardness_spec", "alloy", alloy["code"], f"{min_hb}..{max_hb} HB")
+        entry.code, entry.detail = alloy["code"], f"{min_hb}..{max_hb} HB"
     return get_alloy(store, code)
 
 
@@ -130,7 +130,7 @@ def set_chemistry(
         )
     if target_bp is not None and not (min_bp <= target_bp <= max_bp):
         raise ValidationError(f"target {target_bp} bp is outside {min_bp}..{max_bp} bp")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "set_chemistry", "alloy", code) as entry:
         alloy = get_alloy(store, code)
         others = store.aggregate(
             "SELECT COALESCE(SUM(min_bp), 0) AS s FROM chemistry "
@@ -147,7 +147,7 @@ def set_chemistry(
             "min_bp = excluded.min_bp, max_bp = excluded.max_bp, target_bp = excluded.target_bp",
             (alloy["id"], element, min_bp, max_bp, target_bp),
         )
-        store.audit(who, "set_chemistry", "alloy", alloy["code"], f"{element} {min_bp}..{max_bp}")
+        entry.code, entry.detail = alloy["code"], f"{element} {min_bp}..{max_bp}"
     return get_alloy(store, code)
 
 
