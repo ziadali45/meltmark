@@ -49,3 +49,15 @@ def test_savepoint_rolls_back_one_row(store: Store) -> None:
 
 def test_aggregate_always_returns_a_row(store: Store) -> None:
     assert store.aggregate("SELECT COUNT(*) AS n FROM alloys") == {"n": 0}
+
+
+def test_audited_writes_audit_only_on_success(store: Store) -> None:
+    with store.audited(" sam ", "create", "alloy", "raw-code") as entry:
+        entry.code, entry.detail = "GJL250", "family=iron"
+    rows = store.rows("SELECT actor, action, entity_code, detail FROM audit")
+    assert rows == [
+        {"actor": "sam", "action": "create", "entity_code": "GJL250", "detail": "family=iron"}
+    ]
+    with pytest.raises(RuntimeError), store.audited("sam", "create", "alloy", "X2"):
+        raise RuntimeError("mutation fails")
+    assert store.aggregate("SELECT COUNT(*) AS n FROM audit") == {"n": 1}
