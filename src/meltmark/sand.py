@@ -12,14 +12,21 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, clean_text, require_non_negative
+from meltmark.units import clean_code, clean_text, code_filter, parse_moment, require_non_negative
 
-# The four judged properties: (column stem, label, unit) for range checks.
+# The four judged properties: (measured key, label, unit, min column, max
+# column) so judging reads the batch's declared ranges by name.
 PROPERTIES = (
-    ("moisture_bp", "moisture", "bp"),
-    ("permeability", "permeability", "AFS"),
-    ("green_strength_dkpa", "green strength", "deci-kPa"),
-    ("clay_bp", "clay content", "bp"),
+    ("moisture_bp", "moisture", "bp", "moisture_min_bp", "moisture_max_bp"),
+    ("permeability", "permeability", "AFS", "permeability_min", "permeability_max"),
+    (
+        "green_strength_dkpa",
+        "green strength",
+        "deci-kPa",
+        "green_strength_min_dkpa",
+        "green_strength_max_dkpa",
+    ),
+    ("clay_bp", "clay content", "bp", "clay_min_bp", "clay_max_bp"),
 )
 
 
@@ -50,7 +57,8 @@ def create_batch(
     _check_range("green strength", *green_strength_dkpa, 10_000)
     _check_range("clay content", *clay_bp, 10_000)
     require_non_negative(cost_cents_per_kg, "sand cost per kg")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "sand_batch", code) as entry:
+        entry.detail = f"kind={kind}"
         store.insert_unique(
             "INSERT INTO sand_batches (code, name, kind, cost_cents_per_kg, "
             "moisture_min_bp, moisture_max_bp, permeability_min, permeability_max, "
@@ -74,7 +82,6 @@ def create_batch(
             "sand batch",
             code,
         )
-        store.audit(who, "create", "sand_batch", code, f"kind={kind}")
     return get_batch(store, code)
 
 
@@ -117,10 +124,124 @@ def list_batches(
 
 def set_batch_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.SAND_BATCH_STATUSES, "status")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "set_status", "sand_batch", code) as entry:
         batch = get_batch(store, code)
         if batch["status"] == status:
             raise ConflictError(f"sand batch {batch['code']} is already {status}")
         store.conn.execute("UPDATE sand_batches SET status = ? WHERE id = ?", (status, batch["id"]))
-        store.audit(who, "set_status", "sand_batch", batch["code"], f"status={status}")
+        entry.code, entry.detail = batch["code"], f"status={status}"
     return get_batch(store, code)
+
+
+def judge_test(batch: dict[str, Any], measured: dict[str, int]) -> dict[str, Any]:
+    """Judge measurements against a batch's declared ranges. A property
+    within a tenth of the range width from an edge warns (near_edge)
+    instead of failing; only below_min/above_max make the test fail."""
+    results: list[dict[str, Any]] = []
+    for key, label, unit, min_col, max_col in PROPERTIES:
+        low, high, value = int(batch[min_col]), int(batch[max_col]), measured[key]
+        if value < low:
+            verdict = "below_min"
+        elif value > high:
+            verdict = "above_max"
+        elif min(value - low, high - value) * 10 <= high - low:
+            verdict = "near_edge"
+        else:
+            verdict = "in_range"
+        results.append(
+            {
+                "property": label,
+                "unit": unit,
+                "measured": value,
+                "min": low,
+                "max": high,
+                "verdict": verdict,
+            }
+        )
+    failed = [r["property"] for r in results if r["verdict"] in ("below_min", "above_max")]
+    return {
+        "verdict": "out_of_spec" if failed else "in_spec",
+        "failed": failed,
+        "warnings": [r["property"] for r in results if r["verdict"] == "near_edge"],
+        "results": results,
+    }
+
+
+def record_test(
+    store: Store,
+    actor: str | None,
+    code: str,
+    batch_code: str,
+    moisture_bp: int,
+    permeability: int,
+    green_strength_dkpa: int,
+    clay_bp: int,
+    tested_at: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one sand lab test; the computed verdict is stored with it so
+    the judgement at the time stays on record."""
+    code = clean_code(code, "sand test code")
+    measured = {
+        "moisture_bp": moisture_bp,
+        "permeability": permeability,
+        "green_strength_dkpa": green_strength_dkpa,
+        "clay_bp": clay_bp,
+    }
+    for key, _label, _unit, _lo, _hi in PROPERTIES:
+        require_non_negative(measured[key], key)
+    if moisture_bp > 10_000 or clay_bp > 10_000:
+        raise ValidationError("moisture and clay cannot exceed 100% (10000 bp)")
+    stamp = parse_moment(tested_at, "tested at").isoformat() if tested_at else utc_now()
+    with store.audited(actor, "record_test", "sand_batch", batch_code) as entry:
+        batch = get_batch(store, batch_code)
+        judged = judge_test(batch, measured)
+        entry.code = batch["code"]
+        entry.detail = f"{code} {judged['verdict']}"
+        store.insert_unique(
+            "INSERT INTO sand_tests (code, batch_id, moisture_bp, permeability, "
+            "green_strength_dkpa, clay_bp, verdict, tested_at, actor, notes, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                batch["id"],
+                moisture_bp,
+                permeability,
+                green_strength_dkpa,
+                clay_bp,
+                judged["verdict"],
+                stamp,
+                entry.actor,
+                notes.strip(),
+                utc_now(),
+            ),
+            "sand test",
+            code,
+        )
+    return get_test(store, code) | {"judgement": judged}
+
+
+def get_test(store: Store, code: str) -> dict[str, Any]:
+    code = clean_code(code, "sand test code")
+    return store.one_or_raise(
+        "SELECT t.*, b.code AS batch_code FROM sand_tests t "
+        "JOIN sand_batches b ON b.id = t.batch_id WHERE t.code = ?",
+        (code,),
+        "sand test",
+        code,
+    )
+
+
+def list_tests(
+    store: Store, batch_code: str | None = None, verdict: str | None = None
+) -> list[dict[str, Any]]:
+    """Sand tests oldest first, optionally one batch or one verdict."""
+    return store.filtered(
+        "SELECT t.*, b.code AS batch_code FROM sand_tests t "
+        "JOIN sand_batches b ON b.id = t.batch_id",
+        [
+            code_filter("b.code = ?", batch_code, "sand batch code"),
+            specs.member_filter("t.verdict = ?", verdict, specs.SAND_VERDICTS, "verdict"),
+        ],
+        "t.tested_at, t.code",
+    )
