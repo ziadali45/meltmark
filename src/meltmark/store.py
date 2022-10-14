@@ -20,6 +20,19 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+class AuditEntry:
+    """One mutation's audit record, filled in while the mutation runs and
+    written by Store.audited when the block succeeds. The code may be
+    refined to the canonical business code once the row is re-read."""
+
+    def __init__(self, actor: str, action: str, entity: str, code: str) -> None:
+        self.actor = actor
+        self.action = action
+        self.entity = entity
+        self.code = code
+        self.detail = ""
+
+
 class Store:
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -97,6 +110,18 @@ class Store:
         who = clean_actor(actor)
         with self.transaction():
             yield who
+
+    @contextmanager
+    def audited(
+        self, actor: str | None, action: str, entity: str, code: str
+    ) -> Iterator[AuditEntry]:
+        """A mutation that audits itself: the actor is required and cleaned,
+        the block runs in the one transaction, and the audit row lands in
+        the same transaction only when the block succeeds."""
+        entry = AuditEntry(clean_actor(actor), action, entity, code)
+        with self.transaction():
+            yield entry
+            self.audit(entry.actor, entry.action, entry.entity, entry.code, entry.detail)
 
     @contextmanager
     def savepoint(self, name: str) -> Iterator[None]:
