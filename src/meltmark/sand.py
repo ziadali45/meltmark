@@ -7,12 +7,21 @@ mold preparation is strict: a batch may only be consumed into a mold when
 its latest test is in spec; an untested or out-of-spec batch blocks, and
 a passing test within a tenth of any range edge warns instead."""
 
+import sqlite3
 from typing import Any
 
-from meltmark import specs
+from meltmark import molds, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, clean_text, code_filter, parse_moment, require_non_negative
+from meltmark.units import (
+    clean_code,
+    clean_text,
+    code_filter,
+    like_pattern,
+    parse_moment,
+    require_non_negative,
+    require_positive,
+)
 
 # The four judged properties: (measured key, label, unit, min column, max
 # column) so judging reads the batch's declared ranges by name.
@@ -107,7 +116,10 @@ def get_batch(store: Store, code: str) -> dict[str, Any]:
 
 
 def list_batches(
-    store: Store, kind: str | None = None, status: str | None = None
+    store: Store,
+    kind: str | None = None,
+    status: str | None = None,
+    search: str | None = None,
 ) -> list[dict[str, Any]]:
     rows = store.filtered(
         "SELECT b.*, (SELECT verdict FROM sand_tests t WHERE t.batch_id = b.id "
@@ -116,6 +128,7 @@ def list_batches(
         [
             specs.member_filter("b.kind = ?", kind, specs.SAND_KINDS, "sand kind"),
             specs.member_filter("b.status = ?", status, specs.SAND_BATCH_STATUSES, "status"),
+            ("b.name LIKE ? ESCAPE '\\'", like_pattern(search) if search else None),
         ],
         "b.code",
     )
@@ -245,3 +258,117 @@ def list_tests(
         ],
         "t.tested_at, t.code",
     )
+
+
+def record_event(
+    store: Store,
+    actor: str | None,
+    code: str,
+    batch_code: str,
+    kind: str,
+    mass_g: int,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Move sand stock: prepare and reclaim add mass, discard removes it,
+    adjust sets a counted correction (signed). Stock may never go
+    negative; the event and the new stock land in one transaction."""
+    code = clean_code(code, "sand event code")
+    kind = specs.check_member(kind, specs.SAND_EVENT_KINDS, "sand event kind")
+    if kind == "adjust":
+        if mass_g == 0:
+            raise ValidationError("a sand adjustment must not be zero")
+    else:
+        require_positive(mass_g, "sand event mass")
+    delta = -mass_g if kind == "discard" else mass_g
+    with store.audited(actor, f"sand_{kind}", "sand_batch", batch_code) as entry:
+        batch = get_batch(store, batch_code)
+        if batch["status"] == "retired" and kind in ("prepare", "reclaim"):
+            raise ConflictError(f"sand batch {batch['code']} is retired; no new stock")
+        new_stock = int(batch["stock_g"]) + delta
+        if new_stock < 0:
+            raise ConflictError(
+                f"sand batch {batch['code']} holds {batch['stock_g']} g; cannot remove {-delta} g"
+            )
+        entry.code, entry.detail = batch["code"], f"{code} {delta:+d}g stock={new_stock}g"
+        store.insert_unique(
+            "INSERT INTO sand_events (code, batch_id, kind, mass_g, actor, notes, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (code, batch["id"], kind, mass_g, entry.actor, notes.strip(), utc_now()),
+            "sand event",
+            code,
+        )
+        store.conn.execute(
+            "UPDATE sand_batches SET stock_g = ? WHERE id = ?", (new_stock, batch["id"])
+        )
+    return get_batch(store, batch_code) | {"event_code": code, "delta_g": delta}
+
+
+def consume_for_mold(
+    store: Store, actor: str | None, mold_code: str, batch_code: str, mass_g: int
+) -> dict[str, Any]:
+    """Consume sand into a prepared mold. The documented rule blocks when
+    the batch is not active, has no test, or its latest test is out of
+    spec; a passing test near a range edge returns warnings instead.
+    Cost is exact milli-cents: grams times cents per kilogram."""
+    require_positive(mass_g, "sand consumption mass")
+    with store.audited(actor, "consume_sand", "mold", mold_code) as entry:
+        mold = molds.get_mold(store, mold_code)
+        molds.require_prepared(mold, "sand is consumed while the mold is prepared")
+        batch = get_batch(store, batch_code)
+        if batch["status"] != "active":
+            raise ConflictError(f"sand batch {batch['code']} is {batch['status']}")
+        latest = batch["latest_test"]
+        if latest is None:
+            raise ConflictError(f"sand batch {batch['code']} has no test; test it first")
+        if latest["verdict"] != "in_spec":
+            raise ConflictError(
+                f"sand batch {batch['code']} latest test {latest['code']} is out of spec; "
+                "mold preparation is blocked"
+            )
+        if mass_g > int(batch["stock_g"]):
+            raise ConflictError(
+                f"sand batch {batch['code']} holds {batch['stock_g']} g, cannot consume {mass_g} g"
+            )
+        judged = judge_test(batch, {key: int(latest[key]) for key, *_ in PROPERTIES})
+        cost_mc = mass_g * int(batch["cost_cents_per_kg"])
+        entry.code = mold["code"]
+        entry.detail = f"batch={batch['code']} {mass_g}g test={latest['code']}"
+        try:
+            store.conn.execute(
+                "INSERT INTO mold_sand_consumption (mold_id, batch_id, mass_g, "
+                "cost_milli_cents, test_code, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (mold["id"], batch["id"], mass_g, cost_mc, latest["code"], entry.actor, utc_now()),
+            )
+        except sqlite3.IntegrityError as exc:
+            raise ConflictError(f"mold {mold['code']} already has sand consumption") from exc
+        store.conn.execute(
+            "UPDATE sand_batches SET stock_g = stock_g - ? WHERE id = ?", (mass_g, batch["id"])
+        )
+    return {
+        "mold_code": mold["code"],
+        "batch_code": batch["code"],
+        "mass_g": mass_g,
+        "cost_milli_cents": cost_mc,
+        "cost_cents": cost_mc // 1000,
+        "cost_remainder_milli_cents": cost_mc % 1000,
+        "test_code": latest["code"],
+        "warnings": judged["warnings"],
+    }
+
+
+def mold_sand_cost(store: Store, mold_code: str) -> dict[str, Any]:
+    """Sand cost recorded for one mold, or a zero record when none was
+    consumed (older molds predate sand tracking)."""
+    mold = molds.get_mold(store, mold_code)
+    row = store.one(
+        "SELECT c.mass_g, c.cost_milli_cents, c.test_code, b.code AS batch_code "
+        "FROM mold_sand_consumption c JOIN sand_batches b ON b.id = c.batch_id "
+        "WHERE c.mold_id = ?",
+        (mold["id"],),
+    )
+    if row is None:
+        return {"mold_code": mold["code"], "batch_code": None, "mass_g": 0, "cost_cents": 0}
+    row["mold_code"] = mold["code"]
+    row["cost_cents"] = int(row["cost_milli_cents"]) // 1000
+    row["cost_remainder_milli_cents"] = int(row["cost_milli_cents"]) % 1000
+    return row
