@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (182)
+## Commands (191)
 
 | Command | Purpose |
 | --- | --- |
@@ -96,6 +96,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `core show CODE` | Show one core batch with binder share |
 | `core list [--mold] [--status]` | List core batches |
 | `core set-status CODE installed\|scrapped` | Install or scrap a core batch |
+| `sand add --code --name --kind --moisture-min --moisture-max --permeability-min --permeability-max --green-strength-min --green-strength-max --clay-min --clay-max [--cost-per-kg]` | Register a sand batch with its test ranges (percent, AFS, kPa) |
+| `sand show CODE` | Show one sand batch with its latest test and usability |
+| `sand list [--kind] [--status] [--search]` | List sand batches with latest verdicts |
+| `sand set-status CODE active\|quarantined\|retired` | Change a sand batch status |
+| `sand test-add --code --batch --moisture --permeability --green-strength --clay [--tested-at] [--notes]` | Record a sand lab test; exit 1 when out of spec |
+| `sand test-list [--batch] [--verdict]` | List sand lab tests |
+| `sand event --code --batch --kind prepare\|reclaim\|discard\|adjust --mass-kg [--notes]` | Move sand stock (adjust is signed) |
+| `sand consume --mold --batch --mass-kg` | Consume sand into a prepared mold; blocked when the latest test is out of spec |
+| `sand mold-cost MOLD` | Sand mass and exact cost recorded for a mold |
 | `core totals MOLD` | Sand and binder totals for a mold |
 | `ladle add --code --name --capacity-kg [--lining-limit]` | Add a ladle |
 | `ladle list [--status]` | List ladles with lining life |
