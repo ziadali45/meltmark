@@ -175,6 +175,14 @@ SAND_BATCH_STATUSES = ("active", "quarantined", "retired")
 SAND_EVENT_KINDS = ("prepare", "reclaim", "discard", "adjust")
 SAND_VERDICTS = ("in_spec", "out_of_spec")
 
+# Melt chemistry lab. Spectrometer readings are integer ppm per element
+# (100 ppm = 1 bp); a heat with a final reading needs a release decision
+# before pouring, and an explicit hold always blocks the pour.
+SAMPLE_KINDS = ("preliminary", "final")
+HEAT_DECISIONS = ("released", "held")
+# A single correction addition may not exceed this share of the melt mass.
+MAX_CORRECTION_BP = 500
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
