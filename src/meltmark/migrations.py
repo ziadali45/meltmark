@@ -696,4 +696,37 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        17,
+        """
+        CREATE TABLE spectrometer_readings (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            sample_kind TEXT NOT NULL, taken_at TEXT NOT NULL,
+            actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE reading_elements (
+            id INTEGER PRIMARY KEY,
+            reading_id INTEGER NOT NULL REFERENCES spectrometer_readings(id),
+            element TEXT NOT NULL, ppm INTEGER NOT NULL,
+            UNIQUE (reading_id, element)
+        );
+        CREATE TABLE heat_decisions (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            reading_id INTEGER REFERENCES spectrometer_readings(id),
+            decision TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL
+        );
+        CREATE TABLE correction_additions (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            element TEXT NOT NULL, grams INTEGER NOT NULL,
+            grade_bp INTEGER NOT NULL, recovery_bp INTEGER NOT NULL,
+            predicted_ppm INTEGER NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL
+        );
+        """,
+    ),
 )
