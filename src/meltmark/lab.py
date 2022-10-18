@@ -128,3 +128,105 @@ def list_readings(
         ],
         "r.taken_at, r.code",
     )
+
+
+def latest_reading(store: Store, heat_code: str) -> dict[str, Any] | None:
+    heat = heats.get_heat(store, heat_code)
+    row = store.one(
+        "SELECT code FROM spectrometer_readings WHERE heat_id = ? "
+        "ORDER BY taken_at DESC, id DESC LIMIT 1",
+        (heat["id"],),
+    )
+    return get_reading(store, row["code"]) if row else None
+
+
+def _ceil_div(numerator: int, denominator: int) -> int:
+    return -(-numerator // denominator)
+
+
+def plan_correction(
+    store: Store,
+    heat_code: str,
+    element: str,
+    grade_bp: int,
+    recovery_bp: int = 10_000,
+    target_bp: int | None = None,
+) -> dict[str, Any]:
+    """Grams of ferroalloy that lift one element from the latest reading
+    to its target (the alloy spec target, else the range midpoint).
+
+    Exact ceiling division on the mass balance, so the predicted ppm
+    after the addition is at or above target, never a float estimate.
+    An element already above target gets a dilution plan instead: grams
+    of element-free base metal that bring it down to target. Either plan
+    is capped at MAX_CORRECTION_BP of the melt mass."""
+    element = specs.check_element(element)
+    if not (0 < grade_bp <= 10_000):
+        raise ValidationError(f"ferroalloy grade must be 0..100%, got {grade_bp} bp")
+    if not (0 < recovery_bp <= 10_000):
+        raise ValidationError(f"recovery must be 0..100%, got {recovery_bp} bp")
+    heat = heats.get_heat(store, heat_code)
+    melt_g = int(heat["charge_mass_g"])
+    if melt_g <= 0:
+        raise ConflictError(f"heat {heat['code']} has no charge mass to correct")
+    reading = latest_reading(store, heat_code)
+    if reading is None or element not in reading["elements"]:
+        raise ConflictError(f"heat {heat['code']} has no {element} reading to correct from")
+    current_ppm = int(reading["elements"][element])
+    if target_bp is None:
+        alloy = alloys.get_alloy(store, heat["alloy_code"])
+        spec = next((s for s in alloy["chemistry"] if s["element"] == element), None)
+        if spec is None:
+            raise ValidationError(
+                f"alloy {alloy['code']} has no {element} specification; pass a target"
+            )
+        target_bp = spec["target_bp"] or (spec["min_bp"] + spec["max_bp"]) // 2
+    if not (0 < target_bp <= 10_000):
+        raise ValidationError(f"target must be 0..100%, got {target_bp} bp")
+    target_ppm = target_bp * 100
+    cap_g = melt_g * specs.MAX_CORRECTION_BP // 10_000
+    if current_ppm == target_ppm:
+        return {
+            "heat_code": heat["code"],
+            "element": element,
+            "kind": "none",
+            "grams": 0,
+            "current_ppm": current_ppm,
+            "target_ppm": target_ppm,
+            "predicted_ppm": current_ppm,
+            "cap_g": cap_g,
+        }
+    if current_ppm < target_ppm:
+        denominator = grade_bp * recovery_bp - 100 * target_ppm
+        if denominator <= 0:
+            raise ValidationError(
+                f"grade {grade_bp} bp at {recovery_bp} bp recovery can never "
+                f"reach {target_bp} bp in the melt"
+            )
+        grams = _ceil_div(100 * melt_g * (target_ppm - current_ppm), denominator)
+        kind = "addition"
+        predicted = (current_ppm * melt_g + grams * grade_bp * recovery_bp // 100) // (
+            melt_g + grams
+        )
+    else:
+        grams = _ceil_div(melt_g * (current_ppm - target_ppm), target_ppm)
+        kind = "dilution"
+        predicted = current_ppm * melt_g // (melt_g + grams)
+    if grams > cap_g:
+        raise ConflictError(
+            f"{kind} of {grams} g exceeds the correction cap {cap_g} g "
+            f"({specs.MAX_CORRECTION_BP} bp of melt {melt_g} g); split or re-plan the heat"
+        )
+    return {
+        "heat_code": heat["code"],
+        "element": element,
+        "kind": kind,
+        "grams": grams,
+        "grade_bp": grade_bp,
+        "recovery_bp": recovery_bp,
+        "current_ppm": current_ppm,
+        "target_ppm": target_ppm,
+        "predicted_ppm": predicted,
+        "cap_g": cap_g,
+        "reading_code": reading["code"],
+    }
