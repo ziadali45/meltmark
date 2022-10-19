@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (191)
+## Commands (198)
 
 | Command | Purpose |
 | --- | --- |
@@ -105,6 +105,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `sand event --code --batch --kind prepare\|reclaim\|discard\|adjust --mass-kg [--notes]` | Move sand stock (adjust is signed) |
 | `sand consume --mold --batch --mass-kg` | Consume sand into a prepared mold; blocked when the latest test is out of spec |
 | `sand mold-cost MOLD` | Sand mass and exact cost recorded for a mold |
+| `lab reading-add --code --heat --kind preliminary\|final [--taken-at] [--notes] ELEMENT=PPM...` | Record a spectrometer reading; exit 1 when it fails the alloy spec |
+| `lab reading-list [--heat] [--kind]` | List spectrometer readings |
+| `lab correction-plan --heat --element --grade [--recovery] [--target]` | Exact ferroalloy grams to reach target (percent) |
+| `lab correction-record --code --heat --element --grade [--recovery] [--target]` | Record the planned correction addition as made |
+| `lab decide --code --heat --decision released\|held [--reason]` | Release or hold a heat on its final reading |
+| `lab status HEAT` | Lab status; exit 1 when pouring is blocked |
+| `lab certificate CODE [--lot]` | Certificate of analysis for a heat, or for a lot's heat |
 | `core totals MOLD` | Sand and binder totals for a mold |
 | `ladle add --code --name --capacity-kg [--lining-limit]` | Add a ladle |
 | `ladle list [--status]` | List ladles with lining life |
