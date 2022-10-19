@@ -230,3 +230,125 @@ def plan_correction(
         "cap_g": cap_g,
         "reading_code": reading["code"],
     }
+
+
+def record_correction(
+    store: Store,
+    actor: str | None,
+    code: str,
+    heat_code: str,
+    element: str,
+    *,
+    grade_bp: int,
+    recovery_bp: int = 10_000,
+    target_bp: int | None = None,
+) -> dict[str, Any]:
+    """Record the planned correction addition as actually made. The plan is
+    recomputed inside the transaction from the latest reading, so the
+    stored grams and predicted ppm are the ones the rule produced."""
+    code = clean_code(code, "correction code")
+    with store.audited(actor, "correction", "heat", heat_code) as entry:
+        plan = plan_correction(store, heat_code, element, grade_bp, recovery_bp, target_bp)
+        if plan["kind"] != "addition" or plan["grams"] <= 0:
+            raise ConflictError(
+                f"heat {plan['heat_code']} {plan['element']} needs {plan['kind']}, "
+                "not a correction addition"
+            )
+        heat = heats.get_heat(store, heat_code)
+        entry.code = heat["code"]
+        entry.detail = f"{code} {plan['element']} {plan['grams']}g"
+        store.insert_unique(
+            "INSERT INTO correction_additions (code, heat_id, element, grams, grade_bp, "
+            "recovery_bp, predicted_ppm, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                heat["id"],
+                plan["element"],
+                plan["grams"],
+                grade_bp,
+                recovery_bp,
+                plan["predicted_ppm"],
+                entry.actor,
+                utc_now(),
+            ),
+            "correction addition",
+            code,
+        )
+    return plan | {"code": code, "recorded": True}
+
+
+def decide_heat(
+    store: Store,
+    actor: str | None,
+    code: str,
+    heat_code: str,
+    decision: str,
+    reason: str = "",
+) -> dict[str, Any]:
+    """Release or hold a heat on its latest final reading. Release needs a
+    final reading that passes the alloy specification, unless a reason is
+    recorded as an explicit override; a hold always needs its reason."""
+    code = clean_code(code, "decision code")
+    decision = specs.check_member(decision, specs.HEAT_DECISIONS, "decision")
+    with store.audited(actor, f"heat_{decision}", "heat", heat_code) as entry:
+        heat = heats.get_heat(store, heat_code)
+        row = store.one(
+            "SELECT code FROM spectrometer_readings WHERE heat_id = ? "
+            "AND sample_kind = 'final' ORDER BY taken_at DESC, id DESC LIMIT 1",
+            (heat["id"],),
+        )
+        if row is None:
+            raise ConflictError(f"heat {heat['code']} has no final reading to decide on")
+        reading = get_reading(store, row["code"])
+        if decision == "released" and not reading["comparison"]["passed"] and not reason.strip():
+            raise ConflictError(
+                f"final reading {reading['code']} does not pass the "
+                f"{heat['alloy_code']} specification; hold it or record an override reason"
+            )
+        if decision == "held" and not reason.strip():
+            raise ValidationError("holding a heat needs a reason")
+        entry.code = heat["code"]
+        entry.detail = f"{code} reading={reading['code']}"
+        store.insert_unique(
+            "INSERT INTO heat_decisions (code, heat_id, reading_id, decision, reason, "
+            "actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (code, heat["id"], reading["id"], decision, reason.strip(), entry.actor, utc_now()),
+            "heat decision",
+            code,
+        )
+    return heat_lab_status(store, heat_code)
+
+
+def heat_lab_status(store: Store, heat_code: str) -> dict[str, Any]:
+    """Where a heat stands with the lab: latest reading, latest decision,
+    and whether pouring is blocked. The rule: an explicit hold blocks;
+    a final reading with no release after it blocks; heats the lab has
+    not engaged (no final reading) pour as before."""
+    heat = heats.get_heat(store, heat_code)
+    decision = store.one(
+        "SELECT d.code, d.decision, d.reason, d.actor, d.created_at, "
+        "r.code AS reading_code FROM heat_decisions d "
+        "LEFT JOIN spectrometer_readings r ON r.id = d.reading_id "
+        "WHERE d.heat_id = ? ORDER BY d.id DESC LIMIT 1",
+        (heat["id"],),
+    )
+    final = store.one(
+        "SELECT code FROM spectrometer_readings WHERE heat_id = ? "
+        "AND sample_kind = 'final' ORDER BY taken_at DESC, id DESC LIMIT 1",
+        (heat["id"],),
+    )
+    blocked_reason = None
+    if decision is not None and decision["decision"] == "held":
+        blocked_reason = f"heat {heat['code']} is held by the lab: {decision['reason']}"
+    elif final is not None and (decision is None or decision["reading_code"] != final["code"]):
+        blocked_reason = (
+            f"heat {heat['code']} final reading {final['code']} has no release decision"
+        )
+    return {
+        "heat_code": heat["code"],
+        "alloy_code": heat["alloy_code"],
+        "latest_final_reading": final["code"] if final else None,
+        "decision": decision,
+        "pour_blocked": blocked_reason is not None,
+        "blocked_reason": blocked_reason,
+    }
