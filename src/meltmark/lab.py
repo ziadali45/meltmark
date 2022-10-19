@@ -8,7 +8,7 @@ target given the ferroalloy grade and recovery, never a float."""
 
 from typing import Any
 
-from meltmark import alloys, heats, specs
+from meltmark import alloys, heats, lots, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, code_filter, parse_moment
@@ -352,3 +352,62 @@ def heat_lab_status(store: Store, heat_code: str) -> dict[str, Any]:
         "pour_blocked": blocked_reason is not None,
         "blocked_reason": blocked_reason,
     }
+
+
+def certificate_of_analysis(store: Store, heat_code: str) -> dict[str, Any]:
+    """Certificate of analysis data for one heat: alloy specification,
+    final reading in ppm and bp, corrections made, release decision, and
+    the lots poured from the heat. A heat without a final reading gets
+    a certificate that says so instead of inventing chemistry."""
+    heat = heats.get_heat(store, heat_code)
+    alloy = alloys.get_alloy(store, heat["alloy_code"])
+    status = heat_lab_status(store, heat_code)
+    reading = None
+    if status["latest_final_reading"]:
+        reading = get_reading(store, status["latest_final_reading"])
+    corrections = store.rows(
+        "SELECT code, element, grams, grade_bp, recovery_bp, predicted_ppm, actor, "
+        "created_at FROM correction_additions WHERE heat_id = ? ORDER BY id",
+        (heat["id"],),
+    )
+    heat_lots = store.rows(
+        "SELECT l.code AS lot_code, o.code AS order_code, c.code AS customer_code "
+        "FROM lots l JOIN molds m ON m.id = l.mold_id "
+        "JOIN orders o ON o.id = l.order_id JOIN customers c ON c.id = o.customer_id "
+        "WHERE m.heat_id = ? ORDER BY l.code",
+        (heat["id"],),
+    )
+    return {
+        "heat_code": heat["code"],
+        "alloy_code": alloy["code"],
+        "alloy_name": alloy["name"],
+        "furnace_code": heat["furnace_code"],
+        "heat_status": heat["status"],
+        "specification": alloy["chemistry"],
+        "final_reading": (
+            {
+                "code": reading["code"],
+                "taken_at": reading["taken_at"],
+                "elements_ppm": reading["elements"],
+                "comparison": reading["comparison"],
+            }
+            if reading
+            else None
+        ),
+        "corrections": corrections,
+        "decision": status["decision"],
+        "lots": heat_lots,
+    }
+
+
+def lot_certificate(store: Store, lot_code: str) -> dict[str, Any]:
+    """Certificate of analysis for the heat behind one casting lot."""
+    lot = lots.get_lot(store, lot_code)
+    mold = store.one(
+        "SELECT h.code AS heat_code FROM molds m LEFT JOIN heats h ON h.id = m.heat_id "
+        "WHERE m.code = ?",
+        (lot["mold_code"],),
+    )
+    if mold is None or mold["heat_code"] is None:
+        raise ConflictError(f"lot {lot['code']} has no heat to certify")
+    return certificate_of_analysis(store, mold["heat_code"]) | {"lot_code": lot["code"]}
