@@ -729,4 +729,48 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        18,
+        """
+        CREATE TABLE employees (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL, role TEXT NOT NULL,
+            rate_cents_per_minute INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active', hired_on TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE employee_skills (
+            id INTEGER PRIMARY KEY,
+            employee_id INTEGER NOT NULL REFERENCES employees(id),
+            skill TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 1,
+            certified_until TEXT, UNIQUE (employee_id, skill)
+        );
+        CREATE TABLE shifts (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL, start_minute INTEGER NOT NULL,
+            end_minute INTEGER NOT NULL, created_at TEXT NOT NULL
+        );
+        CREATE TABLE shift_rosters (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            employee_id INTEGER NOT NULL REFERENCES employees(id),
+            shift_id INTEGER NOT NULL REFERENCES shifts(id),
+            work_date TEXT NOT NULL,
+            UNIQUE (employee_id, shift_id, work_date)
+        );
+        CREATE TABLE labour_bookings (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            employee_id INTEGER NOT NULL REFERENCES employees(id),
+            target_kind TEXT NOT NULL,
+            heat_id INTEGER REFERENCES heats(id),
+            order_id INTEGER REFERENCES orders(id),
+            work_order_id INTEGER REFERENCES work_orders(id),
+            lot_id INTEGER REFERENCES lots(id), step TEXT NOT NULL DEFAULT '',
+            work_date TEXT NOT NULL, minutes INTEGER NOT NULL,
+            regular_minutes INTEGER NOT NULL, overtime_minutes INTEGER NOT NULL,
+            rate_cents_per_minute INTEGER NOT NULL,
+            cost_milli_cents INTEGER NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL
+        );
+        """,
+    ),
 )

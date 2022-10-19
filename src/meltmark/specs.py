@@ -183,6 +183,17 @@ HEAT_DECISIONS = ("released", "held")
 # A single correction addition may not exceed this share of the melt mass.
 MAX_CORRECTION_BP = 500
 
+# Crew, shifts and labour. Rates are integer cents per minute; overtime
+# past the daily threshold pays time-and-a-half, kept exact in milli-cents.
+# Skills gate sign-off: pouring, heat treatment and inspection decisions
+# name a certified employee, recorded as attribution, not authentication.
+EMPLOYEE_ROLES = ("melter", "molder", "fettler", "inspector", "maintenance", "supervisor", "other")
+EMPLOYEE_STATUSES = ("active", "inactive")
+SKILLS = ("pouring", "heat_treatment", "inspection", "melting", "molding", "maintenance")
+LABOUR_TARGETS = ("heat", "order", "work_order", "route_step")
+OVERTIME_THRESHOLD_MINUTES = 480
+MAX_BOOKING_MINUTES = 960
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
