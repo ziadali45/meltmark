@@ -7,7 +7,7 @@ ladle becomes returns stock that later heats can charge."""
 
 from typing import Any
 
-from meltmark import alloys, heats, ladles, molds, specs
+from meltmark import alloys, heats, lab, ladles, molds, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, parse_moment, require_non_negative, require_positive
@@ -46,13 +46,17 @@ def start_pour(
     temp_c: int | None = None,
     at: str | None = None,
 ) -> dict[str, Any]:
-    """Open a pour: heat must be melted, ladle pourable (available,
-    preheated, lining left). The ladle is in_use until the pour finishes."""
+    """Open a pour: heat must be melted and lab-released when the lab has
+    engaged it, ladle pourable (available, preheated, lining left). The
+    ladle is in_use until the pour finishes."""
     code = clean_code(code, "pour code")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "start", "pour", code) as entry:
         heat = heats.get_heat(store, heat_code)
         if heat["status"] != "melted":
             raise ConflictError(f"heat {heat['code']} is {heat['status']}; only melted heats pour")
+        lab_status = lab.heat_lab_status(store, heat["code"])
+        if lab_status["pour_blocked"]:
+            raise ConflictError(str(lab_status["blocked_reason"]))
         ladle = ladles.require_pourable(store, ladle_code)
         if temp_c is not None:
             check_pour_temperature(alloys.get_alloy(store, heat["alloy_code"]), temp_c)
@@ -65,7 +69,7 @@ def start_pour(
             code,
         )
         store.conn.execute("UPDATE ladles SET status = 'in_use' WHERE id = ?", (ladle["id"],))
-        store.audit(who, "start", "pour", code, f"heat={heat['code']} ladle={ladle['code']}")
+        entry.detail = f"heat={heat['code']} ladle={ladle['code']}"
     return get_pour(store, code)
 
 
