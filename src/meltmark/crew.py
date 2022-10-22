@@ -12,7 +12,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, clean_text, parse_date, require_non_negative
+from meltmark.units import clean_code, clean_text, code_filter, parse_date, require_non_negative
 
 
 def create_employee(
@@ -132,3 +132,128 @@ def require_skill(
             f"employee {employee['code']} {skill} certification expired {held['certified_until']}"
         )
     return employee
+
+
+def create_shift(
+    store: Store,
+    actor: str | None,
+    code: str,
+    name: str,
+    start_minute: int,
+    end_minute: int,
+) -> dict[str, Any]:
+    """A shift window in minutes from midnight; an end at or before the
+    start wraps past midnight (night shift), duration stays positive."""
+    code = clean_code(code, "shift code")
+    name = clean_text(name, "shift name")
+    for label, minute in (("start", start_minute), ("end", end_minute)):
+        if not (0 <= minute < 1_440):
+            raise ValidationError(f"shift {label} minute must be 0..1439, got {minute}")
+    if start_minute == end_minute:
+        raise ValidationError("a shift cannot start and end at the same minute")
+    with store.audited(actor, "create", "shift", code) as entry:
+        entry.detail = f"{start_minute}-{end_minute}"
+        store.insert_unique(
+            "INSERT INTO shifts (code, name, start_minute, end_minute, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (code, name, start_minute, end_minute, utc_now()),
+            "shift",
+            code,
+        )
+    return get_shift(store, code)
+
+
+def shift_duration_minutes(shift: dict[str, Any]) -> int:
+    start, end = int(shift["start_minute"]), int(shift["end_minute"])
+    return end - start if end > start else end + 1_440 - start
+
+
+def get_shift(store: Store, code: str) -> dict[str, Any]:
+    code = clean_code(code, "shift code")
+    row = store.one_or_raise("SELECT * FROM shifts WHERE code = ?", (code,), "shift", code)
+    row["duration_minutes"] = shift_duration_minutes(row)
+    row["wraps_midnight"] = int(row["end_minute"]) <= int(row["start_minute"])
+    return row
+
+
+def list_shifts(store: Store) -> list[dict[str, Any]]:
+    rows = store.rows("SELECT * FROM shifts ORDER BY start_minute, code")
+    for row in rows:
+        row["duration_minutes"] = shift_duration_minutes(row)
+    return rows
+
+
+def _windows_overlap(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Overlap on a 24h clock, treating wrapped windows as two pieces."""
+
+    def pieces(shift: dict[str, Any]) -> list[tuple[int, int]]:
+        start, end = int(shift["start_minute"]), int(shift["end_minute"])
+        return [(start, end)] if end > start else [(start, 1_440), (0, end)]
+
+    return any(
+        a_start < b_end and b_start < a_end
+        for a_start, a_end in pieces(a)
+        for b_start, b_end in pieces(b)
+    )
+
+
+def roster_employee(
+    store: Store,
+    actor: str | None,
+    code: str,
+    employee_code: str,
+    shift_code: str,
+    work_date: str,
+) -> dict[str, Any]:
+    """Put an employee on a shift for one date. Overlapping shifts on the
+    same date conflict; split shifts that do not overlap are allowed."""
+    code = clean_code(code, "roster code")
+    day = parse_date(work_date, "work date").isoformat()
+    with store.audited(actor, "roster", "employee", employee_code) as entry:
+        employee = get_employee(store, employee_code)
+        if employee["status"] != "active":
+            raise ConflictError(f"employee {employee['code']} is {employee['status']}")
+        shift = get_shift(store, shift_code)
+        existing = store.rows(
+            "SELECT s.* FROM shift_rosters r JOIN shifts s ON s.id = r.shift_id "
+            "WHERE r.employee_id = ? AND r.work_date = ?",
+            (employee["id"], day),
+        )
+        for other in existing:
+            if _windows_overlap(shift, other):
+                raise ConflictError(
+                    f"employee {employee['code']} already works shift "
+                    f"{other['code']} on {day}, overlapping {shift['code']}"
+                )
+        entry.code = employee["code"]
+        entry.detail = f"{code} shift={shift['code']} date={day}"
+        store.insert_unique(
+            "INSERT INTO shift_rosters (code, employee_id, shift_id, work_date) "
+            "VALUES (?, ?, ?, ?)",
+            (code, employee["id"], shift["id"], day),
+            "roster entry",
+            code,
+        )
+    return {
+        "code": code,
+        "employee_code": employee["code"],
+        "shift_code": shift["code"],
+        "work_date": day,
+        "duration_minutes": shift["duration_minutes"],
+    }
+
+
+def list_roster(
+    store: Store, work_date: str | None = None, employee_code: str | None = None
+) -> list[dict[str, Any]]:
+    day = parse_date(work_date, "work date").isoformat() if work_date else None
+    return store.filtered(
+        "SELECT r.code, r.work_date, e.code AS employee_code, e.name AS employee_name, "
+        "s.code AS shift_code, s.start_minute, s.end_minute FROM shift_rosters r "
+        "JOIN employees e ON e.id = r.employee_id JOIN shifts s ON s.id = r.shift_id",
+        [
+            ("r.work_date = ?", day),
+            code_filter("e.code = ?", employee_code, "employee code"),
+        ],
+        "r.work_date, s.start_minute, e.code",
+    )
