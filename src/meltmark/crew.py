@@ -9,7 +9,7 @@ employee is recorded, the actor who entered it stays in the audit."""
 from datetime import date
 from typing import Any
 
-from meltmark import specs
+from meltmark import heats, lots, maintenance, orders, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, code_filter, parse_date, require_non_negative
@@ -257,3 +257,118 @@ def list_roster(
         ],
         "r.work_date, s.start_minute, e.code",
     )
+
+
+def _resolve_target(
+    store: Store, target_kind: str, target_code: str, step: str
+) -> dict[str, int | None]:
+    """Resolve a booking target to its foreign keys, validating that the
+    named heat/order/work order/lot (and route step) really exists."""
+    keys: dict[str, int | None] = {
+        "heat_id": None,
+        "order_id": None,
+        "work_order_id": None,
+        "lot_id": None,
+    }
+    if target_kind == "heat":
+        keys["heat_id"] = int(heats.get_heat(store, target_code)["id"])
+    elif target_kind == "order":
+        keys["order_id"] = int(orders.get_order(store, target_code)["id"])
+    elif target_kind == "work_order":
+        keys["work_order_id"] = int(maintenance.get_work_order(store, target_code)["id"])
+    else:
+        if step not in specs.ROUTE_STEPS:
+            raise ValidationError(
+                f"route step must be one of {', '.join(specs.ROUTE_STEPS)}; got {step!r}"
+            )
+        lot = lots.get_lot(store, target_code)
+        keys["lot_id"] = int(lot["id"])
+        keys["order_id"] = int(lot["order_id"])
+    return keys
+
+
+def book_labour(
+    store: Store,
+    actor: str | None,
+    code: str,
+    employee_code: str,
+    target_kind: str,
+    target_code: str,
+    minutes: int,
+    work_date: str,
+    step: str = "",
+) -> dict[str, Any]:
+    """Book minutes against a heat, order, work order or route step.
+    Minutes past 480 already booked that day are overtime at
+    time-and-a-half; the rate is snapshotted from the employee."""
+    code = clean_code(code, "labour booking code")
+    target_kind = specs.check_member(target_kind, specs.LABOUR_TARGETS, "labour target")
+    if not (0 < minutes <= specs.MAX_BOOKING_MINUTES):
+        raise ValidationError(
+            f"booked minutes must be 1..{specs.MAX_BOOKING_MINUTES}, got {minutes}"
+        )
+    day = parse_date(work_date, "work date").isoformat()
+    if target_kind != "route_step" and step:
+        raise ValidationError("a route step only applies to route_step bookings")
+    with store.audited(actor, "book_labour", "employee", employee_code) as entry:
+        employee = get_employee(store, employee_code)
+        if employee["status"] != "active":
+            raise ConflictError(f"employee {employee['code']} is {employee['status']}")
+        keys = _resolve_target(store, target_kind, target_code, step)
+        already = store.aggregate(
+            "SELECT COALESCE(SUM(minutes), 0) AS m FROM labour_bookings "
+            "WHERE employee_id = ? AND work_date = ?",
+            (employee["id"], day),
+        )
+        regular = max(0, min(minutes, specs.OVERTIME_THRESHOLD_MINUTES - int(already["m"])))
+        overtime = minutes - regular
+        rate = int(employee["rate_cents_per_minute"])
+        cost_mc = (2 * regular + 3 * overtime) * rate * 500
+        entry.code = employee["code"]
+        entry.detail = f"{code} {target_kind}={target_code} {minutes}min ot={overtime}"
+        store.insert_unique(
+            "INSERT INTO labour_bookings (code, employee_id, target_kind, heat_id, "
+            "order_id, work_order_id, lot_id, step, work_date, minutes, "
+            "regular_minutes, overtime_minutes, rate_cents_per_minute, "
+            "cost_milli_cents, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                employee["id"],
+                target_kind,
+                keys["heat_id"],
+                keys["order_id"],
+                keys["work_order_id"],
+                keys["lot_id"],
+                step,
+                day,
+                minutes,
+                regular,
+                overtime,
+                rate,
+                cost_mc,
+                entry.actor,
+                utc_now(),
+            ),
+            "labour booking",
+            code,
+        )
+    return get_booking(store, code)
+
+
+def get_booking(store: Store, code: str) -> dict[str, Any]:
+    code = clean_code(code, "labour booking code")
+    row = store.one_or_raise(
+        "SELECT b.*, e.code AS employee_code, h.code AS heat_code, "
+        "o.code AS order_code, w.code AS work_order_code, l.code AS lot_code "
+        "FROM labour_bookings b JOIN employees e ON e.id = b.employee_id "
+        "LEFT JOIN heats h ON h.id = b.heat_id LEFT JOIN orders o ON o.id = b.order_id "
+        "LEFT JOIN work_orders w ON w.id = b.work_order_id "
+        "LEFT JOIN lots l ON l.id = b.lot_id WHERE b.code = ?",
+        (code,),
+        "labour booking",
+        code,
+    )
+    row["cost_cents"] = int(row["cost_milli_cents"]) // 1000
+    row["cost_remainder_milli_cents"] = int(row["cost_milli_cents"]) % 1000
+    return row
