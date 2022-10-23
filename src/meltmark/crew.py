@@ -372,3 +372,87 @@ def get_booking(store: Store, code: str) -> dict[str, Any]:
     row["cost_cents"] = int(row["cost_milli_cents"]) // 1000
     row["cost_remainder_milli_cents"] = int(row["cost_milli_cents"]) % 1000
     return row
+
+
+def list_bookings(
+    store: Store,
+    employee_code: str | None = None,
+    target_kind: str | None = None,
+    work_date: str | None = None,
+) -> list[dict[str, Any]]:
+    day = parse_date(work_date, "work date").isoformat() if work_date else None
+    return store.filtered(
+        "SELECT b.code, b.target_kind, b.step, b.work_date, b.minutes, "
+        "b.overtime_minutes, b.cost_milli_cents, e.code AS employee_code "
+        "FROM labour_bookings b JOIN employees e ON e.id = b.employee_id",
+        [
+            code_filter("e.code = ?", employee_code, "employee code"),
+            specs.member_filter(
+                "b.target_kind = ?", target_kind, specs.LABOUR_TARGETS, "labour target"
+            ),
+            ("b.work_date = ?", day),
+        ],
+        "b.work_date, b.code",
+    )
+
+
+def labour_cost_for_order(store: Store, order_code: str) -> dict[str, Any]:
+    """Labour booked directly to an order plus route-step bookings on its
+    lots (route bookings carry the lot's order). Heat and work-order
+    labour is reported separately, not silently allocated."""
+    order = orders.get_order(store, order_code)
+    rows = store.rows(
+        "SELECT target_kind, COUNT(*) AS bookings, SUM(minutes) AS minutes, "
+        "SUM(overtime_minutes) AS overtime_minutes, "
+        "SUM(cost_milli_cents) AS cost_milli_cents FROM labour_bookings "
+        "WHERE order_id = ? GROUP BY target_kind ORDER BY target_kind",
+        (order["id"],),
+    )
+    total_mc = sum(int(r["cost_milli_cents"]) for r in rows)
+    return {
+        "order_code": order["code"],
+        "by_target": rows,
+        "minutes": sum(int(r["minutes"]) for r in rows),
+        "overtime_minutes": sum(int(r["overtime_minutes"]) for r in rows),
+        "cost_milli_cents": total_mc,
+        "cost_cents": total_mc // 1000,
+        "cost_remainder_milli_cents": total_mc % 1000,
+        "cost_per_unit_milli_cents": total_mc // int(order["quantity"]),
+    }
+
+
+def labour_report(
+    store: Store, start_date: str | None = None, end_date: str | None = None
+) -> dict[str, Any]:
+    """Booked labour by employee and by target kind over a date range."""
+    start = parse_date(start_date, "start date").isoformat() if start_date else None
+    end = parse_date(end_date, "end date").isoformat() if end_date else None
+    if start and end and end < start:
+        raise ValidationError("end date is before start date")
+    by_employee = store.filtered(
+        "SELECT e.code AS employee_code, e.role, COUNT(*) AS bookings, "
+        "SUM(b.minutes) AS minutes, SUM(b.overtime_minutes) AS overtime_minutes, "
+        "SUM(b.cost_milli_cents) AS cost_milli_cents FROM labour_bookings b "
+        "JOIN employees e ON e.id = b.employee_id",
+        [("b.work_date >= ?", start), ("b.work_date <= ?", end)],
+        "e.code",
+        group_by="e.id",
+    )
+    by_target = store.filtered(
+        "SELECT b.target_kind, COUNT(*) AS bookings, SUM(b.minutes) AS minutes, "
+        "SUM(b.cost_milli_cents) AS cost_milli_cents FROM labour_bookings b",
+        [("b.work_date >= ?", start), ("b.work_date <= ?", end)],
+        "b.target_kind",
+        group_by="b.target_kind",
+    )
+    total_mc = sum(int(r["cost_milli_cents"]) for r in by_employee)
+    return {
+        "start_date": start,
+        "end_date": end,
+        "by_employee": by_employee,
+        "by_target": by_target,
+        "total_minutes": sum(int(r["minutes"]) for r in by_employee),
+        "total_overtime_minutes": sum(int(r["overtime_minutes"]) for r in by_employee),
+        "total_cost_milli_cents": total_mc,
+        "total_cost_cents": total_mc // 1000,
+    }
