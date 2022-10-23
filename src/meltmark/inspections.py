@@ -6,7 +6,7 @@ order -> heat -> mold -> lot -> inspection is one query."""
 
 from typing import Any
 
-from meltmark import inspection_plans, lots, specs
+from meltmark import crew, inspection_plans, lots, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, code_filter
@@ -161,14 +161,22 @@ def _judge(check: dict[str, Any], measured_value: int | None, verdict: str | Non
 
 
 def decide(
-    store: Store, actor: str | None, code: str, decision: str, reason: str | None = None
+    store: Store,
+    actor: str | None,
+    code: str,
+    decision: str,
+    reason: str | None = None,
+    employee_code: str | None = None,
 ) -> dict[str, Any]:
     """Accept only a complete, all-passing inspection; reject needs a
-    recorded reason so the nonconformance that follows has a cause."""
+    recorded reason so the nonconformance that follows has a cause. A
+    named employee must hold inspection certification level 2+ and is
+    recorded as decided_by; otherwise the actor is."""
     if decision not in ("accepted", "rejected"):
         raise ValidationError(f"decision must be accepted or rejected, got {decision}")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "decide", "inspection", code) as entry:
         inspection = get_inspection(store, code)
+        signer = crew.require_skill(store, employee_code, "inspection") if employee_code else None
         if inspection["status"] != "open":
             raise ConflictError(
                 f"inspection {inspection['code']} is already {inspection['status']}"
@@ -192,9 +200,9 @@ def decide(
                 decision,
                 clean_text(reason, "decision reason") if reason else None,
                 utc_now(),
-                who,
+                signer["code"] if signer is not None else entry.actor,
                 inspection["id"],
             ),
         )
-        store.audit(who, "decide", "inspection", inspection["code"], decision)
+        entry.code, entry.detail = inspection["code"], decision
     return get_inspection(store, code)
