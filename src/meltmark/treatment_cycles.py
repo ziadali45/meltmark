@@ -4,7 +4,7 @@ profile, and hardness verdict together."""
 
 from typing import Any
 
-from meltmark import alloys, treatment
+from meltmark import alloys, crew, treatment
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import parse_moment
@@ -42,15 +42,20 @@ def complete_cycle(
     code: str,
     hardness_hb: int | None = None,
     at: str | None = None,
+    employee_code: str | None = None,
 ) -> dict[str, Any]:
     """Complete a running cycle, optionally recording the measured Brinell
-    hardness that the certificate will judge against the alloy spec."""
+    hardness that the certificate will judge against the alloy spec. A
+    named employee must hold heat-treatment certification level 2+."""
     if hardness_hb is not None and not (0 < hardness_hb <= 1000):
         raise ValidationError(f"hardness must be 1..1000 HB, got {hardness_hb}")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "complete", "treatment_cycle", code) as entry:
         cycle = treatment.get_cycle(store, code)
         if cycle["status"] != "running":
             raise ConflictError(f"cycle {cycle['code']} is {cycle['status']}; cannot complete")
+        signer = (
+            crew.require_skill(store, employee_code, "heat_treatment") if employee_code else None
+        )
         stamp = at or utc_now()
         if parse_moment(stamp, "actual end") < parse_moment(cycle["actual_start"], "actual start"):
             raise ValidationError("cycle completion is before it started")
@@ -59,13 +64,12 @@ def complete_cycle(
             "hardness_hb = ? WHERE id = ?",
             (stamp, hardness_hb, cycle["id"]),
         )
-        store.audit(
-            who,
-            "complete",
-            "treatment_cycle",
-            cycle["code"],
-            f"hardness={hardness_hb} HB" if hardness_hb is not None else "no hardness recorded",
+        entry.code = cycle["code"]
+        entry.detail = (
+            f"hardness={hardness_hb} HB" if hardness_hb is not None else "no hardness recorded"
         )
+        if signer is not None:
+            entry.detail += f" signer={signer['code']}"
     return treatment.get_cycle(store, code)
 
 
