@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (207)
+## Commands (211)
 
 | Command | Purpose |
 | --- | --- |
@@ -121,6 +121,10 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `shift list` | List shifts with durations |
 | `shift roster --code --employee --shift --date` | Roster an employee for a date |
 | `shift roster-list [--date] [--employee]` | List roster entries |
+| `labour book --code --employee --target-kind --target --minutes --date [--step]` | Book labour minutes with overtime costing |
+| `labour list [--employee] [--target-kind] [--date]` | List labour bookings |
+| `labour order-cost ORDER` | Labour minutes and exact cost booked to an order |
+| `labour report [--from] [--to]` | Labour by employee and target over a date range |
 | `core totals MOLD` | Sand and binder totals for a mold |
 | `ladle add --code --name --capacity-kg [--lining-limit]` | Add a ladle |
 | `ladle list [--status]` | List ladles with lining life |

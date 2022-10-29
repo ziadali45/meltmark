@@ -66,7 +66,25 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     roster_list.add_argument("--date")
     roster_list.add_argument("--employee")
 
-    return {"employee": _employee, "shift": _shift}
+    labour = sub.add_parser("labour", help="labour bookings and cost")
+    lab = labour.add_subparsers(dest="labour_command", required=True)
+    book = lab.add_parser("book", help="book minutes against a heat/order/work order/route step")
+    book.add_argument("--code", required=True)
+    book.add_argument("--employee", required=True)
+    book.add_argument("--target-kind", required=True, choices=specs.LABOUR_TARGETS)
+    book.add_argument("--target", required=True)
+    book.add_argument("--minutes", required=True, type=int)
+    book.add_argument("--date", required=True)
+    book.add_argument("--step", default="")
+    bookings = lab.add_parser("list", help="list labour bookings")
+    bookings.add_argument("--employee")
+    bookings.add_argument("--target-kind", choices=specs.LABOUR_TARGETS)
+    bookings.add_argument("--date")
+    lab.add_parser("order-cost", help="labour cost booked to an order").add_argument("order")
+    report = lab.add_parser("report", help="labour by employee and target over a range")
+    report.add_argument("--from", dest="start_date")
+    report.add_argument("--to", dest="end_date")
+    return {"employee": _employee, "shift": _shift, "labour": _labour}
 
 
 def _employee(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
@@ -118,3 +136,28 @@ def _shift(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
             0,
         )
     return {"roster": crew.list_roster(store, args.date, args.employee)}, 0
+
+
+def _labour(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    if args.labour_command == "book":
+        return (
+            crew.book_labour(
+                store,
+                config.actor,
+                args.code,
+                args.employee,
+                args.target_kind,
+                args.target,
+                args.minutes,
+                args.date,
+                step=args.step,
+            ),
+            0,
+        )
+    if args.labour_command == "list":
+        return {
+            "bookings": crew.list_bookings(store, args.employee, args.target_kind, args.date)
+        }, 0
+    if args.labour_command == "order-cost":
+        return crew.labour_cost_for_order(store, args.order), 0
+    return crew.labour_report(store, args.start_date, args.end_date), 0
