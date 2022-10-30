@@ -194,6 +194,18 @@ LABOUR_TARGETS = ("heat", "order", "work_order", "route_step")
 OVERTIME_THRESHOLD_MINUTES = 480
 MAX_BOOKING_MINUTES = 960
 
+# Safety and permits. An expired permit linked to a furnace blocks
+# melting on that furnace; permits not linked to an asset are tracked
+# and reported but block nothing. Emissions values are milli-units of
+# the stated unit so comparisons stay exact.
+INCIDENT_KINDS = ("incident", "near_miss", "injury", "environmental")
+INCIDENT_SEVERITIES = ("low", "medium", "high", "critical")
+INCIDENT_STATUSES = ("open", "investigating", "closed")
+PERMIT_KINDS = ("hot_work", "confined_space", "electrical", "environmental", "pressure", "other")
+PERMIT_STATUSES = ("active", "suspended", "revoked")
+EQUIPMENT_KINDS = ("ppe", "equipment", "lifting", "fire", "ventilation")
+INSPECTION_RESULTS = ("pass", "fail")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
