@@ -773,4 +773,41 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        19,
+        """
+        CREATE TABLE incidents (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL, severity TEXT NOT NULL,
+            occurred_at TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL, employee_code TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open',
+            corrective_action TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, closed_at TEXT, created_at TEXT NOT NULL
+        );
+        CREATE TABLE permits (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL, kind TEXT NOT NULL,
+            issuer TEXT NOT NULL DEFAULT '',
+            valid_from TEXT NOT NULL, expires_on TEXT NOT NULL,
+            asset_kind TEXT NOT NULL DEFAULT '', asset_code TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL
+        );
+        CREATE TABLE emissions_readings (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            permit_id INTEGER REFERENCES permits(id),
+            pollutant TEXT NOT NULL, measured_milli INTEGER NOT NULL,
+            limit_milli INTEGER NOT NULL, unit TEXT NOT NULL DEFAULT 'mg/m3',
+            verdict TEXT NOT NULL, taken_at TEXT NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL
+        );
+        CREATE TABLE equipment_inspections (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            equipment_kind TEXT NOT NULL, equipment_code TEXT NOT NULL,
+            due_on TEXT NOT NULL, inspected_on TEXT,
+            result TEXT, inspector TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+        );
+        """,
+    ),
 )
