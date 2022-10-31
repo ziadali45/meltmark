@@ -10,7 +10,15 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, clean_text, parse_date, parse_moment
+from meltmark.units import (
+    as_of_date,
+    clean_code,
+    clean_text,
+    parse_date,
+    parse_moment,
+    require_non_negative,
+    require_positive,
+)
 
 
 def record_incident(
@@ -135,3 +143,132 @@ def create_permit(
 def get_permit(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "permit code")
     return store.one_or_raise("SELECT * FROM permits WHERE code = ?", (code,), "permit", code)
+
+
+def list_incidents(
+    store: Store, status: str | None = None, kind: str | None = None
+) -> list[dict[str, Any]]:
+    return store.filtered(
+        "SELECT * FROM incidents",
+        [
+            specs.member_filter("status = ?", status, specs.INCIDENT_STATUSES, "status"),
+            specs.member_filter("kind = ?", kind, specs.INCIDENT_KINDS, "incident kind"),
+        ],
+        "occurred_at, code",
+    )
+
+
+def permit_state(permit: dict[str, Any], as_of: str | None = None) -> str:
+    """expired, expiring_soon (within 30 days), not_yet_valid, suspended,
+    revoked, or active, judged against the report date."""
+    if permit["status"] != "active":
+        return str(permit["status"])
+    day = as_of_date(as_of)
+    if parse_date(permit["valid_from"], "valid from") > day:
+        return "not_yet_valid"
+    expiry = parse_date(permit["expires_on"], "expires on")
+    if expiry < day:
+        return "expired"
+    if (expiry - day).days <= 30:
+        return "expiring_soon"
+    return "active"
+
+
+def list_permits(
+    store: Store, as_of: str | None = None, kind: str | None = None
+) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        "SELECT * FROM permits",
+        [specs.member_filter("kind = ?", kind, specs.PERMIT_KINDS, "permit kind")],
+        "expires_on, code",
+    )
+    for row in rows:
+        row["state"] = permit_state(row, as_of)
+    return rows
+
+
+def set_permit_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    status = specs.check_member(status, specs.PERMIT_STATUSES, "status")
+    with store.audited(actor, "set_status", "permit", code) as entry:
+        permit = get_permit(store, code)
+        if permit["status"] == status:
+            raise ConflictError(f"permit {permit['code']} is already {status}")
+        store.conn.execute("UPDATE permits SET status = ? WHERE id = ?", (status, permit["id"]))
+        entry.code, entry.detail = permit["code"], f"status={status}"
+    return get_permit(store, code)
+
+
+def blocking_permit(
+    store: Store, asset_kind: str, asset_code: str, as_of: str | None = None
+) -> dict[str, Any] | None:
+    """The permit that blocks operating an asset, if any: a linked permit
+    that is expired, suspended or revoked. No linked permit, no block."""
+    rows = store.rows(
+        "SELECT * FROM permits WHERE asset_kind = ? AND asset_code = ? ORDER BY code",
+        (asset_kind.strip().lower(), asset_code.strip().upper()),
+    )
+    for row in rows:
+        state = permit_state(row, as_of)
+        if state in ("expired", "suspended", "revoked"):
+            row["state"] = state
+            return row
+    return None
+
+
+def record_emissions(
+    store: Store,
+    actor: str | None,
+    code: str,
+    pollutant: str,
+    measured_milli: int,
+    limit_milli: int,
+    unit: str = "mg/m3",
+    permit_code: str | None = None,
+    taken_at: str | None = None,
+) -> dict[str, Any]:
+    """One stack reading in milli-units against its limit; the verdict is
+    computed and stored, over-limit readings stay visible in reports."""
+    code = clean_code(code, "emissions code")
+    pollutant = clean_text(pollutant, "pollutant")
+    require_non_negative(measured_milli, "measured emissions")
+    require_positive(limit_milli, "emissions limit")
+    verdict = "over_limit" if measured_milli > limit_milli else "within_limit"
+    stamp = parse_moment(taken_at, "taken at").isoformat() if taken_at else utc_now()
+    with store.audited(actor, "record_emissions", "permit", permit_code or code) as entry:
+        permit_id = get_permit(store, permit_code)["id"] if permit_code else None
+        entry.code = permit_code.upper() if permit_code else code
+        entry.detail = f"{code} {pollutant} {measured_milli}/{limit_milli} {verdict}"
+        store.insert_unique(
+            "INSERT INTO emissions_readings (code, permit_id, pollutant, measured_milli, "
+            "limit_milli, unit, verdict, taken_at, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                permit_id,
+                pollutant,
+                measured_milli,
+                limit_milli,
+                unit.strip() or "mg/m3",
+                verdict,
+                stamp,
+                entry.actor,
+                utc_now(),
+            ),
+            "emissions reading",
+            code,
+        )
+    return get_emissions(store, code)
+
+
+def get_emissions(store: Store, code: str) -> dict[str, Any]:
+    code = clean_code(code, "emissions code")
+    row = store.one_or_raise(
+        "SELECT e.*, p.code AS permit_code FROM emissions_readings e "
+        "LEFT JOIN permits p ON p.id = e.permit_id WHERE e.code = ?",
+        (code,),
+        "emissions reading",
+        code,
+    )
+    row["headroom_milli"] = int(row["limit_milli"]) - int(row["measured_milli"])
+    row["of_limit_bp"] = int(row["measured_milli"]) * 10_000 // int(row["limit_milli"])
+    return row
