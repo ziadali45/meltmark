@@ -4,7 +4,7 @@ capacity; melting consumes one heat of refractory lining life."""
 
 from typing import Any
 
-from meltmark import alloys, furnaces, specs
+from meltmark import alloys, furnaces, safety, specs
 from meltmark.errors import ConflictError, TransitionError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
@@ -137,8 +137,9 @@ def add_charge(
 
 def transition(store: Store, actor: str | None, code: str, target: str) -> dict[str, Any]:
     """planned -> melted -> poured, or cancel before pouring. Melting needs a
-    non-empty charge and consumes one heat of lining life in the same
-    transaction. Pouring goes through record_outcome, which carries the
+    non-empty charge, consumes one heat of lining life in the same
+    transaction, and is blocked by an expired/suspended permit linked to
+    the furnace. Pouring goes through record_outcome, which carries the
     mass balance, so a bare transition to poured is refused."""
     target = specs.check_member(target, specs.HEAT_STATUSES, "status")
     if target == "poured":
@@ -149,6 +150,12 @@ def transition(store: Store, actor: str | None, code: str, target: str) -> dict[
         if target == "melted":
             if heat["charge_mass_g"] <= 0:
                 raise ConflictError(f"heat {heat['code']} has no charge to melt")
+            permit = safety.blocking_permit(store, "furnace", heat["furnace_code"])
+            if permit is not None:
+                raise ConflictError(
+                    f"permit {permit['code']} for furnace {heat['furnace_code']} "
+                    f"is {permit['state']}; melting is blocked"
+                )
             furnaces.record_heat_on_lining(store, heat["furnace_id"])
         store.conn.execute("UPDATE heats SET status = ? WHERE id = ?", (target, heat["id"]))
         store.audit(who, "transition", "heat", heat["code"], f"{heat['status']} -> {target}")
