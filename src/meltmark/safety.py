@@ -272,3 +272,110 @@ def get_emissions(store: Store, code: str) -> dict[str, Any]:
     row["headroom_milli"] = int(row["limit_milli"]) - int(row["measured_milli"])
     row["of_limit_bp"] = int(row["measured_milli"]) * 10_000 // int(row["limit_milli"])
     return row
+
+
+def schedule_inspection(
+    store: Store,
+    actor: str | None,
+    code: str,
+    equipment_kind: str,
+    equipment_code: str,
+    due_on: str,
+) -> dict[str, Any]:
+    """Schedule a PPE/equipment inspection by its due date."""
+    code = clean_code(code, "inspection code")
+    equipment_kind = specs.check_member(equipment_kind, specs.EQUIPMENT_KINDS, "equipment kind")
+    equipment_code = clean_code(equipment_code, "equipment code")
+    due = parse_date(due_on, "due on").isoformat()
+    with store.audited(actor, "schedule", "equipment_inspection", code) as entry:
+        entry.detail = f"{equipment_kind} {equipment_code} due={due}"
+        store.insert_unique(
+            "INSERT INTO equipment_inspections (code, equipment_kind, equipment_code, "
+            "due_on, created_at) VALUES (?, ?, ?, ?, ?)",
+            (code, equipment_kind, equipment_code, due, utc_now()),
+            "equipment inspection",
+            code,
+        )
+    return get_inspection(store, code)
+
+
+def get_inspection(store: Store, code: str) -> dict[str, Any]:
+    code = clean_code(code, "inspection code")
+    return store.one_or_raise(
+        "SELECT * FROM equipment_inspections WHERE code = ?",
+        (code,),
+        "equipment inspection",
+        code,
+    )
+
+
+def complete_inspection(
+    store: Store,
+    actor: str | None,
+    code: str,
+    result: str,
+    inspected_on: str | None = None,
+    inspector: str = "",
+    notes: str = "",
+) -> dict[str, Any]:
+    result = specs.check_member(result, specs.INSPECTION_RESULTS, "result")
+    day = parse_date(inspected_on, "inspected on") if inspected_on else as_of_date(None)
+    with store.audited(actor, "complete", "equipment_inspection", code) as entry:
+        inspection = get_inspection(store, code)
+        if inspection["result"] is not None:
+            raise ConflictError(f"inspection {inspection['code']} is already completed")
+        entry.code = inspection["code"]
+        entry.detail = f"result={result}"
+        store.conn.execute(
+            "UPDATE equipment_inspections SET inspected_on = ?, result = ?, "
+            "inspector = ?, notes = ? WHERE id = ?",
+            (day.isoformat(), result, inspector.strip(), notes.strip(), inspection["id"]),
+        )
+    return get_inspection(store, code)
+
+
+def list_inspections(
+    store: Store, as_of: str | None = None, overdue_only: bool = False
+) -> list[dict[str, Any]]:
+    day = as_of_date(as_of)
+    rows = store.rows("SELECT * FROM equipment_inspections ORDER BY due_on, code")
+    for row in rows:
+        row["overdue"] = row["result"] is None and parse_date(row["due_on"], "due on") < day
+        row["days_overdue"] = (
+            (day - parse_date(row["due_on"], "due on")).days if row["overdue"] else 0
+        )
+    return [r for r in rows if r["overdue"]] if overdue_only else rows
+
+
+def safety_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Open incidents by severity, permits expired or expiring within 30
+    days, over-limit emissions, and overdue inspections."""
+    day = as_of_date(as_of)
+    permits = list_permits(store, day.isoformat())
+    incidents = store.rows(
+        "SELECT severity, COUNT(*) AS n FROM incidents WHERE status != 'closed' "
+        "GROUP BY severity ORDER BY severity"
+    )
+    emissions = store.aggregate(
+        "SELECT COUNT(*) AS readings, "
+        "SUM(CASE WHEN verdict = 'over_limit' THEN 1 ELSE 0 END) AS over_limit "
+        "FROM emissions_readings"
+    )
+    overdue = list_inspections(store, day.isoformat(), overdue_only=True)
+    failed = store.rows(
+        "SELECT code, equipment_kind, equipment_code FROM equipment_inspections "
+        "WHERE result = 'fail' ORDER BY code"
+    )
+    return {
+        "as_of": day.isoformat(),
+        "open_incidents_by_severity": incidents,
+        "permits_expired": [p["code"] for p in permits if p["state"] == "expired"],
+        "permits_expiring_soon": [p["code"] for p in permits if p["state"] == "expiring_soon"],
+        "permits_suspended_or_revoked": [
+            p["code"] for p in permits if p["state"] in ("suspended", "revoked")
+        ],
+        "emissions_readings": int(emissions["readings"]),
+        "emissions_over_limit": int(emissions["over_limit"] or 0),
+        "inspections_overdue": [i["code"] for i in overdue],
+        "inspections_failed": failed,
+    }
