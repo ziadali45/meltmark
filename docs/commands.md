@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (211)
+## Commands (217)
 
 | Command | Purpose |
 | --- | --- |
@@ -125,6 +125,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `labour list [--employee] [--target-kind] [--date]` | List labour bookings |
 | `labour order-cost ORDER` | Labour minutes and exact cost booked to an order |
 | `labour report [--from] [--to]` | Labour by employee and target over a date range |
+| `safety incident-add --code --kind --severity --description [--occurred-at] [--location] [--employee]` | Record an incident or near miss |
+| `safety incident-list [--status] [--kind]` | List incidents |
+| `safety incident-update CODE STATUS [--corrective-action]` | Investigate or close an incident |
+| `safety permit-add --code --name --kind --valid-from --expires-on [--issuer] [--asset-kind] [--asset-code]` | Register a permit |
+| `safety permit-list [--as-of] [--kind]` | List permits with expiry states |
+| `safety permit-set-status CODE active\|suspended\|revoked` | Change a permit status |
 | `core totals MOLD` | Sand and binder totals for a mold |
 | `ladle add --code --name --capacity-kg [--lining-limit]` | Add a ladle |
 | `ladle list [--status]` | List ladles with lining life |
