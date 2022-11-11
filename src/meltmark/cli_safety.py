@@ -57,6 +57,30 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     pstatus = safe.add_parser("permit-set-status", help="suspend, revoke or reactivate a permit")
     pstatus.add_argument("code")
     pstatus.add_argument("status", choices=specs.PERMIT_STATUSES)
+    emissions = safe.add_parser("emissions-add", help="record an emissions reading vs its limit")
+    emissions.add_argument("--code", required=True)
+    emissions.add_argument("--pollutant", required=True)
+    emissions.add_argument("--measured", required=True)
+    emissions.add_argument("--limit", required=True)
+    emissions.add_argument("--unit", default="mg/m3")
+    emissions.add_argument("--permit")
+    emissions.add_argument("--taken-at")
+    schedule = safe.add_parser("inspection-schedule", help="schedule a PPE/equipment inspection")
+    schedule.add_argument("--code", required=True)
+    schedule.add_argument("--equipment-kind", required=True, choices=specs.EQUIPMENT_KINDS)
+    schedule.add_argument("--equipment", required=True)
+    schedule.add_argument("--due-on", required=True)
+    complete = safe.add_parser("inspection-complete", help="complete an inspection pass/fail")
+    complete.add_argument("code")
+    complete.add_argument("result", choices=specs.INSPECTION_RESULTS)
+    complete.add_argument("--inspected-on")
+    complete.add_argument("--inspector", default="")
+    complete.add_argument("--notes", default="")
+    inspections = safe.add_parser("inspection-list", help="list inspections, overdue flagged")
+    inspections.add_argument("--as-of")
+    inspections.add_argument("--overdue-only", action="store_true")
+    report = safe.add_parser("report", help="safety report: incidents, permits, overdue")
+    report.add_argument("--as-of")
     return {"safety": _safety}
 
 
@@ -103,4 +127,42 @@ def _safety(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
         )
     if args.safety_command == "permit-list":
         return {"permits": safety.list_permits(store, args.as_of, args.kind)}, 0
-    return safety.set_permit_status(store, config.actor, args.code, args.status), 0
+    if args.safety_command == "permit-set-status":
+        return safety.set_permit_status(store, config.actor, args.code, args.status), 0
+    if args.safety_command == "emissions-add":
+        result = safety.record_emissions(
+            store,
+            config.actor,
+            args.code,
+            args.pollutant,
+            _milli(args.measured, "measured emissions"),
+            _milli(args.limit, "emissions limit"),
+            unit=args.unit,
+            permit_code=args.permit,
+            taken_at=args.taken_at,
+        )
+        return result, 0 if result["verdict"] == "within_limit" else 1
+    if args.safety_command == "inspection-schedule":
+        return (
+            safety.schedule_inspection(
+                store, config.actor, args.code, args.equipment_kind, args.equipment, args.due_on
+            ),
+            0,
+        )
+    if args.safety_command == "inspection-complete":
+        return (
+            safety.complete_inspection(
+                store,
+                config.actor,
+                args.code,
+                args.result,
+                inspected_on=args.inspected_on,
+                inspector=args.inspector,
+                notes=args.notes,
+            ),
+            0,
+        )
+    if args.safety_command == "inspection-list":
+        rows = safety.list_inspections(store, args.as_of, args.overdue_only)
+        return {"inspections": rows}, 1 if any(r["overdue"] for r in rows) else 0
+    return safety.safety_report(store, args.as_of), 0

@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (217)
+## Commands (222)
 
 | Command | Purpose |
 | --- | --- |
@@ -131,6 +131,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `safety permit-add --code --name --kind --valid-from --expires-on [--issuer] [--asset-kind] [--asset-code]` | Register a permit |
 | `safety permit-list [--as-of] [--kind]` | List permits with expiry states |
 | `safety permit-set-status CODE active\|suspended\|revoked` | Change a permit status |
+| `safety emissions-add --code --pollutant --measured --limit [--unit] [--permit] [--taken-at]` | Record emissions vs limit; exit 1 when over |
+| `safety inspection-schedule --code --equipment-kind --equipment --due-on` | Schedule a PPE/equipment inspection |
+| `safety inspection-complete CODE pass\|fail [--inspected-on] [--inspector] [--notes]` | Complete an inspection |
+| `safety inspection-list [--as-of] [--overdue-only]` | List inspections; exit 1 when any overdue |
+| `safety report [--as-of]` | Open incidents, permit alerts, emissions, overdue inspections |
 | `core totals MOLD` | Sand and binder totals for a mold |
 | `ladle add --code --name --capacity-kg [--lining-limit]` | Add a ladle |
 | `ladle list [--status]` | List ladles with lining life |
