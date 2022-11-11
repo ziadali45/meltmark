@@ -206,6 +206,12 @@ PERMIT_STATUSES = ("active", "suspended", "revoked")
 EQUIPMENT_KINDS = ("ppe", "equipment", "lifting", "fire", "ventilation")
 INSPECTION_RESULTS = ("pass", "fail")
 
+# Customer returns (RMA), distinct from returns metal charged to heats.
+# A return is authorised against a shipment, received, inspected line by
+# line, then dispositioned: rework, scrap, credit, or restock.
+RMA_STATUSES = ("authorised", "received", "inspected", "closed", "rejected")
+RMA_DISPOSITIONS = ("pending", "rework", "scrap", "credit", "restock")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
