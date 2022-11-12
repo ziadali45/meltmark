@@ -49,7 +49,7 @@ def create_mold(
     require_non_negative(riser_g, "riser mass")
     if cavities is not None:
         require_positive(cavities, "cavities")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "mold", code) as entry:
         order = orders.get_order(store, order_code)
         if order["status"] not in ("confirmed", "in_production"):
             raise ConflictError(
@@ -88,7 +88,7 @@ def create_mold(
             "mold",
             code,
         )
-        store.audit(who, "create", "mold", code, f"order={order['code']}")
+        entry.detail = f"order={order['code']}"
     return get_mold(store, code)
 
 
@@ -156,7 +156,7 @@ def allocate_mold(
     """Promise a prepared mold's required metal from a heat. The heat must be
     the mold's alloy, still planned or melted, and its charge must cover
     every live allocation including this one — re-read inside the lock."""
-    with store.mutation(actor) as who:
+    with store.audited(actor, "allocate", "mold", mold_code) as entry:
         mold = get_mold(store, mold_code)
         require_prepared(mold, "allocation needs a prepared mold")
         if mold["heat_id"] is not None:
@@ -179,21 +179,20 @@ def allocate_mold(
                 f"{promised} g of allocations"
             )
         store.conn.execute("UPDATE molds SET heat_id = ? WHERE id = ?", (heat["id"], mold["id"]))
-        store.audit(
-            who, "allocate", "mold", mold["code"], f"heat={heat['code']} {mold['required_g']}g"
-        )
+        entry.code = mold["code"]
+        entry.detail = f"heat={heat['code']} {mold['required_g']}g"
     return get_mold(store, mold_code)
 
 
 def deallocate_mold(store: Store, actor: str | None, mold_code: str) -> dict[str, Any]:
     """Release a prepared mold's heat allocation before it is poured."""
-    with store.mutation(actor) as who:
+    with store.audited(actor, "deallocate", "mold", mold_code) as entry:
         mold = get_mold(store, mold_code)
         if mold["heat_id"] is None:
             raise ConflictError(f"mold {mold['code']} is not allocated to a heat")
         require_prepared(mold, "too late to release")
         store.conn.execute("UPDATE molds SET heat_id = NULL WHERE id = ?", (mold["id"],))
-        store.audit(who, "deallocate", "mold", mold["code"], f"heat={mold['heat_code']}")
+        entry.code, entry.detail = mold["code"], f"heat={mold['heat_code']}"
     return get_mold(store, mold_code)
 
 
@@ -214,7 +213,7 @@ def transition_mold(
         require_positive(poured_g, "poured mass")
     elif poured_g is not None:
         raise ValidationError("poured mass only applies when pouring")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "transition", "mold", mold_code) as entry:
         mold = get_mold(store, mold_code)
         specs.check_transition("mold", mold["code"], mold["status"], target, specs.MOLD_TRANSITIONS)
         if target == "poured" and mold["heat_id"] is None:
@@ -228,5 +227,5 @@ def transition_mold(
             "WHERE id = ?",
             (target, target, poured_g, target, stamp, target, stamp, mold["id"]),
         )
-        store.audit(who, "transition", "mold", mold["code"], f"{mold['status']} -> {target}")
+        entry.code, entry.detail = mold["code"], f"{mold['status']} -> {target}"
     return get_mold(store, mold_code)
