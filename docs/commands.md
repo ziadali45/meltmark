@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (222)
+## Commands (230)
 
 | Command | Purpose |
 | --- | --- |
@@ -136,6 +136,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `safety inspection-complete CODE pass\|fail [--inspected-on] [--inspector] [--notes]` | Complete an inspection |
 | `safety inspection-list [--as-of] [--overdue-only]` | List inspections; exit 1 when any overdue |
 | `safety report [--as-of]` | Open incidents, permit alerts, emissions, overdue inspections |
+| `return authorise --code --shipment --reason [--invoice] [--notes] LOT=QTY...` | Authorise a customer return |
+| `return show CODE` | Show one return with its lines |
+| `return list [--status] [--customer]` | List customer returns |
+| `return receive CODE LOT=QTY...` | Record received quantities |
+| `return disposition CODE --lot --disposition [--credit-note]` | Disposition one lot: rework, scrap, credit or restock |
+| `return close CODE` | Close a fully dispositioned return |
+| `return reject CODE --reason` | Reject an authorised return |
+| `return report` | Return rate by customer and alloy |
 | `core totals MOLD` | Sand and binder totals for a mold |
 | `ladle add --code --name --capacity-kg [--lining-limit]` | Add a ladle |
 | `ladle list [--status]` | List ladles with lining life |
