@@ -17,6 +17,7 @@ from meltmark.bundle_rows import text as _text
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
+from meltmark.importing_depth import DEPTH_SECTIONS
 from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
 from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.store import Store
@@ -265,6 +266,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *PRODUCTION_SECTIONS,
     *OPERATION_SECTIONS,
     *COMMERCIAL_SECTIONS,
+    *DEPTH_SECTIONS,
 )
 
 
