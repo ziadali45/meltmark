@@ -44,7 +44,8 @@ def create_plan(
             require_positive(value, name)
     stamp = at or utc_now()
     start = parse_moment(stamp, "plan start")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "maintenance_plan", code) as entry:
+        entry.detail = title
         asset = assets.get_asset(store, asset_kind, asset_code)
         if asset["status"] == "retired":
             raise ConflictError(f"{asset['asset_kind']} {asset['asset_code']} is retired")
@@ -68,7 +69,6 @@ def create_plan(
             "maintenance plan",
             code,
         )
-        store.audit(who, "create", "maintenance_plan", code, title)
     return get_plan(store, code)
 
 
@@ -116,14 +116,14 @@ def _due_reasons(store: Store, plan: dict[str, Any], as_of: str) -> list[str]:
 
 
 def retire_plan(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.mutation(actor) as who:
+    with store.audited(actor, "retire", "maintenance_plan", code) as entry:
         plan = get_plan(store, code)
         if plan["status"] == "retired":
             raise ConflictError(f"plan {plan['code']} is already retired")
         store.conn.execute(
             "UPDATE maintenance_plans SET status = 'retired' WHERE id = ?", (plan["id"],)
         )
-        store.audit(who, "retire", "maintenance_plan", plan["code"])
+        entry.code = plan["code"]
     return get_plan(store, code)
 
 
@@ -198,7 +198,7 @@ def create_work_order(
     title = clean_text(title, "work order title")
     if due_at:
         parse_moment(due_at, "due at")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "work_order", code) as entry:
         asset = assets.get_asset(store, asset_kind, asset_code)
         if asset["status"] == "retired":
             raise ConflictError(f"{asset['asset_kind']} {asset['asset_code']} is retired")
@@ -220,7 +220,7 @@ def create_work_order(
         )
         if kind == "breakdown":
             assets.set_asset_status(store, asset["asset_kind"], int(asset["id"]), "maintenance")
-        store.audit(who, "create", "work_order", code, f"{kind} {asset['asset_code']}")
+        entry.detail = f"{kind} {asset['asset_code']}"
     return get_work_order(store, code)
 
 
@@ -304,7 +304,7 @@ def start_work_order(
     furnace or ladle into relining; everything else is maintenance."""
     stamp = at or utc_now()
     parse_moment(stamp, "started at")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "start", "work_order", code) as entry:
         order = _checked_order(store, code, "in_progress")
         asset = assets.get_asset(store, order["asset_kind"], order["asset_code"])
         if asset["status"] == "in_use":
@@ -319,7 +319,7 @@ def start_work_order(
             (stamp, order["id"]),
         )
         assets.set_asset_status(store, order["asset_kind"], int(asset["id"]), held_status)
-        store.audit(who, "start", "work_order", order["code"], held_status)
+        entry.code, entry.detail = order["code"], held_status
     return get_work_order(store, code)
 
 
@@ -338,7 +338,7 @@ def complete_work_order(
         raise ValidationError("downtime must not be negative")
     stamp = at or utc_now()
     finished = parse_moment(stamp, "completed at")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "complete", "work_order", code) as entry:
         order = _checked_order(store, code, "completed")
         if order["started_at"] and finished < parse_moment(order["started_at"], "started at"):
             raise ValidationError("completion is before the work started")
@@ -362,7 +362,7 @@ def complete_work_order(
                     asset["lining_heats"],
                     asset["lining_limit"],
                     stamp,
-                    who,
+                    entry.actor,
                 ),
             )
             assets.reset_lining(store, order["asset_kind"], int(asset["id"]))
@@ -391,18 +391,18 @@ def complete_work_order(
                 (stamp, fresh["lining_heats"] or 0, next_due, plan["id"]),
             )
         _release_asset(store, order)
-        store.audit(who, "complete", "work_order", order["code"], f"downtime={downtime_minutes}m")
+        entry.code, entry.detail = order["code"], f"downtime={downtime_minutes}m"
     return get_work_order(store, code)
 
 
 def cancel_work_order(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.mutation(actor) as who:
+    with store.audited(actor, "cancel", "work_order", code) as entry:
         order = _checked_order(store, code, "cancelled")
         store.conn.execute(
             "UPDATE work_orders SET status = 'cancelled' WHERE id = ?", (order["id"],)
         )
         _release_asset(store, order)
-        store.audit(who, "cancel", "work_order", order["code"])
+        entry.code = order["code"]
     return get_work_order(store, code)
 
 
