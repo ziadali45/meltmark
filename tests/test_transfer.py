@@ -91,6 +91,13 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "payments": 0,
             "schedule_entries": 0,
             "scrap_events": 0,
+            "sand_batches": 0,
+            "sand_tests": 0,
+            "sand_events": 0,
+            "mold_sand_consumption": 0,
+            "spectrometer_readings": 0,
+            "heat_decisions": 0,
+            "correction_additions": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
