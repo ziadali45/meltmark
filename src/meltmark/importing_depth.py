@@ -139,3 +139,85 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+CREW_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    (
+        "employees",
+        recorded_handler(
+            "employees",
+            "employee",
+            (
+                ("code", "text"),
+                ("name", "text"),
+                ("role", "member", specs.EMPLOYEE_ROLES, None),
+                ("rate_cents_per_minute", "int0"),
+                ("status", "member", specs.EMPLOYEE_STATUSES, "active"),
+                ("hired_on", "opt_text"),
+            ),
+            nested_specs=(
+                (
+                    "skills",
+                    "employee_skill",
+                    "employee_id",
+                    (
+                        ("skill", "member", specs.SKILLS, None),
+                        ("level", "int"),
+                        ("certified_until", "opt_text"),
+                    ),
+                ),
+            ),
+        ),
+    ),
+    (
+        "shifts",
+        recorded_handler(
+            "shifts",
+            "shift",
+            (
+                ("code", "text"),
+                ("name", "text"),
+                ("start_minute", "int"),
+                ("end_minute", "int"),
+            ),
+        ),
+    ),
+    (
+        "shift_rosters",
+        recorded_handler(
+            "shift_rosters",
+            "shift_roster",
+            (
+                ("code", "text"),
+                ("employee_id", "ref", "employee", "employee_code"),
+                ("shift_id", "ref", "shift", "shift_code"),
+                ("work_date", "text"),
+            ),
+            created=False,
+        ),
+    ),
+    (
+        "labour_bookings",
+        recorded_handler(
+            "labour_bookings",
+            "labour_booking",
+            (
+                ("code", "text"),
+                ("employee_id", "ref", "employee", "employee_code"),
+                ("target_kind", "member", specs.LABOUR_TARGETS, None),
+                ("heat_id", "opt_ref", "heat", "heat_code"),
+                ("order_id", "opt_ref", "order", "order_code"),
+                ("work_order_id", "opt_ref", "work_order", "work_order_code"),
+                ("lot_id", "opt_ref", "lot", "lot_code"),
+                ("step", "text0"),
+                ("work_date", "text"),
+                ("minutes", "int"),
+                ("regular_minutes", "int"),
+                ("overtime_minutes", "int0"),
+                ("rate_cents_per_minute", "int0"),
+                ("cost_milli_cents", "int0"),
+                ("actor", "text"),
+            ),
+        ),
+    ),
+)
