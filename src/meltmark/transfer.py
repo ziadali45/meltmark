@@ -20,6 +20,7 @@ from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERC
 from meltmark.importing_depth import (
     CREW_SECTIONS,
     DEPTH_SECTIONS,
+    RETURN_SECTIONS,
     SAFETY_RMA_SECTIONS,
 )
 from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
@@ -273,6 +274,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *DEPTH_SECTIONS,
     *CREW_SECTIONS,
     *SAFETY_RMA_SECTIONS,
+    *RETURN_SECTIONS,
 )
 
 
