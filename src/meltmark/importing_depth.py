@@ -221,3 +221,80 @@ CREW_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+SAFETY_RMA_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    (
+        "incidents",
+        recorded_handler(
+            "incidents",
+            "incident",
+            (
+                ("code", "text"),
+                ("kind", "member", specs.INCIDENT_KINDS, None),
+                ("severity", "member", specs.INCIDENT_SEVERITIES, None),
+                ("occurred_at", "text"),
+                ("location", "text0"),
+                ("description", "text"),
+                ("employee_code", "text0"),
+                ("status", "member", specs.INCIDENT_STATUSES, "open"),
+                ("corrective_action", "text0"),
+                ("actor", "text"),
+                ("closed_at", "opt_text"),
+            ),
+        ),
+    ),
+    (
+        "permits",
+        recorded_handler(
+            "permits",
+            "permit",
+            (
+                ("code", "text"),
+                ("name", "text"),
+                ("kind", "member", specs.PERMIT_KINDS, None),
+                ("issuer", "text0"),
+                ("valid_from", "text"),
+                ("expires_on", "text"),
+                ("asset_kind", "text0"),
+                ("asset_code", "text0"),
+                ("status", "member", specs.PERMIT_STATUSES, "active"),
+            ),
+        ),
+    ),
+    (
+        "emissions_readings",
+        recorded_handler(
+            "emissions_readings",
+            "emissions_reading",
+            (
+                ("code", "text"),
+                ("permit_id", "opt_ref", "permit", "permit_code"),
+                ("pollutant", "text"),
+                ("measured_milli", "int"),
+                ("limit_milli", "int"),
+                ("unit", "text0"),
+                ("verdict", "text"),
+                ("taken_at", "text"),
+                ("actor", "text"),
+            ),
+        ),
+    ),
+    (
+        "equipment_inspections",
+        recorded_handler(
+            "equipment_inspections",
+            "equipment_inspection",
+            (
+                ("code", "text"),
+                ("equipment_kind", "member", specs.EQUIPMENT_KINDS, None),
+                ("equipment_code", "text"),
+                ("due_on", "text"),
+                ("inspected_on", "opt_text"),
+                ("result", "opt_member", specs.INSPECTION_RESULTS),
+                ("inspector", "text0"),
+                ("notes", "text0"),
+            ),
+        ),
+    ),
+)
