@@ -35,7 +35,7 @@ def create_purchase_order(
 ) -> dict[str, Any]:
     code = clean_code(code, "purchase order code")
     expected = parse_date(expected_at, "expected date").isoformat() if expected_at else None
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "purchase_order", code) as entry:
         supplier = suppliers.require_active_supplier(store, supplier_code)
         store.insert_unique(
             "INSERT INTO purchase_orders (code, supplier_id, expected_at, notes, created_at) "
@@ -44,7 +44,7 @@ def create_purchase_order(
             "purchase order",
             code,
         )
-        store.audit(who, "create", "purchase_order", code, f"supplier={supplier['code']}")
+        entry.detail = f"supplier={supplier['code']}"
     return get_purchase_order(store, code)
 
 
@@ -63,7 +63,7 @@ def add_po_line(
     require_positive(quantity_g, "ordered mass")
     require_non_negative(unit_cost_cents_per_kg, "unit cost per kg")
     delivery = parse_date(delivery_date, "delivery date").isoformat() if delivery_date else None
-    with store.mutation(actor) as who:
+    with store.audited(actor, "add_line", "purchase_order", code) as entry:
         order = _po_row(store, code)
         if order["status"] != "draft":
             raise ConflictError(
@@ -88,7 +88,7 @@ def add_po_line(
                 delivery,
             ),
         )
-        store.audit(who, "add_line", "purchase_order", order["code"], f"line {next_no} {kind}")
+        entry.code, entry.detail = order["code"], f"line {next_no} {kind}"
     return get_purchase_order(store, code)
 
 
@@ -150,7 +150,7 @@ def send_purchase_order(
 ) -> dict[str, Any]:
     stamp = at or utc_now()
     parse_moment(stamp, "ordered at")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "send", "purchase_order", code) as entry:
         order = _checked_po(store, code, "sent")
         if not order["lines"]:
             raise ConflictError(f"purchase order {order['code']} has no lines to send")
@@ -159,17 +159,15 @@ def send_purchase_order(
             "UPDATE purchase_orders SET status = 'sent', ordered_at = ? WHERE id = ?",
             (stamp, order["id"]),
         )
-        store.audit(
-            who, "send", "purchase_order", order["code"], f"supplier={order['supplier_code']}"
-        )
+        entry.code, entry.detail = order["code"], f"supplier={order['supplier_code']}"
     return get_purchase_order(store, code)
 
 
 def cancel_purchase_order(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.mutation(actor) as who:
+    with store.audited(actor, "cancel", "purchase_order", code) as entry:
         order = _checked_po(store, code, "cancelled")
         store.conn.execute(
             "UPDATE purchase_orders SET status = 'cancelled' WHERE id = ?", (order["id"],)
         )
-        store.audit(who, "cancel", "purchase_order", order["code"])
+        entry.code = order["code"]
     return get_purchase_order(store, code)
