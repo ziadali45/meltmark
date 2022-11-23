@@ -95,3 +95,49 @@ def crew_sections(store: Store) -> dict[str, Any]:
             "LEFT JOIN lots l ON l.id = b.lot_id ORDER BY b.code"
         ),
     }
+
+
+def safety_rma_sections(store: Store) -> dict[str, Any]:
+    returns = store.rows(
+        "SELECT r.id, r.code, c.code AS customer_code, s.code AS shipment_code, "
+        "i.code AS invoice_code, r.status, r.reason_code, r.notes, "
+        "r.received_at, r.actor, r.created_at FROM customer_returns r "
+        "JOIN customers c ON c.id = r.customer_id "
+        "JOIN shipments s ON s.id = r.shipment_id "
+        "LEFT JOIN invoices i ON i.id = r.invoice_id ORDER BY r.code"
+    )
+    lines = grouped_children(
+        store,
+        "SELECT rl.return_id, l.code AS lot_code, rl.quantity, "
+        "rl.received_quantity, rl.disposition, cn.code AS credit_note_code, "
+        "rl.notes FROM return_lines rl "
+        "JOIN shipment_lines sl ON sl.id = rl.shipment_line_id "
+        "JOIN lots l ON l.id = sl.lot_id "
+        "LEFT JOIN credit_notes cn ON cn.id = rl.credit_note_id "
+        "ORDER BY rl.return_id, rl.id",
+        "return_id",
+    )
+    attach_children(returns, lines, "lines")
+    return {
+        "incidents": store.rows(
+            "SELECT code, kind, severity, occurred_at, location, description, "
+            "employee_code, status, corrective_action, actor, closed_at, "
+            "created_at FROM incidents ORDER BY code"
+        ),
+        "permits": store.rows(
+            "SELECT code, name, kind, issuer, valid_from, expires_on, "
+            "asset_kind, asset_code, status, created_at FROM permits ORDER BY code"
+        ),
+        "emissions_readings": store.rows(
+            "SELECT e.code, p.code AS permit_code, e.pollutant, e.measured_milli, "
+            "e.limit_milli, e.unit, e.verdict, e.taken_at, e.actor, e.created_at "
+            "FROM emissions_readings e LEFT JOIN permits p ON p.id = e.permit_id "
+            "ORDER BY e.code"
+        ),
+        "equipment_inspections": store.rows(
+            "SELECT code, equipment_kind, equipment_code, due_on, inspected_on, "
+            "result, inspector, notes, created_at FROM equipment_inspections "
+            "ORDER BY code"
+        ),
+        "customer_returns": returns,
+    }
