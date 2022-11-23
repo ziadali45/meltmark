@@ -19,6 +19,14 @@ def test_db_created_0600_and_migrated(tmp_path: Path) -> None:
     store = Store(path)
     versions = [r["version"] for r in store.rows("SELECT version FROM schema_migrations")]
     assert versions == [number for number, _ in MIGRATIONS]
+    indexes = {
+        r["name"]
+        for r in store.rows(
+            "SELECT name FROM sqlite_master WHERE type='index' AND name LIKE 'idx_%'"
+        )
+    }
+    assert len(indexes) >= 60
+    assert {"idx_heats_furnace", "idx_audit_entity", "idx_invoices_customer"} <= indexes
     store.close()
 
 
