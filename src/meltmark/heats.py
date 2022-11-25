@@ -62,7 +62,7 @@ def get_heat(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "heat code")
     row = store.one_or_raise(_SELECT + "WHERE h.code = ?", (code,), "heat", code)
     row["charge"] = store.rows(
-        "SELECT c.kind, c.description, c.mass_g, c.cost_cents_per_kg, "
+        "SELECT c.id, c.kind, c.description, c.mass_g, c.cost_cents_per_kg, "
         "m.code AS material_lot_code FROM charge_lines c "
         "LEFT JOIN material_lots m ON m.id = c.material_lot_id "
         "WHERE c.heat_id = ? ORDER BY c.id",
