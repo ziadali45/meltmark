@@ -22,8 +22,16 @@ from meltmark.units import (
     split_largest_remainder,
 )
 
+_PAID = "COALESCE((SELECT SUM(amount_cents) FROM payment_allocations WHERE invoice_id = i.id), 0)"
+_CREDITED = (
+    "COALESCE((SELECT SUM(amount_cents) FROM credit_notes "
+    "WHERE invoice_id = i.id AND status = 'applied'), 0)"
+)
 _SELECT = (
-    "SELECT i.*, c.code AS customer_code, s.code AS shipment_code FROM invoices i "
+    "SELECT i.*, c.code AS customer_code, s.code AS shipment_code, "
+    f"{_PAID} AS paid_cents, {_CREDITED} AS credited_cents, "
+    f"i.total_cents - {_PAID} - {_CREDITED} AS balance_cents "
+    "FROM invoices i "
     "JOIN customers c ON c.id = i.customer_id JOIN shipments s ON s.id = i.shipment_id "
 )
 
@@ -41,12 +49,8 @@ def invoiced_quantity(store: Store, shipment_line_id: int) -> int:
 def invoice_balance(store: Store, invoice_id: int) -> dict[str, int]:
     """Total, paid by allocation, credited, and still owed, in cents."""
     row = store.aggregate(
-        "SELECT i.total_cents, "
-        "COALESCE((SELECT SUM(amount_cents) FROM payment_allocations "
-        "          WHERE invoice_id = i.id), 0) AS paid_cents, "
-        "COALESCE((SELECT SUM(amount_cents) FROM credit_notes "
-        "          WHERE invoice_id = i.id AND status = 'applied'), 0) AS credited_cents "
-        "FROM invoices i WHERE i.id = ?",
+        f"SELECT i.total_cents, {_PAID} AS paid_cents, "
+        f"{_CREDITED} AS credited_cents FROM invoices i WHERE i.id = ?",
         (invoice_id,),
     )
     owed = int(row["total_cents"]) - int(row["paid_cents"]) - int(row["credited_cents"])
@@ -167,8 +171,22 @@ def get_invoice(store: Store, code: str) -> dict[str, Any]:
         "WHERE il.invoice_id = ? ORDER BY il.id",
         (invoice["id"],),
     )
-    invoice.update(invoice_balance(store, int(invoice["id"])))
     return invoice
+
+
+def open_invoice_balances(store: Store, customer_id: int) -> list[dict[str, Any]]:
+    """Issued invoices still owed by one customer, oldest due first.
+
+    One query: balances are computed in SQL, never per row."""
+    return store.rows(
+        "SELECT i.id, i.code, i.due_date, "
+        f"i.total_cents - {_PAID} - {_CREDITED} AS balance_cents "
+        "FROM invoices i WHERE i.customer_id = ? "
+        "AND i.status IN ('issued', 'partially_paid') "
+        f"AND i.total_cents - {_PAID} - {_CREDITED} > 0 "
+        "ORDER BY i.due_date, i.code",
+        (customer_id,),
+    )
 
 
 def list_invoices(
@@ -182,8 +200,6 @@ def list_invoices(
         ],
         "i.code",
     )
-    for row in rows:
-        row.update(invoice_balance(store, int(row["id"])))
     return rows
 
 
