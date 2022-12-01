@@ -147,11 +147,15 @@ class Store:
         return int(cursor.lastrowid or 0)
 
     def audit(self, actor: str, action: str, entity: str, code: str, detail: str = "") -> None:
-        self.conn.execute(
-            "INSERT INTO audit (actor, action, entity, entity_code, detail, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (actor, action, entity, code, detail, utc_now()),
-        )
+        # Join the caller's transaction when there is one; standalone audit
+        # writes still commit atomically instead of leaking an implicit
+        # sqlite transaction that would block the next BEGIN IMMEDIATE.
+        with self.transaction():
+            self.conn.execute(
+                "INSERT INTO audit (actor, action, entity, entity_code, detail, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (actor, action, entity, code, detail, utc_now()),
+            )
 
     def rows(self, sql: str, params: Sequence[Any] = ()) -> list[dict[str, Any]]:
         return [dict(r) for r in self.conn.execute(sql, params)]
