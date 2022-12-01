@@ -88,7 +88,7 @@ def book_entry(
     code = clean_code(code, "schedule entry code")
     kind = specs.check_member(kind, specs.SCHEDULE_KINDS, "schedule kind")
     starts_at, ends_at = _window(starts_at, ends_at)
-    with store.mutation(actor) as who:
+    with store.audited(actor, "book", "schedule_entry", code) as entry:
         resolved_kind, resolved_code, heat_id, cycle_id = _resolve_asset(
             store, kind, asset_kind, asset_code, heat_code, cycle_code
         )
@@ -129,7 +129,7 @@ def book_entry(
             "schedule entry",
             code,
         )
-        store.audit(who, "book", "schedule_entry", code, f"{kind} {resolved_code} {starts_at}")
+        entry.detail = f"{kind} {resolved_code} {starts_at}"
     return get_entry(store, code)
 
 
@@ -220,8 +220,10 @@ def reschedule_entry(
     """Move a planned entry, keeping the old window and the reason."""
     starts_at, ends_at = _window(starts_at, ends_at)
     reason = clean_text(reason, "reschedule reason")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "reschedule", "schedule_entry", code) as audit_entry:
         entry = get_entry(store, code)
+        audit_entry.code = entry["code"]
+        audit_entry.detail = reason
         if entry["status"] != "planned":
             raise ConflictError(f"schedule entry {entry['code']} is {entry['status']}")
         check_conflicts(
@@ -244,7 +246,7 @@ def reschedule_entry(
                 starts_at,
                 ends_at,
                 reason,
-                who,
+                audit_entry.actor,
                 utc_now(),
             ),
         )
@@ -252,7 +254,6 @@ def reschedule_entry(
             "UPDATE schedule_entries SET starts_at = ?, ends_at = ? WHERE id = ?",
             (starts_at, ends_at, entry["id"]),
         )
-        store.audit(who, "reschedule", "schedule_entry", entry["code"], reason)
     return get_entry(store, code)
 
 
@@ -260,12 +261,12 @@ def set_entry_status(store: Store, actor: str | None, code: str, status: str) ->
     wanted = specs.check_member(status, specs.SCHEDULE_STATUSES, "schedule status")
     if wanted == "planned":
         raise ValidationError("a schedule entry cannot return to planned; book a new one")
-    with store.mutation(actor) as who:
+    with store.audited(actor, wanted, "schedule_entry", code) as audit_entry:
         entry = get_entry(store, code)
+        audit_entry.code = entry["code"]
         if entry["status"] != "planned":
             raise ConflictError(f"schedule entry {entry['code']} is already {entry['status']}")
         store.conn.execute(
             "UPDATE schedule_entries SET status = ? WHERE id = ?", (wanted, entry["id"])
         )
-        store.audit(who, wanted, "schedule_entry", entry["code"])
     return get_entry(store, code)
