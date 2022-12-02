@@ -43,7 +43,7 @@ def record_payment(
     received = (
         parse_date(received_at, "received date").isoformat() if received_at else utc_now()[:10]
     )
-    with store.mutation(actor) as who:
+    with store.audited(actor, "record", "payment", code) as entry:
         customer = customers.get_customer(store, customer_code)
         store.insert_unique(
             "INSERT INTO payments (code, customer_id, amount_cents, method, reference, "
@@ -52,7 +52,7 @@ def record_payment(
             "payment",
             code,
         )
-        store.audit(who, "record", "payment", code, f"{amount_cents}c from {customer['code']}")
+        entry.detail = f"{amount_cents}c from {customer['code']}"
     return get_payment(store, code)
 
 
@@ -96,7 +96,7 @@ def allocate_payment(
     ``proportional`` splits across open balances by largest remainder,
     capped at each balance with any excess redistributed oldest-first."""
     mode = specs.check_member(mode, specs.ALLOCATION_MODES, "allocation mode")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "allocate", "payment", code) as entry:
         payment = get_payment(store, code)
         remaining = int(payment["unallocated_cents"])
         if remaining <= 0:
@@ -124,7 +124,7 @@ def allocate_payment(
                     (payment["id"], target["id"], share),
                 )
             invoices.refresh_invoice_status(store, int(target["id"]))
-        store.audit(who, "allocate", "payment", payment["code"], f"{mode} {sum(shares)}c")
+        entry.detail = f"{mode} {sum(shares)}c"
     return get_payment(store, code)
 
 

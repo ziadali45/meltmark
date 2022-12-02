@@ -37,7 +37,8 @@ def create_rate_card(
         require_non_negative(value, label)
     if overhead_bp > 10_000:
         raise ConflictError(f"overhead {overhead_bp} bp exceeds 100%")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "rate_card", code) as entry:
+        entry.detail = name
         store.insert_unique(
             "INSERT INTO rate_cards (code, name, material_cents_per_kg, "
             "energy_milli_kwh_per_kg, energy_cents_per_kwh, labour_minutes_per_unit, "
@@ -57,7 +58,6 @@ def create_rate_card(
             "rate card",
             code,
         )
-        store.audit(who, "create", "rate_card", code, name)
     return get_rate_card(store, code)
 
 
@@ -84,10 +84,9 @@ def list_rate_cards(store: Store, status: str | None = None) -> list[dict[str, A
 
 
 def retire_rate_card(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.mutation(actor) as who:
+    with store.audited(actor, "retire", "rate_card", code):
         card = get_rate_card(store, code)
         if card["status"] == "retired":
             raise ConflictError(f"rate card {card['code']} is already retired")
         store.conn.execute("UPDATE rate_cards SET status = 'retired' WHERE id = ?", (card["id"],))
-        store.audit(who, "retire", "rate_card", card["code"])
     return get_rate_card(store, code)
