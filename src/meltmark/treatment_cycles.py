@@ -13,7 +13,7 @@ from meltmark.units import parse_moment
 def start_cycle(
     store: Store, actor: str | None, code: str, at: str | None = None
 ) -> dict[str, Any]:
-    with store.mutation(actor) as who:
+    with store.audited(actor, "start", "treatment_cycle", code) as entry:
         cycle = treatment.get_cycle(store, code)
         if cycle["status"] != "planned":
             raise ConflictError(f"cycle {cycle['code']} is {cycle['status']}; cannot start")
@@ -32,7 +32,7 @@ def start_cycle(
             "UPDATE treatment_cycles SET status = 'running', actual_start = ? WHERE id = ?",
             (stamp, cycle["id"]),
         )
-        store.audit(who, "start", "treatment_cycle", cycle["code"], f"unit={unit['code']}")
+        entry.detail = f"unit={unit['code']}"
     return treatment.get_cycle(store, code)
 
 
@@ -74,14 +74,13 @@ def complete_cycle(
 
 
 def cancel_cycle(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.mutation(actor) as who:
+    with store.audited(actor, "cancel", "treatment_cycle", code):
         cycle = treatment.get_cycle(store, code)
         if cycle["status"] != "planned":
             raise ConflictError(f"cycle {cycle['code']} is {cycle['status']}; cannot cancel")
         store.conn.execute(
             "UPDATE treatment_cycles SET status = 'cancelled' WHERE id = ?", (cycle["id"],)
         )
-        store.audit(who, "cancel", "treatment_cycle", cycle["code"])
     return treatment.get_cycle(store, code)
 
 
