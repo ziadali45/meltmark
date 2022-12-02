@@ -34,7 +34,7 @@ def seed(store: Store) -> None:
 def test_export_bundle_uses_codes(store: Store) -> None:
     seed(store)
     bundle = exporting.export_bundle(store)
-    assert bundle["version"] == 3
+    assert bundle["version"] == 4
     assert bundle["alloys"][0]["chemistry"] == [
         {"element": "C", "min_bp": 320, "max_bp": 360, "target_bp": 340}
     ]
@@ -91,6 +91,22 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "payments": 0,
             "schedule_entries": 0,
             "scrap_events": 0,
+            "sand_batches": 0,
+            "sand_tests": 0,
+            "sand_events": 0,
+            "mold_sand_consumption": 0,
+            "spectrometer_readings": 0,
+            "heat_decisions": 0,
+            "correction_additions": 0,
+            "employees": 0,
+            "shifts": 0,
+            "shift_rosters": 0,
+            "labour_bookings": 0,
+            "incidents": 0,
+            "permits": 0,
+            "emissions_readings": 0,
+            "equipment_inspections": 0,
+            "customer_returns": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),

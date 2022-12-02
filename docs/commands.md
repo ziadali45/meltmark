@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (182)
+## Commands (230)
 
 | Command | Purpose |
 | --- | --- |
@@ -96,6 +96,54 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `core show CODE` | Show one core batch with binder share |
 | `core list [--mold] [--status]` | List core batches |
 | `core set-status CODE installed\|scrapped` | Install or scrap a core batch |
+| `sand add --code --name --kind --moisture-min --moisture-max --permeability-min --permeability-max --green-strength-min --green-strength-max --clay-min --clay-max [--cost-per-kg]` | Register a sand batch with its test ranges (percent, AFS, kPa) |
+| `sand show CODE` | Show one sand batch with its latest test and usability |
+| `sand list [--kind] [--status] [--search]` | List sand batches with latest verdicts |
+| `sand set-status CODE active\|quarantined\|retired` | Change a sand batch status |
+| `sand test-add --code --batch --moisture --permeability --green-strength --clay [--tested-at] [--notes]` | Record a sand lab test; exit 1 when out of spec |
+| `sand test-list [--batch] [--verdict]` | List sand lab tests |
+| `sand event --code --batch --kind prepare\|reclaim\|discard\|adjust --mass-kg [--notes]` | Move sand stock (adjust is signed) |
+| `sand consume --mold --batch --mass-kg` | Consume sand into a prepared mold; blocked when the latest test is out of spec |
+| `sand mold-cost MOLD` | Sand mass and exact cost recorded for a mold |
+| `lab reading-add --code --heat --kind preliminary\|final [--taken-at] [--notes] ELEMENT=PPM...` | Record a spectrometer reading; exit 1 when it fails the alloy spec |
+| `lab reading-list [--heat] [--kind]` | List spectrometer readings |
+| `lab correction-plan --heat --element --grade [--recovery] [--target]` | Exact ferroalloy grams to reach target (percent) |
+| `lab correction-record --code --heat --element --grade [--recovery] [--target]` | Record the planned correction addition as made |
+| `lab decide --code --heat --decision released\|held [--reason]` | Release or hold a heat on its final reading |
+| `lab status HEAT` | Lab status; exit 1 when pouring is blocked |
+| `lab certificate CODE [--lot]` | Certificate of analysis for a heat, or for a lot's heat |
+| `employee add --code --name --role --rate-per-minute [--hired-on]` | Add an employee |
+| `employee show CODE` | Show one employee with certified skills |
+| `employee list [--role] [--status]` | List employees |
+| `employee set-status CODE active\|inactive` | Change an employee status |
+| `employee certify CODE --skill [--level] [--until]` | Grant or renew a certified skill |
+| `shift add --code --name --start HH:MM --end HH:MM` | Add a shift (may wrap midnight) |
+| `shift list` | List shifts with durations |
+| `shift roster --code --employee --shift --date` | Roster an employee for a date |
+| `shift roster-list [--date] [--employee]` | List roster entries |
+| `labour book --code --employee --target-kind --target --minutes --date [--step]` | Book labour minutes with overtime costing |
+| `labour list [--employee] [--target-kind] [--date]` | List labour bookings |
+| `labour order-cost ORDER` | Labour minutes and exact cost booked to an order |
+| `labour report [--from] [--to]` | Labour by employee and target over a date range |
+| `safety incident-add --code --kind --severity --description [--occurred-at] [--location] [--employee]` | Record an incident or near miss |
+| `safety incident-list [--status] [--kind]` | List incidents |
+| `safety incident-update CODE STATUS [--corrective-action]` | Investigate or close an incident |
+| `safety permit-add --code --name --kind --valid-from --expires-on [--issuer] [--asset-kind] [--asset-code]` | Register a permit |
+| `safety permit-list [--as-of] [--kind]` | List permits with expiry states |
+| `safety permit-set-status CODE active\|suspended\|revoked` | Change a permit status |
+| `safety emissions-add --code --pollutant --measured --limit [--unit] [--permit] [--taken-at]` | Record emissions vs limit; exit 1 when over |
+| `safety inspection-schedule --code --equipment-kind --equipment --due-on` | Schedule a PPE/equipment inspection |
+| `safety inspection-complete CODE pass\|fail [--inspected-on] [--inspector] [--notes]` | Complete an inspection |
+| `safety inspection-list [--as-of] [--overdue-only]` | List inspections; exit 1 when any overdue |
+| `safety report [--as-of]` | Open incidents, permit alerts, emissions, overdue inspections |
+| `return authorise --code --shipment --reason [--invoice] [--notes] LOT=QTY...` | Authorise a customer return |
+| `return show CODE` | Show one return with its lines |
+| `return list [--status] [--customer]` | List customer returns |
+| `return receive CODE LOT=QTY...` | Record received quantities |
+| `return disposition CODE --lot --disposition [--credit-note]` | Disposition one lot: rework, scrap, credit or restock |
+| `return close CODE` | Close a fully dispositioned return |
+| `return reject CODE --reason` | Reject an authorised return |
+| `return report` | Return rate by customer and alloy |
 | `core totals MOLD` | Sand and binder totals for a mold |
 | `ladle add --code --name --capacity-kg [--lining-limit]` | Add a ladle |
 | `ladle list [--status]` | List ladles with lining life |
@@ -258,13 +306,15 @@ completion and summarised by `work overdue`.
 
 ## Bundles
 
-`export` writes a version 3 JSON bundle covering reference data, orders,
+`export` writes a version 4 JSON bundle covering reference data, orders,
 heats, production (molds, cores, ladles, pours, lots and route steps),
 treatment, inspection and nonconformances, charge-material inventory,
 energy, maintenance, rate cards, quotations, suppliers, purchase orders
 and goods receipts, shipments, invoices, credit notes, payments, the
-production calendar, scrap events, and the audit trail — all by business
-code, never row ids. `import` also accepts version 1 and 2 bundles;
+production calendar, scrap events, molding sand, spectrometer readings
+and heat decisions, employees, shifts, rosters and labour bookings,
+safety records, customer returns, and the audit trail — all by business
+code, never row ids. `import` also accepts version 1, 2 and 3 bundles;
 sections they do not carry import as empty. Import runs in one
 transaction with a savepoint per row: good rows land, bad rows are
 reported by section and index, and any rejection makes the import partial

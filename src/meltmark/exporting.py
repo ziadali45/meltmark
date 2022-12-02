@@ -11,15 +11,16 @@ from meltmark.exporting_commercial import (
     scheduling_sections,
     shipment_sections,
 )
+from meltmark.exporting_depth import crew_sections, safety_rma_sections, sand_lab_sections
 from meltmark.exporting_operations import material_sections, operation_sections
 from meltmark.exporting_production import production_sections
 from meltmark.store import Store
 
-BUNDLE_VERSION = 3
-# Version 1 bundles (reference data, orders, heats) and version 2 bundles
-# (production, inventory, operations) still import; sections they do not
-# carry simply import as empty.
-SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3)
+BUNDLE_VERSION = 4
+# Version 1 bundles (reference data, orders, heats), version 2 bundles
+# (production, inventory, operations) and version 3 bundles (commercial)
+# still import; sections they do not carry simply import as empty.
+SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3, 4)
 
 
 def export_bundle(store: Store) -> dict[str, Any]:
@@ -88,6 +89,9 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **shipment_sections(store),
         **billing_sections(store),
         **scheduling_sections(store),
+        **sand_lab_sections(store),
+        **crew_sections(store),
+        **safety_rma_sections(store),
     }
 
 

@@ -29,7 +29,7 @@ def test_plan_and_check_validation(foundry: Store) -> None:
     with pytest.raises(ValidationError, match="sample size"):
         inspection_plans.create_plan(foundry, ACTOR, "IP-1", "PH-100", "GJL250", sample_size=0)
     inspection_plans.create_plan(foundry, ACTOR, "IP-1", "PH-100", "GJL250")
-    with pytest.raises(ConflictError, match="already exists"):
+    with pytest.raises(ConflictError, match="exists: IP-1"):
         inspection_plans.create_plan(foundry, ACTOR, "IP-1", "PH-100", "GJL250")
     with pytest.raises(ValidationError, match="needs both min and max"):
         inspection_plans.add_check(foundry, ACTOR, "IP-1", "bore", "dimensional", 49_900)
@@ -44,7 +44,7 @@ def test_plan_and_check_validation(foundry: Store) -> None:
     with pytest.raises(ValidationError, match=r"1\.\.1000"):
         inspection_plans.add_check(foundry, ACTOR, "IP-1", "hardness", "hardness", 0, 240)
     inspection_plans.add_check(foundry, ACTOR, "IP-1", "bore", "dimensional", 49_900, 50_100)
-    with pytest.raises(ConflictError, match="already exists"):
+    with pytest.raises(ConflictError, match="plan check code already exists: bore"):
         inspection_plans.add_check(foundry, ACTOR, "IP-1", "bore", "dimensional", 1, 2)
     inspection_plans.set_plan_status(foundry, ACTOR, "IP-1", "retired")
     with pytest.raises(ConflictError, match="checks are frozen"):

@@ -39,7 +39,8 @@ def create_unit(
     name = clean_text(name, "treatment unit name")
     kind = specs.check_member(kind, specs.TREATMENT_UNIT_KINDS, "unit kind")
     require_positive(max_load_g, "maximum load")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "treatment_unit", code) as entry:
+        entry.detail = f"kind={kind}"
         store.insert_unique(
             "INSERT INTO treatment_units (code, name, kind, max_load_g, created_at) "
             "VALUES (?, ?, ?, ?, ?)",
@@ -47,7 +48,6 @@ def create_unit(
             "treatment unit",
             code,
         )
-        store.audit(who, "create", "treatment_unit", code, f"kind={kind}")
     return get_unit(store, code)
 
 
@@ -70,8 +70,10 @@ def list_units(store: Store, status: str | None = None) -> list[dict[str, Any]]:
 
 def set_unit_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.TREATMENT_UNIT_STATUSES, "status")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "set_status", "treatment_unit", code) as entry:
         unit = get_unit(store, code)
+        entry.code = unit["code"]
+        entry.detail = f"status={status}"
         if unit["status"] == status:
             raise ConflictError(f"treatment unit {unit['code']} is already {status}")
         if unit["status"] == "retired":
@@ -85,7 +87,6 @@ def set_unit_status(store: Store, actor: str | None, code: str, status: str) -> 
         store.conn.execute(
             "UPDATE treatment_units SET status = ? WHERE id = ?", (status, unit["id"])
         )
-        store.audit(who, "set_status", "treatment_unit", unit["code"], f"status={status}")
     return get_unit(store, code)
 
 
@@ -115,7 +116,7 @@ def schedule_cycle(
         raise ValidationError(f"peak temperature must be 1..1400 C, got {peak_temp_c}")
     require_non_negative(soak_minutes, "soak minutes")
     require_positive(load_g, "load mass")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "schedule", "treatment_cycle", code) as entry:
         unit = get_unit(store, unit_code)
         if unit["status"] != "available":
             raise ConflictError(f"treatment unit {unit['code']} is {unit['status']}")
@@ -165,7 +166,7 @@ def schedule_cycle(
             "treatment cycle",
             code,
         )
-        store.audit(who, "schedule", "treatment_cycle", code, f"{kind} lot={lot['code']}")
+        entry.detail = f"{kind} lot={lot['code']}"
     return get_cycle(store, code)
 
 

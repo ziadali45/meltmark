@@ -86,6 +86,15 @@ def format_kwh(milli_kwh: int) -> str:
     return f"{sign}{whole}.{frac:03d}"
 
 
+def parse_deci_kpa(text: str) -> int:
+    """Parse green strength in kPa like '115.0' into deci-kPa, refusing
+    finer precision so sand test values stay exact integers."""
+    deci = _decimal(text, "green strength (kPa)") * 10
+    if deci != deci.to_integral_value():
+        raise ValidationError(f"green strength is finer than 0.1 kPa: {text!r}")
+    return int(deci)
+
+
 def require_positive(value: int, what: str) -> int:
     if value <= 0:
         raise ValidationError(f"{what} must be positive, got {value}")

@@ -67,7 +67,7 @@ def test_quotation_validation(store: Store) -> None:
     draft_quote(store)
     with pytest.raises(ValidationError, match="valid until"):
         quotations.create_quotation(store, ACTOR, "Q-2", "ACME", "next month", 10)
-    with pytest.raises(ConflictError, match="already exists"):
+    with pytest.raises(ConflictError, match="exists: Q-1"):
         quotations.create_quotation(store, ACTOR, "Q-1", "ACME", "2027-02-01", 10)
     with pytest.raises(ValidationError, match="quantity must be positive"):
         quotations.add_line(store, ACTOR, "Q-1", "PH-100", "GJL250", 0, 1_000, 100)

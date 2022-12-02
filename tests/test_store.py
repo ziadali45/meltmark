@@ -19,6 +19,14 @@ def test_db_created_0600_and_migrated(tmp_path: Path) -> None:
     store = Store(path)
     versions = [r["version"] for r in store.rows("SELECT version FROM schema_migrations")]
     assert versions == [number for number, _ in MIGRATIONS]
+    indexes = {
+        r["name"]
+        for r in store.rows(
+            "SELECT name FROM sqlite_master WHERE type='index' AND name LIKE 'idx_%'"
+        )
+    }
+    assert len(indexes) >= 60
+    assert {"idx_heats_furnace", "idx_audit_entity", "idx_invoices_customer"} <= indexes
     store.close()
 
 
@@ -49,3 +57,15 @@ def test_savepoint_rolls_back_one_row(store: Store) -> None:
 
 def test_aggregate_always_returns_a_row(store: Store) -> None:
     assert store.aggregate("SELECT COUNT(*) AS n FROM alloys") == {"n": 0}
+
+
+def test_audited_writes_audit_only_on_success(store: Store) -> None:
+    with store.audited(" sam ", "create", "alloy", "raw-code") as entry:
+        entry.code, entry.detail = "GJL250", "family=iron"
+    rows = store.rows("SELECT actor, action, entity_code, detail FROM audit")
+    assert rows == [
+        {"actor": "sam", "action": "create", "entity_code": "GJL250", "detail": "family=iron"}
+    ]
+    with pytest.raises(RuntimeError), store.audited("sam", "create", "alloy", "X2"):
+        raise RuntimeError("mutation fails")
+    assert store.aggregate("SELECT COUNT(*) AS n FROM audit") == {"n": 1}

@@ -13,11 +13,24 @@ from typing import Any
 
 from meltmark.errors import ConflictError, NotFoundError, StoreError
 from meltmark.migrations import MIGRATIONS
-from meltmark.units import clean_actor
+from meltmark.units import clean_actor, clean_code
 
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class AuditEntry:
+    """One mutation's audit record, filled in while the mutation runs and
+    written by Store.audited when the block succeeds. The code may be
+    refined to the canonical business code once the row is re-read."""
+
+    def __init__(self, actor: str, action: str, entity: str, code: str) -> None:
+        self.actor = actor
+        self.action = action
+        self.entity = entity
+        self.code = code
+        self.detail = ""
 
 
 class Store:
@@ -99,6 +112,18 @@ class Store:
             yield who
 
     @contextmanager
+    def audited(
+        self, actor: str | None, action: str, entity: str, code: str
+    ) -> Iterator[AuditEntry]:
+        """A mutation that audits itself: the actor is required and cleaned,
+        the block runs in the one transaction, and the audit row lands in
+        the same transaction only when the block succeeds."""
+        entry = AuditEntry(clean_actor(actor), action, entity, clean_code(code))
+        with self.transaction():
+            yield entry
+            self.audit(entry.actor, entry.action, entry.entity, entry.code, entry.detail)
+
+    @contextmanager
     def savepoint(self, name: str) -> Iterator[None]:
         # Savepoint names are internal constants, never user input.
         self.conn.execute(f"SAVEPOINT {name}")
@@ -122,11 +147,15 @@ class Store:
         return int(cursor.lastrowid or 0)
 
     def audit(self, actor: str, action: str, entity: str, code: str, detail: str = "") -> None:
-        self.conn.execute(
-            "INSERT INTO audit (actor, action, entity, entity_code, detail, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (actor, action, entity, code, detail, utc_now()),
-        )
+        # Join the caller's transaction when there is one; standalone audit
+        # writes still commit atomically instead of leaking an implicit
+        # sqlite transaction that would block the next BEGIN IMMEDIATE.
+        with self.transaction():
+            self.conn.execute(
+                "INSERT INTO audit (actor, action, entity, entity_code, detail, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (actor, action, entity, code, detail, utc_now()),
+            )
 
     def rows(self, sql: str, params: Sequence[Any] = ()) -> list[dict[str, Any]]:
         return [dict(r) for r in self.conn.execute(sql, params)]

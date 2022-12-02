@@ -4,7 +4,7 @@ capacity; melting consumes one heat of refractory lining life."""
 
 from typing import Any
 
-from meltmark import alloys, furnaces, specs
+from meltmark import alloys, furnaces, safety, specs
 from meltmark.errors import ConflictError, TransitionError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
@@ -26,7 +26,7 @@ def create_heat(
     store: Store, actor: str | None, code: str, furnace_code: str, alloy_code: str
 ) -> dict[str, Any]:
     code = clean_code(code, "heat code")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "heat", code) as entry:
         furnace = furnaces.require_available(store, furnace_code)
         alloy = alloys.require_alloy(store, alloy_code, active=True)
         store.insert_unique(
@@ -35,7 +35,7 @@ def create_heat(
             "heat",
             code,
         )
-        store.audit(who, "create", "heat", code, f"furnace={furnace['code']} alloy={alloy['code']}")
+        entry.detail = f"furnace={furnace['code']} alloy={alloy['code']}"
     return get_heat(store, code)
 
 
@@ -62,7 +62,7 @@ def get_heat(store: Store, code: str) -> dict[str, Any]:
     code = clean_code(code, "heat code")
     row = store.one_or_raise(_SELECT + "WHERE h.code = ?", (code,), "heat", code)
     row["charge"] = store.rows(
-        "SELECT c.kind, c.description, c.mass_g, c.cost_cents_per_kg, "
+        "SELECT c.id, c.kind, c.description, c.mass_g, c.cost_cents_per_kg, "
         "m.code AS material_lot_code FROM charge_lines c "
         "LEFT JOIN material_lots m ON m.id = c.material_lot_id "
         "WHERE c.heat_id = ? ORDER BY c.id",
@@ -116,7 +116,7 @@ def add_charge(
     description = clean_text(description, "charge description")
     require_positive(mass_g, "charge mass")
     require_non_negative(cost_cents_per_kg, "charge cost per kg")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "add_charge", "heat", code) as entry:
         heat = get_heat(store, code)
         if heat["status"] != "planned":
             raise ConflictError(f"heat {heat['code']} is {heat['status']}; charge is closed")
@@ -131,27 +131,34 @@ def add_charge(
             "VALUES (?, ?, ?, ?, ?)",
             (heat["id"], kind, description, mass_g, cost_cents_per_kg),
         )
-        store.audit(who, "add_charge", "heat", heat["code"], f"{kind} {mass_g}g")
+        entry.code, entry.detail = heat["code"], f"{kind} {mass_g}g"
     return get_heat(store, code)
 
 
 def transition(store: Store, actor: str | None, code: str, target: str) -> dict[str, Any]:
     """planned -> melted -> poured, or cancel before pouring. Melting needs a
-    non-empty charge and consumes one heat of lining life in the same
-    transaction. Pouring goes through record_outcome, which carries the
+    non-empty charge, consumes one heat of lining life in the same
+    transaction, and is blocked by an expired/suspended permit linked to
+    the furnace. Pouring goes through record_outcome, which carries the
     mass balance, so a bare transition to poured is refused."""
     target = specs.check_member(target, specs.HEAT_STATUSES, "status")
     if target == "poured":
         raise ValidationError("record the pour with its outcome masses, not a bare transition")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "transition", "heat", code) as entry:
         heat = get_heat(store, code)
         specs.check_transition("heat", heat["code"], heat["status"], target, specs.HEAT_TRANSITIONS)
         if target == "melted":
             if heat["charge_mass_g"] <= 0:
                 raise ConflictError(f"heat {heat['code']} has no charge to melt")
+            permit = safety.blocking_permit(store, "furnace", heat["furnace_code"])
+            if permit is not None:
+                raise ConflictError(
+                    f"permit {permit['code']} for furnace {heat['furnace_code']} "
+                    f"is {permit['state']}; melting is blocked"
+                )
             furnaces.record_heat_on_lining(store, heat["furnace_id"])
         store.conn.execute("UPDATE heats SET status = ? WHERE id = ?", (target, heat["id"]))
-        store.audit(who, "transition", "heat", heat["code"], f"{heat['status']} -> {target}")
+        entry.code, entry.detail = heat["code"], f"{heat['status']} -> {target}"
     return get_heat(store, code)
 
 
@@ -173,7 +180,7 @@ def record_outcome(
         raise ValidationError(
             f"good ({good_g} g) + returns ({returns_g} g) exceeds poured ({poured_g} g)"
         )
-    with store.mutation(actor) as who:
+    with store.audited(actor, "pour", "heat", code) as entry:
         heat = get_heat(store, code)
         if heat["status"] != "melted":
             raise TransitionError(
@@ -186,7 +193,7 @@ def record_outcome(
             "WHERE id = ?",
             (poured_g, good_g, returns_g, heat["id"]),
         )
-        store.audit(who, "pour", "heat", heat["code"], f"poured={poured_g}g good={good_g}g")
+        entry.code, entry.detail = heat["code"], f"poured={poured_g}g good={good_g}g"
     return get_heat(store, code)
 
 
