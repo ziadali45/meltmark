@@ -38,6 +38,12 @@ ELEMENTS = (
 TOOLING_KINDS = ("pattern", "core_box")
 TOOLING_STATUSES = ("available", "maintenance", "retired")
 TOOLING_MATERIALS = ("wood", "aluminium", "steel", "resin", "other")
+# Pattern-shop lifecycle. A conditional inspection keeps the tool in
+# service with a repair expected; a failed one puts it in maintenance.
+TOOLING_INSPECTION_KINDS = ("visual", "dimensional", "trial_casting", "storage_audit")
+TOOLING_INSPECTION_RESULTS = ("pass", "conditional", "fail")
+TOOLING_REPAIR_STATUSES = ("open", "completed", "cancelled")
+TOOLING_RETIREMENT_REASONS = ("worn_out", "damaged", "superseded", "part_discontinued", "other")
 
 FURNACE_KINDS = ("induction", "cupola", "arc", "crucible", "reverberatory")
 FURNACE_STATUSES = ("available", "maintenance", "relining", "retired")

@@ -919,4 +919,54 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_return_lines_return ON return_lines (return_id);
         """,
     ),
+    (
+        22,
+        """
+        CREATE TABLE tooling_profiles (
+            tooling_id INTEGER PRIMARY KEY REFERENCES tooling(id),
+            storage_location TEXT NOT NULL DEFAULT '',
+            purchase_cost_cents INTEGER NOT NULL DEFAULT 0,
+            expected_castings INTEGER, acquired_on TEXT,
+            notes TEXT NOT NULL DEFAULT '');
+        CREATE TABLE tooling_inspections (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            tooling_id INTEGER NOT NULL REFERENCES tooling(id),
+            kind TEXT NOT NULL, result TEXT NOT NULL,
+            inspected_on TEXT NOT NULL, next_due_on TEXT,
+            inspector TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+        CREATE TABLE tooling_repairs (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            tooling_id INTEGER NOT NULL REFERENCES tooling(id),
+            description TEXT NOT NULL, cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'open', started_on TEXT NOT NULL,
+            completed_on TEXT, vendor TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL);
+        CREATE TABLE tooling_dimensions (
+            id INTEGER PRIMARY KEY,
+            tooling_id INTEGER NOT NULL REFERENCES tooling(id),
+            name TEXT NOT NULL, nominal_um INTEGER NOT NULL,
+            tolerance_um INTEGER NOT NULL, UNIQUE (tooling_id, name));
+        CREATE TABLE tooling_dimension_readings (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            dimension_id INTEGER NOT NULL REFERENCES tooling_dimensions(id),
+            measured_um INTEGER NOT NULL, verdict TEXT NOT NULL,
+            measured_on TEXT NOT NULL, actor TEXT NOT NULL,
+            created_at TEXT NOT NULL);
+        CREATE TABLE tooling_usage (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            tooling_id INTEGER NOT NULL REFERENCES tooling(id),
+            mold_id INTEGER REFERENCES molds(id),
+            castings INTEGER NOT NULL, used_on TEXT NOT NULL,
+            actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL);
+        CREATE INDEX idx_tooling_inspections_tool
+            ON tooling_inspections (tooling_id, inspected_on);
+        CREATE INDEX idx_tooling_repairs_tool ON tooling_repairs (tooling_id, status);
+        CREATE INDEX idx_tooling_dimensions_tool ON tooling_dimensions (tooling_id);
+        CREATE INDEX idx_tooling_readings_dim
+            ON tooling_dimension_readings (dimension_id, measured_on);
+        CREATE INDEX idx_tooling_usage_tool ON tooling_usage (tooling_id, used_on);
+        """,
+    ),
 )
