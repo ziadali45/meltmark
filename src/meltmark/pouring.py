@@ -7,15 +7,10 @@ ladle becomes returns stock that later heats can charge."""
 
 from typing import Any
 
-from meltmark import alloys, heats, ladles, molds, specs
+from meltmark import alloys, crew, heats, lab, ladles, molds, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import (
-    clean_code,
-    parse_moment,
-    require_non_negative,
-    require_positive,
-)
+from meltmark.units import clean_code, parse_moment, require_non_negative, require_positive
 
 _SELECT = (
     "SELECT p.*, h.code AS heat_code, h.alloy_id, a.code AS alloy_code, "
@@ -50,14 +45,21 @@ def start_pour(
     ladle_code: str,
     temp_c: int | None = None,
     at: str | None = None,
+    employee_code: str | None = None,
 ) -> dict[str, Any]:
-    """Open a pour: heat must be melted, ladle pourable (available,
-    preheated, lining left). The ladle is in_use until the pour finishes."""
+    """Open a pour: heat must be melted and lab-released when the lab has
+    engaged it, ladle pourable (available, preheated, lining left). A
+    named employee must hold pouring certification level 2 or above; the
+    signer is recorded in the audit detail as attribution."""
     code = clean_code(code, "pour code")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "start", "pour", code) as entry:
         heat = heats.get_heat(store, heat_code)
         if heat["status"] != "melted":
             raise ConflictError(f"heat {heat['code']} is {heat['status']}; only melted heats pour")
+        lab_status = lab.heat_lab_status(store, heat["code"])
+        if lab_status["pour_blocked"]:
+            raise ConflictError(str(lab_status["blocked_reason"]))
+        signer = crew.require_skill(store, employee_code, "pouring") if employee_code else None
         ladle = ladles.require_pourable(store, ladle_code)
         if temp_c is not None:
             check_pour_temperature(alloys.get_alloy(store, heat["alloy_code"]), temp_c)
@@ -70,7 +72,9 @@ def start_pour(
             code,
         )
         store.conn.execute("UPDATE ladles SET status = 'in_use' WHERE id = ?", (ladle["id"],))
-        store.audit(who, "start", "pour", code, f"heat={heat['code']} ladle={ladle['code']}")
+        entry.detail = f"heat={heat['code']} ladle={ladle['code']}"
+        if signer is not None:
+            entry.detail += f" signer={signer['code']}"
     return get_pour(store, code)
 
 
@@ -133,7 +137,7 @@ def add_reading(
     """Record a temperature reading during an open pour. Readings are judged
     against the alloy window; an out-of-window reading is refused loudly
     rather than filed as if it were acceptable."""
-    with store.mutation(actor) as who:
+    with store.audited(actor, "reading", "pour", pour_code) as entry:
         pour = _open_pour(store, pour_code, "readings are closed")
         check_pour_temperature(alloys.get_alloy(store, pour["alloy_code"]), temp_c)
         mold_id: int | None = None
@@ -142,9 +146,9 @@ def add_reading(
         store.conn.execute(
             "INSERT INTO pour_readings (pour_id, mold_id, temp_c, recorded_at, actor) "
             "VALUES (?, ?, ?, ?, ?)",
-            (pour["id"], mold_id, temp_c, at or utc_now(), who),
+            (pour["id"], mold_id, temp_c, at or utc_now(), entry.actor),
         )
-        store.audit(who, "reading", "pour", pour["code"], f"{temp_c}C")
+        entry.code, entry.detail = pour["code"], f"{temp_c}C"
     return get_pour(store, pour_code)
 
 
@@ -163,7 +167,7 @@ def pour_mold(
     not run backwards along the sequence."""
     if poured_g is not None:
         require_positive(poured_g, "poured mass")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "pour_mold", "pour", pour_code) as entry:
         pour = _open_pour(store, pour_code, "molds are closed")
         mold = molds.get_mold(store, mold_code)
         molds.require_prepared(mold, "only prepared molds are poured")
@@ -203,8 +207,9 @@ def pour_mold(
             "VALUES (?, ?, ?, ?, ?, ?)",
             (pour["id"], mold["id"], sequence, mass, temp_c, stamp),
         )
-        molds.transition_mold(store, who, mold["code"], "poured", poured_g=mass)
-        store.audit(who, "pour_mold", "pour", pour["code"], f"#{sequence} {mold['code']} {mass}g")
+        molds.transition_mold(store, entry.actor, mold["code"], "poured", poured_g=mass)
+        entry.code = pour["code"]
+        entry.detail = f"#{sequence} {mold['code']} {mass}g"
     return get_pour(store, pour_code)
 
 
@@ -218,7 +223,7 @@ def complete_pour(
     """Finish a pour with the metal left in the ladle. Leftover becomes
     returns stock. Completing wears the ladle lining and spends its preheat."""
     require_non_negative(leftover_g, "leftover mass")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "complete", "pour", pour_code) as entry:
         pour = _open_pour(store, pour_code, "cannot complete")
         if pour["mold_count"] == 0:
             raise ConflictError(f"pour {pour['code']} poured no molds; cancel it instead")
@@ -235,19 +240,14 @@ def complete_pour(
             (leftover_g, stamp, pour["id"]),
         )
         ladles.record_pour_on_lining(store, pour["ladle_id"])
-        store.audit(
-            who,
-            "complete",
-            "pour",
-            pour["code"],
-            f"molds={pour['mold_count']} leftover={leftover_g}g",
-        )
+        entry.code = pour["code"]
+        entry.detail = f"molds={pour['mold_count']} leftover={leftover_g}g"
     return get_pour(store, pour_code)
 
 
 def cancel_pour(store: Store, actor: str | None, pour_code: str) -> dict[str, Any]:
     """Cancel an open pour that has not poured any mold yet, freeing the ladle."""
-    with store.mutation(actor) as who:
+    with store.audited(actor, "cancel", "pour", pour_code) as entry:
         pour = _open_pour(store, pour_code, "cannot cancel")
         if pour["mold_count"] > 0:
             raise ConflictError(f"pour {pour['code']} already poured molds; complete it instead")
@@ -258,5 +258,5 @@ def cancel_pour(store: Store, actor: str | None, pour_code: str) -> dict[str, An
         store.conn.execute(
             "UPDATE ladles SET status = 'available' WHERE id = ?", (pour["ladle_id"],)
         )
-        store.audit(who, "cancel", "pour", pour["code"])
+        entry.code = pour["code"]
     return get_pour(store, pour_code)

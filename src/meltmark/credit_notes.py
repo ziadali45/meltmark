@@ -37,7 +37,8 @@ def create_credit_note(
     reason = clean_text(reason, "credit reason")
     if not ncr_code and not return_ref.strip():
         raise ValidationError("a credit note needs a nonconformance or a returns reference")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "credit_note", code) as entry:
+        entry.detail = f"{amount_cents}c {reason}"
         customer = customers.get_customer(store, customer_code)
         invoice_id = None
         if invoice_code:
@@ -75,7 +76,7 @@ def create_credit_note(
             "credit note",
             code,
         )
-        store.audit(who, "create", "credit_note", code, f"{amount_cents}c {reason}")
+
     return get_credit_note(store, code)
 
 
@@ -101,7 +102,7 @@ def apply_credit_note(store: Store, actor: str | None, code: str) -> dict[str, A
     """Apply an issued credit to its invoice, settling that much of the
     balance. A credit without an invoice stays a customer-level balance
     and applying it is refused rather than silently doing nothing."""
-    with store.mutation(actor) as who:
+    with store.audited(actor, "apply", "credit_note", code) as entry:
         note = get_credit_note(store, code)
         if note["status"] != "issued":
             raise ConflictError(f"credit note {note['code']} is {note['status']}")
@@ -114,15 +115,14 @@ def apply_credit_note(store: Store, actor: str | None, code: str) -> dict[str, A
             )
         store.conn.execute("UPDATE credit_notes SET status = 'applied' WHERE id = ?", (note["id"],))
         status = invoices.refresh_invoice_status(store, int(note["invoice_id"]))
-        store.audit(who, "apply", "credit_note", note["code"], f"invoice now {status}")
+        entry.detail = f"invoice now {status}"
     return get_credit_note(store, code)
 
 
 def void_credit_note(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.mutation(actor) as who:
+    with store.audited(actor, "void", "credit_note", code):
         note = get_credit_note(store, code)
         if note["status"] != "issued":
             raise ConflictError(f"credit note {note['code']} is {note['status']}; cannot void")
         store.conn.execute("UPDATE credit_notes SET status = 'void' WHERE id = ?", (note["id"],))
-        store.audit(who, "void", "credit_note", note["code"])
     return get_credit_note(store, code)

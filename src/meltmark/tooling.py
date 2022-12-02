@@ -25,7 +25,8 @@ def create_tooling(
     material = specs.check_member(material, specs.TOOLING_MATERIALS, "material")
     if cavities < 1:
         raise ValidationError(f"cavities must be at least 1, got {cavities}")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "tooling", code) as entry:
+        entry.detail = f"kind={kind}"
         alloy_id = alloys.require_alloy(store, alloy_code)["id"] if alloy_code else None
         store.insert_unique(
             "INSERT INTO tooling (code, kind, name, alloy_id, cavities, material, created_at) "
@@ -34,7 +35,6 @@ def create_tooling(
             "tooling",
             code,
         )
-        store.audit(who, "create", "tooling", code, f"kind={kind}")
     return get_tooling(store, code)
 
 
@@ -64,12 +64,12 @@ def list_tooling(
 
 def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.TOOLING_STATUSES, "status")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "set_status", "tooling", code) as entry:
+        entry.detail = f"status={status}"
         tool = get_tooling(store, code)
         if tool["status"] == status:
             raise ConflictError(f"tooling {tool['code']} is already {status}")
         if tool["status"] == "retired":
             raise ConflictError(f"tooling {tool['code']} is retired and cannot return to service")
         store.conn.execute("UPDATE tooling SET status = ? WHERE id = ?", (status, tool["id"]))
-        store.audit(who, "set_status", "tooling", tool["code"], f"status={status}")
     return get_tooling(store, code)

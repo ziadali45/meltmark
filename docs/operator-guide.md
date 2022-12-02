@@ -52,6 +52,51 @@ treatment cycles, pours and maintenance windows conflict-check each
 other, and `schedule risk` flags orders whose remaining route no longer
 fits before the due date.
 
+## Sand, lab, crew and safety
+
+Sand batches (`sand add`) declare the acceptable range for moisture,
+clay, permeability and green strength; `sand test-add` judges a test
+against those ranges and exits 1 when out of spec. `sand consume`
+charges sand to a prepared mold and refuses when the batch's latest
+test is out of spec, so an untested or failed batch cannot quietly
+make molds; near-edge results warn but pass. Preparation, reclamation
+and discard are stock events, and mold sand cost is exact.
+
+The lab records spectrometer readings per heat in ppm
+(`lab reading-add`), compared element by element with the alloy
+specification. `lab correction-plan` calculates the ferroalloy grams
+to reach target (or base metal to dilute) by exact mass balance,
+capped at 5% of melt mass; `lab correction-record` stores the
+addition made. A final reading must be released (`lab decide`) before
+the heat pours: a held heat, or a final reading with no release after
+it, blocks `pour start`. Releasing against a failing reading needs an
+explicit override reason, which is recorded. `lab certificate` prints
+the certificate of analysis for a heat or lot.
+
+Employees carry roles, a labour rate and certified skills with
+expiry; shifts may wrap midnight and rosters refuse overlaps.
+`labour book` charges minutes to a heat, order, work order or route
+step, with minutes past 480 in a day paid as overtime at
+time-and-a-half. Naming an employee on pour start, treatment
+completion or inspection decision requires the matching skill at
+level 2 or above, unexpired — this is sign-off attribution recorded
+in the audit trail, not authentication.
+
+Safety: `safety incident-add` records incidents and near misses
+(closing needs a corrective action), `safety permit-list` shows
+permit state with expiry alerts, and an expired, suspended or
+revoked permit linked to a furnace blocks melting on it.
+`safety emissions-add` judges a reading against its limit and exits 1
+over limit; equipment inspections are scheduled, completed once, and
+listed overdue with exit 1. `safety report` summarises all of it.
+
+Customer returns: `return authorise` against a dispatched shipment
+(never more than shipped and unclaimed), `return receive` what
+actually arrived, then disposition each lot to rework, scrap,
+restock or credit — credit issues a linked credit note for the
+received quantity at the order price. `return report` gives return
+rates by customer and alloy.
+
 ## Habits that keep the data honest
 
 - Record energy against the heat or cycle that burned it, at the price
@@ -68,7 +113,7 @@ fits before the due date.
 ## Moving data
 
 `export --out bundle.json` writes the whole database as JSON by
-business code (bundle version 3; version 1 and 2 bundles still import).
+business code (bundle version 4; version 1, 2 and 3 bundles still import).
 `import bundle.json` restores row by row with a savepoint per row: good
 rows land, bad rows are reported by section and index, and a partial
 import exits 1. Imported audit rows append; the existing trail is never

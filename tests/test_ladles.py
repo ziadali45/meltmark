@@ -39,7 +39,7 @@ def test_ladle_rejections(store: Store) -> None:
     with pytest.raises(ValidationError, match="capacity"):
         ladles.create_ladle(store, ACTOR, "L-1", "Ladle", 0)
     ladles.create_ladle(store, ACTOR, "L-1", "Ladle", 100_000)
-    with pytest.raises(ConflictError, match="already exists"):
+    with pytest.raises(ConflictError, match="exists: L-1"):
         ladles.create_ladle(store, ACTOR, "L-1", "Again", 100_000)
     with pytest.raises(NotFoundError, match="ladle not found"):
         ladles.get_ladle(store, "NOPE")

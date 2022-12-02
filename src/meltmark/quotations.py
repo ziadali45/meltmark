@@ -47,7 +47,7 @@ def create_quotation(
     code = clean_code(code, "quotation code")
     valid = parse_date(valid_until, "valid until").isoformat()
     require_non_negative(lead_time_days, "lead time days")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "quotation", code) as entry:
         customer = customers.get_customer(store, customer_code)
         card_id = None
         if rate_card_code:
@@ -59,7 +59,7 @@ def create_quotation(
             "quotation",
             code,
         )
-        store.audit(who, "create", "quotation", code, f"customer={customer['code']}")
+        entry.detail = f"customer={customer['code']}"
     return get_quotation(store, code)
 
 
@@ -87,8 +87,9 @@ def add_line(
     require_non_negative(tooling_charge_cents, "tooling charge")
     if lead_time_days is not None:
         require_non_negative(lead_time_days, "line lead time days")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "add_line", "quotation", code) as entry:
         quote = _draft_quote(store, code)
+        entry.code = quote["code"]
         alloy = alloys.require_alloy(store, alloy_code)
         tooling_id = _checked_tooling(store, tooling_code, alloy)
         next_no = store.aggregate(
@@ -113,7 +114,7 @@ def add_line(
                 lead_time_days,
             ),
         )
-        store.audit(who, "add_line", "quotation", quote["code"], f"line {next_no} {part_number}")
+        entry.detail = f"line {next_no} {part_number}"
     return get_quotation(store, code)
 
 
@@ -182,8 +183,10 @@ def remove_line(store: Store, actor: str | None, code: str, line_no: int) -> dic
     """Remove a draft line and renumber the rest, so line numbers the
     customer will see stay contiguous from 1."""
     require_positive(line_no, "line number")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "remove_line", "quotation", code) as entry:
         quote = _draft_quote(store, code)
+        entry.code = quote["code"]
+        entry.detail = f"line {line_no}"
         cursor = store.conn.execute(
             "DELETE FROM quote_lines WHERE quote_id = ? AND line_no = ?", (quote["id"], line_no)
         )
@@ -199,5 +202,5 @@ def remove_line(store: Store, actor: str | None, code: str, line_no: int) -> dic
             "UPDATE quote_lines SET line_no = -line_no - 1 WHERE quote_id = ? AND line_no < 0",
             (quote["id"],),
         )
-        store.audit(who, "remove_line", "quotation", quote["code"], f"line {line_no}")
+
     return get_quotation(store, code)

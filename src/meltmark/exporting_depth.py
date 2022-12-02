@@ -1,0 +1,143 @@
+"""Bundle export for sand, lab, crew, safety and returns sections, by
+business code throughout so no row id reaches the bundle."""
+
+from typing import Any
+
+from meltmark.exporting_production import attach_children, grouped_children
+from meltmark.store import Store
+
+
+def sand_lab_sections(store: Store) -> dict[str, Any]:
+    readings = store.rows(
+        "SELECT r.id, r.code, h.code AS heat_code, r.sample_kind, r.taken_at, "
+        "r.actor, r.notes, r.created_at FROM spectrometer_readings r "
+        "JOIN heats h ON h.id = r.heat_id ORDER BY r.code"
+    )
+    elements = grouped_children(
+        store,
+        "SELECT reading_id, element, ppm FROM reading_elements ORDER BY reading_id, element",
+        "reading_id",
+    )
+    attach_children(readings, elements, "elements")
+    return {
+        "sand_batches": store.rows(
+            "SELECT code, name, kind, status, stock_g, cost_cents_per_kg, "
+            "moisture_min_bp, moisture_max_bp, permeability_min, permeability_max, "
+            "green_strength_min_dkpa, green_strength_max_dkpa, clay_min_bp, "
+            "clay_max_bp, created_at FROM sand_batches ORDER BY code"
+        ),
+        "sand_tests": store.rows(
+            "SELECT t.code, b.code AS batch_code, t.moisture_bp, t.permeability, "
+            "t.green_strength_dkpa, t.clay_bp, t.verdict, t.tested_at, t.actor, "
+            "t.notes, t.created_at FROM sand_tests t "
+            "JOIN sand_batches b ON b.id = t.batch_id ORDER BY t.code"
+        ),
+        "sand_events": store.rows(
+            "SELECT e.code, b.code AS batch_code, e.kind, e.mass_g, "
+            "m.code AS mold_code, e.actor, e.notes, e.created_at FROM sand_events e "
+            "JOIN sand_batches b ON b.id = e.batch_id "
+            "LEFT JOIN molds m ON m.id = e.mold_id ORDER BY e.code"
+        ),
+        "mold_sand_consumption": store.rows(
+            "SELECT m.code AS mold_code, b.code AS batch_code, c.mass_g, "
+            "c.cost_milli_cents, c.test_code, c.actor, c.created_at "
+            "FROM mold_sand_consumption c JOIN molds m ON m.id = c.mold_id "
+            "JOIN sand_batches b ON b.id = c.batch_id ORDER BY m.code"
+        ),
+        "spectrometer_readings": readings,
+        "heat_decisions": store.rows(
+            "SELECT d.code, h.code AS heat_code, r.code AS reading_code, "
+            "d.decision, d.reason, d.actor, d.created_at FROM heat_decisions d "
+            "JOIN heats h ON h.id = d.heat_id "
+            "LEFT JOIN spectrometer_readings r ON r.id = d.reading_id ORDER BY d.code"
+        ),
+        "correction_additions": store.rows(
+            "SELECT c.code, h.code AS heat_code, c.element, c.grams, c.grade_bp, "
+            "c.recovery_bp, c.predicted_ppm, c.actor, c.created_at "
+            "FROM correction_additions c JOIN heats h ON h.id = c.heat_id ORDER BY c.code"
+        ),
+    }
+
+
+def crew_sections(store: Store) -> dict[str, Any]:
+    employees = store.rows(
+        "SELECT id, code, name, role, rate_cents_per_minute, status, hired_on, "
+        "created_at FROM employees ORDER BY code"
+    )
+    skills = grouped_children(
+        store,
+        "SELECT employee_id, skill, level, certified_until FROM employee_skills "
+        "ORDER BY employee_id, skill",
+        "employee_id",
+    )
+    attach_children(employees, skills, "skills")
+    return {
+        "employees": employees,
+        "shifts": store.rows(
+            "SELECT code, name, start_minute, end_minute, created_at FROM shifts ORDER BY code"
+        ),
+        "shift_rosters": store.rows(
+            "SELECT r.code, e.code AS employee_code, s.code AS shift_code, "
+            "r.work_date FROM shift_rosters r "
+            "JOIN employees e ON e.id = r.employee_id "
+            "JOIN shifts s ON s.id = r.shift_id ORDER BY r.code"
+        ),
+        "labour_bookings": store.rows(
+            "SELECT b.code, e.code AS employee_code, b.target_kind, "
+            "h.code AS heat_code, o.code AS order_code, w.code AS work_order_code, "
+            "l.code AS lot_code, b.step, b.work_date, b.minutes, "
+            "b.regular_minutes, b.overtime_minutes, b.rate_cents_per_minute, "
+            "b.cost_milli_cents, b.actor, b.created_at FROM labour_bookings b "
+            "JOIN employees e ON e.id = b.employee_id "
+            "LEFT JOIN heats h ON h.id = b.heat_id "
+            "LEFT JOIN orders o ON o.id = b.order_id "
+            "LEFT JOIN work_orders w ON w.id = b.work_order_id "
+            "LEFT JOIN lots l ON l.id = b.lot_id ORDER BY b.code"
+        ),
+    }
+
+
+def safety_rma_sections(store: Store) -> dict[str, Any]:
+    returns = store.rows(
+        "SELECT r.id, r.code, c.code AS customer_code, s.code AS shipment_code, "
+        "i.code AS invoice_code, r.status, r.reason_code, r.notes, "
+        "r.received_at, r.actor, r.created_at FROM customer_returns r "
+        "JOIN customers c ON c.id = r.customer_id "
+        "JOIN shipments s ON s.id = r.shipment_id "
+        "LEFT JOIN invoices i ON i.id = r.invoice_id ORDER BY r.code"
+    )
+    lines = grouped_children(
+        store,
+        "SELECT rl.return_id, l.code AS lot_code, rl.quantity, "
+        "rl.received_quantity, rl.disposition, cn.code AS credit_note_code, "
+        "rl.notes FROM return_lines rl "
+        "JOIN shipment_lines sl ON sl.id = rl.shipment_line_id "
+        "JOIN lots l ON l.id = sl.lot_id "
+        "LEFT JOIN credit_notes cn ON cn.id = rl.credit_note_id "
+        "ORDER BY rl.return_id, rl.id",
+        "return_id",
+    )
+    attach_children(returns, lines, "lines")
+    return {
+        "incidents": store.rows(
+            "SELECT code, kind, severity, occurred_at, location, description, "
+            "employee_code, status, corrective_action, actor, closed_at, "
+            "created_at FROM incidents ORDER BY code"
+        ),
+        "permits": store.rows(
+            "SELECT code, name, kind, issuer, valid_from, expires_on, "
+            "asset_kind, asset_code, status, created_at FROM permits ORDER BY code"
+        ),
+        "emissions_readings": store.rows(
+            "SELECT e.code, p.code AS permit_code, e.pollutant, e.measured_milli, "
+            "e.limit_milli, e.unit, e.verdict, e.taken_at, e.actor, e.created_at "
+            "FROM emissions_readings e LEFT JOIN permits p ON p.id = e.permit_id "
+            "ORDER BY e.code"
+        ),
+        "equipment_inspections": store.rows(
+            "SELECT code, equipment_kind, equipment_code, due_on, inspected_on, "
+            "result, inspector, notes, created_at FROM equipment_inspections "
+            "ORDER BY code"
+        ),
+        "customer_returns": returns,
+    }

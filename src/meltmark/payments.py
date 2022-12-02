@@ -20,7 +20,10 @@ from meltmark.units import (
 )
 
 _SELECT = (
-    "SELECT p.*, c.code AS customer_code FROM payments p JOIN customers c ON c.id = p.customer_id "
+    "SELECT p.*, c.code AS customer_code, "
+    "COALESCE((SELECT SUM(amount_cents) FROM payment_allocations "
+    "WHERE payment_id = p.id), 0) AS allocated_cents "
+    "FROM payments p JOIN customers c ON c.id = p.customer_id "
 )
 
 
@@ -40,7 +43,7 @@ def record_payment(
     received = (
         parse_date(received_at, "received date").isoformat() if received_at else utc_now()[:10]
     )
-    with store.mutation(actor) as who:
+    with store.audited(actor, "record", "payment", code) as entry:
         customer = customers.get_customer(store, customer_code)
         store.insert_unique(
             "INSERT INTO payments (code, customer_id, amount_cents, method, reference, "
@@ -49,7 +52,7 @@ def record_payment(
             "payment",
             code,
         )
-        store.audit(who, "record", "payment", code, f"{amount_cents}c from {customer['code']}")
+        entry.detail = f"{amount_cents}c from {customer['code']}"
     return get_payment(store, code)
 
 
@@ -62,9 +65,7 @@ def get_payment(store: Store, code: str) -> dict[str, Any]:
         "ORDER BY i.due_date, i.code",
         (payment["id"],),
     )
-    allocated = sum(int(row["amount_cents"]) for row in payment["allocations"])
-    payment["allocated_cents"] = allocated
-    payment["unallocated_cents"] = int(payment["amount_cents"]) - allocated
+    payment["unallocated_cents"] = int(payment["amount_cents"]) - int(payment["allocated_cents"])
     return payment
 
 
@@ -75,29 +76,12 @@ def list_payments(store: Store, customer_code: str | None = None) -> list[dict[s
         "p.received_at, p.code",
     )
     for row in rows:
-        allocated = store.aggregate(
-            "SELECT COALESCE(SUM(amount_cents), 0) AS cents FROM payment_allocations "
-            "WHERE payment_id = ?",
-            (row["id"],),
-        )["cents"]
-        row["allocated_cents"] = int(allocated)
-        row["unallocated_cents"] = int(row["amount_cents"]) - int(allocated)
+        row["unallocated_cents"] = int(row["amount_cents"]) - int(row["allocated_cents"])
     return rows
 
 
 def _open_invoices(store: Store, customer_id: int) -> list[dict[str, Any]]:
-    rows = store.rows(
-        "SELECT i.id, i.code, i.due_date FROM invoices i WHERE i.customer_id = ? "
-        "AND i.status IN ('issued', 'partially_paid') ORDER BY i.due_date, i.code",
-        (customer_id,),
-    )
-    open_rows = []
-    for row in rows:
-        balance = invoices.invoice_balance(store, int(row["id"]))["balance_cents"]
-        if balance > 0:
-            row["balance_cents"] = balance
-            open_rows.append(row)
-    return open_rows
+    return invoices.open_invoice_balances(store, customer_id)
 
 
 def allocate_payment(
@@ -112,7 +96,7 @@ def allocate_payment(
     ``proportional`` splits across open balances by largest remainder,
     capped at each balance with any excess redistributed oldest-first."""
     mode = specs.check_member(mode, specs.ALLOCATION_MODES, "allocation mode")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "allocate", "payment", code) as entry:
         payment = get_payment(store, code)
         remaining = int(payment["unallocated_cents"])
         if remaining <= 0:
@@ -140,7 +124,7 @@ def allocate_payment(
                     (payment["id"], target["id"], share),
                 )
             invoices.refresh_invoice_status(store, int(target["id"]))
-        store.audit(who, "allocate", "payment", payment["code"], f"{mode} {sum(shares)}c")
+        entry.detail = f"{mode} {sum(shares)}c"
     return get_payment(store, code)
 
 

@@ -17,6 +17,12 @@ from meltmark.bundle_rows import text as _text
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
+from meltmark.importing_depth import (
+    CREW_SECTIONS,
+    DEPTH_SECTIONS,
+    RETURN_SECTIONS,
+    SAFETY_RMA_SECTIONS,
+)
 from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
 from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.store import Store
@@ -210,7 +216,7 @@ def _import_heat(store: Store, actor: str, raw: Any, index: int) -> None:
             j,
             {"kind", "description", "mass_g", "cost_cents_per_kg", "material_lot_code"},
         )
-        heats.add_charge(
+        after = heats.add_charge(
             store,
             actor,
             heat["code"],
@@ -222,11 +228,12 @@ def _import_heat(store: Store, actor: str, raw: Any, index: int) -> None:
         lot_code = _opt_text(line, "material_lot_code")
         if lot_code:
             # The lot's remaining mass already reflects this draw; only the
-            # charge line's link to the lot is restored here.
+            # charge line's link to the lot is restored here, by the exact
+            # line just inserted (last in id order), never by MAX(id) guess.
+            line_id = after["charge"][-1]["id"]
             store.conn.execute(
-                "UPDATE charge_lines SET material_lot_id = ? WHERE id = "
-                "(SELECT MAX(id) FROM charge_lines WHERE heat_id = ?)",
-                (resolve(store, "material_lot", lot_code), heat["id"]),
+                "UPDATE charge_lines SET material_lot_id = ? WHERE id = ?",
+                (resolve(store, "material_lot", lot_code), line_id),
             )
     status = specs.check_member(
         _opt_text(row, "status") or "planned", specs.HEAT_STATUSES, "status"
@@ -265,6 +272,10 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *PRODUCTION_SECTIONS,
     *OPERATION_SECTIONS,
     *COMMERCIAL_SECTIONS,
+    *DEPTH_SECTIONS,
+    *CREW_SECTIONS,
+    *SAFETY_RMA_SECTIONS,
+    *RETURN_SECTIONS,
 )
 
 

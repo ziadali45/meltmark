@@ -28,7 +28,7 @@ def test_rate_card_lifecycle(store: Store) -> None:
 
 
 def test_rate_card_refuses_bad_rates(store: Store) -> None:
-    with pytest.raises(ConflictError, match="already exists"):
+    with pytest.raises(ConflictError, match="exists: RC-1"):
         make_card(store)
         make_card(store)
     with pytest.raises(NotFoundError, match="rate card not found"):

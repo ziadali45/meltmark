@@ -167,6 +167,51 @@ ALLOCATION_MODES = ("oldest", "proportional")
 SCHEDULE_KINDS = ("heat", "treatment", "pour", "maintenance")
 SCHEDULE_STATUSES = ("planned", "done", "cancelled")
 
+# Molding sand. A batch is judged by its latest test against the ranges it
+# declares; moisture and clay are basis points, permeability is the AFS
+# number, green strength is deci-kPa so every value stays an integer.
+SAND_KINDS = ("green", "resin", "silicate", "core", "facing", "backing")
+SAND_BATCH_STATUSES = ("active", "quarantined", "retired")
+SAND_EVENT_KINDS = ("prepare", "reclaim", "discard", "adjust")
+SAND_VERDICTS = ("in_spec", "out_of_spec")
+
+# Melt chemistry lab. Spectrometer readings are integer ppm per element
+# (100 ppm = 1 bp); a heat with a final reading needs a release decision
+# before pouring, and an explicit hold always blocks the pour.
+SAMPLE_KINDS = ("preliminary", "final")
+HEAT_DECISIONS = ("released", "held")
+# A single correction addition may not exceed this share of the melt mass.
+MAX_CORRECTION_BP = 500
+
+# Crew, shifts and labour. Rates are integer cents per minute; overtime
+# past the daily threshold pays time-and-a-half, kept exact in milli-cents.
+# Skills gate sign-off: pouring, heat treatment and inspection decisions
+# name a certified employee, recorded as attribution, not authentication.
+EMPLOYEE_ROLES = ("melter", "molder", "fettler", "inspector", "maintenance", "supervisor", "other")
+EMPLOYEE_STATUSES = ("active", "inactive")
+SKILLS = ("pouring", "heat_treatment", "inspection", "melting", "molding", "maintenance")
+LABOUR_TARGETS = ("heat", "order", "work_order", "route_step")
+OVERTIME_THRESHOLD_MINUTES = 480
+MAX_BOOKING_MINUTES = 960
+
+# Safety and permits. An expired permit linked to a furnace blocks
+# melting on that furnace; permits not linked to an asset are tracked
+# and reported but block nothing. Emissions values are milli-units of
+# the stated unit so comparisons stay exact.
+INCIDENT_KINDS = ("incident", "near_miss", "injury", "environmental")
+INCIDENT_SEVERITIES = ("low", "medium", "high", "critical")
+INCIDENT_STATUSES = ("open", "investigating", "closed")
+PERMIT_KINDS = ("hot_work", "confined_space", "electrical", "environmental", "pressure", "other")
+PERMIT_STATUSES = ("active", "suspended", "revoked")
+EQUIPMENT_KINDS = ("ppe", "equipment", "lifting", "fire", "ventilation")
+INSPECTION_RESULTS = ("pass", "fail")
+
+# Customer returns (RMA), distinct from returns metal charged to heats.
+# A return is authorised against a shipment, received, inspected line by
+# line, then dispositioned: rework, scrap, credit, or restock.
+RMA_STATUSES = ("authorised", "received", "inspected", "closed", "rejected")
+RMA_DISPOSITIONS = ("pending", "rework", "scrap", "credit", "restock")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",

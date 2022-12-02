@@ -21,9 +21,21 @@ A production calendar books heats, treatment cycles, pours and
 maintenance windows with conflict detection and due-date risk, and
 scrap/rework cost reports price recorded history by reason, alloy and
 period. The whole chain — order -> heat -> pour -> mold -> lot ->
-treatment/inspection/NCR — is queryable with `report trace`. Data lives
-in a single SQLite database; every mutation is audited with a required
-actor.
+treatment/inspection/NCR — is queryable with `report trace`. Molding
+sand batches carry declared property ranges and judged tests, and
+out-of-spec sand blocks mold preparation; spectrometer readings in
+exact ppm are compared with the alloy specification, correction
+additions are calculated by mass balance, and a held or unreleased
+heat cannot pour. Employees, skills, shifts and rosters support
+labour booking with overtime and skill-gated sign-off for pouring,
+heat treatment and inspection (attribution, not authentication).
+Safety records cover incidents, permits with expiry alerts (an
+expired, suspended or revoked furnace permit blocks melting),
+emissions against limits and equipment inspections. Customer
+returns are authorised against shipments, received, dispositioned
+to rework, scrap, restock or a linked credit note, and reported as
+return rates by customer and alloy. Data lives in a single SQLite
+database; every mutation is audited with a required actor.
 
 Requires Python 3.10 or newer. The only runtime dependency is structlog,
 for structured JSON logging on stderr.
@@ -42,7 +54,7 @@ Configuration can come from the environment (`MELTMARK_DB`,
 `--log-level INFO` turns on structured JSON logs on stderr while stdout
 keeps carrying only the payload.
 
-See `docs/commands.md` for the full command reference (182 commands),
+See `docs/commands.md` for the full command reference (230 commands),
 `docs/architecture.md` for the design, `docs/commercial.md` and
 `docs/scheduling-and-costs.md` for those workflows, and
 `docs/operator-guide.md` and `docs/runbook.md` for running it. Money is
