@@ -97,7 +97,7 @@ def create_invoice(
     require_non_negative(tax_bp, "tax basis points")
     if tax_bp > 10_000:
         raise ValidationError(f"tax {tax_bp} bp exceeds 100%")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "invoice", code) as entry:
         shipment = shipments.get_shipment(store, shipment_code)
         if shipment["status"] not in ("dispatched", "delivered"):
             raise ConflictError(
@@ -132,9 +132,7 @@ def create_invoice(
                 "unit_price_cents, amount_cents, tax_cents) VALUES (?, ?, ?, ?, ?, ?)",
                 (invoice_id, line["id"], qty, line["unit_price_cents"], amount, tax_share),
             )
-        store.audit(
-            who, "create", "invoice", code, f"shipment={shipment['code']} total={subtotal + tax}"
-        )
+        entry.detail = f"shipment={shipment['code']} total={subtotal + tax}"
     return get_invoice(store, code)
 
 
@@ -212,7 +210,7 @@ def issue_invoice(
 ) -> dict[str, Any]:
     require_non_negative(terms_days, "payment terms days")
     issued = parse_date(issued_at, "issued date") if issued_at else date.today()
-    with store.mutation(actor) as who:
+    with store.audited(actor, "issue", "invoice", code) as entry:
         invoice = get_invoice(store, code)
         if invoice["status"] != "draft":
             raise ConflictError(f"invoice {invoice['code']} is {invoice['status']}; cannot issue")
@@ -221,14 +219,14 @@ def issue_invoice(
             "UPDATE invoices SET status = 'issued', issued_at = ?, due_date = ? WHERE id = ?",
             (issued.isoformat(), due, invoice["id"]),
         )
-        store.audit(who, "issue", "invoice", invoice["code"], f"due {due}")
+        entry.detail = f"due {due}"
     return get_invoice(store, code)
 
 
 def void_invoice(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     """Void an invoice no money has moved against. Its quantities become
     invoiceable again; a paid invoice is corrected by credit note instead."""
-    with store.mutation(actor) as who:
+    with store.audited(actor, "void", "invoice", code):
         invoice = get_invoice(store, code)
         if invoice["status"] == "void":
             raise ConflictError(f"invoice {invoice['code']} is already void")
@@ -237,5 +235,4 @@ def void_invoice(store: Store, actor: str | None, code: str) -> dict[str, Any]:
                 f"invoice {invoice['code']} has payments or credits; credit it instead of voiding"
             )
         store.conn.execute("UPDATE invoices SET status = 'void' WHERE id = ?", (invoice["id"],))
-        store.audit(who, "void", "invoice", invoice["code"])
     return get_invoice(store, code)

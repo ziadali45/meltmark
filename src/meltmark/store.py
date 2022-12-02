@@ -13,7 +13,7 @@ from typing import Any
 
 from meltmark.errors import ConflictError, NotFoundError, StoreError
 from meltmark.migrations import MIGRATIONS
-from meltmark.units import clean_actor
+from meltmark.units import clean_actor, clean_code
 
 
 def utc_now() -> str:
@@ -118,7 +118,7 @@ class Store:
         """A mutation that audits itself: the actor is required and cleaned,
         the block runs in the one transaction, and the audit row lands in
         the same transaction only when the block succeeds."""
-        entry = AuditEntry(clean_actor(actor), action, entity, code)
+        entry = AuditEntry(clean_actor(actor), action, entity, clean_code(code))
         with self.transaction():
             yield entry
             self.audit(entry.actor, entry.action, entry.entity, entry.code, entry.detail)
