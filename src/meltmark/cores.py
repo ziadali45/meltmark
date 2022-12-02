@@ -46,8 +46,9 @@ def create_cores(
     binder_kind = specs.check_member(binder_kind, specs.BINDER_KINDS, "binder kind")
     if binder_g > sand_g:
         raise ValidationError(f"binder {binder_g} g exceeds sand {sand_g} g")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "core", code) as entry:
         mold = molds.get_mold(store, mold_code)
+        entry.detail = f"mold={mold['code']} qty={quantity}"
         molds.require_prepared(mold, "cores go into prepared molds")
         core_box_id: int | None = None
         if core_box_code:
@@ -64,7 +65,7 @@ def create_cores(
             "core batch",
             code,
         )
-        store.audit(who, "create", "core", code, f"mold={mold['code']} qty={quantity}")
+
     return get_cores(store, code)
 
 
@@ -90,7 +91,8 @@ def set_core_status(store: Store, actor: str | None, code: str, status: str) -> 
     """made -> installed (into its mold) or scrapped; installed cores are
     consumed by the pour and cannot change state again."""
     status = specs.check_member(status, specs.CORE_STATUSES, "status")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "set_status", "core", code) as entry:
+        entry.detail = f"status={status}"
         batch = get_cores(store, code)
         if batch["status"] != "made":
             raise ConflictError(f"core batch {batch['code']} is {batch['status']}; final")
@@ -100,7 +102,6 @@ def set_core_status(store: Store, actor: str | None, code: str, status: str) -> 
             mold = molds.get_mold(store, batch["mold_code"])
             molds.require_prepared(mold, "cores can no longer be installed")
         store.conn.execute("UPDATE cores SET status = ? WHERE id = ?", (status, batch["id"]))
-        store.audit(who, "set_status", "core", batch["code"], f"status={status}")
     return get_cores(store, code)
 
 

@@ -11,11 +11,14 @@ logging.
    element symbols, and the state-machine transition tables. One home per
    piece of knowledge.
 2. **Store** (`store.py`, `migrations.py`) — SQLite connection, append-only
-   contiguity-checked migrations (schema version 15), the one transaction
+   contiguity-checked migrations (schema version 21, including indexes on
+   foreign-key and status lookup columns), the one transaction
    boundary (`BEGIN IMMEDIATE`; nested calls join the outer transaction),
-   savepoints for import rows, and the audit writer. `Store.mutation` is
-   the boundary every mutation crosses: a required cleaned actor inside
-   the transaction, yielded for audit. Values are always bound parameters;
+   savepoints for import rows, and the audit writer. `Store.audited` is
+   the boundary most mutations cross: a required cleaned actor inside
+   the transaction, with the audit row written in the same transaction
+   only when the block succeeds; `Store.mutation` remains for the few
+   operations that audit several rows. Values are always bound parameters;
    IN-lists are bound as one JSON parameter through `json_each`, and list
    queries share one optional-filter builder (`Store.filtered`).
 3. **Domain** — validation and cross-entity rules, one module per entity
@@ -33,7 +36,11 @@ logging.
    `fulfilment.py`, `invoices.py`, `credit_notes.py`, `payments.py`,
    `receivables.py`), scheduling (`scheduling.py`, `due_risk.py`),
    reporting (`reports.py`, `production_reports.py`, `scrap_costs.py`,
-   `traceability.py`), and system
+   `traceability.py`), operations depth (`sand.py` batches/tests/stock,
+   `lab.py` spectrometer readings, correction mass balance and heat
+   release, `crew.py` employees/skills/shifts/labour, `safety.py`
+   incidents/permits/emissions/inspections, `rma.py` customer returns),
+   and system
    (`exporting*.py`, `transfer.py`, `importing_*.py`, `bundle_rows.py`,
    `backup.py`, `audit.py`, `health.py`). Check-then-write rules re-read
    inside the transaction.
@@ -59,7 +66,12 @@ material shares) use largest-remainder with ties broken by position.
 Mass is integer grams (kilograms on the command line). Chemistry
 and recipe percentages are integer basis points. Dimensional inspection
 values are integer micrometres (millimetres on the command line) and
-hardness integer Brinell HB, so verdicts are exact. Energy is integer
+hardness integer Brinell HB, so verdicts are exact. Spectrometer
+readings are integer ppm (100 ppm = 1 bp, so spec comparison is exact);
+sand moisture and clay are basis points, permeability integer AFS,
+green strength deci-kPa; labour is integer minutes at cents per minute
+with overtime past 480 minutes a day at time-and-a-half, costed in
+exact milli-cents. Energy is integer
 milli-kWh priced in cents per kWh. Charge, stock and energy costs are
 exact: a sub-cent remainder is reported, never rounded away. Yield, scrap
 rates, lining wear and available returns are derived from recorded masses

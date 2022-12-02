@@ -55,7 +55,8 @@ def create_order(
             due_date = date.fromisoformat(due_date).isoformat()
         except ValueError as exc:
             raise ValidationError(f"due date must be YYYY-MM-DD, got {due_date!r}") from exc
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "order", code) as entry:
+        entry.detail = f"qty={quantity} part={part_number}"
         customer = customers.get_customer(store, customer_code)
         alloy = alloys.require_alloy(store, alloy_code)
         tooling_id: int | None = None
@@ -87,7 +88,7 @@ def create_order(
             "order",
             code,
         )
-        store.audit(who, "create", "order", code, f"qty={quantity} part={part_number}")
+
     return get_order(store, code)
 
 
@@ -112,8 +113,9 @@ def list_orders(
 
 def transition(store: Store, actor: str | None, code: str, target: str) -> dict[str, Any]:
     target = specs.check_member(target, specs.ORDER_STATUSES, "status")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "transition", "order", code) as entry:
         order = get_order(store, code)
+        entry.detail = f"{order['status']} -> {target}"
         specs.check_transition(
             "order", order["code"], order["status"], target, specs.ORDER_TRANSITIONS
         )
@@ -128,5 +130,4 @@ def transition(store: Store, actor: str | None, code: str, target: str) -> dict[
                         f"tooling {tool['code']} is {tool['status']}, not available"
                     )
         store.conn.execute("UPDATE orders SET status = ? WHERE id = ?", (target, order["id"]))
-        store.audit(who, "transition", "order", order["code"], f"{order['status']} -> {target}")
     return get_order(store, code)

@@ -39,8 +39,11 @@ def record_meter(
     require_non_negative(reading_milli_kwh, "meter reading")
     stamp = at or utc_now()
     moment = parse_moment(stamp, "reading time")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "meter_reading", asset_kind, asset_code) as entry:
+        entry.detail = f"{reading_milli_kwh} milli-kWh"
         asset = assets.get_asset(store, asset_kind, asset_code)
+        entry.entity = asset["asset_kind"]
+        entry.code = asset["asset_code"]
         previous = store.one(
             "SELECT reading_milli_kwh, recorded_at FROM meter_readings "
             "WHERE asset_kind = ? AND asset_code = ? ORDER BY recorded_at DESC, id DESC "
@@ -60,14 +63,14 @@ def record_meter(
         store.conn.execute(
             "INSERT INTO meter_readings (asset_kind, asset_code, reading_milli_kwh, "
             "recorded_at, actor, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (asset["asset_kind"], asset["asset_code"], reading_milli_kwh, stamp, who, utc_now()),
-        )
-        store.audit(
-            who,
-            "meter_reading",
-            asset["asset_kind"],
-            asset["asset_code"],
-            f"{reading_milli_kwh} milli-kWh",
+            (
+                asset["asset_kind"],
+                asset["asset_code"],
+                reading_milli_kwh,
+                stamp,
+                entry.actor,
+                utc_now(),
+            ),
         )
     return {
         "asset_kind": asset["asset_kind"],
@@ -108,7 +111,8 @@ def record_energy(
     require_non_negative(price_cents_per_kwh, "price per kWh")
     stamp = at or utc_now()
     parse_moment(stamp, "recorded at")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "energy", source_kind, source_code) as entry:
+        entry.detail = f"{milli_kwh} milli-kWh"
         if source_kind == "heat":
             heat = heats.get_heat(store, source_code)
             if heat["status"] not in ("melted", "poured"):
@@ -139,7 +143,7 @@ def record_energy(
                 utc_now(),
             ),
         ).lastrowid
-        store.audit(who, "energy", source_kind, source, f"{milli_kwh} milli-kWh")
+        entry.code = source
     row = store.one_or_raise(
         "SELECT e.*, h.code AS heat_code, c.code AS cycle_code FROM energy_entries e "
         "LEFT JOIN heats h ON h.id = e.heat_id "

@@ -24,7 +24,8 @@ def create_supplier(
     name = clean_text(name, "supplier name")
     require_non_negative(lead_time_days, "lead time days")
     require_non_negative(payment_terms_days, "payment terms days")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "supplier", code) as entry:
+        entry.detail = name
         store.insert_unique(
             "INSERT INTO suppliers (code, name, contact, lead_time_days, "
             "payment_terms_days, created_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -32,7 +33,6 @@ def create_supplier(
             "supplier",
             code,
         )
-        store.audit(who, "create", "supplier", code, name)
     return get_supplier(store, code)
 
 
@@ -68,10 +68,10 @@ def list_suppliers(
 
 def set_supplier_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     wanted = specs.check_member(status, specs.SUPPLIER_STATUSES, "supplier status")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "set_status", "supplier", code) as entry:
+        entry.detail = wanted
         supplier = get_supplier(store, code)
         if supplier["status"] == wanted:
             raise ConflictError(f"supplier {supplier['code']} is already {wanted}")
         store.conn.execute("UPDATE suppliers SET status = ? WHERE id = ?", (wanted, supplier["id"]))
-        store.audit(who, "set_status", "supplier", supplier["code"], wanted)
     return get_supplier(store, code)

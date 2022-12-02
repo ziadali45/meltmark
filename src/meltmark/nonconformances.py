@@ -36,7 +36,8 @@ def raise_ncr(
     reason_code = specs.check_member(reason_code, specs.REASON_CODES, "reason code")
     severity = specs.check_member(severity, specs.NCR_SEVERITIES, "severity")
     description = clean_text(description, "description")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "raise", "nonconformance", code) as entry:
+        entry.detail = f"{reason_code} ({severity})"
         lot = lots.get_lot(store, lot_code)
         inspection_id = None
         if inspection_code is not None:
@@ -55,7 +56,7 @@ def raise_ncr(
             "nonconformance",
             code,
         )
-        store.audit(who, "raise", "nonconformance", code, f"{reason_code} ({severity})")
+
     return get_ncr(store, code)
 
 
@@ -91,7 +92,8 @@ def close_ncr(
     disposition = specs.check_member(disposition, specs.NCR_DISPOSITIONS, "disposition")
     if disposition == "use_as_is" and not (closure_note and closure_note.strip()):
         raise ValidationError("use-as-is disposition needs a closure note justifying it")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "close", "nonconformance", code) as entry:
+        entry.detail = disposition
         ncr = get_ncr(store, code)
         if ncr["status"] != "open":
             raise ConflictError(f"nonconformance {ncr['code']} is already closed")
@@ -101,10 +103,9 @@ def close_ncr(
             (
                 disposition,
                 utc_now(),
-                who,
+                entry.actor,
                 clean_text(closure_note, "closure note") if closure_note else None,
                 ncr["id"],
             ),
         )
-        store.audit(who, "close", "nonconformance", ncr["code"], disposition)
     return get_ncr(store, code)

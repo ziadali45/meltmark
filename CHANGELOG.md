@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 0.5.0
+
+- Molding sand: batches with declared ranges for moisture, clay,
+  permeability and green strength, judged tests (near-edge warns,
+  out-of-spec fails), preparation/reclamation/discard stock events,
+  and mold consumption that refuses out-of-spec or untested sand,
+  with exact sand cost per mold.
+- Melt chemistry lab: spectrometer readings in exact ppm compared
+  with the alloy specification, correction-addition planning by mass
+  balance (ferroalloy to target, base metal to dilute, capped at 5%
+  of melt mass), recorded corrections, heat release/hold decisions
+  that block pouring, and certificates of analysis per heat or lot.
+- Crew and shifts: employees with roles, rates and expiring skill
+  certifications, midnight-wrapping shifts, overlap-checked rosters,
+  labour booking against heats, orders, work orders and route steps
+  with daily overtime at time-and-a-half, labour cost per order, and
+  skill-gated sign-off for pouring, heat treatment and inspection.
+- Safety and permits: incident and near-miss records, a permit
+  register with expiry alerts (expired, suspended or revoked furnace
+  permits block melting), emissions judged against limits, equipment
+  inspections with overdue reporting, and a safety summary report.
+- Customer returns: authorisation against shipments, received
+  quantities, disposition to rework, scrap, restock or a linked
+  credit note, and return rates by customer and alloy.
+- Bundle version 4 covers sand, lab, crew, safety and returns;
+  version 1, 2 and 3 bundles still import, audit append-only.
+- Schema migrations 16-21, the last adding indexes on foreign-key and
+  status lookup columns; CLI grows from 182 to 230 commands. Invoice
+  and payment balances are computed in SQL instead of per-row queries.
+
 ## 0.4.0
 
 - Quotations: rate cards, priced lines with tooling charges, exact cost

@@ -49,7 +49,7 @@ def create_shipment(
     reference: str = "",
 ) -> dict[str, Any]:
     code = clean_code(code, "shipment code")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "shipment", code) as entry:
         customer = customers.get_customer(store, customer_code)
         store.insert_unique(
             "INSERT INTO shipments (code, customer_id, carrier, reference, created_at) "
@@ -58,7 +58,7 @@ def create_shipment(
             "shipment",
             code,
         )
-        store.audit(who, "create", "shipment", code, f"customer={customer['code']}")
+        entry.detail = f"customer={customer['code']}"
     return get_shipment(store, code)
 
 
@@ -72,8 +72,9 @@ def add_shipment_line(
 ) -> dict[str, Any]:
     require_positive(quantity, "shipped quantity")
     require_non_negative(packing_g, "packing mass")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "add_line", "shipment", code) as entry:
         shipment = _shipment_row(store, code)
+        entry.code = shipment["code"]
         if shipment["status"] != "draft":
             raise ConflictError(
                 f"shipment {shipment['code']} is {shipment['status']}; lines frozen"
@@ -115,9 +116,7 @@ def add_shipment_line(
             "shipment line",
             lot["code"],
         )
-        store.audit(
-            who, "add_line", "shipment", shipment["code"], f"{quantity} x lot {lot['code']}"
-        )
+        entry.detail = f"{quantity} x lot {lot['code']}"
     return get_shipment(store, code)
 
 
@@ -181,8 +180,10 @@ def _move_shipment(
 ) -> dict[str, Any]:
     stamp = at or utc_now()
     units.parse_moment(stamp, "shipment time")
-    with store.mutation(actor) as who:
+    with store.audited(actor, target, "shipment", code) as entry:
         shipment = get_shipment(store, code)
+        entry.code = shipment["code"]
+        entry.detail = stamp
         specs.check_transition(
             "shipment", shipment["code"], shipment["status"], target, specs.SHIPMENT_TRANSITIONS
         )
@@ -198,7 +199,6 @@ def _move_shipment(
             store.conn.execute(
                 "UPDATE shipments SET status = ? WHERE id = ?", (target, shipment["id"])
             )
-        store.audit(who, target, "shipment", shipment["code"], stamp)
     return get_shipment(store, code)
 
 

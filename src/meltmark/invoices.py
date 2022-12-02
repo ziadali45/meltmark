@@ -22,8 +22,16 @@ from meltmark.units import (
     split_largest_remainder,
 )
 
+_PAID = "COALESCE((SELECT SUM(amount_cents) FROM payment_allocations WHERE invoice_id = i.id), 0)"
+_CREDITED = (
+    "COALESCE((SELECT SUM(amount_cents) FROM credit_notes "
+    "WHERE invoice_id = i.id AND status = 'applied'), 0)"
+)
 _SELECT = (
-    "SELECT i.*, c.code AS customer_code, s.code AS shipment_code FROM invoices i "
+    "SELECT i.*, c.code AS customer_code, s.code AS shipment_code, "
+    f"{_PAID} AS paid_cents, {_CREDITED} AS credited_cents, "
+    f"i.total_cents - {_PAID} - {_CREDITED} AS balance_cents "
+    "FROM invoices i "
     "JOIN customers c ON c.id = i.customer_id JOIN shipments s ON s.id = i.shipment_id "
 )
 
@@ -41,12 +49,8 @@ def invoiced_quantity(store: Store, shipment_line_id: int) -> int:
 def invoice_balance(store: Store, invoice_id: int) -> dict[str, int]:
     """Total, paid by allocation, credited, and still owed, in cents."""
     row = store.aggregate(
-        "SELECT i.total_cents, "
-        "COALESCE((SELECT SUM(amount_cents) FROM payment_allocations "
-        "          WHERE invoice_id = i.id), 0) AS paid_cents, "
-        "COALESCE((SELECT SUM(amount_cents) FROM credit_notes "
-        "          WHERE invoice_id = i.id AND status = 'applied'), 0) AS credited_cents "
-        "FROM invoices i WHERE i.id = ?",
+        f"SELECT i.total_cents, {_PAID} AS paid_cents, "
+        f"{_CREDITED} AS credited_cents FROM invoices i WHERE i.id = ?",
         (invoice_id,),
     )
     owed = int(row["total_cents"]) - int(row["paid_cents"]) - int(row["credited_cents"])
@@ -93,7 +97,7 @@ def create_invoice(
     require_non_negative(tax_bp, "tax basis points")
     if tax_bp > 10_000:
         raise ValidationError(f"tax {tax_bp} bp exceeds 100%")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "invoice", code) as entry:
         shipment = shipments.get_shipment(store, shipment_code)
         if shipment["status"] not in ("dispatched", "delivered"):
             raise ConflictError(
@@ -128,9 +132,7 @@ def create_invoice(
                 "unit_price_cents, amount_cents, tax_cents) VALUES (?, ?, ?, ?, ?, ?)",
                 (invoice_id, line["id"], qty, line["unit_price_cents"], amount, tax_share),
             )
-        store.audit(
-            who, "create", "invoice", code, f"shipment={shipment['code']} total={subtotal + tax}"
-        )
+        entry.detail = f"shipment={shipment['code']} total={subtotal + tax}"
     return get_invoice(store, code)
 
 
@@ -167,8 +169,22 @@ def get_invoice(store: Store, code: str) -> dict[str, Any]:
         "WHERE il.invoice_id = ? ORDER BY il.id",
         (invoice["id"],),
     )
-    invoice.update(invoice_balance(store, int(invoice["id"])))
     return invoice
+
+
+def open_invoice_balances(store: Store, customer_id: int) -> list[dict[str, Any]]:
+    """Issued invoices still owed by one customer, oldest due first.
+
+    One query: balances are computed in SQL, never per row."""
+    return store.rows(
+        "SELECT i.id, i.code, i.due_date, "
+        f"i.total_cents - {_PAID} - {_CREDITED} AS balance_cents "
+        "FROM invoices i WHERE i.customer_id = ? "
+        "AND i.status IN ('issued', 'partially_paid') "
+        f"AND i.total_cents - {_PAID} - {_CREDITED} > 0 "
+        "ORDER BY i.due_date, i.code",
+        (customer_id,),
+    )
 
 
 def list_invoices(
@@ -182,8 +198,6 @@ def list_invoices(
         ],
         "i.code",
     )
-    for row in rows:
-        row.update(invoice_balance(store, int(row["id"])))
     return rows
 
 
@@ -196,7 +210,7 @@ def issue_invoice(
 ) -> dict[str, Any]:
     require_non_negative(terms_days, "payment terms days")
     issued = parse_date(issued_at, "issued date") if issued_at else date.today()
-    with store.mutation(actor) as who:
+    with store.audited(actor, "issue", "invoice", code) as entry:
         invoice = get_invoice(store, code)
         if invoice["status"] != "draft":
             raise ConflictError(f"invoice {invoice['code']} is {invoice['status']}; cannot issue")
@@ -205,14 +219,14 @@ def issue_invoice(
             "UPDATE invoices SET status = 'issued', issued_at = ?, due_date = ? WHERE id = ?",
             (issued.isoformat(), due, invoice["id"]),
         )
-        store.audit(who, "issue", "invoice", invoice["code"], f"due {due}")
+        entry.detail = f"due {due}"
     return get_invoice(store, code)
 
 
 def void_invoice(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     """Void an invoice no money has moved against. Its quantities become
     invoiceable again; a paid invoice is corrected by credit note instead."""
-    with store.mutation(actor) as who:
+    with store.audited(actor, "void", "invoice", code):
         invoice = get_invoice(store, code)
         if invoice["status"] == "void":
             raise ConflictError(f"invoice {invoice['code']} is already void")
@@ -221,5 +235,4 @@ def void_invoice(store: Store, actor: str | None, code: str) -> dict[str, Any]:
                 f"invoice {invoice['code']} has payments or credits; credit it instead of voiding"
             )
         store.conn.execute("UPDATE invoices SET status = 'void' WHERE id = ?", (invoice["id"],))
-        store.audit(who, "void", "invoice", invoice["code"])
     return get_invoice(store, code)

@@ -33,7 +33,8 @@ def start_step(
 ) -> dict[str, Any]:
     """Start the lot's current step. Out-of-sequence starts are refused."""
     step = specs.check_member(step, specs.ROUTE_STEPS, "route step")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "start_step", "lot", lot_code) as entry:
+        entry.detail = step
         lot = lots.get_lot(store, lot_code)
         _require_in_route(lot)
         rows = _current_rows(store, lot["id"])
@@ -47,9 +48,9 @@ def start_step(
         store.conn.execute(
             "UPDATE route_steps SET status = 'in_progress', operator = ?, started_at = ? "
             "WHERE id = ?",
-            (who, at or utc_now(), current["id"]),
+            (entry.actor, at or utc_now(), current["id"]),
         )
-        store.audit(who, "start_step", "lot", lot["code"], step)
+        entry.code = lot["code"]
     return lots.get_lot(store, lot_code)
 
 
@@ -67,7 +68,7 @@ def complete_step(
     step = specs.check_member(step, specs.ROUTE_STEPS, "route step")
     if duration_minutes is not None:
         require_non_negative(duration_minutes, "duration")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "complete_step", "lot", lot_code) as entry:
         lot = lots.get_lot(store, lot_code)
         _require_in_route(lot)
         rows = _current_rows(store, lot["id"])
@@ -87,12 +88,12 @@ def complete_step(
         store.conn.execute(
             "UPDATE route_steps SET status = 'completed', operator = ?, completed_at = ?, "
             "duration_minutes = ? WHERE id = ?",
-            (who, stamp, duration_minutes, row["id"]),
+            (entry.actor, stamp, duration_minutes, row["id"]),
         )
         remaining = [r for r in rows if r["step"] != step and r["status"] != "completed"]
         if not remaining:
             store.conn.execute("UPDATE lots SET status = 'completed' WHERE id = ?", (lot["id"],))
-        store.audit(who, "complete_step", "lot", lot["code"], f"{step} {duration_minutes}min")
+        entry.code, entry.detail = lot["code"], f"{step} {duration_minutes}min"
     return lots.get_lot(store, lot_code)
 
 
@@ -105,7 +106,7 @@ def rework_lot(
     reason = specs.check_member(reason_code, specs.REASON_CODES, "reason code")
     if step == "shakeout":
         raise ValidationError("a lot cannot be reworked back to shakeout")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "rework", "lot", lot_code) as entry:
         lot = lots.get_lot(store, lot_code)
         if lot["status"] == "scrapped":
             raise ConflictError(f"lot {lot['code']} is scrapped; nothing to rework")
@@ -131,7 +132,7 @@ def rework_lot(
                 (lot["id"], row["step"], row["sequence"], row["attempt"] + 1),
             )
         store.conn.execute("UPDATE lots SET status = 'in_route' WHERE id = ?", (lot["id"],))
-        store.audit(who, "rework", "lot", lot["code"], f"back to {step}: {reason}")
+        entry.code, entry.detail = lot["code"], f"back to {step}: {reason}"
     return lots.get_lot(store, lot_code)
 
 
@@ -143,7 +144,7 @@ def scrap_from_lot(
     the lot."""
     require_positive(quantity, "scrap quantity")
     reason = specs.check_member(reason_code, specs.REASON_CODES, "reason code")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "scrap", "lot", lot_code) as entry:
         lot = lots.get_lot(store, lot_code)
         _require_in_route(lot)
         if quantity > lot["quantity_good"]:
@@ -162,7 +163,7 @@ def scrap_from_lot(
             None,
         )
         scrap_costs.record_scrap_event(
-            store, lot["id"], quantity, reason, current["step"] if current else "", who
+            store, lot["id"], quantity, reason, current["step"] if current else "", entry.actor
         )
-        store.audit(who, "scrap", "lot", lot["code"], f"{quantity} x {reason}")
+        entry.code, entry.detail = lot["code"], f"{quantity} x {reason}"
     return lots.get_lot(store, lot_code)
