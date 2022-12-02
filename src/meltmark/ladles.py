@@ -25,7 +25,8 @@ def create_ladle(
     require_positive(capacity_g, "ladle capacity")
     if lining_limit is not None:
         require_positive(lining_limit, "lining limit")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "ladle", code) as entry:
+        entry.detail = f"capacity={capacity_g}g"
         store.insert_unique(
             "INSERT INTO ladles (code, name, capacity_g, lining_limit, created_at) "
             "VALUES (?, ?, ?, ?, ?)",
@@ -33,7 +34,6 @@ def create_ladle(
             "ladle",
             code,
         )
-        store.audit(who, "create", "ladle", code, f"capacity={capacity_g}g")
     return get_ladle(store, code)
 
 
@@ -60,8 +60,10 @@ def set_ladle_status(store: Store, actor: str | None, code: str, status: str) ->
     status = specs.check_member(status, specs.LADLE_STATUSES, "status")
     if status == "in_use":
         raise ValidationError("a ladle becomes in_use by starting a pour, not by set-status")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "set_status", "ladle", code) as entry:
         ladle = get_ladle(store, code)
+        entry.code = ladle["code"]
+        entry.detail = f"status={status}"
         if ladle["status"] == status:
             raise ConflictError(f"ladle {ladle['code']} is already {status}")
         if ladle["status"] == "retired":
@@ -73,7 +75,6 @@ def set_ladle_status(store: Store, actor: str | None, code: str, status: str) ->
             "UPDATE ladles SET status = ?, lining_heats = ? WHERE id = ?",
             (status, 0 if reset else ladle["lining_heats"], ladle["id"]),
         )
-        store.audit(who, "set_status", "ladle", ladle["code"], f"status={status}")
     return get_ladle(store, code)
 
 
@@ -84,15 +85,16 @@ def record_preheat(
     relined since, must be preheated before the next pour."""
     if not (0 < temp_c <= 2000):
         raise ValidationError(f"preheat temperature must be 1..2000 C, got {temp_c}")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "preheat", "ladle", code) as entry:
         ladle = get_ladle(store, code)
+        entry.code = ladle["code"]
+        entry.detail = f"{temp_c}C"
         if ladle["status"] not in ("available", "maintenance"):
             raise ConflictError(f"ladle {ladle['code']} is {ladle['status']}; cannot preheat")
         store.conn.execute(
             "UPDATE ladles SET preheat_temp_c = ?, last_preheat_at = ? WHERE id = ?",
             (temp_c, at or utc_now(), ladle["id"]),
         )
-        store.audit(who, "preheat", "ladle", ladle["code"], f"{temp_c}C")
     return get_ladle(store, code)
 
 
