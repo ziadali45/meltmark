@@ -16,7 +16,8 @@ from meltmark.units import as_of_date, parse_date
 
 
 def _move(store: Store, actor: str | None, code: str, target: str, detail: str) -> dict[str, Any]:
-    with store.mutation(actor) as who:
+    with store.audited(actor, target, "quotation", code) as entry:
+        entry.detail = detail
         quote = quotations.get_quotation(store, code)
         specs.check_transition(
             "quotation", quote["code"], quote["status"], target, specs.QUOTE_TRANSITIONS
@@ -28,7 +29,6 @@ def _move(store: Store, actor: str | None, code: str, target: str, detail: str) 
             "UPDATE quotations SET status = ?, decided_at = COALESCE(?, decided_at) WHERE id = ?",
             (target, decided, quote["id"]),
         )
-        store.audit(who, target, "quotation", quote["code"], detail)
     return quotations.get_quotation(store, code)
 
 
@@ -96,7 +96,7 @@ def accept_quotation(
     code); due dates are acceptance plus the line or quotation lead time."""
     today = as_of_date(as_of)
     created: list[str] = []
-    with store.mutation(actor) as who:
+    with store.audited(actor, "accepted", "quotation", code) as entry:
         quote = quotations.get_quotation(store, code)
         specs.check_transition(
             "quotation", quote["code"], quote["status"], "accepted", specs.QUOTE_TRANSITIONS
@@ -113,7 +113,7 @@ def accept_quotation(
                 lead = quote["lead_time_days"]
             order = orders.create_order(
                 store,
-                who,
+                entry.actor,
                 f"{prefix}-{line['line_no']}",
                 quote["customer_code"],
                 line["alloy_code"],
@@ -125,7 +125,7 @@ def accept_quotation(
                 revision=line["revision"],
                 due_date=(today + timedelta(days=int(lead))).isoformat(),
             )
-            orders.transition(store, who, order["code"], "confirmed")
+            orders.transition(store, entry.actor, order["code"], "confirmed")
             store.conn.execute(
                 "UPDATE quote_lines SET order_id = ? WHERE id = ?", (order["id"], line["id"])
             )
@@ -134,7 +134,7 @@ def accept_quotation(
             "UPDATE quotations SET status = 'accepted', decided_at = ? WHERE id = ?",
             (utc_now(), quote["id"]),
         )
-        store.audit(who, "accepted", "quotation", quote["code"], f"orders {', '.join(created)}")
+        entry.detail = f"orders {', '.join(created)}"
     result = quotations.get_quotation(store, code)
     result["created_orders"] = created
     return result

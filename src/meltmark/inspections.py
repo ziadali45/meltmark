@@ -29,9 +29,10 @@ def open_inspection(
     store: Store, actor: str | None, code: str, lot_code: str, plan_code: str
 ) -> dict[str, Any]:
     code = clean_code(code, "inspection code")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "open", "inspection", code) as entry:
         lot = lots.get_lot(store, lot_code)
         plan = inspection_plans.get_plan(store, plan_code)
+        entry.detail = f"lot {lot['code']} plan {plan['code']}"
         if lot["status"] == "scrapped":
             raise ConflictError(f"lot {lot['code']} is scrapped; nothing to inspect")
         if plan["status"] != "active":
@@ -54,7 +55,7 @@ def open_inspection(
             "inspection",
             code,
         )
-        store.audit(who, "open", "inspection", code, f"lot {lot['code']} plan {plan['code']}")
+
     return get_inspection(store, code)
 
 
@@ -108,7 +109,7 @@ def record_result(
     judged from the measured value against the plan limits; pass/fail
     checks take an explicit verdict. Each check records once."""
     check_name = clean_text(check_name, "check name")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "record_result", "inspection", code) as entry:
         inspection = get_inspection(store, code)
         if inspection["status"] != "open":
             raise ConflictError(
@@ -131,15 +132,13 @@ def record_result(
                 measured_value,
                 judged,
                 clean_text(note, "note") if note else None,
-                who,
+                entry.actor,
                 utc_now(),
             ),
             "inspection result",
             check_name,
         )
-        store.audit(
-            who, "record_result", "inspection", inspection["code"], f"{check_name}: {judged}"
-        )
+        entry.detail = f"{check_name}: {judged}"
     return get_inspection(store, code)
 
 
