@@ -29,7 +29,8 @@ def create_plan(
     part_number = clean_text(part_number, "part number")
     require_positive(revision, "revision")
     require_positive(sample_size, "sample size")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "inspection_plan", code) as entry:
+        entry.detail = f"{part_number} rev {revision}"
         alloy = alloys.get_alloy(store, alloy_code)
         if alloy["status"] != "active":
             raise ConflictError(f"alloy {alloy['code']} is retired; plans need an active alloy")
@@ -41,7 +42,6 @@ def create_plan(
             "inspection plan",
             code,
         )
-        store.audit(who, "create", "inspection_plan", code, f"{part_number} rev {revision}")
     return get_plan(store, code)
 
 
@@ -76,14 +76,14 @@ def list_plans(
 
 def set_plan_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.PLAN_STATUSES, "plan status")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "set_status", "inspection_plan", code) as entry:
+        entry.detail = status
         plan = get_plan(store, code)
         if plan["status"] == status:
             raise ConflictError(f"plan {plan['code']} is already {status}")
         store.conn.execute(
             "UPDATE inspection_plans SET status = ? WHERE id = ?", (status, plan["id"])
         )
-        store.audit(who, "set_status", "inspection_plan", plan["code"], status)
     return get_plan(store, code)
 
 
@@ -113,7 +113,8 @@ def add_check(
             raise ValidationError("hardness limits must be within 1..1000 HB")
     elif min_value is not None or max_value is not None or nominal_value is not None:
         raise ValidationError(f"{kind} check {name} is pass/fail and takes no numeric limits")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "add_check", "inspection_plan", plan_code) as entry:
+        entry.detail = f"{name} ({kind})"
         plan = get_plan(store, plan_code)
         if plan["status"] != "active":
             raise ConflictError(f"plan {plan['code']} is retired; checks are frozen")
@@ -124,5 +125,4 @@ def add_check(
             "plan check",
             name,
         )
-        store.audit(who, "add_check", "inspection_plan", plan["code"], f"{name} ({kind})")
     return get_plan(store, plan_code)
