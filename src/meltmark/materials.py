@@ -66,7 +66,7 @@ def create_lot(
         if not (0 <= bp <= 10_000):
             raise ValidationError(f"chemistry for {element} must be 0..100%, got {bp} bp")
         chemistry[specs.check_element(element)] = bp
-    with store.mutation(actor) as who:
+    with store.audited(actor, "receive", "material_lot", code) as entry:
         alloy_id = alloys.require_alloy(store, alloy_code)["id"] if alloy_code else None
         lot_id = store.insert_unique(
             "INSERT INTO material_lots (code, kind, supplier, grade, alloy_id, "
@@ -95,7 +95,7 @@ def create_lot(
                 "INSERT INTO material_chemistry (lot_id, element, bp) VALUES (?, ?, ?)",
                 (lot_id, element, bp),
             )
-        store.audit(who, "receive", "material_lot", code, f"{kind} {received_g}g {supplier}")
+        entry.detail = f"{kind} {received_g}g {supplier}"
     return get_lot(store, code)
 
 
@@ -151,8 +151,9 @@ def charge_from_stock(
         raise ValidationError("name a material kind for FIFO or a lot code to draw from")
     wanted = specs.check_member(kind, specs.MATERIAL_KINDS, "material kind") if kind else None
     drawn: list[dict[str, Any]] = []
-    with store.mutation(actor) as who:
+    with store.audited(actor, "charge_from_stock", "heat", heat_code) as entry:
         heat = heats.get_heat(store, heat_code)
+        entry.code = heat["code"]
         if heat["status"] != "planned":
             raise ConflictError(f"heat {heat['code']} is {heat['status']}; charge is closed")
         if heat["charge_mass_g"] + mass_g > heat["capacity_g"]:
@@ -215,9 +216,7 @@ def charge_from_stock(
             )
             drawn.append({"lot_code": lot["code"], "mass_g": take, "mode": mode})
             left -= take
-        store.audit(
-            who, "charge_from_stock", "heat", heat["code"], f"{mass_g}g {mode} {len(drawn)} lots"
-        )
+        entry.detail = f"{mass_g}g {mode} {len(drawn)} lots"
     result = heats.get_heat(store, heat_code)
     result["stock_consumptions"] = drawn
     return result
@@ -233,8 +232,10 @@ def adjust_lot(
     if delta_g == 0:
         raise ValidationError("adjustment must not be zero")
     reason = units.clean_text(reason, "adjustment reason")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "adjust", "material_lot", code) as entry:
         lot = get_lot(store, code)
+        entry.code = lot["code"]
+        entry.detail = f"{delta_g}g {reason}"
         if int(lot["remaining_g"]) + delta_g < 0:
             raise ConflictError(
                 f"adjusting lot {lot['code']} by {delta_g} g would leave "
@@ -248,9 +249,8 @@ def adjust_lot(
         store.conn.execute(
             "INSERT INTO material_adjustments (lot_id, delta_g, reason, actor, created_at) "
             "VALUES (?, ?, ?, ?, ?)",
-            (lot["id"], delta_g, reason, who, utc_now()),
+            (lot["id"], delta_g, reason, entry.actor, utc_now()),
         )
-        store.audit(who, "adjust", "material_lot", lot["code"], f"{delta_g}g {reason}")
     return get_lot(store, code)
 
 
