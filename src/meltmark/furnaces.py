@@ -23,7 +23,8 @@ def create_furnace(
     require_positive(capacity_g, "furnace capacity")
     if lining_limit is not None:
         require_positive(lining_limit, "lining limit")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "create", "furnace", code) as entry:
+        entry.detail = f"kind={kind}"
         store.insert_unique(
             "INSERT INTO furnaces (code, name, kind, capacity_g, lining_limit, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?)",
@@ -31,7 +32,6 @@ def create_furnace(
             "furnace",
             code,
         )
-        store.audit(who, "create", "furnace", code, f"kind={kind}")
     return get_furnace(store, code)
 
 
@@ -66,7 +66,8 @@ def list_furnaces(store: Store, status: str | None = None) -> list[dict[str, Any
 
 def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.FURNACE_STATUSES, "status")
-    with store.mutation(actor) as who:
+    with store.audited(actor, "set_status", "furnace", code) as entry:
+        entry.detail = f"status={status}"
         furnace = get_furnace(store, code)
         if furnace["status"] == status:
             raise ConflictError(f"furnace {furnace['code']} is already {status}")
@@ -79,7 +80,6 @@ def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[
             "UPDATE furnaces SET status = ?, lining_heats = ? WHERE id = ?",
             (status, 0 if reset else furnace["lining_heats"], furnace["id"]),
         )
-        store.audit(who, "set_status", "furnace", furnace["code"], f"status={status}")
     return get_furnace(store, code)
 
 
