@@ -322,3 +322,16 @@ def list_repairs(
         "ORDER BY r.started_on, r.code",
         (repair_tool, repair_tool, wanted_status, wanted_status),
     )
+
+
+def repair_cost_total(store: Store, tooling_code: str) -> dict[str, Any]:
+    """Completed repair spend for one tool, aggregated in SQL; open and
+    cancelled repairs carry estimates, not spend, so they stay out."""
+    owner = tooling.get_tooling(store, tooling_code)
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS completed_repairs, "
+        "COALESCE(SUM(cost_cents), 0) AS repair_cost_cents "
+        "FROM tooling_repairs WHERE tooling_id = ? AND status = 'completed'",
+        (owner["id"],),
+    )
+    return {"tooling_code": owner["code"], **totals}
