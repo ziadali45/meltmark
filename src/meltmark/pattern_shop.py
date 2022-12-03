@@ -10,10 +10,10 @@ carries a reason. Money is integer cents; dimensions integer micrometres.
 
 from typing import Any
 
-from meltmark import tooling
-from meltmark.errors import ValidationError
-from meltmark.store import Store
-from meltmark.units import parse_date, require_non_negative
+from meltmark import specs, tooling
+from meltmark.errors import ConflictError, ValidationError
+from meltmark.store import Store, utc_now
+from meltmark.units import as_of_date, clean_code, parse_date, require_non_negative
 
 
 def set_profile(
@@ -82,4 +82,105 @@ def list_by_location(store: Store, location: str | None = None) -> list[dict[str
         "WHERE (? IS NULL OR COALESCE(p.storage_location, '') = ?) "
         "ORDER BY storage_location, t.code",
         (wanted, wanted),
+    )
+
+
+def record_inspection(
+    store: Store,
+    actor: str | None,
+    code: str,
+    tooling_code: str,
+    kind: str,
+    result: str,
+    inspected_on: str,
+    next_due_on: str | None = None,
+    inspector: str = "",
+    notes: str = "",
+) -> dict[str, Any]:
+    """Inspect a tool. A failure moves an available tool to maintenance in
+    the same transaction; a retired tool cannot be inspected back."""
+    code = clean_code(code, "inspection code")
+    kind = specs.check_member(kind, specs.TOOLING_INSPECTION_KINDS, "inspection kind")
+    result = specs.check_member(result, specs.TOOLING_INSPECTION_RESULTS, "inspection result")
+    inspected = parse_date(inspected_on, "inspected on")
+    due = parse_date(next_due_on, "next due on") if next_due_on else None
+    if due is not None and due <= inspected:
+        raise ValidationError("next inspection due date must be after the inspection date")
+    with store.audited(actor, "inspect", "tooling", tooling_code) as entry:
+        tool = tooling.get_tooling(store, tooling_code)
+        entry.code = tool["code"]
+        entry.detail = f"{kind} {result} {code}"
+        if tool["status"] == "retired":
+            raise ConflictError(f"tooling {tool['code']} is retired; inspection refused")
+        store.insert_unique(
+            "INSERT INTO tooling_inspections (code, tooling_id, kind, result, "
+            "inspected_on, next_due_on, inspector, notes, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                tool["id"],
+                kind,
+                result,
+                inspected.isoformat(),
+                due.isoformat() if due else None,
+                inspector.strip(),
+                notes.strip(),
+                utc_now(),
+            ),
+            "tooling inspection",
+            code,
+        )
+        if result == "fail" and tool["status"] == "available":
+            store.conn.execute(
+                "UPDATE tooling SET status = 'maintenance' WHERE id = ?", (tool["id"],)
+            )
+    return get_inspection(store, code)
+
+
+def get_inspection(store: Store, code: str) -> dict[str, Any]:
+    cleaned = clean_code(code, "inspection code")
+    return store.one_or_raise(
+        "SELECT i.*, t.code AS tooling_code, t.status AS tooling_status "
+        "FROM tooling_inspections i JOIN tooling t ON t.id = i.tooling_id "
+        "WHERE i.code = ?",
+        (cleaned,),
+        "tooling inspection",
+        cleaned,
+    )
+
+
+def list_inspections(
+    store: Store, tooling_code: str | None = None, result: str | None = None
+) -> list[dict[str, Any]]:
+    wanted_tool = clean_code(tooling_code, "tooling code") if tooling_code else None
+    wanted_result = (
+        specs.check_member(result, specs.TOOLING_INSPECTION_RESULTS, "inspection result")
+        if result
+        else None
+    )
+    return store.rows(
+        "SELECT i.*, t.code AS tooling_code FROM tooling_inspections i "
+        "JOIN tooling t ON t.id = i.tooling_id "
+        "WHERE (? IS NULL OR t.code = ?) AND (? IS NULL OR i.result = ?) "
+        "ORDER BY i.inspected_on, i.code",
+        (wanted_tool, wanted_tool, wanted_result, wanted_result),
+    )
+
+
+def inspections_due(store: Store, as_of: str | None = None) -> list[dict[str, Any]]:
+    """Tools whose latest inspection's next-due date has arrived, plus
+    tools never inspected. One query: the latest inspection per tool is
+    picked by date then id, never by scanning in Python."""
+    today = as_of_date(as_of).isoformat()
+    return store.rows(
+        "SELECT t.code AS tooling_code, t.kind, t.status, "
+        "i.code AS last_inspection_code, i.result AS last_result, "
+        "i.inspected_on, i.next_due_on FROM tooling t "
+        "LEFT JOIN tooling_inspections i ON i.id = ("
+        "SELECT id FROM tooling_inspections WHERE tooling_id = t.id "
+        "ORDER BY inspected_on DESC, id DESC LIMIT 1) "
+        "WHERE t.status != 'retired' AND (i.id IS NULL OR "
+        "(i.next_due_on IS NOT NULL AND i.next_due_on <= ?)) "
+        "ORDER BY i.next_due_on, t.code",
+        (today,),
     )
