@@ -13,7 +13,7 @@ from typing import Any
 from meltmark import specs, tooling
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import as_of_date, clean_code, parse_date, require_non_negative
+from meltmark.units import as_of_date, clean_code, clean_text, parse_date, require_non_negative
 
 
 def set_profile(
@@ -183,4 +183,142 @@ def inspections_due(store: Store, as_of: str | None = None) -> list[dict[str, An
         "(i.next_due_on IS NOT NULL AND i.next_due_on <= ?)) "
         "ORDER BY i.next_due_on IS NULL, i.next_due_on, t.code",
         (today,),
+    )
+
+
+def open_repair(
+    store: Store,
+    actor: str | None,
+    code: str,
+    tooling_code: str,
+    description: str,
+    started_on: str,
+    cost_cents: int = 0,
+    vendor: str = "",
+) -> dict[str, Any]:
+    """Open a repair and take the tool out of service. A tool may have
+    several repairs over its life but only one open at a time, so the
+    shop always knows which job is blocking it."""
+    code = clean_code(code, "repair code")
+    description = clean_text(description, "repair description")
+    started = parse_date(started_on, "started on")
+    require_non_negative(cost_cents, "repair cost")
+    with store.audited(actor, "open_repair", "tooling", tooling_code) as entry:
+        subject = tooling.get_tooling(store, tooling_code)
+        entry.code = subject["code"]
+        entry.detail = f"repair {code}"
+        if subject["status"] == "retired":
+            raise ConflictError(f"tooling {subject['code']} is retired; repair refused")
+        blocking = store.one(
+            "SELECT code FROM tooling_repairs WHERE tooling_id = ? AND status = 'open'",
+            (subject["id"],),
+        )
+        if blocking is not None:
+            raise ConflictError(
+                f"tooling {subject['code']} already has open repair {blocking['code']}"
+            )
+        store.insert_unique(
+            "INSERT INTO tooling_repairs (code, tooling_id, description, "
+            "cost_cents, started_on, vendor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                subject["id"],
+                description,
+                cost_cents,
+                started.isoformat(),
+                vendor.strip(),
+                utc_now(),
+            ),
+            "tooling repair",
+            code,
+        )
+        if subject["status"] == "available":
+            store.conn.execute(
+                "UPDATE tooling SET status = 'maintenance' WHERE id = ?", (subject["id"],)
+            )
+    return get_repair(store, code)
+
+
+def get_repair(store: Store, code: str) -> dict[str, Any]:
+    cleaned = clean_code(code, "repair code")
+    return store.one_or_raise(
+        "SELECT r.*, t.code AS tooling_code, t.status AS tooling_status "
+        "FROM tooling_repairs r JOIN tooling t ON t.id = r.tooling_id "
+        "WHERE r.code = ?",
+        (cleaned,),
+        "tooling repair",
+        cleaned,
+    )
+
+
+def _require_open_repair(store: Store, code: str) -> dict[str, Any]:
+    repair = get_repair(store, code)
+    if repair["status"] != "open":
+        raise ConflictError(f"repair {repair['code']} is {repair['status']}; final")
+    return repair
+
+
+def finish_repair(
+    store: Store,
+    actor: str | None,
+    code: str,
+    completed_on: str,
+    final_cost_cents: int | None = None,
+    return_to_service: bool = True,
+) -> dict[str, Any]:
+    """Complete an open repair with its final cost. Returning the tool to
+    service is explicit: a repaired tool may still await inspection, so
+    the caller says whether it goes back on the rack as available."""
+    completed = parse_date(completed_on, "completed on")
+    if final_cost_cents is not None:
+        require_non_negative(final_cost_cents, "final repair cost")
+    with store.audited(actor, "finish_repair", "tooling_repair", code) as entry:
+        repair = _require_open_repair(store, code)
+        entry.code = repair["code"]
+        entry.detail = f"tool={repair['tooling_code']}"
+        if completed.isoformat() < repair["started_on"]:
+            raise ValidationError(
+                f"repair {repair['code']} cannot complete {completed} "
+                f"before it started {repair['started_on']}"
+            )
+        store.conn.execute(
+            "UPDATE tooling_repairs SET status = 'completed', completed_on = ?, "
+            "cost_cents = COALESCE(?, cost_cents) WHERE id = ?",
+            (completed.isoformat(), final_cost_cents, repair["id"]),
+        )
+        if return_to_service and repair["tooling_status"] == "maintenance":
+            store.conn.execute(
+                "UPDATE tooling SET status = 'available' WHERE id = ?", (repair["tooling_id"],)
+            )
+    return get_repair(store, code)
+
+
+def cancel_repair(store: Store, actor: str | None, code: str, reason: str) -> dict[str, Any]:
+    reason = clean_text(reason, "cancellation reason")
+    with store.audited(actor, "cancel_repair", "tooling_repair", code) as entry:
+        repair = _require_open_repair(store, code)
+        entry.code = repair["code"]
+        entry.detail = reason
+        store.conn.execute(
+            "UPDATE tooling_repairs SET status = 'cancelled' WHERE id = ?", (repair["id"],)
+        )
+    return get_repair(store, code)
+
+
+def list_repairs(
+    store: Store, tooling_code: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
+    repair_tool = clean_code(tooling_code, "tooling code") if tooling_code else None
+    wanted_status = (
+        specs.check_member(status, specs.TOOLING_REPAIR_STATUSES, "repair status")
+        if status
+        else None
+    )
+    return store.rows(
+        "SELECT r.*, t.code AS tooling_code FROM tooling_repairs r "
+        "JOIN tooling t ON t.id = r.tooling_id "
+        "WHERE (? IS NULL OR t.code = ?) AND (? IS NULL OR r.status = ?) "
+        "ORDER BY r.started_on, r.code",
+        (repair_tool, repair_tool, wanted_status, wanted_status),
     )
