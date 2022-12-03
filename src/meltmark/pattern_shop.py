@@ -181,6 +181,6 @@ def inspections_due(store: Store, as_of: str | None = None) -> list[dict[str, An
         "ORDER BY inspected_on DESC, id DESC LIMIT 1) "
         "WHERE t.status != 'retired' AND (i.id IS NULL OR "
         "(i.next_due_on IS NOT NULL AND i.next_due_on <= ?)) "
-        "ORDER BY i.next_due_on, t.code",
+        "ORDER BY i.next_due_on IS NULL, i.next_due_on, t.code",
         (today,),
     )
