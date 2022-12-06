@@ -1,7 +1,7 @@
 import pytest
 
-from meltmark import pattern_shop, tooling
-from meltmark.errors import ConflictError, ValidationError
+from meltmark import pattern_dimensions, pattern_shop, tooling, tooling_life
+from meltmark.errors import ConflictError, NotFoundError, ValidationError
 from meltmark.store import Store
 
 
@@ -148,3 +148,61 @@ def test_cancelled_repair_keeps_tool_in_maintenance(store: Store) -> None:
     assert held["tooling_status"] == "maintenance"
     done = pattern_shop.finish_repair(store, "sam", "TR-2", "2026-12-09", return_to_service=False)
     assert done["tooling_status"] == "maintenance"
+
+
+def test_dimension_band_and_reading_verdicts(store: Store) -> None:
+    _pattern(store)
+    defined = pattern_dimensions.define_dimension(store, "sam", "PAT-1", "bore", 50_000, 100)
+    assert (defined["low_um"], defined["high_um"]) == (49_900, 50_100)
+    assert defined["latest_um"] is None
+    inside = pattern_dimensions.record_dimension_reading(
+        store, "sam", "DR-1", "PAT-1", "bore", 50_100, "2026-12-01"
+    )
+    assert inside["verdict"] == "pass"
+    assert inside["deviation_um"] == 100
+    outside = pattern_dimensions.record_dimension_reading(
+        store, "sam", "DR-2", "PAT-1", "bore", 50_101, "2026-12-02"
+    )
+    assert outside["verdict"] == "fail"
+    status = pattern_dimensions.dimension_status(store, "PAT-1", "bore")
+    assert status["latest_reading_code"] == "DR-2"
+    assert status["latest_deviation_um"] == 101
+    listed = pattern_dimensions.list_dimensions(store, "PAT-1")
+    assert [(row["name"], row["latest_verdict"]) for row in listed] == [("bore", "fail")]
+    with pytest.raises(NotFoundError, match="not defined"):
+        pattern_dimensions.dimension_status(store, "PAT-1", "height")
+    with pytest.raises(ValidationError, match="nominal"):
+        pattern_dimensions.define_dimension(store, "sam", "PAT-1", "bad", 0, 10)
+
+
+def test_usage_amortisation_and_retirement(store: Store) -> None:
+    _pattern(store)
+    pattern_shop.set_profile(
+        store,
+        "sam",
+        "PAT-1",
+        storage_location="Rack A3",
+        purchase_cost_cents=100_000,
+        expected_castings=4_000,
+    )
+    usage = tooling_life.record_usage(store, "sam", "TU-1", "PAT-1", 250, "2026-12-01")
+    assert usage["total_castings"] == 250
+    assert usage["recorded_castings"] == 250
+    amortised = tooling_life.amortisation(store, "PAT-1")
+    assert amortised["cost_per_casting_milli_cents"] == 25_000
+    assert amortised["life_used_bp"] == 625
+    assert amortised["life_remaining_castings"] == 3_750
+    pattern_shop.open_repair(store, "sam", "TR-1", "PAT-1", "gate repair", "2026-12-03")
+    with pytest.raises(ConflictError, match="usage refused"):
+        tooling_life.record_usage(store, "sam", "TU-2", "PAT-1", 10, "2026-12-04")
+    with pytest.raises(ConflictError, match="open repair TR-1"):
+        tooling_life.retire_tooling(store, "sam", "PAT-1", "worn_out")
+    pattern_shop.finish_repair(store, "sam", "TR-1", "2026-12-06", final_cost_cents=20_000)
+    after_repair = tooling_life.amortisation(store, "PAT-1")
+    assert after_repair["total_cost_cents"] == 120_000
+    assert after_repair["cost_per_casting_milli_cents"] == 30_000
+    retired = tooling_life.retire_tooling(store, "sam", "PAT-1", "superseded")
+    assert retired["status"] == "retired"
+    assert retired["retirement_reason"] == "superseded"
+    with pytest.raises(ConflictError, match="already retired"):
+        tooling_life.retire_tooling(store, "sam", "PAT-1", "worn_out")
