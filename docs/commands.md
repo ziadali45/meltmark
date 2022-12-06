@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (230)
+## Commands (240)
 
 | Command | Purpose |
 | --- | --- |
@@ -42,6 +42,16 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `tooling add --code --kind pattern\|core_box --name [--alloy] [--cavities] [--material]` | Add tooling |
 | `tooling list [--kind] [--status]` | List tooling |
 | `tooling set-status CODE available\|maintenance\|retired` | Set tooling status |
+| `pattern profile-set CODE [--location] [--purchase-cost] [--expected-castings] [--acquired-on]` | Set tooling storage and cost profile |
+| `pattern profile CODE` | Show a tool with its profile |
+| `pattern locations [--location]` | List tooling by storage location |
+| `pattern inspect --code --tooling --kind --result --on [--next-due-on]` | Record a tooling inspection; failure moves tool to maintenance |
+| `pattern inspections [--tooling] [--result]` | List tooling inspections |
+| `pattern due [--as-of]` | Inspections due or never done; exit 1 if any |
+| `pattern repair-open --code --tooling --description --started-on [--cost] [--vendor]` | Open a repair; tool leaves service |
+| `pattern repair-finish CODE --completed-on [--final-cost] [--hold]` | Complete a repair, optionally holding the tool |
+| `pattern repair-cancel CODE --reason` | Cancel an open repair |
+| `pattern repairs [--tooling] [--status]` | List tooling repairs |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |
