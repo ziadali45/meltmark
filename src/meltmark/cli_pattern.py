@@ -5,11 +5,11 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import pattern_shop, specs
+from meltmark import pattern_dimensions, pattern_shop, specs, tooling_life
 from meltmark.cli_common import Handler
 from meltmark.config import Config
 from meltmark.store import Store
-from meltmark.units import parse_cents
+from meltmark.units import parse_cents, parse_micrometres
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
@@ -57,6 +57,31 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     repairs = psub.add_parser("repairs", help="list tooling repairs")
     repairs.add_argument("--tooling")
     repairs.add_argument("--status", choices=specs.TOOLING_REPAIR_STATUSES)
+    dimension = psub.add_parser("dimension-define", help="declare a checked dimension (mm)")
+    dimension.add_argument("code")
+    dimension.add_argument("--name", required=True)
+    dimension.add_argument("--nominal-mm", required=True)
+    dimension.add_argument("--tolerance-mm", required=True)
+    measure = psub.add_parser("dimension-measure", help="measure a declared dimension (mm)")
+    measure.add_argument("--code", required=True)
+    measure.add_argument("--tooling", required=True)
+    measure.add_argument("--name", required=True)
+    measure.add_argument("--measured-mm", required=True)
+    measure.add_argument("--on", required=True, dest="measured_on")
+    psub.add_parser("dimensions", help="list dimensions with latest readings").add_argument("code")
+    usage = psub.add_parser("usage-record", help="record castings made with a tool")
+    usage.add_argument("--code", required=True)
+    usage.add_argument("--tooling", required=True)
+    usage.add_argument("--castings", required=True, type=int)
+    usage.add_argument("--on", required=True, dest="used_on")
+    usage.add_argument("--mold")
+    usage.add_argument("--notes", default="")
+    psub.add_parser("usage", help="castings credited to a tool").add_argument("code")
+    psub.add_parser("amortisation", help="tooling cost per casting").add_argument("code")
+    retire = psub.add_parser("retire", help="retire a tool with a reason")
+    retire.add_argument("code")
+    retire.add_argument("--reason", required=True, choices=specs.TOOLING_RETIREMENT_REASONS)
+    retire.add_argument("--notes", default="")
     return {"pattern": _pattern}
 
 
@@ -130,5 +155,53 @@ def _pattern(store: Store, config: Config, args: argparse.Namespace) -> tuple[An
         )
     if command == "repair-cancel":
         return pattern_shop.cancel_repair(store, config.actor, args.code, args.reason), 0
-    repair_rows = pattern_shop.list_repairs(store, args.tooling, args.status)
-    return {"repairs": repair_rows}, 0
+    if command == "repairs":
+        repair_rows = pattern_shop.list_repairs(store, args.tooling, args.status)
+        return {"repairs": repair_rows}, 0
+    if command == "dimension-define":
+        return (
+            pattern_dimensions.define_dimension(
+                store,
+                config.actor,
+                args.code,
+                args.name,
+                parse_micrometres(args.nominal_mm),
+                parse_micrometres(args.tolerance_mm),
+            ),
+            0,
+        )
+    if command == "dimension-measure":
+        measured = pattern_dimensions.record_dimension_reading(
+            store,
+            config.actor,
+            args.code,
+            args.tooling,
+            args.name,
+            parse_micrometres(args.measured_mm),
+            args.measured_on,
+        )
+        return measured, 0 if measured["verdict"] == "pass" else 1
+    if command == "dimensions":
+        return {"dimensions": pattern_dimensions.list_dimensions(store, args.code)}, 0
+    if command == "usage-record":
+        return (
+            tooling_life.record_usage(
+                store,
+                config.actor,
+                args.code,
+                args.tooling,
+                args.castings,
+                args.used_on,
+                mold_code=args.mold,
+                notes=args.notes,
+            ),
+            0,
+        )
+    if command == "usage":
+        return tooling_life.usage_summary(store, args.code), 0
+    if command == "amortisation":
+        return tooling_life.amortisation(store, args.code), 0
+    retired = tooling_life.retire_tooling(
+        store, config.actor, args.code, args.reason, notes=args.notes
+    )
+    return retired, 0

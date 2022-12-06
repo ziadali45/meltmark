@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (240)
+## Commands (247)
 
 | Command | Purpose |
 | --- | --- |
@@ -52,6 +52,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `pattern repair-finish CODE --completed-on [--final-cost] [--hold]` | Complete a repair, optionally holding the tool |
 | `pattern repair-cancel CODE --reason` | Cancel an open repair |
 | `pattern repairs [--tooling] [--status]` | List tooling repairs |
+| `pattern dimension-define CODE --name --nominal-mm --tolerance-mm` | Declare a checked dimension |
+| `pattern dimension-measure --code --tooling --name --measured-mm --on` | Measure a dimension; exit 1 if out of band |
+| `pattern dimensions CODE` | List dimensions with latest readings |
+| `pattern usage-record --code --tooling --castings --on [--mold]` | Record castings made with a tool |
+| `pattern usage CODE` | Castings credited to a tool |
+| `pattern amortisation CODE` | Tooling cost per casting and life remaining |
+| `pattern retire CODE --reason` | Retire a tool with a reason |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |
