@@ -101,6 +101,21 @@ MOLD_TRANSITIONS: dict[str, tuple[str, ...]] = {
 
 CORE_STATUSES = ("made", "installed", "scrapped")
 BINDER_KINDS = ("resin", "sodium_silicate", "oil", "clay", "other")
+# Core shop. Recipes state binder and moisture in basis points of sand
+# mass; production records good and scrap cores separately so yield and
+# defect rates are exact counts, never rounded percentages stored back.
+CORE_MACHINE_KINDS = ("cold_box", "hot_box", "shell", "co2", "manual")
+CORE_MACHINE_STATUSES = ("available", "maintenance", "retired")
+CORE_RECIPE_STATUSES = ("active", "retired")
+CORE_DEFECT_REASONS = (
+    "broken",
+    "soft",
+    "gas",
+    "dimension",
+    "surface",
+    "handling",
+    "other",
+)
 
 LADLE_STATUSES = ("available", "in_use", "maintenance", "relining", "retired")
 POUR_STATUSES = ("open", "completed", "cancelled")

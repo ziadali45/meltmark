@@ -969,4 +969,57 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_tooling_usage_tool ON tooling_usage (tooling_id, used_on);
         """,
     ),
+    (
+        23,
+        """
+        CREATE TABLE core_machines (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL, kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'available',
+            capacity_per_hour INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL);
+        CREATE TABLE core_recipes (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL, binder_kind TEXT NOT NULL,
+            binder_bp INTEGER NOT NULL, moisture_bp INTEGER NOT NULL DEFAULT 0,
+            cure_temp_c INTEGER, cure_minutes INTEGER,
+            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL);
+        CREATE TABLE core_production (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            machine_id INTEGER REFERENCES core_machines(id),
+            recipe_id INTEGER REFERENCES core_recipes(id),
+            core_box_id INTEGER REFERENCES tooling(id),
+            part_number TEXT NOT NULL, quantity_good INTEGER NOT NULL,
+            quantity_scrap INTEGER NOT NULL DEFAULT 0,
+            sand_g INTEGER NOT NULL DEFAULT 0,
+            produced_on TEXT NOT NULL, actor TEXT NOT NULL,
+            created_at TEXT NOT NULL);
+        CREATE TABLE core_defects (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            production_id INTEGER NOT NULL REFERENCES core_production(id),
+            reason TEXT NOT NULL, quantity INTEGER NOT NULL,
+            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+        CREATE TABLE core_issues (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            part_number TEXT NOT NULL,
+            mold_id INTEGER NOT NULL REFERENCES molds(id),
+            quantity INTEGER NOT NULL, issued_on TEXT NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE core_assembly_checks (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            mold_id INTEGER NOT NULL REFERENCES molds(id),
+            part_number TEXT NOT NULL DEFAULT '',
+            required_cores INTEGER NOT NULL, found_cores INTEGER NOT NULL,
+            verdict TEXT NOT NULL, checked_on TEXT NOT NULL,
+            actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL);
+        CREATE INDEX idx_core_production_part
+            ON core_production (part_number, produced_on);
+        CREATE INDEX idx_core_production_machine ON core_production (machine_id);
+        CREATE INDEX idx_core_defects_production ON core_defects (production_id);
+        CREATE INDEX idx_core_issues_part ON core_issues (part_number, issued_on);
+        CREATE INDEX idx_core_issues_mold ON core_issues (mold_id);
+        CREATE INDEX idx_core_checks_mold ON core_assembly_checks (mold_id, checked_on);
+        """,
+    ),
 )
