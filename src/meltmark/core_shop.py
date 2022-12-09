@@ -9,7 +9,7 @@ that can drift from the records behind it.
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, require_non_negative
 
@@ -79,3 +79,94 @@ def set_machine_status(store: Store, actor: str | None, code: str, status: str) 
             "UPDATE core_machines SET status = ? WHERE id = ?", (status, machine["id"])
         )
     return get_machine(store, code)
+
+
+def create_recipe(
+    store: Store,
+    actor: str | None,
+    code: str,
+    name: str,
+    binder_kind: str,
+    binder_bp: int,
+    moisture_bp: int = 0,
+    cure_temp_c: int | None = None,
+    cure_minutes: int | None = None,
+) -> dict[str, Any]:
+    """A core sand recipe: binder and moisture as basis points of sand
+    mass, so a batch's binder grams derive exactly from its sand grams.
+    Binder above 20% of sand is refused as a data-entry error, not a
+    recipe any core shop runs."""
+    code = clean_code(code, "core recipe code")
+    name = clean_text(name, "core recipe name")
+    binder_kind = specs.check_member(binder_kind, specs.BINDER_KINDS, "binder kind")
+    if not 0 < binder_bp <= 2_000:
+        raise ValidationError(f"binder share must be 0-20% of sand, got {binder_bp} bp")
+    if not 0 <= moisture_bp <= 2_000:
+        raise ValidationError(f"moisture must be 0-20% of sand, got {moisture_bp} bp")
+    if cure_temp_c is not None and cure_temp_c <= 0:
+        raise ValidationError(f"cure temperature must be positive, got {cure_temp_c} C")
+    if cure_minutes is not None and cure_minutes <= 0:
+        raise ValidationError(f"cure minutes must be positive, got {cure_minutes}")
+    with store.audited(actor, "create", "core_recipe", code) as entry:
+        entry.detail = f"{binder_kind} {binder_bp}bp"
+        store.insert_unique(
+            "INSERT INTO core_recipes (code, name, binder_kind, binder_bp, "
+            "moisture_bp, cure_temp_c, cure_minutes, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                name,
+                binder_kind,
+                binder_bp,
+                moisture_bp,
+                cure_temp_c,
+                cure_minutes,
+                utc_now(),
+            ),
+            "core recipe",
+            code,
+        )
+    return get_recipe(store, code)
+
+
+def get_recipe(store: Store, code: str) -> dict[str, Any]:
+    cleaned = clean_code(code, "core recipe code")
+    recipe = store.one_or_raise(
+        "SELECT r.*, COUNT(p.id) AS production_batches FROM core_recipes r "
+        "LEFT JOIN core_production p ON p.recipe_id = r.id "
+        "WHERE r.code = ? GROUP BY r.id",
+        (cleaned,),
+        "core recipe",
+        cleaned,
+    )
+    recipe["binder_per_kg_sand_g"] = recipe["binder_bp"] // 10
+    return recipe
+
+
+def list_recipes(store: Store, status: str | None = None) -> list[dict[str, Any]]:
+    wanted_status = (
+        specs.check_member(status, specs.CORE_RECIPE_STATUSES, "recipe status") if status else None
+    )
+    return store.rows(
+        "SELECT * FROM core_recipes WHERE (? IS NULL OR status = ?) ORDER BY code",
+        (wanted_status, wanted_status),
+    )
+
+
+def retire_recipe(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    with store.audited(actor, "retire", "core_recipe", code) as entry:
+        recipe = get_recipe(store, code)
+        entry.code = recipe["code"]
+        if recipe["status"] == "retired":
+            raise ConflictError(f"core recipe {recipe['code']} is already retired")
+        store.conn.execute(
+            "UPDATE core_recipes SET status = 'retired' WHERE id = ?", (recipe["id"],)
+        )
+    return get_recipe(store, code)
+
+
+def recipe_binder_g(recipe: dict[str, Any], sand_g: int) -> int:
+    """Binder grams a recipe calls for at a sand mass, rounded half up
+    to whole grams; the one place that rounding rule lives."""
+    require_non_negative(sand_g, "sand mass")
+    return (sand_g * int(recipe["binder_bp"]) + 5_000) // 10_000
