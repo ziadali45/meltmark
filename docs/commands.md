@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (256)
+## Commands (262)
 
 | Command | Purpose |
 | --- | --- |
@@ -68,6 +68,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `core-shop produce --code --part --good --on [--scrap] [--machine] [--recipe] [--core-box] [--sand-kg]` | Record a core production batch |
 | `core-shop production CODE` | Show one production batch with defects |
 | `core-shop production-list [--part] [--machine]` | List production batches |
+| `core-shop defect --code --production --reason --quantity` | Classify scrap cores by reason |
+| `core-shop defects [--part]` | Core defect report by reason |
+| `core-shop inventory [--part]` | Cores on hand by part |
+| `core-shop issue --code --part --mold --quantity --on` | Issue cores into a prepared mold |
+| `core-shop check --code --mold --required --found --on [--part]` | Assembly check; exit 1 if counts differ |
+| `core-shop checks [--mold] [--verdict]` | List assembly checks |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |

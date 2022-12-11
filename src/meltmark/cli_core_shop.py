@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import core_shop, specs
+from meltmark import core_inventory, core_shop, specs
 from meltmark.cli_common import Handler
 from meltmark.config import Config
 from meltmark.store import Store
@@ -50,6 +50,32 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     batches = ssub.add_parser("production-list", help="list production batches")
     batches.add_argument("--part")
     batches.add_argument("--machine")
+    defect = ssub.add_parser("defect", help="classify scrap cores by reason")
+    defect.add_argument("--code", required=True)
+    defect.add_argument("--production", required=True)
+    defect.add_argument("--reason", required=True, choices=specs.CORE_DEFECT_REASONS)
+    defect.add_argument("--quantity", required=True, type=int)
+    defect.add_argument("--notes", default="")
+    defects = ssub.add_parser("defects", help="core defect report by reason")
+    defects.add_argument("--part")
+    inventory = ssub.add_parser("inventory", help="cores on hand by part")
+    inventory.add_argument("--part")
+    issue = ssub.add_parser("issue", help="issue cores into a prepared mold")
+    issue.add_argument("--code", required=True)
+    issue.add_argument("--part", required=True)
+    issue.add_argument("--mold", required=True)
+    issue.add_argument("--quantity", required=True, type=int)
+    issue.add_argument("--on", required=True, dest="issued_on")
+    check = ssub.add_parser("check", help="core-to-mold assembly check")
+    check.add_argument("--code", required=True)
+    check.add_argument("--mold", required=True)
+    check.add_argument("--required", required=True, type=int)
+    check.add_argument("--found", required=True, type=int)
+    check.add_argument("--on", required=True, dest="checked_on")
+    check.add_argument("--part", default="")
+    checks = ssub.add_parser("checks", help="list assembly checks")
+    checks.add_argument("--mold")
+    checks.add_argument("--verdict", choices=("pass", "fail"))
     return {"core-shop": _core_shop}
 
 
@@ -109,5 +135,45 @@ def _core_shop(store: Store, config: Config, args: argparse.Namespace) -> tuple[
         )
     if command == "production":
         return core_shop.get_production(store, args.code), 0
-    rows = core_shop.list_production(store, args.part, args.machine)
-    return {"production": rows}, 0
+    if command == "production-list":
+        rows = core_shop.list_production(store, args.part, args.machine)
+        return {"production": rows}, 0
+    if command == "defect":
+        return (
+            core_inventory.record_defect(
+                store,
+                config.actor,
+                args.code,
+                args.production,
+                args.reason,
+                args.quantity,
+                notes=args.notes,
+            ),
+            0,
+        )
+    if command == "defects":
+        return core_inventory.defect_report(store, args.part), 0
+    if command == "inventory":
+        stock = core_inventory.core_inventory(store, args.part)
+        return {"inventory": stock}, 0
+    if command == "issue":
+        return (
+            core_inventory.issue_cores(
+                store, config.actor, args.code, args.part, args.mold, args.quantity, args.issued_on
+            ),
+            0,
+        )
+    if command == "check":
+        result = core_inventory.assembly_check(
+            store,
+            config.actor,
+            args.code,
+            args.mold,
+            args.required,
+            args.found,
+            args.checked_on,
+            part_number=args.part,
+        )
+        return result, 0 if result["verdict"] == "pass" else 1
+    check_rows = core_inventory.list_assembly_checks(store, args.mold, args.verdict)
+    return {"checks": check_rows}, 0
