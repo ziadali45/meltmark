@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (247)
+## Commands (256)
 
 | Command | Purpose |
 | --- | --- |
@@ -59,6 +59,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `pattern usage CODE` | Castings credited to a tool |
 | `pattern amortisation CODE` | Tooling cost per casting and life remaining |
 | `pattern retire CODE --reason` | Retire a tool with a reason |
+| `core-shop machine-add --code --name --kind [--capacity-per-hour]` | Add a core machine |
+| `core-shop machines [--status]` | List core machines |
+| `core-shop machine-set-status CODE available\|maintenance\|retired` | Set core machine status |
+| `core-shop recipe-add --code --name --binder-kind --binder-pct [--moisture-pct]` | Add a core sand recipe |
+| `core-shop recipes [--status]` | List core recipes |
+| `core-shop recipe-retire CODE` | Retire a core recipe |
+| `core-shop produce --code --part --good --on [--scrap] [--machine] [--recipe] [--core-box] [--sand-kg]` | Record a core production batch |
+| `core-shop production CODE` | Show one production batch with defects |
+| `core-shop production-list [--part] [--machine]` | List production batches |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |
