@@ -1022,4 +1022,51 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_core_checks_mold ON core_assembly_checks (mold_id, checked_on);
         """,
     ),
+    (
+        24,
+        """
+        CREATE TABLE refractory_materials (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL, kind TEXT NOT NULL,
+            cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL);
+        CREATE TABLE furnace_campaigns (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
+            status TEXT NOT NULL DEFAULT 'active',
+            started_on TEXT NOT NULL, ended_on TEXT, end_reason TEXT,
+            start_lining_heats INTEGER NOT NULL DEFAULT 0,
+            end_lining_heats INTEGER, heat_limit INTEGER,
+            min_thickness_tenth_mm INTEGER, max_days INTEGER,
+            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+        CREATE TABLE refractory_consumption (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            campaign_id INTEGER NOT NULL REFERENCES furnace_campaigns(id),
+            material_id INTEGER NOT NULL REFERENCES refractory_materials(id),
+            use_kind TEXT NOT NULL, mass_g INTEGER NOT NULL,
+            cost_cents INTEGER NOT NULL, used_on TEXT NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE lining_readings (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            campaign_id INTEGER NOT NULL REFERENCES furnace_campaigns(id),
+            location TEXT NOT NULL, thickness_tenth_mm INTEGER NOT NULL,
+            measured_on TEXT NOT NULL, actor TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+        CREATE TABLE power_readings (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
+            heat_id INTEGER REFERENCES heats(id), kind TEXT NOT NULL,
+            voltage_v INTEGER, current_tenth_a INTEGER,
+            power_tenth_kw INTEGER, frequency_hz INTEGER,
+            recorded_at TEXT NOT NULL, actor TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+        CREATE INDEX idx_campaigns_furnace ON furnace_campaigns (furnace_id, status);
+        CREATE INDEX idx_refractory_use_campaign
+            ON refractory_consumption (campaign_id, used_on);
+        CREATE INDEX idx_lining_readings_campaign
+            ON lining_readings (campaign_id, measured_on);
+        CREATE INDEX idx_power_readings_furnace
+            ON power_readings (furnace_id, recorded_at);
+        """,
+    ),
 )
