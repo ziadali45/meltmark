@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (262)
+## Commands (269)
 
 | Command | Purpose |
 | --- | --- |
@@ -74,6 +74,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `core-shop issue --code --part --mold --quantity --on` | Issue cores into a prepared mold |
 | `core-shop check --code --mold --required --found --on [--part]` | Assembly check; exit 1 if counts differ |
 | `core-shop checks [--mold] [--verdict]` | List assembly checks |
+| `campaign refractory-add --code --name --kind [--cost-per-kg]` | Add a refractory material |
+| `campaign refractory-list [--status]` | List refractory materials |
+| `campaign refractory-retire CODE` | Retire a refractory material |
+| `campaign refractory-by-kind` | Refractory use by material kind |
+| `campaign start --code --furnace --started-on [--heat-limit] [--min-thickness-mm] [--max-days]` | Start a lining campaign |
+| `campaign show CODE` | Show one campaign with cost per heat |
+| `campaign list [--furnace] [--status]` | List campaigns |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |
