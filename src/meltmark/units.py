@@ -95,6 +95,15 @@ def parse_deci_kpa(text: str) -> int:
     return int(deci)
 
 
+def parse_tenths(text: str, what: str) -> int:
+    """Parse a decimal like '1250.5' into integer tenths, refusing finer
+    precision so electrical and thickness readings stay exact."""
+    tenths = _decimal(text, what) * 10
+    if tenths != tenths.to_integral_value():
+        raise ValidationError(f"{what} is finer than 0.1: {text!r}")
+    return int(tenths)
+
+
 def require_positive(value: int, what: str) -> int:
     if value <= 0:
         raise ValidationError(f"{what} must be positive, got {value}")
