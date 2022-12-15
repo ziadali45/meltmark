@@ -47,6 +47,16 @@ TOOLING_RETIREMENT_REASONS = ("worn_out", "damaged", "superseded", "part_discont
 
 FURNACE_KINDS = ("induction", "cupola", "arc", "crucible", "reverberatory")
 FURNACE_STATUSES = ("available", "maintenance", "relining", "retired")
+# Furnace campaigns and refractory. Lining thickness is integer tenths
+# of a millimetre; a campaign ends on heats, thickness, age, damage or
+# a planned reline, whichever the shop records first.
+REFRACTORY_KINDS = ("brick", "castable", "ramming", "mortar", "insulation", "other")
+REFRACTORY_STATUSES = ("active", "retired")
+CAMPAIGN_STATUSES = ("active", "ended")
+CAMPAIGN_END_REASONS = ("heat_limit", "lining_thin", "age", "damage", "planned_reline", "other")
+REFRACTORY_USE_KINDS = ("reline", "patch", "repair", "top_up")
+LINING_LOCATIONS = ("sidewall", "bottom", "slag_line", "roof", "spout", "other")
+POWER_READING_KINDS = ("coil", "power_supply", "busbar", "cooling")
 
 ORDER_STATUSES = ("draft", "confirmed", "in_production", "completed", "cancelled")
 # The order state machine. Terminal states map to the empty tuple.
