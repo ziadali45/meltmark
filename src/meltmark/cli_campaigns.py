@@ -5,11 +5,11 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import campaigns, specs
+from meltmark import campaign_life, campaigns, specs
 from meltmark.cli_common import Handler
 from meltmark.config import Config
 from meltmark.store import Store
-from meltmark.units import parse_cents, parse_micrometres
+from meltmark.units import parse_cents, parse_grams, parse_micrometres, parse_tenths
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
@@ -36,6 +36,41 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     listing = gsub.add_parser("list", help="list campaigns")
     listing.add_argument("--furnace")
     listing.add_argument("--status", choices=specs.CAMPAIGN_STATUSES)
+    use = gsub.add_parser("use", help="record refractory used on a campaign")
+    use.add_argument("--code", required=True)
+    use.add_argument("--campaign", required=True)
+    use.add_argument("--material", required=True)
+    use.add_argument("--kind", required=True, choices=specs.REFRACTORY_USE_KINDS)
+    use.add_argument("--mass-kg", required=True)
+    use.add_argument("--on", required=True, dest="used_on")
+    use.add_argument("--cost")
+    lining = gsub.add_parser("lining", help="record a lining thickness reading (mm)")
+    lining.add_argument("--code", required=True)
+    lining.add_argument("--campaign", required=True)
+    lining.add_argument("--location", required=True, choices=specs.LINING_LOCATIONS)
+    lining.add_argument("--thickness-mm", required=True)
+    lining.add_argument("--on", required=True, dest="measured_on")
+    gsub.add_parser("lining-status", help="latest lining thickness by location").add_argument(
+        "code"
+    )
+    criteria = gsub.add_parser("criteria", help="judge end-of-campaign criteria")
+    criteria.add_argument("code")
+    criteria.add_argument("--as-of")
+    end = gsub.add_parser("end", help="end a campaign with a reason")
+    end.add_argument("code")
+    end.add_argument("--ended-on", required=True)
+    end.add_argument("--reason", required=True, choices=specs.CAMPAIGN_END_REASONS)
+    end.add_argument("--notes", default="")
+    power = gsub.add_parser("power", help="record a coil/power-supply reading")
+    power.add_argument("--code", required=True)
+    power.add_argument("--furnace", required=True)
+    power.add_argument("--kind", required=True, choices=specs.POWER_READING_KINDS)
+    power.add_argument("--at", required=True, dest="recorded_at")
+    power.add_argument("--heat")
+    power.add_argument("--voltage-v", type=int)
+    power.add_argument("--current-a")
+    power.add_argument("--power-kw")
+    power.add_argument("--frequency-hz", type=int)
     return {"campaign": _campaign}
 
 
@@ -79,5 +114,64 @@ def _campaign(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
         )
     if command == "show":
         return campaigns.get_campaign(store, args.code), 0
-    rows = campaigns.list_campaigns(store, args.furnace, args.status)
-    return {"campaigns": rows}, 0
+    if command == "list":
+        rows = campaigns.list_campaigns(store, args.furnace, args.status)
+        return {"campaigns": rows}, 0
+    if command == "use":
+        return (
+            campaign_life.record_consumption(
+                store,
+                config.actor,
+                args.code,
+                args.campaign,
+                args.material,
+                args.kind,
+                parse_grams(args.mass_kg),
+                args.used_on,
+                cost_cents=parse_cents(args.cost) if args.cost else None,
+            ),
+            0,
+        )
+    if command == "lining":
+        return (
+            campaign_life.record_lining_reading(
+                store,
+                config.actor,
+                args.code,
+                args.campaign,
+                args.location,
+                parse_tenths(args.thickness_mm, "thickness (mm)"),
+                args.measured_on,
+            ),
+            0,
+        )
+    if command == "lining-status":
+        return campaign_life.lining_status(store, args.code), 0
+    if command == "criteria":
+        judged = campaign_life.end_criteria(store, args.code, as_of=args.as_of)
+        return judged, 1 if judged["should_end"] else 0
+    if command == "end":
+        return (
+            campaign_life.end_campaign(
+                store, config.actor, args.code, args.ended_on, args.reason, notes=args.notes
+            ),
+            0,
+        )
+    return (
+        campaign_life.record_power_reading(
+            store,
+            config.actor,
+            args.code,
+            args.furnace,
+            args.kind,
+            args.recorded_at,
+            heat_code=args.heat,
+            voltage_v=args.voltage_v,
+            current_tenth_a=(
+                parse_tenths(args.current_a, "current (A)") if args.current_a else None
+            ),
+            power_tenth_kw=(parse_tenths(args.power_kw, "power (kW)") if args.power_kw else None),
+            frequency_hz=args.frequency_hz,
+        ),
+        0,
+    )

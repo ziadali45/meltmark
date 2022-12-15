@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (269)
+## Commands (275)
 
 | Command | Purpose |
 | --- | --- |
@@ -81,6 +81,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `campaign start --code --furnace --started-on [--heat-limit] [--min-thickness-mm] [--max-days]` | Start a lining campaign |
 | `campaign show CODE` | Show one campaign with cost per heat |
 | `campaign list [--furnace] [--status]` | List campaigns |
+| `campaign use --code --campaign --material --kind --mass-kg --on [--cost]` | Record refractory used |
+| `campaign lining --code --campaign --location --thickness-mm --on` | Record lining thickness |
+| `campaign lining-status CODE` | Latest lining thickness by location |
+| `campaign criteria CODE [--as-of]` | Judge end criteria; exit 1 if any tripped |
+| `campaign end CODE --ended-on --reason` | End a campaign with a reason |
+| `campaign power --code --furnace --kind --at [--heat] [--voltage-v] [--current-a] [--power-kw]` | Record coil/power reading |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |
