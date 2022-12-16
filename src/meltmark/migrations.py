@@ -1069,4 +1069,27 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON power_readings (furnace_id, recorded_at);
         """,
     ),
+    (
+        25,
+        """
+        CREATE TABLE spc_series (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL, kind TEXT NOT NULL,
+            alloy_id INTEGER REFERENCES alloys(id),
+            part_number TEXT NOT NULL DEFAULT '',
+            unit TEXT NOT NULL DEFAULT '',
+            lsl_milli INTEGER, usl_milli INTEGER, target_milli INTEGER,
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active');
+        CREATE TABLE spc_points (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            series_id INTEGER NOT NULL REFERENCES spc_series(id),
+            value_milli INTEGER NOT NULL, measured_at TEXT NOT NULL,
+            source_ref TEXT NOT NULL DEFAULT '', actor TEXT NOT NULL,
+            created_at TEXT NOT NULL);
+        CREATE INDEX idx_spc_points_series ON spc_points (series_id, measured_at);
+        CREATE INDEX idx_spc_series_alloy ON spc_series (alloy_id, kind);
+        CREATE INDEX idx_spc_series_part ON spc_series (part_number, kind);
+        """,
+    ),
 )

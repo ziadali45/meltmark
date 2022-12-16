@@ -243,6 +243,12 @@ INSPECTION_RESULTS = ("pass", "fail")
 RMA_STATUSES = ("authorised", "received", "inspected", "closed", "rejected")
 RMA_DISPOSITIONS = ("pending", "rework", "scrap", "credit", "restock")
 
+# Statistical process control. Values are integer milli-units of the
+# series unit; mean, sigma and capability indices are exact Decimal.
+SPC_KINDS = ("chemistry", "hardness", "dimensional", "temperature", "other")
+SPC_STATUSES = ("active", "retired")
+SPC_RULES = ("beyond_3sigma", "run_8", "trend_6", "two_of_three_2sigma")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
