@@ -2,6 +2,7 @@
 and out-of-control rules over a series' points in measured order."""
 
 from decimal import Decimal
+from itertools import pairwise
 from typing import Any
 
 from meltmark import spc
@@ -145,3 +146,91 @@ def series_statistics(store: Store, series_code: str) -> dict[str, Any]:
     )
     result.update(_capability(series, mean, sigma))
     return result
+
+
+def _rule_violations(values: list[int], mean: Decimal, sigma: Decimal) -> list[dict[str, Any]]:
+    """Western-Electric style rules over points in measured order. Each
+    violation names the rule and the point index where it completed, so
+    the chart reader can find the exact point that tripped it."""
+    violations: list[dict[str, Any]] = []
+    if sigma == 0 or len(values) < 2:
+        return violations
+    zscores = [(Decimal(value) - mean) / sigma for value in values]
+    for index, zscore in enumerate(zscores):
+        if abs(zscore) > 3:
+            violations.append(
+                {"rule": "beyond_3sigma", "point_index": index, "value_milli": values[index]}
+            )
+    for end in range(7, len(values)):
+        window = zscores[end - 7 : end + 1]
+        if all(z > 0 for z in window) or all(z < 0 for z in window):
+            violations.append({"rule": "run_8", "point_index": end, "value_milli": values[end]})
+    for end in range(5, len(values)):
+        window_values = values[end - 5 : end + 1]
+        rising = all(later > earlier for earlier, later in pairwise(window_values))
+        falling = all(later < earlier for earlier, later in pairwise(window_values))
+        if rising or falling:
+            violations.append({"rule": "trend_6", "point_index": end, "value_milli": values[end]})
+    for end in range(2, len(values)):
+        window_z = zscores[end - 2 : end + 1]
+        above = sum(1 for z in window_z if z > 2)
+        below = sum(1 for z in window_z if z < -2)
+        if above >= 2 or below >= 2:
+            violations.append(
+                {
+                    "rule": "two_of_three_2sigma",
+                    "point_index": end,
+                    "value_milli": values[end],
+                }
+            )
+    violations.sort(key=lambda row: (row["point_index"], row["rule"]))
+    return violations
+
+
+def control_chart(store: Store, series_code: str) -> dict[str, Any]:
+    """Statistics plus control limits (mean +/- 3 sigma) and every
+    out-of-control rule violation in measured order."""
+    series = spc.get_series(store, series_code)
+    points = list_points(store, series_code)
+    values = [int(point["value_milli"]) for point in points]
+    stats = series_statistics(store, series_code)
+    if values:
+        mean, sigma = _mean_sigma(values)
+        stats["ucl_milli"] = str((mean + 3 * sigma).quantize(_QUANT))
+        stats["lcl_milli"] = str((mean - 3 * sigma).quantize(_QUANT))
+        stats["violations"] = _rule_violations(values, mean, sigma)
+    else:
+        stats["ucl_milli"] = None
+        stats["lcl_milli"] = None
+        stats["violations"] = []
+    stats["in_control"] = not stats["violations"]
+    stats["series_status"] = series["status"]
+    return stats
+
+
+def capability_report(
+    store: Store, alloy_code: str | None = None, part_number: str | None = None
+) -> dict[str, Any]:
+    """Capability for every series matching an alloy and/or part, worst
+    Cpk first so the least capable characteristic leads the report.
+    Series without enough points report null Cpk and sort last."""
+    matching = spc.list_series(store, alloy_code=alloy_code, part_number=part_number)
+    rows = [series_statistics(store, row["code"]) for row in matching]
+
+    def sort_key(row: dict[str, Any]) -> tuple[int, Decimal, str]:
+        cpk = row.get("cpk")
+        if cpk is None:
+            return (1, Decimal(0), row["series_code"])
+        return (0, Decimal(cpk), row["series_code"])
+
+    rows.sort(key=sort_key)
+    capable = sum(
+        1 for row in rows if row.get("cpk") is not None and Decimal(row["cpk"]) >= Decimal("1.33")
+    )
+    return {
+        "alloy_code": alloy_code.strip().upper() if alloy_code else None,
+        "part_number": part_number.strip() if part_number else None,
+        "series": rows,
+        "series_count": len(rows),
+        "capable_count": capable,
+    }
