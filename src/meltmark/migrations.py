@@ -1092,4 +1092,34 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_spc_series_part ON spc_series (part_number, kind);
         """,
     ),
+    (
+        26,
+        """
+        CREATE TABLE count_sessions (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'scheduled',
+            scheduled_on TEXT NOT NULL, counted_by TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,
+            closed_at TEXT);
+        CREATE TABLE count_lines (
+            id INTEGER PRIMARY KEY,
+            session_id INTEGER NOT NULL REFERENCES count_sessions(id),
+            item_kind TEXT NOT NULL, item_code TEXT NOT NULL,
+            expected_qty INTEGER NOT NULL, counted_qty INTEGER,
+            unit TEXT NOT NULL DEFAULT 'count',
+            status TEXT NOT NULL DEFAULT 'pending',
+            investigation TEXT NOT NULL DEFAULT '',
+            approved_by TEXT NOT NULL DEFAULT '',
+            UNIQUE (session_id, item_kind, item_code));
+        CREATE TABLE inventory_adjustments (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            item_kind TEXT NOT NULL, item_code TEXT NOT NULL,
+            delta_qty INTEGER NOT NULL, reason TEXT NOT NULL,
+            approved_by TEXT NOT NULL, actor TEXT NOT NULL,
+            created_at TEXT NOT NULL);
+        CREATE INDEX idx_count_lines_session ON count_lines (session_id, status);
+        CREATE INDEX idx_inventory_adjustments_item
+            ON inventory_adjustments (item_kind, item_code);
+        """,
+    ),
 )
