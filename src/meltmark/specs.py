@@ -248,6 +248,12 @@ RMA_DISPOSITIONS = ("pending", "rework", "scrap", "credit", "restock")
 SPC_KINDS = ("chemistry", "hardness", "dimensional", "temperature", "other")
 SPC_STATUSES = ("active", "retired")
 SPC_RULES = ("beyond_3sigma", "run_8", "trend_6", "two_of_three_2sigma")
+# Cycle counts. Expected quantities snapshot at session creation;
+# variances are investigated and adjustments approved by a second actor.
+COUNT_KINDS = ("material", "tooling", "core", "all")
+COUNT_SESSION_STATUSES = ("scheduled", "counting", "investigating", "closed")
+COUNT_LINE_STATUSES = ("pending", "counted", "variance", "adjusted", "accepted")
+COUNT_ITEM_KINDS = ("material_lot", "tooling", "core_part")
 
 REASON_CODES = (
     "porosity",

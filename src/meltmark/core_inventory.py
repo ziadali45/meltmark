@@ -89,7 +89,10 @@ def core_inventory(store: Store, part_number: str | None = None) -> list[dict[st
         "SELECT part_number, quantity_good AS produced, 0 AS issued "
         "FROM core_production "
         "UNION ALL "
-        "SELECT part_number, 0, quantity FROM core_issues"
+        "SELECT part_number, 0, quantity FROM core_issues "
+        "UNION ALL "
+        "SELECT item_code, delta_qty, 0 FROM inventory_adjustments "
+        "WHERE item_kind = 'core_part'"
         ") WHERE (? IS NULL OR part_number = ?) "
         "GROUP BY part_number ORDER BY part_number",
         (part, part),
