@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (275)
+## Commands (285)
 
 | Command | Purpose |
 | --- | --- |
@@ -87,6 +87,16 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `campaign criteria CODE [--as-of]` | Judge end criteria; exit 1 if any tripped |
 | `campaign end CODE --ended-on --reason` | End a campaign with a reason |
 | `campaign power --code --furnace --kind --at [--heat] [--voltage-v] [--current-a] [--power-kw]` | Record coil/power reading |
+| `spc series-add --code --name --kind [--unit] [--alloy] [--part] [--lsl] [--usl] [--target]` | Declare a control-chart series |
+| `spc series-list [--kind] [--alloy] [--part]` | List SPC series |
+| `spc series-retire CODE` | Retire an SPC series |
+| `spc point --code --series --value --at [--source]` | Record one SPC point |
+| `spc points CODE` | List points in measured order |
+| `spc stats CODE` | Mean, sigma and Cp/Cpk for a series |
+| `spc chart CODE` | Control limits and violations; exit 1 if out of control |
+| `spc capability [--alloy] [--part]` | Capability report, worst Cpk first |
+| `spc import-chemistry CODE --element` | Import spectrometer points |
+| `spc import-inspection CODE --check` | Import inspection points |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |
