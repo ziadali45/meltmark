@@ -104,6 +104,15 @@ def parse_tenths(text: str, what: str) -> int:
     return int(tenths)
 
 
+def parse_milli(text: str, what: str) -> int:
+    """Parse a decimal like '3400.125' into integer milli-units, refusing
+    finer precision so SPC values stay exact."""
+    milli = _decimal(text, what) * 1000
+    if milli != milli.to_integral_value():
+        raise ValidationError(f"{what} is finer than 0.001: {text!r}")
+    return int(milli)
+
+
 def require_positive(value: int, what: str) -> int:
     if value <= 0:
         raise ValidationError(f"{what} must be positive, got {value}")
