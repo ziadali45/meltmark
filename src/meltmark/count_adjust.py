@@ -3,9 +3,9 @@ close, and inventory accuracy reporting for cycle counts."""
 
 from typing import Any
 
-from meltmark import cycle_counts
+from meltmark import cycle_counts, materials, specs, tooling
 from meltmark.errors import ConflictError, NotFoundError, ValidationError
-from meltmark.store import Store
+from meltmark.store import Store, utc_now
 from meltmark.units import clean_actor, clean_text
 
 
@@ -94,3 +94,132 @@ def _require_approval(session: dict[str, Any], line: dict[str, Any], approver: s
     if session["counted_by"] and approved_by == session["counted_by"]:
         raise ConflictError("the counter cannot approve their own variance adjustment")
     return approved_by
+
+
+def adjust_line(
+    store: Store,
+    actor: str | None,
+    session_code: str,
+    item_code: str,
+    approver: str | None,
+) -> dict[str, Any]:
+    """Apply an investigated variance to inventory with a second actor's
+    approval. Material lots adjust through the lot adjustment path;
+    core stock through an inventory adjustment record; a missing tool
+    goes to maintenance until it is found or retired."""
+    with store.audited(actor, "adjust_count", "count_session", session_code) as entry:
+        session, line = _session_and_line(store, session_code, item_code)
+        entry.code = session["code"]
+        approved_by = _require_approval(session, line, approver)
+        delta = int(line["counted_qty"]) - int(line["expected_qty"])
+        entry.detail = f"{line['item_code']} delta={delta} approved_by={approved_by}"
+        if line["item_kind"] == "material_lot":
+            materials.adjust_lot(
+                store,
+                entry.actor,
+                line["item_code"],
+                delta,
+                f"cycle count {session['code']}: {line['investigation']}",
+            )
+        elif line["item_kind"] == "core_part":
+            store.insert_unique(
+                "INSERT INTO inventory_adjustments (code, item_kind, item_code, "
+                "delta_qty, reason, approved_by, actor, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    f"ADJ-{session['code']}-{line['item_code']}",
+                    "core_part",
+                    line["item_code"],
+                    delta,
+                    line["investigation"],
+                    approved_by,
+                    entry.actor,
+                    utc_now(),
+                ),
+                "inventory adjustment",
+                line["item_code"],
+            )
+        elif delta < 0:
+            tool = tooling.get_tooling(store, line["item_code"])
+            if tool["status"] == "available":
+                store.conn.execute(
+                    "UPDATE tooling SET status = 'maintenance' WHERE id = ?",
+                    (tool["id"],),
+                )
+        store.conn.execute(
+            "UPDATE count_lines SET status = 'adjusted', approved_by = ? "
+            "WHERE session_id = ? AND item_kind = ? AND item_code = ?",
+            (approved_by, session["id"], line["item_kind"], line["item_code"]),
+        )
+    return cycle_counts.get_session(store, session_code)
+
+
+def accept_line(
+    store: Store, actor: str | None, session_code: str, item_code: str, approver: str | None
+) -> dict[str, Any]:
+    """Accept an investigated variance without adjusting inventory, with
+    the same second-actor approval an adjustment needs."""
+    with store.audited(actor, "accept_count", "count_session", session_code) as entry:
+        session, line = _session_and_line(store, session_code, item_code)
+        entry.code = session["code"]
+        approved_by = _require_approval(session, line, approver)
+        entry.detail = f"{line['item_code']} accepted approved_by={approved_by}"
+        store.conn.execute(
+            "UPDATE count_lines SET status = 'accepted', approved_by = ? "
+            "WHERE session_id = ? AND item_kind = ? AND item_code = ?",
+            (approved_by, session["id"], line["item_kind"], line["item_code"]),
+        )
+    return cycle_counts.get_session(store, session_code)
+
+
+def close_session(store: Store, actor: str | None, session_code: str) -> dict[str, Any]:
+    """Close a session only when every line is counted and every
+    variance resolved; an open variance cannot be closed away."""
+    with store.audited(actor, "close_count", "count_session", session_code) as entry:
+        session = cycle_counts.get_session(store, session_code)
+        entry.code = session["code"]
+        if session["status"] == "closed":
+            raise ConflictError(f"count session {session['code']} is already closed")
+        pending = [line for line in session["lines"] if line["status"] == "pending"]
+        if pending:
+            raise ConflictError(
+                f"count session {session['code']} has {len(pending)} uncounted lines"
+            )
+        open_variance = [line for line in session["lines"] if line["status"] == "variance"]
+        if open_variance:
+            raise ConflictError(
+                f"count session {session['code']} has {len(open_variance)} unresolved variances"
+            )
+        entry.detail = f"{session['line_count']} lines"
+        store.conn.execute(
+            "UPDATE count_sessions SET status = 'closed', closed_at = ? WHERE id = ?",
+            (utc_now(), session["id"]),
+        )
+    return cycle_counts.get_session(store, session_code)
+
+
+def accuracy_report(store: Store, kind: str | None = None) -> dict[str, Any]:
+    """Inventory accuracy across counted lines: exact-match rate and
+    variance magnitude by item kind, aggregated in SQL."""
+    kind_filter = specs.check_member(kind, specs.COUNT_KINDS, "count kind") if kind else None
+    rows = store.rows(
+        "SELECT l.item_kind, COUNT(*) AS counted_lines, "
+        "SUM(CASE WHEN l.counted_qty = l.expected_qty THEN 1 ELSE 0 END) "
+        "AS exact_lines, "
+        "SUM(ABS(l.counted_qty - l.expected_qty)) AS abs_variance "
+        "FROM count_lines l JOIN count_sessions s ON s.id = l.session_id "
+        "WHERE l.counted_qty IS NOT NULL AND (? IS NULL OR s.kind = ? OR s.kind = 'all') "
+        "GROUP BY l.item_kind ORDER BY l.item_kind",
+        (kind_filter, kind_filter),
+    )
+    total_counted = sum(int(row["counted_lines"]) for row in rows)
+    total_exact = sum(int(row["exact_lines"]) for row in rows)
+    for row in rows:
+        row["accuracy_bp"] = int(row["exact_lines"]) * 10_000 // int(row["counted_lines"])
+    return {
+        "kind": kind_filter,
+        "by_item_kind": rows,
+        "counted_lines": total_counted,
+        "exact_lines": total_exact,
+        "accuracy_bp": total_exact * 10_000 // total_counted if total_counted else 0,
+    }
