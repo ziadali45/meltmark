@@ -254,6 +254,11 @@ COUNT_KINDS = ("material", "tooling", "core", "all")
 COUNT_SESSION_STATUSES = ("scheduled", "counting", "investigating", "closed")
 COUNT_LINE_STATUSES = ("pending", "counted", "variance", "adjusted", "accepted")
 COUNT_ITEM_KINDS = ("material_lot", "tooling", "core_part")
+# Cost roll-up. Standard costs are per good casting in cents by
+# component; actuals are exact milli-cents allocated from heats, sand,
+# lab readings, labour, energy and tooling amortisation.
+STANDARD_COST_STATUSES = ("active", "retired")
+COST_COMPONENTS = ("material", "sand", "lab", "labour", "energy", "tooling")
 
 REASON_CODES = (
     "porosity",

@@ -1122,4 +1122,28 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON inventory_adjustments (item_kind, item_code);
         """,
     ),
+    (
+        27,
+        """
+        CREATE TABLE standard_costs (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            part_number TEXT NOT NULL,
+            alloy_id INTEGER REFERENCES alloys(id),
+            material_cents INTEGER NOT NULL DEFAULT 0,
+            sand_cents INTEGER NOT NULL DEFAULT 0,
+            lab_cents INTEGER NOT NULL DEFAULT 0,
+            labour_cents INTEGER NOT NULL DEFAULT 0,
+            energy_cents INTEGER NOT NULL DEFAULT 0,
+            tooling_cents INTEGER NOT NULL DEFAULT 0,
+            overhead_bp INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL);
+        CREATE TABLE cost_rates (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            lab_reading_cents INTEGER NOT NULL DEFAULT 0,
+            overhead_bp INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL);
+        CREATE INDEX idx_standard_costs_part
+            ON standard_costs (part_number, status);
+        """,
+    ),
 )
