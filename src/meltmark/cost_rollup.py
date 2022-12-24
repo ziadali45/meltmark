@@ -11,7 +11,8 @@ each component rounds half up to whole milli-cents once.
 from fractions import Fraction
 from typing import Any
 
-from meltmark import orders, standard_costs, tooling_life
+from meltmark import lots, orders, standard_costs, tooling_life
+from meltmark.errors import ValidationError
 from meltmark.store import Store
 
 
@@ -147,3 +148,92 @@ def order_cost(store: Store, order_code: str) -> dict[str, Any]:
             (total_mc - standard_mc) * 10_000 // standard_mc if standard_mc else 0
         )
     return result
+
+
+def lot_cost(store: Store, lot_code: str) -> dict[str, Any]:
+    """Cost of one lot: its order's roll-up allocated by the lot's good
+    castings share of the order, plus lot-direct labour and cycle
+    energy already inside that roll-up. The allocation basis is stated
+    so the number is never mistaken for a directly traced cost."""
+    lot = lots.get_lot(store, lot_code)
+    order = order_cost(store, lot["order_code"])
+    good_qty = int(order["good_qty"])
+    lot_good = int(lot["quantity_good"])
+    share = Fraction(lot_good, good_qty) if good_qty else Fraction(0)
+    allocated_mc = _round_mc(Fraction(int(order["total_mc"])) * share)
+    return {
+        "lot_code": lot["code"],
+        "order_code": order["order_code"],
+        "part_number": order["part_number"],
+        "quantity_good": lot_good,
+        "quantity_scrap": lot["quantity_scrap"],
+        "allocation_basis": "good_castings_share_of_order",
+        "allocated_total_mc": allocated_mc,
+        "cost_per_good_casting_mc": allocated_mc // lot_good if lot_good else None,
+        "order_total_mc": order["total_mc"],
+    }
+
+
+def margin_report(store: Store, group_by: str = "customer") -> dict[str, Any]:
+    """Margin by customer, alloy or part across all orders, worst margin
+    first. Grouping happens over per-order roll-ups so every order's
+    allocation rules apply identically in the report."""
+    if group_by not in ("customer", "alloy", "part"):
+        raise ValidationError(f"group by must be customer, alloy or part, got {group_by!r}")
+    key_field = {
+        "customer": "customer_code",
+        "alloy": "alloy_code",
+        "part": "part_number",
+    }[group_by]
+    order_codes = [row["code"] for row in store.rows("SELECT code FROM orders ORDER BY code")]
+    groups: dict[str, dict[str, Any]] = {}
+    for order_code in order_codes:
+        costed = order_cost(store, order_code)
+        key = str(costed[key_field])
+        group = groups.setdefault(
+            key,
+            {
+                "group": key,
+                "orders": 0,
+                "revenue_cents": 0,
+                "total_mc": 0,
+                "good_qty": 0,
+                "scrap_qty": 0,
+            },
+        )
+        group["orders"] += 1
+        group["revenue_cents"] += int(costed["revenue_cents"])
+        group["total_mc"] += int(costed["total_mc"])
+        group["good_qty"] += int(costed["good_qty"])
+        group["scrap_qty"] += int(costed["scrap_qty"])
+    rows = list(groups.values())
+    for row in rows:
+        revenue_mc = int(row["revenue_cents"]) * 1000
+        row["margin_mc"] = revenue_mc - int(row["total_mc"])
+        row["margin_bp"] = row["margin_mc"] * 10_000 // revenue_mc if revenue_mc else 0
+    rows.sort(key=lambda row: (row["margin_bp"], row["group"]))
+    return {"group_by": group_by, "groups": rows, "group_count": len(rows)}
+
+
+def variance_report(store: Store) -> dict[str, Any]:
+    """Standard-versus-actual variance for orders with both a standard
+    and good castings, largest adverse variance first."""
+    rows: list[dict[str, Any]] = []
+    for row in store.rows("SELECT code FROM orders ORDER BY code"):
+        costed = order_cost(store, row["code"])
+        if "variance_mc" not in costed:
+            continue
+        rows.append(
+            {
+                "order_code": costed["order_code"],
+                "part_number": costed["part_number"],
+                "standard_code": costed["standard_code"],
+                "good_qty": costed["good_qty"],
+                "actual_total_mc": costed["total_mc"],
+                "standard_total_mc": costed["standard_total_mc"],
+                "variance_mc": costed["variance_mc"],
+                "variance_bp": costed["variance_bp"],
+            }
+        )
+    rows.sort(key=lambda row: (-int(row["variance_bp"]), row["order_code"]))
+    return {"orders": rows, "order_count": len(rows)}
