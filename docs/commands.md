@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (285)
+## Commands (294)
 
 | Command | Purpose |
 | --- | --- |
@@ -97,6 +97,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `spc capability [--alloy] [--part]` | Capability report, worst Cpk first |
 | `spc import-chemistry CODE --element` | Import spectrometer points |
 | `spc import-inspection CODE --check` | Import inspection points |
+| `count create --code --kind --scheduled-on` | Schedule a count, snapshot expected |
+| `count show CODE` | Show a count session with lines |
+| `count list [--status] [--kind]` | List count sessions |
+| `count record CODE --item --counted` | Record a counted quantity |
+| `count investigate CODE --item --finding` | Record a variance finding |
+| `count adjust CODE --item --approver` | Apply variance with second-actor approval |
+| `count accept CODE --item --approver` | Accept variance without adjusting |
+| `count close CODE` | Close a fully resolved session |
+| `count accuracy [--kind]` | Inventory accuracy report |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |
