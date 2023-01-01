@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (294)
+## Commands (303)
 
 | Command | Purpose |
 | --- | --- |
@@ -106,6 +106,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `count accept CODE --item --approver` | Accept variance without adjusting |
 | `count close CODE` | Close a fully resolved session |
 | `count accuracy [--kind]` | Inventory accuracy report |
+| `cost standard-add --code --part [--alloy] [--material] [--sand] [--lab] [--labour] [--energy] [--tooling] [--overhead-pct]` | Declare a per-casting standard |
+| `cost standard-list [--part] [--status]` | List standard costs |
+| `cost standard-retire CODE` | Retire a standard cost |
+| `cost rates-set --code [--lab-reading] [--overhead-pct]` | Set lab and overhead rates |
+| `cost rates` | Show active cost rates |
+| `cost order CODE` | Full cost roll-up for an order |
+| `cost lot CODE` | Allocated cost for a lot |
+| `cost margin [--by customer\|alloy\|part]` | Margin report, worst first |
+| `cost variance` | Standard versus actual variance |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |

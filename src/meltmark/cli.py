@@ -15,6 +15,7 @@ from meltmark import (
     cli_campaigns,
     cli_commercial,
     cli_core_shop,
+    cli_costs,
     cli_counts,
     cli_crew,
     cli_energy,
@@ -73,6 +74,7 @@ _GROUPS = (
     cli_campaigns,
     cli_spc,
     cli_counts,
+    cli_costs,
 )
 _HANDLERS: dict[str, Handler] = {}
 

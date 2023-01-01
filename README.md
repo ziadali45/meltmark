@@ -54,7 +54,7 @@ Configuration can come from the environment (`MELTMARK_DB`,
 `--log-level INFO` turns on structured JSON logs on stderr while stdout
 keeps carrying only the payload.
 
-See `docs/commands.md` for the full command reference (294 commands),
+See `docs/commands.md` for the full command reference (303 commands),
 `docs/architecture.md` for the design, `docs/commercial.md` and
 `docs/scheduling-and-costs.md` for those workflows, and
 `docs/operator-guide.md` and `docs/runbook.md` for running it. Money is
