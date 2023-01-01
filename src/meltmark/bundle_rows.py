@@ -86,6 +86,30 @@ TABLES = {
     "equipment_inspection": "equipment_inspections",
     "customer_return": "customer_returns",
     "return_line": "return_lines",
+    "tooling_profile": "tooling_profiles",
+    "tooling_inspection": "tooling_inspections",
+    "tooling_repair": "tooling_repairs",
+    "tooling_dimension": "tooling_dimensions",
+    "tooling_dimension_reading": "tooling_dimension_readings",
+    "tooling_usage": "tooling_usage",
+    "core_machine": "core_machines",
+    "core_recipe": "core_recipes",
+    "core_production": "core_production",
+    "core_defect": "core_defects",
+    "core_issue": "core_issues",
+    "core_assembly_check": "core_assembly_checks",
+    "refractory_material": "refractory_materials",
+    "furnace_campaign": "furnace_campaigns",
+    "refractory_consumption": "refractory_consumption",
+    "lining_reading": "lining_readings",
+    "power_reading": "power_readings",
+    "spc_series": "spc_series",
+    "spc_point": "spc_points",
+    "count_session": "count_sessions",
+    "count_line": "count_lines",
+    "inventory_adjustment": "inventory_adjustments",
+    "standard_cost": "standard_costs",
+    "cost_rates": "cost_rates",
 }
 
 
@@ -163,7 +187,7 @@ LOT_FIELD: Field = ("lot_id", "ref", "lot", "lot_code")
 # (bundle field, table key, foreign-key column, fields)
 Nested = tuple[str, str, str, tuple[Field, ...]]
 # Nested tables that carry their own created_at column.
-_NESTED_CREATED = {"return_consumption"}
+_NESTED_CREATED = {"return_consumption", "tooling_dimension_reading"}
 
 
 def _field_value(store: Store, data: dict[str, Any], spec: Field) -> Any:
