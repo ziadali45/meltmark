@@ -184,6 +184,66 @@ def _import_order(store: Store, actor: str, raw: Any, index: int) -> None:
         store.audit(actor, "import", "order", order["code"], f"status={status}")
 
 
+def _import_heat_charge(
+    store: Store, actor: str, heat_code: str, row: dict[str, Any], index: int
+) -> None:
+    """Restore a heat's charge lines, relinking each line drawn from a
+    material lot. The lot's remaining mass already reflects the draw;
+    only the link is restored, by the exact line just inserted."""
+    charge = row.get("charge", [])
+    if not isinstance(charge, list):
+        raise ValidationError(f"heats[{index}].charge must be a list")
+    for j, item in enumerate(charge):
+        line = _row(
+            item,
+            f"heats[{index}].charge",
+            j,
+            {"kind", "description", "mass_g", "cost_cents_per_kg", "material_lot_code"},
+        )
+        after = heats.add_charge(
+            store,
+            actor,
+            heat_code,
+            _text(line, "kind"),
+            _text(line, "description"),
+            _int(line, "mass_g"),
+            _int(line, "cost_cents_per_kg") if "cost_cents_per_kg" in line else 0,
+        )
+        lot_code = _opt_text(line, "material_lot_code")
+        if lot_code:
+            line_id = after["charge"][-1]["id"]
+            store.conn.execute(
+                "UPDATE charge_lines SET material_lot_id = ? WHERE id = ?",
+                (resolve(store, "material_lot", lot_code), line_id),
+            )
+
+
+def _restore_heat_status(store: Store, actor: str, heat_code: str, row: dict[str, Any]) -> None:
+    """Replay a recorded heat status without double-counting lining
+    wear: the furnace row already carries its recorded wear."""
+    status = specs.check_member(
+        _opt_text(row, "status") or "planned", specs.HEAT_STATUSES, "status"
+    )
+    if status in ("melted", "poured"):
+        furnace = furnaces.get_furnace(store, _text(row, "furnace_code"))
+        heats.transition(store, actor, heat_code, "melted")
+        store.conn.execute(
+            "UPDATE furnaces SET lining_heats = ? WHERE id = ?",
+            (furnace["lining_heats"], furnace["id"]),
+        )
+    if status == "poured":
+        heats.record_outcome(
+            store,
+            actor,
+            heat_code,
+            _int(row, "poured_g"),
+            _int(row, "good_g"),
+            _int(row, "returns_g"),
+        )
+    elif status == "cancelled":
+        heats.transition(store, actor, heat_code, "cancelled")
+
+
 def _import_heat(store: Store, actor: str, raw: Any, index: int) -> None:
     row = _row(
         raw,
@@ -207,58 +267,8 @@ def _import_heat(store: Store, actor: str, raw: Any, index: int) -> None:
     heat = heats.create_heat(
         store, actor, _text(row, "code"), _text(row, "furnace_code"), _text(row, "alloy_code")
     )
-    charge = row.get("charge", [])
-    if not isinstance(charge, list):
-        raise ValidationError(f"heats[{index}].charge must be a list")
-    for j, item in enumerate(charge):
-        line = _row(
-            item,
-            f"heats[{index}].charge",
-            j,
-            {"kind", "description", "mass_g", "cost_cents_per_kg", "material_lot_code"},
-        )
-        after = heats.add_charge(
-            store,
-            actor,
-            heat["code"],
-            _text(line, "kind"),
-            _text(line, "description"),
-            _int(line, "mass_g"),
-            _int(line, "cost_cents_per_kg") if "cost_cents_per_kg" in line else 0,
-        )
-        lot_code = _opt_text(line, "material_lot_code")
-        if lot_code:
-            # The lot's remaining mass already reflects this draw; only the
-            # charge line's link to the lot is restored here, by the exact
-            # line just inserted (last in id order), never by MAX(id) guess.
-            line_id = after["charge"][-1]["id"]
-            store.conn.execute(
-                "UPDATE charge_lines SET material_lot_id = ? WHERE id = ?",
-                (resolve(store, "material_lot", lot_code), line_id),
-            )
-    status = specs.check_member(
-        _opt_text(row, "status") or "planned", specs.HEAT_STATUSES, "status"
-    )
-    if status in ("melted", "poured"):
-        # Melting normally wears the lining, but the furnace row already
-        # carries its recorded wear; restore it so import does not double-count.
-        furnace = furnaces.get_furnace(store, _text(row, "furnace_code"))
-        heats.transition(store, actor, heat["code"], "melted")
-        store.conn.execute(
-            "UPDATE furnaces SET lining_heats = ? WHERE id = ?",
-            (furnace["lining_heats"], furnace["id"]),
-        )
-    if status == "poured":
-        heats.record_outcome(
-            store,
-            actor,
-            heat["code"],
-            _int(row, "poured_g"),
-            _int(row, "good_g"),
-            _int(row, "returns_g"),
-        )
-    elif status == "cancelled":
-        heats.transition(store, actor, heat["code"], "cancelled")
+    _import_heat_charge(store, actor, heat["code"], row, index)
+    _restore_heat_status(store, actor, heat["code"], row)
 
 
 _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
