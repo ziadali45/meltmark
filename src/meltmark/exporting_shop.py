@@ -47,3 +47,45 @@ def pattern_sections(store: Store) -> dict[str, Any]:
             "LEFT JOIN molds m ON m.id = u.mold_id ORDER BY u.code"
         ),
     }
+
+
+def core_sections(store: Store) -> dict[str, Any]:
+    production = store.rows(
+        "SELECT p.id, p.code, m.code AS machine_code, r.code AS recipe_code, "
+        "t.code AS core_box_code, p.part_number, p.quantity_good, "
+        "p.quantity_scrap, p.sand_g, p.produced_on, p.actor, p.created_at "
+        "FROM core_production p "
+        "LEFT JOIN core_machines m ON m.id = p.machine_id "
+        "LEFT JOIN core_recipes r ON r.id = p.recipe_id "
+        "LEFT JOIN tooling t ON t.id = p.core_box_id ORDER BY p.code"
+    )
+    defects = grouped_children(
+        store,
+        "SELECT production_id, code, reason, quantity, notes, created_at "
+        "FROM core_defects ORDER BY production_id, code",
+        "production_id",
+    )
+    attach_children(production, defects, "defects")
+    return {
+        "core_machines": store.rows(
+            "SELECT code, name, kind, status, capacity_per_hour, created_at "
+            "FROM core_machines ORDER BY code"
+        ),
+        "core_recipes": store.rows(
+            "SELECT code, name, binder_kind, binder_bp, moisture_bp, "
+            "cure_temp_c, cure_minutes, status, created_at "
+            "FROM core_recipes ORDER BY code"
+        ),
+        "core_production": production,
+        "core_issues": store.rows(
+            "SELECT i.code, i.part_number, m.code AS mold_code, i.quantity, "
+            "i.issued_on, i.actor, i.created_at FROM core_issues i "
+            "JOIN molds m ON m.id = i.mold_id ORDER BY i.code"
+        ),
+        "core_assembly_checks": store.rows(
+            "SELECT c.code, m.code AS mold_code, c.part_number, "
+            "c.required_cores, c.found_cores, c.verdict, c.checked_on, "
+            "c.actor, c.notes, c.created_at FROM core_assembly_checks c "
+            "JOIN molds m ON m.id = c.mold_id ORDER BY c.code"
+        ),
+    }
