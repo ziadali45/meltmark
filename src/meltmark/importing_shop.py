@@ -105,3 +105,103 @@ PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+CORE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    (
+        "core_machines",
+        recorded_handler(
+            "core_machines",
+            "core_machine",
+            (
+                ("code", "text"),
+                ("name", "text"),
+                ("kind", "member", specs.CORE_MACHINE_KINDS, None),
+                ("status", "member", specs.CORE_MACHINE_STATUSES, "available"),
+                ("capacity_per_hour", "int0"),
+            ),
+        ),
+    ),
+    (
+        "core_recipes",
+        recorded_handler(
+            "core_recipes",
+            "core_recipe",
+            (
+                ("code", "text"),
+                ("name", "text"),
+                ("binder_kind", "text"),
+                ("binder_bp", "int"),
+                ("moisture_bp", "int0"),
+                ("cure_temp_c", "opt_int"),
+                ("cure_minutes", "opt_int"),
+                ("status", "member", specs.CORE_RECIPE_STATUSES, "active"),
+            ),
+        ),
+    ),
+    (
+        "core_production",
+        recorded_handler(
+            "core_production",
+            "core_production",
+            (
+                ("code", "text"),
+                ("machine_id", "opt_ref", "core_machine", "machine_code"),
+                ("recipe_id", "opt_ref", "core_recipe", "recipe_code"),
+                ("core_box_id", "opt_ref", "tooling", "core_box_code"),
+                ("part_number", "text"),
+                ("quantity_good", "int"),
+                ("quantity_scrap", "int0"),
+                ("sand_g", "int0"),
+                ("produced_on", "text"),
+                ("actor", "text"),
+            ),
+            nested_specs=(
+                (
+                    "defects",
+                    "core_defect",
+                    "production_id",
+                    (
+                        ("code", "text"),
+                        ("reason", "member", specs.CORE_DEFECT_REASONS, None),
+                        ("quantity", "int"),
+                        ("notes", "text0"),
+                    ),
+                ),
+            ),
+        ),
+    ),
+    (
+        "core_issues",
+        recorded_handler(
+            "core_issues",
+            "core_issue",
+            (
+                ("code", "text"),
+                ("part_number", "text"),
+                ("mold_id", "ref", "mold", "mold_code"),
+                ("quantity", "int"),
+                ("issued_on", "text"),
+                ("actor", "text"),
+            ),
+        ),
+    ),
+    (
+        "core_assembly_checks",
+        recorded_handler(
+            "core_assembly_checks",
+            "core_assembly_check",
+            (
+                ("code", "text"),
+                ("mold_id", "ref", "mold", "mold_code"),
+                ("part_number", "text0"),
+                ("required_cores", "int"),
+                ("found_cores", "int"),
+                ("verdict", "member", ("pass", "fail"), None),
+                ("checked_on", "text"),
+                ("notes", "text0"),
+                ("actor", "text"),
+            ),
+        ),
+    ),
+)
