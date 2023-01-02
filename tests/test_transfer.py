@@ -34,7 +34,7 @@ def seed(store: Store) -> None:
 def test_export_bundle_uses_codes(store: Store) -> None:
     seed(store)
     bundle = exporting.export_bundle(store)
-    assert bundle["version"] == 4
+    assert bundle["version"] == 5
     assert bundle["alloys"][0]["chemistry"] == [
         {"element": "C", "min_bp": 320, "max_bp": 360, "target_bp": 340}
     ]
