@@ -112,6 +112,11 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "tooling_repairs": 0,
             "tooling_dimensions": 0,
             "tooling_usage": 0,
+            "core_machines": 0,
+            "core_recipes": 0,
+            "core_production": 0,
+            "core_issues": 0,
+            "core_assembly_checks": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
