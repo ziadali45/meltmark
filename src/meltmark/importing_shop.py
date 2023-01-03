@@ -14,6 +14,8 @@ _NOTES: Field = ("notes", "text0")
 _TOOLING_REF: Field = ("tooling_id", "ref", "tooling", "tooling_code")
 _CAMPAIGN_REF: Field = ("campaign_id", "ref", "furnace_campaign", "campaign_code")
 _MOLD_REF: Field = ("mold_id", "ref", "mold", "mold_code")
+_ALLOY_REF: Field = ("alloy_id", "opt_ref", "alloy", "alloy_code")
+_ACTIVE_STANDARD: Field = ("status", "member", specs.STANDARD_COST_STATUSES, "active")
 
 PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
     (
@@ -317,7 +319,7 @@ SPC_COUNT_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("code", "text"),
                 ("name", "text"),
                 ("kind", "member", specs.SPC_KINDS, None),
-                ("alloy_id", "opt_ref", "alloy", "alloy_code"),
+                _ALLOY_REF,
                 ("part_number", "text0"),
                 ("unit", "text0"),
                 ("lsl_milli", "opt_int"),
@@ -398,7 +400,7 @@ SPC_COUNT_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
             (
                 ("code", "text"),
                 ("part_number", "text"),
-                ("alloy_id", "opt_ref", "alloy", "alloy_code"),
+                _ALLOY_REF,
                 ("material_cents", "int0"),
                 ("sand_cents", "int0"),
                 ("lab_cents", "int0"),
@@ -406,7 +408,7 @@ SPC_COUNT_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("energy_cents", "int0"),
                 ("tooling_cents", "int0"),
                 ("overhead_bp", "int0"),
-                ("status", "member", specs.STANDARD_COST_STATUSES, "active"),
+                _ACTIVE_STANDARD,
             ),
         ),
     ),
@@ -419,7 +421,7 @@ SPC_COUNT_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("code", "text"),
                 ("lab_reading_cents", "int0"),
                 ("overhead_bp", "int0"),
-                ("status", "member", specs.STANDARD_COST_STATUSES, "active"),
+                _ACTIVE_STANDARD,
             ),
         ),
     ),
