@@ -125,3 +125,51 @@ def campaign_sections(store: Store) -> dict[str, Any]:
             "LEFT JOIN heats h ON h.id = p.heat_id ORDER BY p.code"
         ),
     }
+
+
+def spc_count_cost_sections(store: Store) -> dict[str, Any]:
+    series = store.rows(
+        "SELECT s.id, s.code, s.name, s.kind, a.code AS alloy_code, "
+        "s.part_number, s.unit, s.lsl_milli, s.usl_milli, s.target_milli, "
+        "s.status, s.created_at FROM spc_series s "
+        "LEFT JOIN alloys a ON a.id = s.alloy_id ORDER BY s.code"
+    )
+    points = grouped_children(
+        store,
+        "SELECT series_id, code, value_milli, measured_at, source_ref, "
+        "actor, created_at FROM spc_points ORDER BY series_id, code",
+        "series_id",
+    )
+    attach_children(series, points, "points")
+    sessions = store.rows(
+        "SELECT id, code, kind, status, scheduled_on, counted_by, notes, "
+        "created_at, closed_at FROM count_sessions ORDER BY code"
+    )
+    lines = grouped_children(
+        store,
+        "SELECT session_id, item_kind, item_code, expected_qty, "
+        "counted_qty, unit, status, investigation, approved_by "
+        "FROM count_lines ORDER BY session_id, item_kind, item_code",
+        "session_id",
+    )
+    attach_children(sessions, lines, "lines")
+    return {
+        "spc_series": series,
+        "count_sessions": sessions,
+        "inventory_adjustments": store.rows(
+            "SELECT code, item_kind, item_code, delta_qty, reason, "
+            "approved_by, actor, created_at FROM inventory_adjustments "
+            "ORDER BY code"
+        ),
+        "standard_costs": store.rows(
+            "SELECT s.code, s.part_number, a.code AS alloy_code, "
+            "s.material_cents, s.sand_cents, s.lab_cents, s.labour_cents, "
+            "s.energy_cents, s.tooling_cents, s.overhead_bp, s.status, "
+            "s.created_at FROM standard_costs s "
+            "LEFT JOIN alloys a ON a.id = s.alloy_id ORDER BY s.code"
+        ),
+        "cost_rates": store.rows(
+            "SELECT code, lab_reading_cents, overhead_bp, status, created_at "
+            "FROM cost_rates ORDER BY code"
+        ),
+    }
