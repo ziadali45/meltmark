@@ -89,3 +89,39 @@ def core_sections(store: Store) -> dict[str, Any]:
             "JOIN molds m ON m.id = c.mold_id ORDER BY c.code"
         ),
     }
+
+
+def campaign_sections(store: Store) -> dict[str, Any]:
+    return {
+        "refractory_materials": store.rows(
+            "SELECT code, name, kind, cost_cents_per_kg, status, created_at "
+            "FROM refractory_materials ORDER BY code"
+        ),
+        "furnace_campaigns": store.rows(
+            "SELECT c.code, f.code AS furnace_code, c.status, c.started_on, "
+            "c.ended_on, c.end_reason, c.start_lining_heats, "
+            "c.end_lining_heats, c.heat_limit, c.min_thickness_tenth_mm, "
+            "c.max_days, c.notes, c.created_at FROM furnace_campaigns c "
+            "JOIN furnaces f ON f.id = c.furnace_id ORDER BY c.code"
+        ),
+        "refractory_consumption": store.rows(
+            "SELECT u.code, c.code AS campaign_code, m.code AS material_code, "
+            "u.use_kind, u.mass_g, u.cost_cents, u.used_on, u.actor, "
+            "u.created_at FROM refractory_consumption u "
+            "JOIN furnace_campaigns c ON c.id = u.campaign_id "
+            "JOIN refractory_materials m ON m.id = u.material_id ORDER BY u.code"
+        ),
+        "lining_readings": store.rows(
+            "SELECT r.code, c.code AS campaign_code, r.location, "
+            "r.thickness_tenth_mm, r.measured_on, r.actor, r.notes, "
+            "r.created_at FROM lining_readings r "
+            "JOIN furnace_campaigns c ON c.id = r.campaign_id ORDER BY r.code"
+        ),
+        "power_readings": store.rows(
+            "SELECT p.code, f.code AS furnace_code, h.code AS heat_code, "
+            "p.kind, p.voltage_v, p.current_tenth_a, p.power_tenth_kw, "
+            "p.frequency_hz, p.recorded_at, p.actor, p.notes, p.created_at "
+            "FROM power_readings p JOIN furnaces f ON f.id = p.furnace_id "
+            "LEFT JOIN heats h ON h.id = p.heat_id ORDER BY p.code"
+        ),
+    }
