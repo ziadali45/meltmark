@@ -5,7 +5,10 @@ a count adjustment's inventory change and a campaign's lining wear are
 already recorded on the rows they touched."""
 
 from meltmark import specs
-from meltmark.bundle_rows import Handler, recorded_handler
+from meltmark.bundle_rows import Field, Handler, recorded_handler
+
+# The actor field most shop sections carry, declared once.
+_ACTOR: Field = ("actor", "text")
 
 PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
     (
@@ -201,6 +204,98 @@ CORE_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("checked_on", "text"),
                 ("notes", "text0"),
                 ("actor", "text"),
+            ),
+        ),
+    ),
+)
+
+
+CAMPAIGN_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    (
+        "refractory_materials",
+        recorded_handler(
+            "refractory_materials",
+            "refractory_material",
+            (
+                ("code", "text"),
+                ("name", "text"),
+                ("kind", "member", specs.REFRACTORY_KINDS, None),
+                ("cost_cents_per_kg", "int0"),
+                ("status", "member", specs.REFRACTORY_STATUSES, "active"),
+            ),
+        ),
+    ),
+    (
+        "furnace_campaigns",
+        recorded_handler(
+            "furnace_campaigns",
+            "furnace_campaign",
+            (
+                ("code", "text"),
+                ("furnace_id", "ref", "furnace", "furnace_code"),
+                ("status", "member", specs.CAMPAIGN_STATUSES, "active"),
+                ("started_on", "text"),
+                ("ended_on", "opt_text"),
+                ("end_reason", "opt_member", specs.CAMPAIGN_END_REASONS),
+                ("start_lining_heats", "int0"),
+                ("end_lining_heats", "opt_int"),
+                ("heat_limit", "opt_int"),
+                ("min_thickness_tenth_mm", "opt_int"),
+                ("max_days", "opt_int"),
+                ("notes", "text0"),
+            ),
+        ),
+    ),
+    (
+        "refractory_consumption",
+        recorded_handler(
+            "refractory_consumption",
+            "refractory_consumption",
+            (
+                ("code", "text"),
+                ("campaign_id", "ref", "furnace_campaign", "campaign_code"),
+                ("material_id", "ref", "refractory_material", "material_code"),
+                ("use_kind", "member", specs.REFRACTORY_USE_KINDS, None),
+                ("mass_g", "int"),
+                ("cost_cents", "int0"),
+                ("used_on", "text"),
+                ("actor", "text"),
+            ),
+        ),
+    ),
+    (
+        "lining_readings",
+        recorded_handler(
+            "lining_readings",
+            "lining_reading",
+            (
+                ("code", "text"),
+                ("campaign_id", "ref", "furnace_campaign", "campaign_code"),
+                ("location", "member", specs.LINING_LOCATIONS, None),
+                ("thickness_tenth_mm", "int"),
+                ("measured_on", "text"),
+                ("notes", "text0"),
+                ("actor", "text"),
+            ),
+        ),
+    ),
+    (
+        "power_readings",
+        recorded_handler(
+            "power_readings",
+            "power_reading",
+            (
+                ("code", "text"),
+                ("furnace_id", "ref", "furnace", "furnace_code"),
+                ("heat_id", "opt_ref", "heat", "heat_code"),
+                ("kind", "member", specs.POWER_READING_KINDS, None),
+                ("voltage_v", "opt_int"),
+                ("current_tenth_a", "opt_int"),
+                ("power_tenth_kw", "opt_int"),
+                ("frequency_hz", "opt_int"),
+                ("recorded_at", "text"),
+                ("notes", "text0"),
+                _ACTOR,
             ),
         ),
     ),
