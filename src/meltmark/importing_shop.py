@@ -9,6 +9,11 @@ from meltmark.bundle_rows import Field, Handler, recorded_handler
 
 # The actor field most shop sections carry, declared once.
 _ACTOR: Field = ("actor", "text")
+_NOTES: Field = ("notes", "text0")
+# References several shop sections share, declared once.
+_TOOLING_REF: Field = ("tooling_id", "ref", "tooling", "tooling_code")
+_CAMPAIGN_REF: Field = ("campaign_id", "ref", "furnace_campaign", "campaign_code")
+_MOLD_REF: Field = ("mold_id", "ref", "mold", "mold_code")
 
 PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
     (
@@ -17,7 +22,7 @@ PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "tooling_profiles",
             "tooling_profile",
             (
-                ("tooling_id", "ref", "tooling", "tooling_code"),
+                _TOOLING_REF,
                 ("storage_location", "text0"),
                 ("purchase_cost_cents", "int0"),
                 ("expected_castings", "opt_int"),
@@ -35,7 +40,7 @@ PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "tooling_inspection",
             (
                 ("code", "text"),
-                ("tooling_id", "ref", "tooling", "tooling_code"),
+                _TOOLING_REF,
                 ("kind", "member", specs.TOOLING_INSPECTION_KINDS, None),
                 ("result", "member", specs.TOOLING_INSPECTION_RESULTS, None),
                 ("inspected_on", "text"),
@@ -52,7 +57,7 @@ PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "tooling_repair",
             (
                 ("code", "text"),
-                ("tooling_id", "ref", "tooling", "tooling_code"),
+                _TOOLING_REF,
                 ("description", "text"),
                 ("cost_cents", "int0"),
                 ("status", "member", specs.TOOLING_REPAIR_STATUSES, "open"),
@@ -68,7 +73,7 @@ PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "tooling_dimensions",
             "tooling_dimension",
             (
-                ("tooling_id", "ref", "tooling", "tooling_code"),
+                _TOOLING_REF,
                 ("name", "text"),
                 ("nominal_um", "int"),
                 ("tolerance_um", "int"),
@@ -82,7 +87,7 @@ PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
                         ("code", "text"),
                         ("measured_um", "int"),
                         ("verdict", "member", ("pass", "fail"), None),
-                        ("actor", "text"),
+                        _ACTOR,
                         ("measured_on", "text"),
                     ),
                 ),
@@ -98,12 +103,12 @@ PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "tooling_usage",
             (
                 ("code", "text"),
-                ("tooling_id", "ref", "tooling", "tooling_code"),
+                _TOOLING_REF,
                 ("mold_id", "opt_ref", "mold", "mold_code"),
                 ("castings", "int"),
                 ("used_on", "text"),
-                ("actor", "text"),
                 ("notes", "text0"),
+                _ACTOR,
             ),
         ),
     ),
@@ -133,7 +138,7 @@ CORE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             (
                 ("code", "text"),
                 ("name", "text"),
-                ("binder_kind", "text"),
+                ("binder_kind", "member", specs.BINDER_KINDS, None),
                 ("binder_bp", "int"),
                 ("moisture_bp", "int0"),
                 ("cure_temp_c", "opt_int"),
@@ -157,7 +162,7 @@ CORE_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("quantity_scrap", "int0"),
                 ("sand_g", "int0"),
                 ("produced_on", "text"),
-                ("actor", "text"),
+                _ACTOR,
             ),
             nested_specs=(
                 (
@@ -182,10 +187,10 @@ CORE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             (
                 ("code", "text"),
                 ("part_number", "text"),
-                ("mold_id", "ref", "mold", "mold_code"),
+                _MOLD_REF,
                 ("quantity", "int"),
                 ("issued_on", "text"),
-                ("actor", "text"),
+                _ACTOR,
             ),
         ),
     ),
@@ -196,14 +201,14 @@ CORE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "core_assembly_check",
             (
                 ("code", "text"),
-                ("mold_id", "ref", "mold", "mold_code"),
+                _MOLD_REF,
                 ("part_number", "text0"),
                 ("required_cores", "int"),
                 ("found_cores", "int"),
                 ("verdict", "member", ("pass", "fail"), None),
                 ("checked_on", "text"),
-                ("notes", "text0"),
-                ("actor", "text"),
+                _ACTOR,
+                _NOTES,
             ),
         ),
     ),
@@ -253,13 +258,13 @@ CAMPAIGN_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "refractory_consumption",
             (
                 ("code", "text"),
-                ("campaign_id", "ref", "furnace_campaign", "campaign_code"),
+                _CAMPAIGN_REF,
                 ("material_id", "ref", "refractory_material", "material_code"),
                 ("use_kind", "member", specs.REFRACTORY_USE_KINDS, None),
                 ("mass_g", "int"),
                 ("cost_cents", "int0"),
                 ("used_on", "text"),
-                ("actor", "text"),
+                _ACTOR,
             ),
         ),
     ),
@@ -270,12 +275,12 @@ CAMPAIGN_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "lining_reading",
             (
                 ("code", "text"),
-                ("campaign_id", "ref", "furnace_campaign", "campaign_code"),
+                _CAMPAIGN_REF,
                 ("location", "member", specs.LINING_LOCATIONS, None),
                 ("thickness_tenth_mm", "int"),
                 ("measured_on", "text"),
                 ("notes", "text0"),
-                ("actor", "text"),
+                _ACTOR,
             ),
         ),
     ),
@@ -294,8 +299,8 @@ CAMPAIGN_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("power_tenth_kw", "opt_int"),
                 ("frequency_hz", "opt_int"),
                 ("recorded_at", "text"),
-                ("notes", "text0"),
                 _ACTOR,
+                ("notes", "text0"),
             ),
         ),
     ),
