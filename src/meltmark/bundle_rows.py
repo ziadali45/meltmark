@@ -187,7 +187,12 @@ LOT_FIELD: Field = ("lot_id", "ref", "lot", "lot_code")
 # (bundle field, table key, foreign-key column, fields)
 Nested = tuple[str, str, str, tuple[Field, ...]]
 # Nested tables that carry their own created_at column.
-_NESTED_CREATED = {"return_consumption", "tooling_dimension_reading", "core_defect"}
+_NESTED_CREATED = {
+    "return_consumption",
+    "tooling_dimension_reading",
+    "core_defect",
+    "spc_point",
+}
 
 
 def _field_value(store: Store, data: dict[str, Any], spec: Field) -> Any:

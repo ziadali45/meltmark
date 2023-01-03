@@ -300,3 +300,122 @@ CAMPAIGN_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+SPC_COUNT_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    (
+        "spc_series",
+        recorded_handler(
+            "spc_series",
+            "spc_series",
+            (
+                ("code", "text"),
+                ("name", "text"),
+                ("kind", "member", specs.SPC_KINDS, None),
+                ("alloy_id", "opt_ref", "alloy", "alloy_code"),
+                ("part_number", "text0"),
+                ("unit", "text0"),
+                ("lsl_milli", "opt_int"),
+                ("usl_milli", "opt_int"),
+                ("target_milli", "opt_int"),
+                ("status", "member", specs.SPC_STATUSES, "active"),
+            ),
+            nested_specs=(
+                (
+                    "points",
+                    "spc_point",
+                    "series_id",
+                    (
+                        ("code", "text"),
+                        ("value_milli", "int"),
+                        ("measured_at", "text"),
+                        ("source_ref", "text0"),
+                        _ACTOR,
+                    ),
+                ),
+            ),
+        ),
+    ),
+    (
+        "count_sessions",
+        recorded_handler(
+            "count_sessions",
+            "count_session",
+            (
+                ("code", "text"),
+                ("kind", "member", specs.COUNT_KINDS, None),
+                ("status", "member", specs.COUNT_SESSION_STATUSES, "scheduled"),
+                ("scheduled_on", "text"),
+                ("counted_by", "text0"),
+                ("notes", "text0"),
+                ("closed_at", "opt_text"),
+            ),
+            nested_specs=(
+                (
+                    "lines",
+                    "count_line",
+                    "session_id",
+                    (
+                        ("item_kind", "member", specs.COUNT_ITEM_KINDS, None),
+                        ("item_code", "text"),
+                        ("expected_qty", "int"),
+                        ("counted_qty", "opt_int"),
+                        ("unit", "text0"),
+                        ("status", "member", specs.COUNT_LINE_STATUSES, "pending"),
+                        ("investigation", "text0"),
+                        ("approved_by", "text0"),
+                    ),
+                ),
+            ),
+        ),
+    ),
+    (
+        "inventory_adjustments",
+        recorded_handler(
+            "inventory_adjustments",
+            "inventory_adjustment",
+            (
+                ("code", "text"),
+                ("item_kind", "member", specs.COUNT_ITEM_KINDS, None),
+                ("item_code", "text"),
+                ("delta_qty", "int"),
+                ("reason", "text"),
+                ("approved_by", "text"),
+                _ACTOR,
+            ),
+        ),
+    ),
+    (
+        "standard_costs",
+        recorded_handler(
+            "standard_costs",
+            "standard_cost",
+            (
+                ("code", "text"),
+                ("part_number", "text"),
+                ("alloy_id", "opt_ref", "alloy", "alloy_code"),
+                ("material_cents", "int0"),
+                ("sand_cents", "int0"),
+                ("lab_cents", "int0"),
+                ("labour_cents", "int0"),
+                ("energy_cents", "int0"),
+                ("tooling_cents", "int0"),
+                ("overhead_bp", "int0"),
+                ("status", "member", specs.STANDARD_COST_STATUSES, "active"),
+            ),
+        ),
+    ),
+    (
+        "cost_rates",
+        recorded_handler(
+            "cost_rates",
+            "cost_rates",
+            (
+                ("code", "text"),
+                ("lab_reading_cents", "int0"),
+                ("overhead_bp", "int0"),
+                ("status", "member", specs.STANDARD_COST_STATUSES, "active"),
+            ),
+        ),
+    ),
+)
