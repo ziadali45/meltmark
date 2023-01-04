@@ -1,6 +1,7 @@
 """Shared CLI test drivers: run main() and decode its JSON payload."""
 
 import json
+import shlex
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,13 @@ def run_json(db: Path, capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[
     code = run(db, "--json", *argv)
     out = capsys.readouterr().out
     return code, json.loads(out) if out.strip() else {}
+
+
+def actor_command(
+    db: Path, capsys: pytest.CaptureFixture[str], command: str, actor: str = "sam"
+) -> tuple[int, dict]:
+    """Run one shell-style command line as an actor, decoding JSON."""
+    return run_json(db, capsys, "--actor", actor, *shlex.split(command))
 
 
 def actor_json(
