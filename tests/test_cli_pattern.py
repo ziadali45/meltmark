@@ -1,13 +1,9 @@
-import shlex
 from pathlib import Path
 
 import pytest
 
+from cliutil import actor_command as _cmd
 from cliutil import run_json
-
-
-def _cmd(db: Path, capsys: pytest.CaptureFixture[str], command: str) -> tuple[int, dict]:
-    return run_json(db, capsys, "--actor", "sam", *shlex.split(command))
 
 
 def _seed_tooling(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
