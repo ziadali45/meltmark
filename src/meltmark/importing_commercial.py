@@ -9,9 +9,12 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.bundle_rows import (
+    ACTOR_FIELD,
     ASSET_FIELDS,
+    CODE_FIELD,
     CUSTOMER_FIELD,
     LOT_FIELD,
+    NOTES_FIELD,
     Handler,
     created_at,
     insert_recorded,
@@ -152,7 +155,7 @@ COMMERCIAL_REFERENCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "rate_cards",
             "rate_card",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("name", "text"),
                 ("material_cents_per_kg", "int"),
                 ("energy_milli_kwh_per_kg", "int"),
@@ -170,7 +173,7 @@ COMMERCIAL_REFERENCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "suppliers",
             "supplier",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("name", "text"),
                 ("contact", "text0"),
                 ("lead_time_days", "int0"),
@@ -188,13 +191,13 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "quotations",
             "quotation",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 CUSTOMER_FIELD,
                 ("rate_card_id", "opt_ref", "rate_card", "rate_card_code"),
                 ("status", "member", specs.QUOTE_STATUSES, "draft"),
                 ("valid_until", "opt_text"),
                 ("lead_time_days", "opt_int"),
-                ("notes", "text0"),
+                NOTES_FIELD,
                 ("decided_at", "opt_text"),
             ),
             nested_specs=(
@@ -225,12 +228,12 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "purchase_orders",
             "purchase_order",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("supplier_id", "ref", "supplier", "supplier_code"),
                 ("status", "member", specs.PURCHASE_ORDER_STATUSES, "draft"),
                 ("ordered_at", "opt_text"),
                 ("expected_at", "opt_text"),
-                ("notes", "text0"),
+                NOTES_FIELD,
             ),
             nested_specs=(
                 (
@@ -258,7 +261,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "shipments",
             "shipment",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 CUSTOMER_FIELD,
                 ("status", "member", specs.SHIPMENT_STATUSES, "draft"),
                 ("carrier", "text0"),
@@ -289,7 +292,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "credit_notes",
             "credit_note",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 CUSTOMER_FIELD,
                 ("invoice_id", "opt_ref", "invoice", "invoice_code"),
                 ("ncr_id", "opt_ref", "nonconformance", "ncr_code"),
@@ -306,7 +309,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "payments",
             "payment",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 CUSTOMER_FIELD,
                 ("amount_cents", "int"),
                 ("method", "member", specs.PAYMENT_METHODS, "bank_transfer"),
@@ -332,7 +335,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "schedule_entries",
             "schedule_entry",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("kind", "member", specs.SCHEDULE_KINDS, None),
                 *ASSET_FIELDS,
                 ("heat_id", "opt_ref", "heat", "heat_code"),
@@ -354,7 +357,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
                         ("new_starts_at", "text"),
                         ("new_ends_at", "text"),
                         ("reason", "text"),
-                        ("actor", "text"),
+                        ACTOR_FIELD,
                         ("created_at", "created"),
                     ),
                 ),
@@ -371,7 +374,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("quantity", "int"),
                 ("reason_code", "member", specs.REASON_CODES, None),
                 ("step", "text0"),
-                ("actor", "text"),
+                ACTOR_FIELD,
             ),
             audit_field="lot_code",
         ),
