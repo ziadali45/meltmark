@@ -85,6 +85,63 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     return {"pattern": _pattern}
 
 
+def _pattern_dimensions_usage(
+    store: Store, config: Config, args: argparse.Namespace
+) -> tuple[Any, int] | None:
+    """Dimension, usage, amortisation and retirement commands; None when
+    the command belongs to the profile/inspection/repair group."""
+    command = args.pattern_command
+    if command == "dimension-define":
+        return (
+            pattern_dimensions.define_dimension(
+                store,
+                config.actor,
+                args.code,
+                args.name,
+                parse_micrometres(args.nominal_mm),
+                parse_micrometres(args.tolerance_mm),
+            ),
+            0,
+        )
+    if command == "dimension-measure":
+        measured = pattern_dimensions.record_dimension_reading(
+            store,
+            config.actor,
+            args.code,
+            args.tooling,
+            args.name,
+            parse_micrometres(args.measured_mm),
+            args.measured_on,
+        )
+        return measured, 0 if measured["verdict"] == "pass" else 1
+    if command == "dimensions":
+        return {"dimensions": pattern_dimensions.list_dimensions(store, args.code)}, 0
+    if command == "usage-record":
+        return (
+            tooling_life.record_usage(
+                store,
+                config.actor,
+                args.code,
+                args.tooling,
+                args.castings,
+                args.used_on,
+                mold_code=args.mold,
+                notes=args.notes,
+            ),
+            0,
+        )
+    if command == "usage":
+        return tooling_life.usage_summary(store, args.code), 0
+    if command == "amortisation":
+        return tooling_life.amortisation(store, args.code), 0
+    if command == "retire":
+        retired = tooling_life.retire_tooling(
+            store, config.actor, args.code, args.reason, notes=args.notes
+        )
+        return retired, 0
+    return None
+
+
 def _pattern(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     command = args.pattern_command
     if command == "profile-set":
@@ -158,50 +215,6 @@ def _pattern(store: Store, config: Config, args: argparse.Namespace) -> tuple[An
     if command == "repairs":
         repair_rows = pattern_shop.list_repairs(store, args.tooling, args.status)
         return {"repairs": repair_rows}, 0
-    if command == "dimension-define":
-        return (
-            pattern_dimensions.define_dimension(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                parse_micrometres(args.nominal_mm),
-                parse_micrometres(args.tolerance_mm),
-            ),
-            0,
-        )
-    if command == "dimension-measure":
-        measured = pattern_dimensions.record_dimension_reading(
-            store,
-            config.actor,
-            args.code,
-            args.tooling,
-            args.name,
-            parse_micrometres(args.measured_mm),
-            args.measured_on,
-        )
-        return measured, 0 if measured["verdict"] == "pass" else 1
-    if command == "dimensions":
-        return {"dimensions": pattern_dimensions.list_dimensions(store, args.code)}, 0
-    if command == "usage-record":
-        return (
-            tooling_life.record_usage(
-                store,
-                config.actor,
-                args.code,
-                args.tooling,
-                args.castings,
-                args.used_on,
-                mold_code=args.mold,
-                notes=args.notes,
-            ),
-            0,
-        )
-    if command == "usage":
-        return tooling_life.usage_summary(store, args.code), 0
-    if command == "amortisation":
-        return tooling_life.amortisation(store, args.code), 0
-    retired = tooling_life.retire_tooling(
-        store, config.actor, args.code, args.reason, notes=args.notes
-    )
-    return retired, 0
+    handled = _pattern_dimensions_usage(store, config, args)
+    assert handled is not None  # argparse restricts pattern_command values
+    return handled
