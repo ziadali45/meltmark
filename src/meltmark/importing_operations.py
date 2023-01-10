@@ -6,7 +6,14 @@ reflects its work orders, and imported audit rows are appended — the
 existing audit trail is never wiped or rewritten."""
 
 from meltmark import specs
-from meltmark.bundle_rows import ASSET_FIELDS, Handler, recorded_handler
+from meltmark.bundle_rows import (
+    ACTOR_FIELD,
+    ASSET_FIELDS,
+    CODE_FIELD,
+    NOTES_FIELD,
+    Handler,
+    recorded_handler,
+)
 
 MATERIAL_LOT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     (
@@ -15,7 +22,7 @@ MATERIAL_LOT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "material_lots",
             "material_lot",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("kind", "member", specs.MATERIAL_KINDS, None),
                 ("supplier", "text"),
                 ("grade", "text0"),
@@ -64,7 +71,7 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("lot_id", "ref", "material_lot", "lot_code"),
                 ("delta_g", "int"),
                 ("reason", "text"),
-                ("actor", "text"),
+                ACTOR_FIELD,
             ),
             audit_field="lot_code",
         ),
@@ -78,7 +85,7 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 *ASSET_FIELDS,
                 ("reading_milli_kwh", "int"),
                 ("recorded_at", "text"),
-                ("actor", "text"),
+                ACTOR_FIELD,
             ),
             audit_field="asset_code",
         ),
@@ -106,7 +113,7 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "maintenance_plans",
             "maintenance_plan",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 *ASSET_FIELDS,
                 ("title", "text"),
                 ("interval_days", "opt_int"),
@@ -125,7 +132,7 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "work_orders",
             "work_order",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("plan_id", "opt_ref", "maintenance_plan", "plan_code"),
                 *ASSET_FIELDS,
                 ("kind", "member", specs.WORK_ORDER_KINDS, None),
@@ -135,7 +142,7 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("started_at", "opt_text"),
                 ("completed_at", "opt_text"),
                 ("downtime_minutes", "opt_int"),
-                ("notes", "text0"),
+                NOTES_FIELD,
             ),
         ),
     ),
@@ -150,7 +157,7 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("previous_heats", "int"),
                 ("lining_limit", "opt_int"),
                 ("completed_at", "text"),
-                ("actor", "text"),
+                ACTOR_FIELD,
             ),
             audit_field="asset_code",
             created=False,
@@ -162,7 +169,7 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "audit",
             "audit_entry",
             (
-                ("actor", "text"),
+                ACTOR_FIELD,
                 ("action", "text"),
                 ("entity", "text"),
                 ("entity_code", "text"),
