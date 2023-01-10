@@ -181,6 +181,10 @@ ASSET_FIELDS: tuple[Field, ...] = (
     ("asset_kind", "member", specs.ASSET_KINDS, None),
     ("asset_code", "text"),
 )
+# Fields nearly every bundle section carries, declared once.
+CODE_FIELD: Field = ("code", "text")
+ACTOR_FIELD: Field = ("actor", "text")
+NOTES_FIELD: Field = ("notes", "text0")
 # The customer reference every commercial section carries.
 CUSTOMER_FIELD: Field = ("customer_id", "ref", "customer", "customer_code")
 LOT_FIELD: Field = ("lot_id", "ref", "lot", "lot_code")
