@@ -8,6 +8,9 @@ credit_notes section recorded it, then linked here."""
 from typing import Any
 
 from meltmark import specs
+from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
+from meltmark.bundle_rows import CODE_FIELD as _CODE
+from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import Handler, insert_recorded, nested, recorded_handler, resolve, row
 from meltmark.bundle_rows import integer as _int
 from meltmark.bundle_rows import member as _member
@@ -24,7 +27,7 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "sand_batches",
             "sand_batch",
             (
-                ("code", "text"),
+                _CODE,
                 ("name", "text"),
                 ("kind", "member", specs.SAND_KINDS, None),
                 ("status", "member", specs.SAND_BATCH_STATUSES, "active"),
@@ -47,7 +50,7 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "sand_tests",
             "sand_test",
             (
-                ("code", "text"),
+                _CODE,
                 ("batch_id", "ref", "sand_batch", "batch_code"),
                 ("moisture_bp", "int"),
                 ("permeability", "int"),
@@ -55,8 +58,8 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("clay_bp", "int"),
                 ("verdict", "member", specs.SAND_VERDICTS, None),
                 ("tested_at", "text"),
-                ("actor", "text"),
-                ("notes", "text0"),
+                _ACTOR,
+                _NOTES,
             ),
         ),
     ),
@@ -66,13 +69,13 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "sand_events",
             "sand_event",
             (
-                ("code", "text"),
+                _CODE,
                 ("batch_id", "ref", "sand_batch", "batch_code"),
                 ("kind", "member", specs.SAND_EVENT_KINDS, None),
                 ("mass_g", "int"),
-                ("notes", "text0"),
+                _NOTES,
                 ("mold_id", "opt_ref", "mold", "mold_code"),
-                ("actor", "text"),
+                _ACTOR,
             ),
         ),
     ),
@@ -87,7 +90,7 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("mass_g", "int"),
                 ("cost_milli_cents", "int0"),
                 ("test_code", "text0"),
-                ("actor", "text"),
+                _ACTOR,
             ),
             audit_field="mold_code",
         ),
@@ -98,12 +101,12 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "spectrometer_readings",
             "spectrometer_reading",
             (
-                ("code", "text"),
+                _CODE,
                 ("heat_id", "ref", "heat", "heat_code"),
                 ("sample_kind", "member", specs.SAMPLE_KINDS, None),
                 ("taken_at", "text"),
-                ("actor", "text"),
-                ("notes", "text0"),
+                _ACTOR,
+                _NOTES,
             ),
             nested_specs=(
                 (
@@ -121,12 +124,12 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "heat_decisions",
             "heat_decision",
             (
-                ("code", "text"),
+                _CODE,
                 ("heat_id", "ref", "heat", "heat_code"),
                 ("reading_id", "opt_ref", "spectrometer_reading", "reading_code"),
                 ("decision", "member", specs.HEAT_DECISIONS, None),
                 ("reason", "text0"),
-                ("actor", "text"),
+                _ACTOR,
             ),
         ),
     ),
@@ -136,14 +139,14 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "correction_additions",
             "correction_addition",
             (
-                ("code", "text"),
+                _CODE,
                 ("heat_id", "ref", "heat", "heat_code"),
                 ("element", "element"),
                 ("grams", "int"),
                 ("grade_bp", "int"),
                 ("recovery_bp", "int"),
                 ("predicted_ppm", "int"),
-                ("actor", "text"),
+                _ACTOR,
             ),
         ),
     ),
@@ -157,7 +160,7 @@ CREW_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "employees",
             "employee",
             (
-                ("code", "text"),
+                _CODE,
                 ("name", "text"),
                 ("role", "member", specs.EMPLOYEE_ROLES, None),
                 ("rate_cents_per_minute", "int0"),
@@ -184,7 +187,7 @@ CREW_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "shifts",
             "shift",
             (
-                ("code", "text"),
+                _CODE,
                 ("name", "text"),
                 ("start_minute", "int"),
                 ("end_minute", "int"),
@@ -197,7 +200,7 @@ CREW_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "shift_rosters",
             "shift_roster",
             (
-                ("code", "text"),
+                _CODE,
                 ("employee_id", "ref", "employee", "employee_code"),
                 ("shift_id", "ref", "shift", "shift_code"),
                 ("work_date", "text"),
@@ -211,7 +214,7 @@ CREW_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "labour_bookings",
             "labour_booking",
             (
-                ("code", "text"),
+                _CODE,
                 ("employee_id", "ref", "employee", "employee_code"),
                 ("target_kind", "member", specs.LABOUR_TARGETS, None),
                 ("heat_id", "opt_ref", "heat", "heat_code"),
@@ -225,7 +228,7 @@ CREW_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("overtime_minutes", "int0"),
                 ("rate_cents_per_minute", "int0"),
                 ("cost_milli_cents", "int0"),
-                ("actor", "text"),
+                _ACTOR,
             ),
         ),
     ),
@@ -239,7 +242,7 @@ SAFETY_RMA_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "incidents",
             "incident",
             (
-                ("code", "text"),
+                _CODE,
                 ("kind", "member", specs.INCIDENT_KINDS, None),
                 ("severity", "member", specs.INCIDENT_SEVERITIES, None),
                 ("occurred_at", "text"),
@@ -248,7 +251,7 @@ SAFETY_RMA_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("employee_code", "text0"),
                 ("status", "member", specs.INCIDENT_STATUSES, "open"),
                 ("corrective_action", "text0"),
-                ("actor", "text"),
+                _ACTOR,
                 ("closed_at", "opt_text"),
             ),
         ),
@@ -259,7 +262,7 @@ SAFETY_RMA_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "permits",
             "permit",
             (
-                ("code", "text"),
+                _CODE,
                 ("name", "text"),
                 ("kind", "member", specs.PERMIT_KINDS, None),
                 ("issuer", "text0"),
@@ -277,7 +280,7 @@ SAFETY_RMA_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "emissions_readings",
             "emissions_reading",
             (
-                ("code", "text"),
+                _CODE,
                 ("permit_id", "opt_ref", "permit", "permit_code"),
                 ("pollutant", "text"),
                 ("measured_milli", "int"),
@@ -285,7 +288,7 @@ SAFETY_RMA_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("unit", "text0"),
                 ("verdict", "text"),
                 ("taken_at", "text"),
-                ("actor", "text"),
+                _ACTOR,
             ),
         ),
     ),
@@ -295,14 +298,14 @@ SAFETY_RMA_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "equipment_inspections",
             "equipment_inspection",
             (
-                ("code", "text"),
+                _CODE,
                 ("equipment_kind", "member", specs.EQUIPMENT_KINDS, None),
                 ("equipment_code", "text"),
                 ("due_on", "text"),
                 ("inspected_on", "opt_text"),
                 ("result", "opt_member", specs.INSPECTION_RESULTS),
                 ("inspector", "text0"),
-                ("notes", "text0"),
+                _NOTES,
             ),
         ),
     ),
