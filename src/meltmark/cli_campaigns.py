@@ -74,7 +74,11 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     return {"campaign": _campaign}
 
 
-def _campaign(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+def _refractory(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int] | None:
+    """Refractory material commands (add, list, retire, by-kind);
+    None when the command drives campaign life instead. Keeping the
+    material catalogue apart from lining life mirrors the domain split
+    between campaigns.py and campaign_life.py."""
     command = args.campaign_command
     if command == "refractory-add":
         return (
@@ -94,6 +98,14 @@ def _campaign(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
         return campaigns.retire_refractory(store, config.actor, args.code), 0
     if command == "refractory-by-kind":
         return {"by_kind": campaigns.refractory_by_kind(store)}, 0
+    return None
+
+
+def _campaign(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    command = args.campaign_command
+    refractory = _refractory(store, config, args)
+    if refractory is not None:
+        return refractory
     if command == "start":
         min_tenth = None
         if args.min_thickness_mm:
