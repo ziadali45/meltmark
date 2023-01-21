@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (303)
+## Commands (305)
 
 | Command | Purpose |
 | --- | --- |
@@ -115,6 +115,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `cost lot CODE` | Allocated cost for a lot |
 | `cost margin [--by customer\|alloy\|part]` | Margin report, worst first |
 | `cost variance` | Standard versus actual variance |
+| `quality run [--severity error\|warning\|info]` | Cross-entity consistency checks; exit 1 on errors |
+| `quality checks` | List the checks the audit runs |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |
