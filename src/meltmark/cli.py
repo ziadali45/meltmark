@@ -11,6 +11,7 @@ from pathlib import Path
 from meltmark import (
     __version__,
     backup,
+    cli_audit,
     cli_billing,
     cli_campaigns,
     cli_commercial,
@@ -75,6 +76,7 @@ _GROUPS = (
     cli_spc,
     cli_counts,
     cli_costs,
+    cli_audit,
 )
 _HANDLERS: dict[str, Handler] = {}
 
