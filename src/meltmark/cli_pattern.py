@@ -8,6 +8,7 @@ from typing import Any
 from meltmark import pattern_dimensions, pattern_shop, specs, tooling_life
 from meltmark.cli_common import Handler
 from meltmark.config import Config
+from meltmark.errors import ValidationError
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_micrometres
 
@@ -216,5 +217,6 @@ def _pattern(store: Store, config: Config, args: argparse.Namespace) -> tuple[An
         repair_rows = pattern_shop.list_repairs(store, args.tooling, args.status)
         return {"repairs": repair_rows}, 0
     handled = _pattern_dimensions_usage(store, config, args)
-    assert handled is not None  # argparse restricts pattern_command values
+    if handled is None:
+        raise ValidationError(f"unknown pattern command: {command!r}")
     return handled

@@ -1,9 +1,14 @@
+import argparse
 from pathlib import Path
 
 import pytest
 
 from cliutil import actor_command as _cmd
 from cliutil import run_json
+from meltmark import cli_pattern
+from meltmark.config import Config
+from meltmark.errors import ValidationError
+from meltmark.store import Store
 
 
 def _seed_tooling(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -82,3 +87,11 @@ def test_pattern_repair_dimension_usage_cli(db: Path, capsys: pytest.CaptureFixt
     code, retired = _cmd(db, capsys, "pattern retire PAT-1 --reason superseded")
     assert code == 0
     assert retired["status"] == "retired"
+
+
+def test_pattern_unknown_command_is_typed_error(store: Store, tmp_path: Path) -> None:
+    args = argparse.Namespace(pattern_command="bogus-command")
+    config = Config(db_path=tmp_path / "cli.db", actor="sam")
+    with pytest.raises(ValidationError, match="unknown pattern command") as raised:
+        cli_pattern._pattern(store, config, args)
+    assert raised.value.code == "validation"
