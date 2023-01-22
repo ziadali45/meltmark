@@ -6,15 +6,16 @@ import argparse
 from typing import Any
 
 from meltmark import quotations, quote_costing, quote_decisions, quote_margin, rate_cards, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams, parse_kwh
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    card = sub.add_parser("rate-card", help="cost rate cards for quotation pricing")
-    card_sub = card.add_subparsers(dest="rate_card_command", required=True)
+    card_sub = group_subparsers(
+        sub, "rate-card", "cost rate cards for quotation pricing", "rate_card_command"
+    )
     cadd = card_sub.add_parser("add", help="add a rate card (USD/kg, kWh/kg, USD/kWh, USD/min)")
     cadd.add_argument("--code", required=True)
     cadd.add_argument("--name", required=True)
@@ -29,8 +30,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     clist.add_argument("--status", choices=specs.RATE_CARD_STATUSES)
     card_sub.add_parser("retire", help="retire a rate card").add_argument("code")
 
-    quote = sub.add_parser("quote", help="quotations to customers")
-    quote_sub = quote.add_subparsers(dest="quote_command", required=True)
+    quote_sub = group_subparsers(sub, "quote", "quotations to customers", "quote_command")
     qadd = quote_sub.add_parser("add", help="draft a quotation")
     qadd.add_argument("--code", required=True)
     qadd.add_argument("--customer", required=True)
