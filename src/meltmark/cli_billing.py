@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import credit_notes, invoices, payments, receivables, specs
-from meltmark.cli_common import Handler, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, parse_assignments
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -14,8 +14,7 @@ from meltmark.units import parse_bp, parse_cents
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    invoice = sub.add_parser("invoice", help="invoices against shipments")
-    invoice_sub = invoice.add_subparsers(dest="invoice_command", required=True)
+    invoice_sub = group_subparsers(sub, "invoice", "invoices against shipments", "invoice_command")
     iadd = invoice_sub.add_parser("add", help="draft an invoice for a dispatched shipment")
     iadd.add_argument("--code", required=True)
     iadd.add_argument("--shipment", required=True)
@@ -37,8 +36,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     statement = invoice_sub.add_parser("statement", help="customer ledger with running balance")
     statement.add_argument("--customer", required=True)
 
-    credit = sub.add_parser("credit", help="credit notes for defects and returns")
-    credit_sub = credit.add_subparsers(dest="credit_command", required=True)
+    credit_sub = group_subparsers(
+        sub, "credit", "credit notes for defects and returns", "credit_command"
+    )
     cadd = credit_sub.add_parser("add", help="raise a credit note (USD)")
     cadd.add_argument("--code", required=True)
     cadd.add_argument("--customer", required=True)
@@ -54,8 +54,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     credit_sub.add_parser("apply", help="apply a credit to its invoice").add_argument("code")
     credit_sub.add_parser("void", help="void an unapplied credit note").add_argument("code")
 
-    payment = sub.add_parser("payment", help="customer payments and allocation")
-    payment_sub = payment.add_subparsers(dest="payment_command", required=True)
+    payment_sub = group_subparsers(
+        sub, "payment", "customer payments and allocation", "payment_command"
+    )
     padd = payment_sub.add_parser("add", help="record a payment (USD)")
     padd.add_argument("--code", required=True)
     padd.add_argument("--customer", required=True)
