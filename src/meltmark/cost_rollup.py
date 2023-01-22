@@ -51,9 +51,10 @@ def _heat_component(
     return _round_mc(total)
 
 
-def order_cost(store: Store, order_code: str) -> dict[str, Any]:
-    order = orders.get_order(store, order_code)
-    rates = standard_costs.active_cost_rates(store)
+def _order_components(
+    store: Store, order: dict[str, Any], rates: dict[str, Any]
+) -> tuple[dict[str, int], int, int]:
+    """Exact component costs plus good/scrap quantities for one order."""
     shares = _heat_shares(store, int(order["id"]))
     material_mc = _heat_component(
         store,
@@ -111,6 +112,13 @@ def order_cost(store: Store, order_code: str) -> dict[str, Any]:
         "energy_mc": heat_energy_mc + int(direct["cycle_energy_mc"]),
         "tooling_mc": tooling_mc,
     }
+    return components, good_qty, scrap_qty
+
+
+def order_cost(store: Store, order_code: str) -> dict[str, Any]:
+    order = orders.get_order(store, order_code)
+    rates = standard_costs.active_cost_rates(store)
+    components, good_qty, scrap_qty = _order_components(store, order, rates)
     component_total = sum(components.values())
     overhead_mc = (component_total * int(rates["overhead_bp"]) + 5_000) // 10_000
     total_mc = component_total + overhead_mc
