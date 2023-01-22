@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import pattern_dimensions, pattern_shop, specs, tooling_life
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -14,8 +14,7 @@ from meltmark.units import parse_cents, parse_micrometres
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    pattern = sub.add_parser("pattern", help="pattern shop: tooling lifecycle")
-    psub = pattern.add_subparsers(dest="pattern_command", required=True)
+    psub = group_subparsers(sub, "pattern", "pattern shop: tooling lifecycle", "pattern_command")
     profile = psub.add_parser("profile-set", help="set storage location and tooling cost")
     profile.add_argument("code")
     profile.add_argument("--location", default="")

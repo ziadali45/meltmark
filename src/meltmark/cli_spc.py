@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import spc, spc_import, spc_stats, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_milli
@@ -20,8 +20,7 @@ def _milli(text: str | None) -> int | None:
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    group = sub.add_parser("spc", help="statistical process control")
-    gsub = group.add_subparsers(dest="spc_command", required=True)
+    gsub = group_subparsers(sub, "spc", "statistical process control", "spc_command")
     series = gsub.add_parser("series-add", help="declare a control-chart series")
     series.add_argument("--code", required=True)
     series.add_argument("--name", required=True)
