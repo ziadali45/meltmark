@@ -7,7 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import lab, specs
-from meltmark.cli_common import Handler, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, parse_assignments
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -15,8 +15,7 @@ from meltmark.units import parse_bp
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    group = sub.add_parser("lab", help="melt chemistry lab")
-    lab_sub = group.add_subparsers(dest="lab_command", required=True)
+    lab_sub = group_subparsers(sub, "lab", "melt chemistry lab", "lab_command")
     reading = lab_sub.add_parser("reading-add", help="record a spectrometer reading (ELEMENT=PPM)")
     reading.add_argument("--code", required=True)
     reading.add_argument("--heat", required=True)

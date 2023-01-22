@@ -7,7 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import crew, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -28,8 +28,7 @@ def _minute_of_day(text: str) -> int:
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    employee = sub.add_parser("employee", help="employees and certified skills")
-    emp = employee.add_subparsers(dest="employee_command", required=True)
+    emp = group_subparsers(sub, "employee", "employees and certified skills", "employee_command")
     add = emp.add_parser("add", help="add an employee (rate per minute)")
     add.add_argument("--code", required=True)
     add.add_argument("--name", required=True)
@@ -49,8 +48,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     certify.add_argument("--level", type=int, default=1)
     certify.add_argument("--until")
 
-    shift = sub.add_parser("shift", help="shifts and rosters")
-    shift_sub = shift.add_subparsers(dest="shift_command", required=True)
+    shift_sub = group_subparsers(sub, "shift", "shifts and rosters", "shift_command")
     sadd = shift_sub.add_parser("add", help="add a shift (HH:MM, may wrap midnight)")
     sadd.add_argument("--code", required=True)
     sadd.add_argument("--name", required=True)
@@ -66,8 +64,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     roster_list.add_argument("--date")
     roster_list.add_argument("--employee")
 
-    labour = sub.add_parser("labour", help="labour bookings and cost")
-    lab = labour.add_subparsers(dest="labour_command", required=True)
+    lab = group_subparsers(sub, "labour", "labour bookings and cost", "labour_command")
     book = lab.add_parser("book", help="book minutes against a heat/order/work order/route step")
     book.add_argument("--code", required=True)
     book.add_argument("--employee", required=True)

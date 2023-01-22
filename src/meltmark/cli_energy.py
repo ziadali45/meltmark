@@ -6,15 +6,16 @@ import argparse
 from typing import Any
 
 from meltmark import energy, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_kwh
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    meter = sub.add_parser("meter", help="cumulative energy meter readings per asset")
-    msub = meter.add_subparsers(dest="meter_command", required=True)
+    msub = group_subparsers(
+        sub, "meter", "cumulative energy meter readings per asset", "meter_command"
+    )
     add = msub.add_parser("add", help="record a cumulative reading in kWh")
     add.add_argument("--asset-kind", required=True, choices=specs.ASSET_KINDS)
     add.add_argument("--asset", required=True)
@@ -24,8 +25,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     listing.add_argument("--asset-kind", choices=specs.ASSET_KINDS)
     listing.add_argument("--asset")
 
-    power = sub.add_parser("energy", help="energy per heat/cycle and cost allocation")
-    esub = power.add_subparsers(dest="energy_command", required=True)
+    esub = group_subparsers(
+        sub, "energy", "energy per heat/cycle and cost allocation", "energy_command"
+    )
     record = esub.add_parser("record", help="attribute kWh to a heat or treatment cycle")
     record.add_argument("--source", required=True, choices=specs.ENERGY_SOURCES)
     record.add_argument("--code", required=True, help="heat or cycle code")

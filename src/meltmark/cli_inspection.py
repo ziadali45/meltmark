@@ -8,7 +8,7 @@ import argparse
 from typing import Any
 
 from meltmark import inspection_plans, inspections, nonconformances, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -16,8 +16,7 @@ from meltmark.units import parse_micrometres
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    plan = sub.add_parser("plan", help="inspection plans")
-    plan_sub = plan.add_subparsers(dest="plan_command", required=True)
+    plan_sub = group_subparsers(sub, "plan", "inspection plans", "plan_command")
     padd = plan_sub.add_parser("add", help="add an inspection plan for a part and alloy")
     padd.add_argument("--code", required=True)
     padd.add_argument("--part", required=True)
@@ -41,8 +40,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     pstatus.add_argument("code")
     pstatus.add_argument("status", choices=specs.PLAN_STATUSES)
 
-    inspection = sub.add_parser("inspection", help="lot inspections")
-    insp_sub = inspection.add_subparsers(dest="inspection_command", required=True)
+    insp_sub = group_subparsers(sub, "inspection", "lot inspections", "inspection_command")
     iopen = insp_sub.add_parser("open", help="open an inspection of a lot against a plan")
     iopen.add_argument("--code", required=True)
     iopen.add_argument("--lot", required=True)
@@ -63,8 +61,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     ilist.add_argument("--status", choices=specs.INSPECTION_STATUSES)
     ilist.add_argument("--lot")
 
-    ncr = sub.add_parser("ncr", help="nonconformance records")
-    ncr_sub = ncr.add_subparsers(dest="ncr_command", required=True)
+    ncr_sub = group_subparsers(sub, "ncr", "nonconformance records", "ncr_command")
     raise_ = ncr_sub.add_parser("raise", help="raise a nonconformance against a lot")
     raise_.add_argument("--code", required=True)
     raise_.add_argument("--lot", required=True)
