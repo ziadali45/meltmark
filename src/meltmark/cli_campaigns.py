@@ -6,15 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import campaign_life, campaigns, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_grams, parse_micrometres, parse_tenths
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    group = sub.add_parser("campaign", help="furnace campaigns and refractory")
-    gsub = group.add_subparsers(dest="campaign_command", required=True)
+    gsub = group_subparsers(sub, "campaign", "furnace campaigns and refractory", "campaign_command")
     material = gsub.add_parser("refractory-add", help="add a refractory material")
     material.add_argument("--code", required=True)
     material.add_argument("--name", required=True)

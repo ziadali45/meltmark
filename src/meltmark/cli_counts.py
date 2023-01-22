@@ -6,14 +6,13 @@ import argparse
 from typing import Any
 
 from meltmark import count_adjust, cycle_counts, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    group = sub.add_parser("count", help="cycle counts and inventory accuracy")
-    gsub = group.add_subparsers(dest="count_command", required=True)
+    gsub = group_subparsers(sub, "count", "cycle counts and inventory accuracy", "count_command")
     create = gsub.add_parser("create", help="schedule a count, snapshot expected")
     create.add_argument("--code", required=True)
     create.add_argument("--kind", required=True, choices=specs.COUNT_KINDS)

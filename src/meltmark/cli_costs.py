@@ -6,15 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import cost_rollup, standard_costs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    group = sub.add_parser("cost", help="standard costs and cost roll-up")
-    gsub = group.add_subparsers(dest="cost_command", required=True)
+    gsub = group_subparsers(sub, "cost", "standard costs and cost roll-up", "cost_command")
     standard = gsub.add_parser("standard-add", help="declare a per-casting standard")
     standard.add_argument("--code", required=True)
     standard.add_argument("--part", required=True)
