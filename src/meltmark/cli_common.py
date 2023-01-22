@@ -1,6 +1,8 @@
 """Shared CLI plumbing: the handler signature every command group returns
 from its register function, and KEY=VALUE argument parsing."""
 
+from __future__ import annotations
+
 import argparse
 from collections.abc import Callable
 from typing import Any
@@ -11,6 +13,17 @@ from meltmark.store import Store
 
 # A handler returns (payload, exit_code); main renders and exits with it.
 Handler = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
+
+
+def group_subparsers(
+    sub: argparse._SubParsersAction[argparse.ArgumentParser],
+    name: str,
+    help_text: str,
+    dest: str,
+) -> argparse._SubParsersAction[argparse.ArgumentParser]:
+    """Create one command group and its required subcommand parser."""
+    group = sub.add_parser(name, help=help_text)
+    return group.add_subparsers(dest=dest, required=True)
 
 
 def parse_assignments(items: list[str], what: str) -> dict[str, str]:

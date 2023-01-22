@@ -6,15 +6,16 @@ import argparse
 from typing import Any
 
 from meltmark import core_inventory, core_shop, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    shop = sub.add_parser("core-shop", help="core machines, recipes, production")
-    ssub = shop.add_subparsers(dest="core_shop_command", required=True)
+    ssub = group_subparsers(
+        sub, "core-shop", "core machines, recipes, production", "core_shop_command"
+    )
     machine = ssub.add_parser("machine-add", help="add a core machine")
     machine.add_argument("--code", required=True)
     machine.add_argument("--name", required=True)
