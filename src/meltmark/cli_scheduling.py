@@ -6,14 +6,15 @@ import argparse
 from typing import Any
 
 from meltmark import due_risk, scheduling, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    schedule = sub.add_parser("schedule", help="production calendar bookings")
-    schedule_sub = schedule.add_subparsers(dest="schedule_command", required=True)
+    schedule_sub = group_subparsers(
+        sub, "schedule", "production calendar bookings", "schedule_command"
+    )
     book = schedule_sub.add_parser("book", help="book a heat, cycle, pour or maintenance window")
     book.add_argument("--code", required=True)
     book.add_argument("--kind", choices=specs.SCHEDULE_KINDS, required=True)
