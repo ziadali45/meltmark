@@ -6,15 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import cores, molds, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    mold = sub.add_parser("mold", help="molds and heat allocation")
-    mold_sub = mold.add_subparsers(dest="mold_command", required=True)
+    mold_sub = group_subparsers(sub, "mold", "molds and heat allocation", "mold_command")
     madd = mold_sub.add_parser("add", help="prepare a mold for an order (allowances in kg)")
     madd.add_argument("--code", required=True)
     madd.add_argument("--order", required=True)
@@ -36,8 +35,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     mtrans.add_argument("status", choices=specs.MOLD_STATUSES)
     mtrans.add_argument("--poured-kg")
 
-    core = sub.add_parser("core", help="core batches")
-    core_sub = core.add_subparsers(dest="core_command", required=True)
+    core_sub = group_subparsers(sub, "core", "core batches", "core_command")
     cadd = core_sub.add_parser("add", help="make a core batch for a mold (sand/binder kg)")
     cadd.add_argument("--code", required=True)
     cadd.add_argument("--mold", required=True)

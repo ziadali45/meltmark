@@ -6,15 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import ladles, pouring, returns, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    ladle = sub.add_parser("ladle", help="ladles, lining life, and preheat")
-    ladle_sub = ladle.add_subparsers(dest="ladle_command", required=True)
+    ladle_sub = group_subparsers(sub, "ladle", "ladles, lining life, and preheat", "ladle_command")
     ladd = ladle_sub.add_parser("add", help="add a ladle (capacity in kg)")
     ladd.add_argument("--code", required=True)
     ladd.add_argument("--name", required=True)
@@ -31,8 +30,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     preheat.add_argument("--temp-c", required=True, type=int)
     preheat.add_argument("--at", help="ISO timestamp with offset")
 
-    pour = sub.add_parser("pour", help="pour events linking heat, ladle, and molds")
-    pour_sub = pour.add_subparsers(dest="pour_command", required=True)
+    pour_sub = group_subparsers(
+        sub, "pour", "pour events linking heat, ladle, and molds", "pour_command"
+    )
     pstart = pour_sub.add_parser("start", help="open a pour from a melted heat")
     pstart.add_argument("--code", required=True)
     pstart.add_argument("--heat", required=True)
@@ -60,8 +60,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     complete.add_argument("--at", help="ISO timestamp with offset")
     pour_sub.add_parser("cancel", help="cancel a pour that poured no molds").add_argument("code")
 
-    ret = sub.add_parser("returns", help="leftover metal available as charge")
-    ret_sub = ret.add_subparsers(dest="returns_command", required=True)
+    ret_sub = group_subparsers(
+        sub, "returns", "leftover metal available as charge", "returns_command"
+    )
     ret_sub.add_parser("list", help="list returns stock by pour").add_argument("--alloy")
     use = ret_sub.add_parser("use", help="charge returns from a pour into a planned heat (kg)")
     use.add_argument("--pour", required=True)

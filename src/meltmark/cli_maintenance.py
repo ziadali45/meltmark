@@ -6,14 +6,13 @@ import argparse
 from typing import Any
 
 from meltmark import maintenance, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    plan = sub.add_parser("plan-maint", help="preventive maintenance plans")
-    psub = plan.add_subparsers(dest="plan_command", required=True)
+    psub = group_subparsers(sub, "plan-maint", "preventive maintenance plans", "plan_command")
     add = psub.add_parser("add", help="add a plan with a calendar/heats/lining trigger")
     add.add_argument("--code", required=True)
     add.add_argument("--asset-kind", required=True, choices=specs.ASSET_KINDS)
@@ -29,8 +28,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     generate = psub.add_parser("generate", help="raise work orders for due plans")
     generate.add_argument("--as-of", help="ISO timestamp with offset")
 
-    work = sub.add_parser("work", help="maintenance work orders")
-    wsub = work.add_subparsers(dest="work_command", required=True)
+    wsub = group_subparsers(sub, "work", "maintenance work orders", "work_command")
     wadd = wsub.add_parser("add", help="raise a work order; breakdowns down the asset")
     wadd.add_argument("--code", required=True)
     wadd.add_argument("--asset-kind", required=True, choices=specs.ASSET_KINDS)
