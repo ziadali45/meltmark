@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import rma, specs
-from meltmark.cli_common import Handler, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, parse_assignments
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -24,8 +24,7 @@ def _quantities(items: list[str]) -> dict[str, int]:
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    group = sub.add_parser("return", help="customer returns (RMA)")
-    ret = group.add_subparsers(dest="return_command", required=True)
+    ret = group_subparsers(sub, "return", "customer returns (RMA)", "return_command")
     authorise = ret.add_parser("authorise", help="authorise a return against a shipment")
     authorise.add_argument("--code", required=True)
     authorise.add_argument("--shipment", required=True)

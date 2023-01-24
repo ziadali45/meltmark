@@ -18,7 +18,7 @@ from meltmark import (
     traceability,
     transfer,
 )
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -28,8 +28,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     sub.add_parser("init", help="create the database if needed and report its state")
     sub.add_parser("health", help="integrity, foreign keys, schema and file mode check")
 
-    report = sub.add_parser("report", help="aggregation reports")
-    report_sub = report.add_subparsers(dest="report_command", required=True)
+    report_sub = group_subparsers(sub, "report", "aggregation reports", "report_command")
     report_sub.add_parser("summary", help="counts, open order value, yield by alloy, furnace use")
     yield_parser = report_sub.add_parser(
         "yield-scrap", help="good vs scrap by alloy for lots shaken out in a period"
@@ -60,8 +59,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     rework_parser.add_argument("--since", help="ISO timestamp with offset, inclusive")
     rework_parser.add_argument("--until", help="ISO timestamp with offset, exclusive")
     report_sub.add_parser("first-pass-yield", help="monthly first-pass yield trend")
-    audit_parser = sub.add_parser("audit", help="audit trail")
-    audit_sub = audit_parser.add_subparsers(dest="audit_command", required=True)
+    audit_sub = group_subparsers(sub, "audit", "audit trail", "audit_command")
     alist = audit_sub.add_parser("list", help="list audit entries, newest first")
     alist.add_argument("--entity")
     alist.add_argument("--code", dest="entity_code")
