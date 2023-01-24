@@ -6,15 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import specs, treatment, treatment_cycles
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    unit = sub.add_parser("treatment-unit", help="heat treatment units")
-    unit_sub = unit.add_subparsers(dest="unit_command", required=True)
+    unit_sub = group_subparsers(sub, "treatment-unit", "heat treatment units", "unit_command")
     uadd = unit_sub.add_parser("add", help="register a furnace, oven or quench tank")
     uadd.add_argument("--code", required=True)
     uadd.add_argument("--name", required=True)
@@ -25,8 +24,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     ustatus.add_argument("code")
     ustatus.add_argument("status", choices=specs.TREATMENT_UNIT_STATUSES)
 
-    cycle = sub.add_parser("treatment", help="heat treatment cycles")
-    cycle_sub = cycle.add_subparsers(dest="cycle_command", required=True)
+    cycle_sub = group_subparsers(sub, "treatment", "heat treatment cycles", "cycle_command")
     schedule = cycle_sub.add_parser("schedule", help="book a cycle on a unit for a lot")
     schedule.add_argument("--code", required=True)
     schedule.add_argument("--unit", required=True)

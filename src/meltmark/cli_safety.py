@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from meltmark import safety, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -25,8 +25,9 @@ def _milli(text: str, what: str) -> int:
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    group = sub.add_parser("safety", help="incidents, permits, emissions, inspections")
-    safe = group.add_subparsers(dest="safety_command", required=True)
+    safe = group_subparsers(
+        sub, "safety", "incidents, permits, emissions, inspections", "safety_command"
+    )
     incident = safe.add_parser("incident-add", help="record an incident or near miss")
     incident.add_argument("--code", required=True)
     incident.add_argument("--kind", required=True, choices=specs.INCIDENT_KINDS)

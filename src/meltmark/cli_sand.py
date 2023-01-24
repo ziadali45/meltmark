@@ -7,15 +7,16 @@ import argparse
 from typing import Any
 
 from meltmark import sand, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_deci_kpa, parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    group = sub.add_parser("sand", help="molding sand batches, tests and stock")
-    sand_sub = group.add_subparsers(dest="sand_command", required=True)
+    sand_sub = group_subparsers(
+        sub, "sand", "molding sand batches, tests and stock", "sand_command"
+    )
     add = sand_sub.add_parser("add", help="register a batch with its test ranges")
     add.add_argument("--code", required=True)
     add.add_argument("--name", required=True)

@@ -6,15 +6,16 @@ import argparse
 from typing import Any
 
 from meltmark import alloys, customers, furnaces, specs, tooling
-from meltmark.cli_common import Handler, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, parse_assignments
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    alloy = sub.add_parser("alloy", help="alloys and chemistry specifications")
-    alloy_sub = alloy.add_subparsers(dest="alloy_command", required=True)
+    alloy_sub = group_subparsers(
+        sub, "alloy", "alloys and chemistry specifications", "alloy_command"
+    )
     add = alloy_sub.add_parser("add", help="add an alloy")
     add.add_argument("--code", required=True)
     add.add_argument("--name", required=True)
@@ -45,16 +46,14 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     check.add_argument("code")
     check.add_argument("measured", nargs="+", metavar="ELEMENT=PCT")
 
-    customer = sub.add_parser("customer", help="customers")
-    customer_sub = customer.add_subparsers(dest="customer_command", required=True)
+    customer_sub = group_subparsers(sub, "customer", "customers", "customer_command")
     cadd = customer_sub.add_parser("add", help="add a customer")
     cadd.add_argument("--code", required=True)
     cadd.add_argument("--name", required=True)
     cadd.add_argument("--contact", default="")
     customer_sub.add_parser("list", help="list customers").add_argument("--search")
 
-    tool = sub.add_parser("tooling", help="patterns and core boxes")
-    tool_sub = tool.add_subparsers(dest="tooling_command", required=True)
+    tool_sub = group_subparsers(sub, "tooling", "patterns and core boxes", "tooling_command")
     tadd = tool_sub.add_parser("add", help="add a pattern or core box")
     tadd.add_argument("--code", required=True)
     tadd.add_argument("--kind", required=True, choices=specs.TOOLING_KINDS)
@@ -69,8 +68,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     tstatus.add_argument("code")
     tstatus.add_argument("status", choices=specs.TOOLING_STATUSES)
 
-    furnace = sub.add_parser("furnace", help="furnaces and lining life")
-    furnace_sub = furnace.add_subparsers(dest="furnace_command", required=True)
+    furnace_sub = group_subparsers(sub, "furnace", "furnaces and lining life", "furnace_command")
     fadd = furnace_sub.add_parser("add", help="add a furnace (capacity in kg)")
     fadd.add_argument("--code", required=True)
     fadd.add_argument("--name", required=True)
