@@ -6,15 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import heats, orders, specs
-from meltmark.cli_common import Handler, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, parse_assignments
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    order = sub.add_parser("order", help="casting orders")
-    order_sub = order.add_subparsers(dest="order_command", required=True)
+    order_sub = group_subparsers(sub, "order", "casting orders", "order_command")
     oadd = order_sub.add_parser("add", help="add an order (weight kg, price USD)")
     oadd.add_argument("--code", required=True)
     oadd.add_argument("--customer", required=True)
@@ -34,8 +33,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     otrans.add_argument("code")
     otrans.add_argument("status", choices=specs.ORDER_STATUSES)
 
-    heat = sub.add_parser("heat", help="heats, charge, and pour outcomes")
-    heat_sub = heat.add_subparsers(dest="heat_command", required=True)
+    heat_sub = group_subparsers(sub, "heat", "heats, charge, and pour outcomes", "heat_command")
     hadd = heat_sub.add_parser("add", help="plan a heat on a furnace")
     hadd.add_argument("--code", required=True)
     hadd.add_argument("--furnace", required=True)

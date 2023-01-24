@@ -6,15 +6,16 @@ import argparse
 from typing import Any
 
 from meltmark import goods_receipts, purchasing, specs, supplier_reports, suppliers
-from meltmark.cli_common import Handler, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, parse_assignments
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    supplier = sub.add_parser("supplier", help="charge-material suppliers")
-    supplier_sub = supplier.add_subparsers(dest="supplier_command", required=True)
+    supplier_sub = group_subparsers(
+        sub, "supplier", "charge-material suppliers", "supplier_command"
+    )
     sadd = supplier_sub.add_parser("add", help="add a supplier")
     sadd.add_argument("--code", required=True)
     sadd.add_argument("--name", required=True)
@@ -32,8 +33,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     performance.add_argument("--since")
     performance.add_argument("--until")
 
-    purchase = sub.add_parser("purchase", help="purchase orders and goods receipt")
-    purchase_sub = purchase.add_subparsers(dest="purchase_command", required=True)
+    purchase_sub = group_subparsers(
+        sub, "purchase", "purchase orders and goods receipt", "purchase_command"
+    )
     padd = purchase_sub.add_parser("add", help="draft a purchase order")
     padd.add_argument("--code", required=True)
     padd.add_argument("--supplier", required=True)
