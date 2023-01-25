@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (305)
+## Commands (310)
 
 | Command | Purpose |
 | --- | --- |
@@ -117,6 +117,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `cost variance` | Standard versus actual variance |
 | `quality run [--severity error\|warning\|info]` | Cross-entity consistency checks; exit 1 on errors |
 | `quality checks` | List the checks the audit runs |
+| `quality shop-summary` | Tooling, core, and campaign summary |
+| `quality tooling` | Tooling utilisation and remaining life |
+| `quality core-yield` | Core production yield by part |
+| `quality core-defects` | Core defect pareto by reason |
+| `quality campaigns` | Campaign health and heats remaining |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |
