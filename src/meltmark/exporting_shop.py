@@ -153,6 +153,10 @@ def spc_count_cost_sections(store: Store) -> dict[str, Any]:
         "session_id",
     )
     attach_children(sessions, lines, "lines")
+    schedules = store.rows(
+        "SELECT code, item_kind, interval_days, next_due_on, last_session_code, "
+        "status, actor, notes, created_at FROM count_schedules ORDER BY code"
+    )
     return {
         "spc_series": series,
         "count_sessions": sessions,
@@ -172,4 +176,5 @@ def spc_count_cost_sections(store: Store) -> dict[str, Any]:
             "SELECT code, lab_reading_cents, overhead_bp, status, created_at "
             "FROM cost_rates ORDER BY code"
         ),
+        "count_schedules": schedules,
     }

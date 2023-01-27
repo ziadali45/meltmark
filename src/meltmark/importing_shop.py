@@ -417,11 +417,23 @@ SPC_COUNT_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
         recorded_handler(
             "cost_rates",
             "cost_rates",
+            (_CODE, ("lab_reading_cents", "int0"), ("overhead_bp", "int0"), _ACTIVE_STANDARD),
+        ),
+    ),
+    (
+        "count_schedules",
+        recorded_handler(
+            "count_schedules",
+            "count_schedule",
             (
+                ("status", "member", ("active", "paused"), "active"),
                 _CODE,
-                ("lab_reading_cents", "int0"),
-                ("overhead_bp", "int0"),
-                _ACTIVE_STANDARD,
+                _ACTOR,
+                _NOTES,
+                ("item_kind", "member", specs.COUNT_KINDS, None),
+                ("next_due_on", "text"),
+                ("interval_days", "int"),
+                ("last_session_code", "opt_text"),
             ),
         ),
     ),

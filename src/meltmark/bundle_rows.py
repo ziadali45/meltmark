@@ -110,6 +110,7 @@ TABLES = {
     "inventory_adjustment": "inventory_adjustments",
     "standard_cost": "standard_costs",
     "cost_rates": "cost_rates",
+    "count_schedule": "count_schedules",
 }
 
 
