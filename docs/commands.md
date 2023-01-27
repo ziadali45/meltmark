@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (310)
+## Commands (315)
 
 | Command | Purpose |
 | --- | --- |
@@ -106,6 +106,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `count accept CODE --item --approver` | Accept variance without adjusting |
 | `count close CODE` | Close a fully resolved session |
 | `count accuracy [--kind]` | Inventory accuracy report |
+| `count schedule-create --code --kind --interval-days --first-due-on` | Create a recurring count schedule |
+| `count schedule-list [--status]` | List count schedules |
+| `count schedule-due [--as-of]` | Schedules due by a date |
+| `count schedule-run CODE --session-code --run-on` | Run a schedule, creating its session |
+| `count schedule-status CODE --status` | Pause or resume a schedule |
 | `cost standard-add --code --part [--alloy] [--material] [--sand] [--lab] [--labour] [--energy] [--tooling] [--overhead-pct]` | Declare a per-casting standard |
 | `cost standard-list [--part] [--status]` | List standard costs |
 | `cost standard-retire CODE` | Retire a standard cost |
