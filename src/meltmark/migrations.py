@@ -1146,4 +1146,18 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON standard_costs (part_number, status);
         """,
     ),
+    (
+        28,
+        """
+        CREATE TABLE count_schedules (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            item_kind TEXT NOT NULL, interval_days INTEGER NOT NULL,
+            next_due_on TEXT NOT NULL, last_session_code TEXT,
+            status TEXT NOT NULL DEFAULT 'active',
+            actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL);
+        CREATE INDEX idx_count_schedules_due
+            ON count_schedules (status, next_due_on);
+        """,
+    ),
 )
