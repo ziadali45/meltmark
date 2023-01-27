@@ -26,6 +26,26 @@ def _with_lot_scrap_share(row: dict[str, Any]) -> dict[str, Any]:
     return row
 
 
+def _create_route_steps(store: Store, lot_id: int, who: str, stamp: str) -> None:
+    """Create the finishing route for a new lot, shakeout already done."""
+    for sequence, step in enumerate(specs.ROUTE_STEPS, start=1):
+        done = step == "shakeout"
+        store.conn.execute(
+            "INSERT INTO route_steps (lot_id, step, sequence, status, operator, "
+            "started_at, completed_at, duration_minutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                lot_id,
+                step,
+                sequence,
+                "completed" if done else "pending",
+                who if done else None,
+                stamp if done else None,
+                stamp if done else None,
+                0 if done else None,
+            ),
+        )
+
+
 def shakeout_lot(
     store: Store,
     actor: str | None,
@@ -82,22 +102,7 @@ def shakeout_lot(
             "lot",
             code,
         )
-        for sequence, step in enumerate(specs.ROUTE_STEPS, start=1):
-            done = step == "shakeout"
-            store.conn.execute(
-                "INSERT INTO route_steps (lot_id, step, sequence, status, operator, "
-                "started_at, completed_at, duration_minutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    lot_id,
-                    step,
-                    sequence,
-                    "completed" if done else "pending",
-                    who if done else None,
-                    stamp if done else None,
-                    stamp if done else None,
-                    0 if done else None,
-                ),
-            )
+        _create_route_steps(store, lot_id, who, stamp)
         if quantity_scrap > 0 and reason is not None:
             scrap_costs.record_scrap_event(
                 store, lot_id, quantity_scrap, reason, "shakeout", who, at=stamp
