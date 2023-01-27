@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import count_adjust, cycle_counts, specs
+from meltmark import count_adjust, count_schedules, cycle_counts, specs
 from meltmark.cli_common import Handler, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
@@ -41,6 +41,23 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     gsub.add_parser("close", help="close a fully resolved session").add_argument("code")
     accuracy = gsub.add_parser("accuracy", help="inventory accuracy report")
     accuracy.add_argument("--kind", choices=specs.COUNT_KINDS)
+    sched = gsub.add_parser("schedule-create", help="create a recurring count schedule")
+    sched.add_argument("--code", required=True)
+    sched.add_argument("--kind", required=True, choices=specs.COUNT_KINDS)
+    sched.add_argument("--interval-days", required=True, type=int)
+    sched.add_argument("--first-due-on", required=True)
+    sched.add_argument("--notes", default="")
+    sched_list = gsub.add_parser("schedule-list", help="list count schedules")
+    sched_list.add_argument("--status", choices=("active", "paused"))
+    due = gsub.add_parser("schedule-due", help="schedules due by a date")
+    due.add_argument("--as-of")
+    run = gsub.add_parser("schedule-run", help="run a schedule, creating its session")
+    run.add_argument("code")
+    run.add_argument("--session-code", required=True)
+    run.add_argument("--run-on", required=True)
+    status = gsub.add_parser("schedule-status", help="pause or resume a schedule")
+    status.add_argument("code")
+    status.add_argument("--status", required=True, choices=("active", "paused"))
     return {"count": _count}
 
 
@@ -80,4 +97,33 @@ def _count(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
         )
     if command == "close":
         return count_adjust.close_session(store, config.actor, args.code), 0
+    if command == "schedule-create":
+        return (
+            count_schedules.create_schedule(
+                store,
+                config.actor,
+                args.code,
+                args.kind,
+                args.interval_days,
+                args.first_due_on,
+                notes=args.notes,
+            ),
+            0,
+        )
+    if command == "schedule-list":
+        return {"schedules": count_schedules.list_schedules(store, args.status)}, 0
+    if command == "schedule-due":
+        return {"schedules": count_schedules.due_schedules(store, args.as_of)}, 0
+    if command == "schedule-run":
+        return (
+            count_schedules.run_schedule(
+                store, config.actor, args.code, args.session_code, args.run_on
+            ),
+            0,
+        )
+    if command == "schedule-status":
+        return (
+            count_schedules.set_schedule_status(store, config.actor, args.code, args.status),
+            0,
+        )
     return count_adjust.accuracy_report(store, args.kind), 0
