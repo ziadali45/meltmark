@@ -59,7 +59,7 @@ def list_schedules(store: Store, status: str | None = None) -> list[dict[str, An
         raise ValidationError(f"schedule status must be active or paused, got {status!r}")
     return store.filtered(
         "SELECT * FROM count_schedules",
-        [("status", status)],
+        [("status = ?", status)],
         "next_due_on, code",
     )
 
