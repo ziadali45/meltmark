@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (315)
+## Commands (317)
 
 | Command | Purpose |
 | --- | --- |
@@ -120,6 +120,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `cost lot CODE` | Allocated cost for a lot |
 | `cost margin [--by customer\|alloy\|part]` | Margin report, worst first |
 | `cost variance` | Standard versus actual variance |
+| `cost what-if CODE [--adjust component=bp ...]` | Order cost under component adjustments |
+| `cost sensitivity CODE [--step-bp]` | Rank components by cost impact |
 | `quality run [--severity error\|warning\|info]` | Cross-entity consistency checks; exit 1 on errors |
 | `quality checks` | List the checks the audit runs |
 | `quality shop-summary` | Tooling, core, and campaign summary |

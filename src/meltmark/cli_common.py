@@ -39,3 +39,16 @@ def parse_assignments(items: list[str], what: str) -> dict[str, str]:
             raise ValidationError(f"{what} entry {key!r} given twice")
         parsed[key] = value.strip()
     return parsed
+
+
+def parse_bp_assignments(items: list[str], what: str) -> dict[str, int]:
+    """Parse KEY=BP arguments where every value must be an integer."""
+    parsed: dict[str, int] = {}
+    for name, value in parse_assignments(items, what).items():
+        try:
+            parsed[name] = int(value)
+        except ValueError:
+            raise ValidationError(
+                f"{what} for {name} must be basis points, got {value!r}"
+            ) from None
+    return parsed
