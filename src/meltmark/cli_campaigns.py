@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import campaign_life, campaigns, specs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_grams, parse_micrometres, parse_tenths
@@ -80,7 +80,7 @@ def _refractory(store: Store, config: Config, args: argparse.Namespace) -> tuple
     between campaigns.py and campaign_life.py."""
     command = args.campaign_command
     if command == "refractory-add":
-        return (
+        return ok(
             campaigns.create_refractory(
                 store,
                 config.actor,
@@ -88,15 +88,14 @@ def _refractory(store: Store, config: Config, args: argparse.Namespace) -> tuple
                 args.name,
                 args.kind,
                 cost_cents_per_kg=parse_cents(args.cost_per_kg),
-            ),
-            0,
+            )
         )
     if command == "refractory-list":
-        return {"materials": campaigns.list_refractory(store, args.status)}, 0
+        return ok({"materials": campaigns.list_refractory(store, args.status)})
     if command == "refractory-retire":
-        return campaigns.retire_refractory(store, config.actor, args.code), 0
+        return ok(campaigns.retire_refractory(store, config.actor, args.code))
     if command == "refractory-by-kind":
-        return {"by_kind": campaigns.refractory_by_kind(store)}, 0
+        return ok({"by_kind": campaigns.refractory_by_kind(store)})
     return None
 
 
@@ -109,7 +108,7 @@ def _campaign(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
         min_tenth = None
         if args.min_thickness_mm:
             min_tenth = parse_micrometres(args.min_thickness_mm) // 100
-        return (
+        return ok(
             campaigns.start_campaign(
                 store,
                 config.actor,
@@ -120,16 +119,14 @@ def _campaign(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
                 min_thickness_tenth_mm=min_tenth,
                 max_days=args.max_days,
                 notes=args.notes,
-            ),
-            0,
+            )
         )
     if command == "show":
-        return campaigns.get_campaign(store, args.code), 0
+        return ok(campaigns.get_campaign(store, args.code))
     if command == "list":
-        rows = campaigns.list_campaigns(store, args.furnace, args.status)
-        return {"campaigns": rows}, 0
+        return ok({"campaigns": campaigns.list_campaigns(store, args.furnace, args.status)})
     if command == "use":
-        return (
+        return ok(
             campaign_life.record_consumption(
                 store,
                 config.actor,
@@ -140,11 +137,10 @@ def _campaign(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
                 parse_grams(args.mass_kg),
                 args.used_on,
                 cost_cents=parse_cents(args.cost) if args.cost else None,
-            ),
-            0,
+            )
         )
     if command == "lining":
-        return (
+        return ok(
             campaign_life.record_lining_reading(
                 store,
                 config.actor,
@@ -153,22 +149,20 @@ def _campaign(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
                 args.location,
                 parse_tenths(args.thickness_mm, "thickness (mm)"),
                 args.measured_on,
-            ),
-            0,
+            )
         )
     if command == "lining-status":
-        return campaign_life.lining_status(store, args.code), 0
+        return ok(campaign_life.lining_status(store, args.code))
     if command == "criteria":
         judged = campaign_life.end_criteria(store, args.code, as_of=args.as_of)
         return judged, 1 if judged["should_end"] else 0
     if command == "end":
-        return (
+        return ok(
             campaign_life.end_campaign(
                 store, config.actor, args.code, args.ended_on, args.reason, notes=args.notes
-            ),
-            0,
+            )
         )
-    return (
+    return ok(
         campaign_life.record_power_reading(
             store,
             config.actor,
@@ -183,6 +177,5 @@ def _campaign(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
             ),
             power_tenth_kw=(parse_tenths(args.power_kw, "power (kW)") if args.power_kw else None),
             frequency_hz=args.frequency_hz,
-        ),
-        0,
+        )
     )
