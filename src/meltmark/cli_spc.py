@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import spc, spc_import, spc_stats, specs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_milli
@@ -60,7 +60,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 def _spc(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     command = args.spc_command
     if command == "series-add":
-        return (
+        return ok(
             spc.create_series(
                 store,
                 config.actor,
@@ -73,17 +73,15 @@ def _spc(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
                 lsl_milli=_milli(args.lsl),
                 usl_milli=_milli(args.usl),
                 target_milli=_milli(args.target),
-            ),
-            0,
+            )
         )
     if command == "series-list":
-        rows = spc.list_series(store, args.kind, args.alloy, args.part)
-        return {"series": rows}, 0
+        return ok({"series": spc.list_series(store, args.kind, args.alloy, args.part)})
     if command == "series-retire":
-        return spc.retire_series(store, config.actor, args.code), 0
+        return ok(spc.retire_series(store, config.actor, args.code))
     if command == "point":
         value = _milli(args.value)
-        return (
+        return ok(
             spc_stats.record_point(
                 store,
                 config.actor,
@@ -92,24 +90,17 @@ def _spc(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
                 value or 0,
                 args.measured_at,
                 source_ref=args.source,
-            ),
-            0,
+            )
         )
     if command == "points":
-        return {"points": spc_stats.list_points(store, args.code)}, 0
+        return ok({"points": spc_stats.list_points(store, args.code)})
     if command == "stats":
-        return spc_stats.series_statistics(store, args.code), 0
+        return ok(spc_stats.series_statistics(store, args.code))
     if command == "chart":
         chart = spc_stats.control_chart(store, args.code)
         return chart, 0 if chart["in_control"] else 1
     if command == "capability":
-        return spc_stats.capability_report(store, args.alloy, args.part), 0
+        return ok(spc_stats.capability_report(store, args.alloy, args.part))
     if command == "import-chemistry":
-        return (
-            spc_import.import_chemistry_points(store, config.actor, args.code, args.element),
-            0,
-        )
-    return (
-        spc_import.import_inspection_points(store, config.actor, args.code, args.check),
-        0,
-    )
+        return ok(spc_import.import_chemistry_points(store, config.actor, args.code, args.element))
+    return ok(spc_import.import_inspection_points(store, config.actor, args.code, args.check))
