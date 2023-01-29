@@ -5,8 +5,8 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import cost_rollup, standard_costs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark import cost_rollup, cost_whatif, standard_costs
+from meltmark.cli_common import Handler, group_subparsers, parse_bp_assignments
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents
@@ -35,6 +35,17 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     margin = gsub.add_parser("margin", help="margin by customer, alloy or part")
     margin.add_argument("--by", default="customer", choices=("customer", "alloy", "part"))
     gsub.add_parser("variance", help="standard versus actual variance")
+    whatif = gsub.add_parser("what-if", help="order cost under component adjustments")
+    whatif.add_argument("code")
+    whatif.add_argument(
+        "--adjust",
+        nargs="*",
+        default=[],
+        help="component=bp pairs, e.g. material_mc=1000",
+    )
+    sens = gsub.add_parser("sensitivity", help="rank components by cost impact")
+    sens.add_argument("code")
+    sens.add_argument("--step-bp", type=int, default=1000)
     return {"cost": _cost}
 
 
@@ -82,4 +93,9 @@ def _cost(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
         return cost_rollup.lot_cost(store, args.code), 0
     if command == "margin":
         return cost_rollup.margin_report(store, args.by), 0
+    if command == "what-if":
+        adjustments = parse_bp_assignments(args.adjust, "adjustment")
+        return cost_whatif.scenario(store, args.code, adjustments), 0
+    if command == "sensitivity":
+        return cost_whatif.sensitivity(store, args.code, step_bp=args.step_bp), 0
     return cost_rollup.variance_report(store), 0
