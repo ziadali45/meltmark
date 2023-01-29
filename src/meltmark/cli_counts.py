@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import count_adjust, count_schedules, cycle_counts, specs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -63,67 +63,47 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _count(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     command = args.count_command
+    actor = config.actor
     if command == "create":
-        return (
+        return ok(
             cycle_counts.create_session(
-                store, config.actor, args.code, args.kind, args.scheduled_on, notes=args.notes
-            ),
-            0,
+                store, actor, args.code, args.kind, args.scheduled_on, notes=args.notes
+            )
         )
     if command == "show":
-        return cycle_counts.get_session(store, args.code), 0
+        return ok(cycle_counts.get_session(store, args.code))
     if command == "list":
-        rows = cycle_counts.list_sessions(store, args.status, args.kind)
-        return {"sessions": rows}, 0
+        return ok({"sessions": cycle_counts.list_sessions(store, args.status, args.kind)})
     if command == "record":
-        return (
-            count_adjust.record_count(store, config.actor, args.code, args.item, args.counted),
-            0,
-        )
+        return ok(count_adjust.record_count(store, actor, args.code, args.item, args.counted))
     if command == "investigate":
-        return (
-            count_adjust.investigate(store, config.actor, args.code, args.item, args.finding),
-            0,
-        )
+        return ok(count_adjust.investigate(store, actor, args.code, args.item, args.finding))
     if command == "adjust":
-        return (
-            count_adjust.adjust_line(store, config.actor, args.code, args.item, args.approver),
-            0,
-        )
+        return ok(count_adjust.adjust_line(store, actor, args.code, args.item, args.approver))
     if command == "accept":
-        return (
-            count_adjust.accept_line(store, config.actor, args.code, args.item, args.approver),
-            0,
-        )
+        return ok(count_adjust.accept_line(store, actor, args.code, args.item, args.approver))
     if command == "close":
-        return count_adjust.close_session(store, config.actor, args.code), 0
+        return ok(count_adjust.close_session(store, actor, args.code))
     if command == "schedule-create":
-        return (
+        return ok(
             count_schedules.create_schedule(
                 store,
-                config.actor,
+                actor,
                 args.code,
                 args.kind,
                 args.interval_days,
                 args.first_due_on,
                 notes=args.notes,
-            ),
-            0,
+            )
         )
     if command == "schedule-list":
-        return {"schedules": count_schedules.list_schedules(store, args.status)}, 0
+        return ok({"schedules": count_schedules.list_schedules(store, args.status)})
     if command == "schedule-due":
-        return {"schedules": count_schedules.due_schedules(store, args.as_of)}, 0
+        return ok({"schedules": count_schedules.due_schedules(store, args.as_of)})
     if command == "schedule-run":
-        return (
-            count_schedules.run_schedule(
-                store, config.actor, args.code, args.session_code, args.run_on
-            ),
-            0,
+        return ok(
+            count_schedules.run_schedule(store, actor, args.code, args.session_code, args.run_on)
         )
     if command == "schedule-status":
-        return (
-            count_schedules.set_schedule_status(store, config.actor, args.code, args.status),
-            0,
-        )
-    return count_adjust.accuracy_report(store, args.kind), 0
+        return ok(count_schedules.set_schedule_status(store, actor, args.code, args.status))
+    return ok(count_adjust.accuracy_report(store, args.kind))

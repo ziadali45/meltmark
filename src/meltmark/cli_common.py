@@ -15,6 +15,11 @@ from meltmark.store import Store
 Handler = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
 
 
+def ok(payload: Any) -> tuple[Any, int]:
+    """Successful handler result: payload with exit code 0."""
+    return payload, 0
+
+
 def group_subparsers(
     sub: argparse._SubParsersAction[argparse.ArgumentParser],
     name: str,
