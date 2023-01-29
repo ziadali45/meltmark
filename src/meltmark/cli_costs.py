@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import cost_rollup, cost_whatif, standard_costs
-from meltmark.cli_common import Handler, group_subparsers, parse_bp_assignments
+from meltmark.cli_common import Handler, group_subparsers, ok, parse_bp_assignments
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents
@@ -52,7 +52,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 def _cost(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     command = args.cost_command
     if command == "standard-add":
-        return (
+        return ok(
             standard_costs.create_standard_cost(
                 store,
                 config.actor,
@@ -66,36 +66,35 @@ def _cost(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 tooling_cents=parse_cents(args.tooling),
                 overhead_bp=parse_bp(args.overhead_pct),
                 alloy_code=args.alloy,
-            ),
-            0,
+            )
         )
     if command == "standard-list":
-        rows = standard_costs.list_standard_costs(store, args.part, args.status)
-        return {"standard_costs": rows}, 0
+        return ok(
+            {"standard_costs": standard_costs.list_standard_costs(store, args.part, args.status)}
+        )
     if command == "standard-retire":
-        return standard_costs.retire_standard_cost(store, config.actor, args.code), 0
+        return ok(standard_costs.retire_standard_cost(store, config.actor, args.code))
     if command == "rates-set":
-        return (
+        return ok(
             standard_costs.set_cost_rates(
                 store,
                 config.actor,
                 args.code,
                 lab_reading_cents=parse_cents(args.lab_reading),
                 overhead_bp=parse_bp(args.overhead_pct),
-            ),
-            0,
+            )
         )
     if command == "rates":
-        return standard_costs.active_cost_rates(store), 0
+        return ok(standard_costs.active_cost_rates(store))
     if command == "order":
-        return cost_rollup.order_cost(store, args.code), 0
+        return ok(cost_rollup.order_cost(store, args.code))
     if command == "lot":
-        return cost_rollup.lot_cost(store, args.code), 0
+        return ok(cost_rollup.lot_cost(store, args.code))
     if command == "margin":
-        return cost_rollup.margin_report(store, args.by), 0
+        return ok(cost_rollup.margin_report(store, args.by))
     if command == "what-if":
         adjustments = parse_bp_assignments(args.adjust, "adjustment")
-        return cost_whatif.scenario(store, args.code, adjustments), 0
+        return ok(cost_whatif.scenario(store, args.code, adjustments))
     if command == "sensitivity":
-        return cost_whatif.sensitivity(store, args.code, step_bp=args.step_bp), 0
-    return cost_rollup.variance_report(store), 0
+        return ok(cost_whatif.sensitivity(store, args.code, step_bp=args.step_bp))
+    return ok(cost_rollup.variance_report(store))
