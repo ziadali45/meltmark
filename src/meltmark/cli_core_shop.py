@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import core_inventory, core_shop, specs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_grams
@@ -83,7 +83,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 def _core_shop(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     command = args.core_shop_command
     if command == "machine-add":
-        return (
+        return ok(
             core_shop.create_machine(
                 store,
                 config.actor,
@@ -91,15 +91,14 @@ def _core_shop(store: Store, config: Config, args: argparse.Namespace) -> tuple[
                 args.name,
                 args.kind,
                 capacity_per_hour=args.capacity_per_hour,
-            ),
-            0,
+            )
         )
     if command == "machines":
-        return {"machines": core_shop.list_machines(store, args.status)}, 0
+        return ok({"machines": core_shop.list_machines(store, args.status)})
     if command == "machine-set-status":
-        return core_shop.set_machine_status(store, config.actor, args.code, args.status), 0
+        return ok(core_shop.set_machine_status(store, config.actor, args.code, args.status))
     if command == "recipe-add":
-        return (
+        return ok(
             core_shop.create_recipe(
                 store,
                 config.actor,
@@ -110,15 +109,14 @@ def _core_shop(store: Store, config: Config, args: argparse.Namespace) -> tuple[
                 moisture_bp=parse_bp(args.moisture_pct),
                 cure_temp_c=args.cure_temp_c,
                 cure_minutes=args.cure_minutes,
-            ),
-            0,
+            )
         )
     if command == "recipes":
-        return {"recipes": core_shop.list_recipes(store, args.status)}, 0
+        return ok({"recipes": core_shop.list_recipes(store, args.status)})
     if command == "recipe-retire":
-        return core_shop.retire_recipe(store, config.actor, args.code), 0
+        return ok(core_shop.retire_recipe(store, config.actor, args.code))
     if command == "produce":
-        return (
+        return ok(
             core_shop.record_production(
                 store,
                 config.actor,
@@ -131,16 +129,14 @@ def _core_shop(store: Store, config: Config, args: argparse.Namespace) -> tuple[
                 recipe_code=args.recipe,
                 core_box_code=args.core_box,
                 sand_g=parse_grams(args.sand_kg),
-            ),
-            0,
+            )
         )
     if command == "production":
-        return core_shop.get_production(store, args.code), 0
+        return ok(core_shop.get_production(store, args.code))
     if command == "production-list":
-        rows = core_shop.list_production(store, args.part, args.machine)
-        return {"production": rows}, 0
+        return ok({"production": core_shop.list_production(store, args.part, args.machine)})
     if command == "defect":
-        return (
+        return ok(
             core_inventory.record_defect(
                 store,
                 config.actor,
@@ -149,20 +145,17 @@ def _core_shop(store: Store, config: Config, args: argparse.Namespace) -> tuple[
                 args.reason,
                 args.quantity,
                 notes=args.notes,
-            ),
-            0,
+            )
         )
     if command == "defects":
-        return core_inventory.defect_report(store, args.part), 0
+        return ok(core_inventory.defect_report(store, args.part))
     if command == "inventory":
-        stock = core_inventory.core_inventory(store, args.part)
-        return {"inventory": stock}, 0
+        return ok({"inventory": core_inventory.core_inventory(store, args.part)})
     if command == "issue":
-        return (
+        return ok(
             core_inventory.issue_cores(
                 store, config.actor, args.code, args.part, args.mold, args.quantity, args.issued_on
-            ),
-            0,
+            )
         )
     if command == "check":
         result = core_inventory.assembly_check(
@@ -176,5 +169,4 @@ def _core_shop(store: Store, config: Config, args: argparse.Namespace) -> tuple[
             part_number=args.part,
         )
         return result, 0 if result["verdict"] == "pass" else 1
-    check_rows = core_inventory.list_assembly_checks(store, args.mold, args.verdict)
-    return {"checks": check_rows}, 0
+    return ok({"checks": core_inventory.list_assembly_checks(store, args.mold, args.verdict)})
