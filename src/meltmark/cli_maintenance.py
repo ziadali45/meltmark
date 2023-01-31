@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import maintenance, specs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -59,7 +59,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _plan(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.plan_command == "add":
-        return (
+        return ok(
             maintenance.create_plan(
                 store,
                 config.actor,
@@ -71,19 +71,18 @@ def _plan(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 interval_heats=args.interval_heats,
                 lining_threshold=args.lining_threshold,
                 at=args.at,
-            ),
-            0,
+            )
         )
     if args.plan_command == "list":
-        return {"maintenance_plans": maintenance.list_plans(store, args.as_of)}, 0
+        return ok({"maintenance_plans": maintenance.list_plans(store, args.as_of)})
     if args.plan_command == "retire":
-        return maintenance.retire_plan(store, config.actor, args.code), 0
-    return maintenance.generate_due(store, config.actor, args.as_of), 0
+        return ok(maintenance.retire_plan(store, config.actor, args.code))
+    return ok(maintenance.generate_due(store, config.actor, args.as_of))
 
 
 def _work(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.work_command == "add":
-        return (
+        return ok(
             maintenance.create_work_order(
                 store,
                 config.actor,
@@ -94,17 +93,16 @@ def _work(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 args.title,
                 due_at=args.due_at,
                 notes=args.notes,
-            ),
-            0,
+            )
         )
     if args.work_command == "show":
-        return maintenance.get_work_order(store, args.code), 0
+        return ok(maintenance.get_work_order(store, args.code))
     if args.work_command == "list":
-        return {"work_orders": maintenance.list_work_orders(store, args.status, args.asset)}, 0
+        return ok({"work_orders": maintenance.list_work_orders(store, args.status, args.asset)})
     if args.work_command == "start":
-        return maintenance.start_work_order(store, config.actor, args.code, at=args.at), 0
+        return ok(maintenance.start_work_order(store, config.actor, args.code, at=args.at))
     if args.work_command == "complete":
-        return (
+        return ok(
             maintenance.complete_work_order(
                 store,
                 config.actor,
@@ -112,11 +110,10 @@ def _work(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 downtime_minutes=args.downtime_minutes,
                 at=args.at,
                 notes=args.notes,
-            ),
-            0,
+            )
         )
     if args.work_command == "cancel":
-        return maintenance.cancel_work_order(store, config.actor, args.code), 0
+        return ok(maintenance.cancel_work_order(store, config.actor, args.code))
     if args.work_command == "overdue":
-        return maintenance.overdue_report(store, args.as_of), 0
-    return {"relinings": maintenance.list_relinings(store, args.asset)}, 0
+        return ok(maintenance.overdue_report(store, args.as_of))
+    return ok({"relinings": maintenance.list_relinings(store, args.asset)})
