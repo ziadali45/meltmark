@@ -7,9 +7,8 @@ import argparse
 from typing import Any
 
 from meltmark import lab, specs
-from meltmark.cli_common import Handler, group_subparsers, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, ok, parse_int_assignments
 from meltmark.config import Config
-from meltmark.errors import ValidationError
 from meltmark.store import Store
 from meltmark.units import parse_bp
 
@@ -53,14 +52,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 
 def _elements(items: list[str]) -> dict[str, int]:
-    parsed = parse_assignments(items, "element")
-    elements: dict[str, int] = {}
-    for element, ppm in parsed.items():
-        try:
-            elements[element] = int(ppm)
-        except ValueError as exc:
-            raise ValidationError(f"{element} ppm must be an integer, got {ppm!r}") from exc
-    return elements
+    return parse_int_assignments(items, "element ppm", "an integer")
 
 
 def _lab(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
@@ -77,11 +69,11 @@ def _lab(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
         )
         return result, 0 if result["comparison"]["passed"] else 1
     if args.lab_command == "reading-list":
-        return {"readings": lab.list_readings(store, args.heat, args.kind)}, 0
+        return ok({"readings": lab.list_readings(store, args.heat, args.kind)})
     if args.lab_command in ("correction-plan", "correction-record"):
         target = parse_bp(args.target) if args.target else None
         if args.lab_command == "correction-plan":
-            return (
+            return ok(
                 lab.plan_correction(
                     store,
                     args.heat,
@@ -89,10 +81,9 @@ def _lab(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
                     parse_bp(args.grade),
                     parse_bp(args.recovery),
                     target,
-                ),
-                0,
+                )
             )
-        return (
+        return ok(
             lab.record_correction(
                 store,
                 config.actor,
@@ -102,17 +93,15 @@ def _lab(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
                 grade_bp=parse_bp(args.grade),
                 recovery_bp=parse_bp(args.recovery),
                 target_bp=target,
-            ),
-            0,
+            )
         )
     if args.lab_command == "decide":
-        return (
-            lab.decide_heat(store, config.actor, args.code, args.heat, args.decision, args.reason),
-            0,
+        return ok(
+            lab.decide_heat(store, config.actor, args.code, args.heat, args.decision, args.reason)
         )
     if args.lab_command == "status":
         status = lab.heat_lab_status(store, args.heat)
         return status, 1 if status["pour_blocked"] else 0
     if args.lot:
-        return lab.lot_certificate(store, args.code), 0
-    return lab.certificate_of_analysis(store, args.code), 0
+        return ok(lab.lot_certificate(store, args.code))
+    return ok(lab.certificate_of_analysis(store, args.code))
