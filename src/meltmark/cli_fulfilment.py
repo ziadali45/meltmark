@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import fulfilment, shipments, specs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
@@ -49,14 +49,13 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 def _shipment(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     command = args.shipment_command
     if command == "add":
-        return (
+        return ok(
             shipments.create_shipment(
                 store, config.actor, args.code, args.customer, args.carrier, args.reference
-            ),
-            0,
+            )
         )
     if command == "line-add":
-        return (
+        return ok(
             shipments.add_shipment_line(
                 store,
                 config.actor,
@@ -64,19 +63,18 @@ def _shipment(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
                 args.lot,
                 args.quantity,
                 packing_g=parse_grams(args.packing_kg),
-            ),
-            0,
+            )
         )
     if command == "show":
-        return shipments.get_shipment(store, args.code), 0
+        return ok(shipments.get_shipment(store, args.code))
     if command == "list":
-        return {"shipments": shipments.list_shipments(store, args.status, args.customer)}, 0
+        return ok({"shipments": shipments.list_shipments(store, args.status, args.customer)})
     if command == "dispatch":
-        return shipments.dispatch_shipment(store, config.actor, args.code, args.at), 0
+        return ok(shipments.dispatch_shipment(store, config.actor, args.code, args.at))
     if command == "deliver":
-        return shipments.deliver_shipment(store, config.actor, args.code, args.at), 0
+        return ok(shipments.deliver_shipment(store, config.actor, args.code, args.at))
     if command == "cancel":
-        return shipments.cancel_shipment(store, config.actor, args.code), 0
+        return ok(shipments.cancel_shipment(store, config.actor, args.code))
     if command == "fulfilment":
-        return fulfilment.fulfilment_report(store, args.as_of), 0
-    return fulfilment.backorder_report(store, args.as_of), 0
+        return ok(fulfilment.fulfilment_report(store, args.as_of))
+    return ok(fulfilment.backorder_report(store, args.as_of))
