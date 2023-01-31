@@ -7,7 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import crew, specs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -86,7 +86,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _employee(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.employee_command == "add":
-        return (
+        return ok(
             crew.create_employee(
                 store,
                 config.actor,
@@ -95,24 +95,22 @@ def _employee(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
                 args.role,
                 parse_cents(args.rate_per_minute),
                 hired_on=args.hired_on,
-            ),
-            0,
+            )
         )
     if args.employee_command == "show":
-        return crew.get_employee(store, args.code), 0
+        return ok(crew.get_employee(store, args.code))
     if args.employee_command == "list":
-        return {"employees": crew.list_employees(store, args.role, args.status)}, 0
+        return ok({"employees": crew.list_employees(store, args.role, args.status)})
     if args.employee_command == "set-status":
-        return crew.set_employee_status(store, config.actor, args.code, args.status), 0
-    return (
-        crew.certify_skill(store, config.actor, args.code, args.skill, args.level, args.until),
-        0,
+        return ok(crew.set_employee_status(store, config.actor, args.code, args.status))
+    return ok(
+        crew.certify_skill(store, config.actor, args.code, args.skill, args.level, args.until)
     )
 
 
 def _shift(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.shift_command == "add":
-        return (
+        return ok(
             crew.create_shift(
                 store,
                 config.actor,
@@ -120,24 +118,22 @@ def _shift(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
                 args.name,
                 _minute_of_day(args.start),
                 _minute_of_day(args.end),
-            ),
-            0,
+            )
         )
     if args.shift_command == "list":
-        return {"shifts": crew.list_shifts(store)}, 0
+        return ok({"shifts": crew.list_shifts(store)})
     if args.shift_command == "roster":
-        return (
+        return ok(
             crew.roster_employee(
                 store, config.actor, args.code, args.employee, args.shift, args.date
-            ),
-            0,
+            )
         )
-    return {"roster": crew.list_roster(store, args.date, args.employee)}, 0
+    return ok({"roster": crew.list_roster(store, args.date, args.employee)})
 
 
 def _labour(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.labour_command == "book":
-        return (
+        return ok(
             crew.book_labour(
                 store,
                 config.actor,
@@ -148,13 +144,11 @@ def _labour(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
                 args.minutes,
                 args.date,
                 step=args.step,
-            ),
-            0,
+            )
         )
     if args.labour_command == "list":
-        return {
-            "bookings": crew.list_bookings(store, args.employee, args.target_kind, args.date)
-        }, 0
+        bookings = crew.list_bookings(store, args.employee, args.target_kind, args.date)
+        return ok({"bookings": bookings})
     if args.labour_command == "order-cost":
-        return crew.labour_cost_for_order(store, args.order), 0
-    return crew.labour_report(store, args.start_date, args.end_date), 0
+        return ok(crew.labour_cost_for_order(store, args.order))
+    return ok(crew.labour_report(store, args.start_date, args.end_date))
