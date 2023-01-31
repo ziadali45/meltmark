@@ -8,7 +8,7 @@ import argparse
 from typing import Any
 
 from meltmark import inspection_plans, inspections, nonconformances, specs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -95,7 +95,7 @@ def _limit(kind: str, text: str | None) -> int | None:
 
 def _plan(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.plan_command == "add":
-        return (
+        return ok(
             inspection_plans.create_plan(
                 store,
                 config.actor,
@@ -104,11 +104,10 @@ def _plan(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 args.alloy,
                 revision=args.revision,
                 sample_size=args.sample_size,
-            ),
-            0,
+            )
         )
     if args.plan_command == "check-add":
-        return (
+        return ok(
             inspection_plans.add_check(
                 store,
                 config.actor,
@@ -118,22 +117,18 @@ def _plan(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 min_value=_limit(args.kind, args.min),
                 max_value=_limit(args.kind, args.max),
                 nominal_value=_limit(args.kind, args.nominal),
-            ),
-            0,
+            )
         )
     if args.plan_command == "show":
-        return inspection_plans.get_plan(store, args.code), 0
+        return ok(inspection_plans.get_plan(store, args.code))
     if args.plan_command == "list":
-        return {"plans": inspection_plans.list_plans(store, args.status, args.part)}, 0
-    return inspection_plans.set_plan_status(store, config.actor, args.code, args.status), 0
+        return ok({"plans": inspection_plans.list_plans(store, args.status, args.part)})
+    return ok(inspection_plans.set_plan_status(store, config.actor, args.code, args.status))
 
 
 def _inspection(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.inspection_command == "open":
-        return (
-            inspections.open_inspection(store, config.actor, args.code, args.lot, args.plan),
-            0,
-        )
+        return ok(inspections.open_inspection(store, config.actor, args.code, args.lot, args.plan))
     if args.inspection_command == "record":
         if args.measured_mm is not None and args.measured_hb is not None:
             raise ValidationError("give one measured value, in mm or HB, not both")
@@ -142,7 +137,7 @@ def _inspection(store: Store, config: Config, args: argparse.Namespace) -> tuple
             if args.measured_mm is not None
             else args.measured_hb
         )
-        return (
+        return ok(
             inspections.record_result(
                 store,
                 config.actor,
@@ -151,23 +146,21 @@ def _inspection(store: Store, config: Config, args: argparse.Namespace) -> tuple
                 measured_value=measured,
                 verdict=args.verdict,
                 note=args.note,
-            ),
-            0,
+            )
         )
     if args.inspection_command == "decide":
-        return (
-            inspections.decide(store, config.actor, args.code, args.decision, reason=args.reason),
-            0,
+        return ok(
+            inspections.decide(store, config.actor, args.code, args.decision, reason=args.reason)
         )
     if args.inspection_command == "show":
-        return inspections.get_inspection(store, args.code), 0
+        return ok(inspections.get_inspection(store, args.code))
     listed = inspections.list_inspections(store, status=args.status, lot_code=args.lot)
-    return {"inspections": listed}, 0
+    return ok({"inspections": listed})
 
 
 def _ncr(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.ncr_command == "raise":
-        return (
+        return ok(
             nonconformances.raise_ncr(
                 store,
                 config.actor,
@@ -177,16 +170,14 @@ def _ncr(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
                 args.severity,
                 args.description,
                 inspection_code=args.inspection,
-            ),
-            0,
+            )
         )
     if args.ncr_command == "show":
-        return nonconformances.get_ncr(store, args.code), 0
+        return ok(nonconformances.get_ncr(store, args.code))
     if args.ncr_command == "list":
-        return {"nonconformances": nonconformances.list_ncrs(store, args.status, args.lot)}, 0
-    return (
+        return ok({"nonconformances": nonconformances.list_ncrs(store, args.status, args.lot)})
+    return ok(
         nonconformances.close_ncr(
             store, config.actor, args.code, args.disposition, closure_note=args.note
-        ),
-        0,
+        )
     )

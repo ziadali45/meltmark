@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import energy, specs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_kwh
@@ -49,7 +49,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _meter(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.meter_command == "add":
-        return (
+        return ok(
             energy.record_meter(
                 store,
                 config.actor,
@@ -57,15 +57,14 @@ def _meter(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
                 args.asset,
                 parse_kwh(args.reading_kwh),
                 at=args.at,
-            ),
-            0,
+            )
         )
-    return {"meter_readings": energy.list_meters(store, args.asset_kind, args.asset)}, 0
+    return ok({"meter_readings": energy.list_meters(store, args.asset_kind, args.asset)})
 
 
 def _energy(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.energy_command == "record":
-        return (
+        return ok(
             energy.record_energy(
                 store,
                 config.actor,
@@ -74,11 +73,10 @@ def _energy(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
                 parse_kwh(args.kwh),
                 price_cents_per_kwh=parse_cents(args.price_per_kwh),
                 at=args.at,
-            ),
-            0,
+            )
         )
     if args.energy_command == "list":
-        return {"energy_entries": energy.list_energy(store, args.source, args.asset)}, 0
+        return ok({"energy_entries": energy.list_energy(store, args.source, args.asset)})
     if args.energy_command == "per-tonne":
-        return energy.per_tonne(store, args.since, args.until), 0
-    return energy.allocation_by_order(store, args.since, args.until), 0
+        return ok(energy.per_tonne(store, args.since, args.until))
+    return ok(energy.allocation_by_order(store, args.since, args.until))
