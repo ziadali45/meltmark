@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import heats, orders, specs
-from meltmark.cli_common import Handler, group_subparsers, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, ok, parse_assignments
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
@@ -65,7 +65,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _order(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.order_command == "add":
-        return (
+        return ok(
             orders.create_order(
                 store,
                 config.actor,
@@ -79,25 +79,24 @@ def _order(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
                 tooling_code=args.tooling,
                 revision=args.revision,
                 due_date=args.due_date,
-            ),
-            0,
+            )
         )
     if args.order_command == "show":
-        return orders.get_order(store, args.code), 0
+        return ok(orders.get_order(store, args.code))
     if args.order_command == "list":
-        return {"orders": orders.list_orders(store, args.status, args.search)}, 0
-    return orders.transition(store, config.actor, args.code, args.status), 0
+        return ok({"orders": orders.list_orders(store, args.status, args.search)})
+    return ok(orders.transition(store, config.actor, args.code, args.status))
 
 
 def _heat(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.heat_command == "add":
-        return heats.create_heat(store, config.actor, args.code, args.furnace, args.alloy), 0
+        return ok(heats.create_heat(store, config.actor, args.code, args.furnace, args.alloy))
     if args.heat_command == "show":
-        return heats.get_heat(store, args.code), 0
+        return ok(heats.get_heat(store, args.code))
     if args.heat_command == "list":
-        return {"heats": heats.list_heats(store, args.status, args.alloy)}, 0
+        return ok({"heats": heats.list_heats(store, args.status, args.alloy)})
     if args.heat_command == "charge-add":
-        return (
+        return ok(
             heats.add_charge(
                 store,
                 config.actor,
@@ -106,13 +105,12 @@ def _heat(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 args.description,
                 parse_grams(args.mass_kg),
                 parse_cents(args.cost_per_kg),
-            ),
-            0,
+            )
         )
     if args.heat_command == "transition":
-        return heats.transition(store, config.actor, args.code, args.status), 0
+        return ok(heats.transition(store, config.actor, args.code, args.status))
     if args.heat_command == "outcome":
-        return (
+        return ok(
             heats.record_outcome(
                 store,
                 config.actor,
@@ -120,8 +118,7 @@ def _heat(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 parse_grams(args.poured_kg),
                 parse_grams(args.good_kg),
                 parse_grams(args.returns_kg),
-            ),
-            0,
+            )
         )
     recipe = {kind: parse_bp(pct) for kind, pct in parse_assignments(args.recipe, "recipe").items()}
-    return {"plan": heats.plan_charge(parse_grams(args.total_kg), recipe)}, 0
+    return ok({"plan": heats.plan_charge(parse_grams(args.total_kg), recipe)})
