@@ -57,8 +57,7 @@ def record_payment(
 
 
 def get_payment(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "payment code")
-    payment = store.one_or_raise(_SELECT + "WHERE p.code = ?", (cleaned,), "payment", cleaned)
+    payment = store.by_code(_SELECT + "WHERE p.code = ?", code, "payment")
     payment["allocations"] = store.rows(
         "SELECT i.code AS invoice_code, pa.amount_cents FROM payment_allocations pa "
         "JOIN invoices i ON i.id = pa.invoice_id WHERE pa.payment_id = ? "

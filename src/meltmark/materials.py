@@ -100,8 +100,7 @@ def create_lot(
 
 
 def get_lot(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "material lot code")
-    row = store.one_or_raise(_SELECT + "WHERE m.code = ?", (code,), "material lot", code)
+    row = store.by_code(_SELECT + "WHERE m.code = ?", code, "material lot")
     row["chemistry"] = store.rows(
         "SELECT element, bp FROM material_chemistry WHERE lot_id = ? ORDER BY element",
         (row["id"],),

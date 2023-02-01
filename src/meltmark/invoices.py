@@ -160,8 +160,7 @@ def _wanted_lines(
 
 
 def get_invoice(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "invoice code")
-    invoice = store.one_or_raise(_SELECT + "WHERE i.code = ?", (cleaned,), "invoice", cleaned)
+    invoice = store.by_code(_SELECT + "WHERE i.code = ?", code, "invoice")
     invoice["lines"] = store.rows(
         "SELECT il.*, l.code AS lot_code, o.code AS order_code, o.part_number "
         "FROM invoice_lines il JOIN shipment_lines sl ON sl.id = il.shipment_line_id "

@@ -120,8 +120,7 @@ def shakeout_lot(
 
 
 def get_lot(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "lot code")
-    row = store.one_or_raise(_SELECT + "WHERE l.code = ?", (code,), "lot", code)
+    row = store.by_code(_SELECT + "WHERE l.code = ?", code, "lot")
     row = _with_lot_scrap_share(row)
     row["route"] = store.rows(
         "SELECT step, sequence, attempt, status, operator, started_at, completed_at, "

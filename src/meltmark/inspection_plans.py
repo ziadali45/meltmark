@@ -46,8 +46,7 @@ def create_plan(
 
 
 def get_plan(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "plan code")
-    plan = store.one_or_raise(_PLAN_SQL + " WHERE p.code = ?", (code,), "inspection plan", code)
+    plan = store.by_code(_PLAN_SQL + " WHERE p.code = ?", code, "inspection plan", "plan code")
     plan["checks"] = store.rows(
         "SELECT * FROM plan_checks WHERE plan_id = ? ORDER BY id", (plan["id"],)
     )

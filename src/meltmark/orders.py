@@ -93,9 +93,7 @@ def create_order(
 
 
 def get_order(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "order code")
-    row = store.one_or_raise(_SELECT + "WHERE o.code = ?", (code,), "order", code)
-    return _with_order_totals(row)
+    return _with_order_totals(store.by_code(_SELECT + "WHERE o.code = ?", code, "order"))
 
 
 def list_orders(

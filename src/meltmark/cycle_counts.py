@@ -57,13 +57,7 @@ def create_session(
 
 
 def get_session(store: Store, code: str) -> dict[str, Any]:
-    session_code = clean_code(code, "count session code")
-    session = store.one_or_raise(
-        "SELECT * FROM count_sessions WHERE code = ?",
-        (session_code,),
-        "count session",
-        session_code,
-    )
+    session = store.by_code("SELECT * FROM count_sessions WHERE code = ?", code, "count session")
     session["lines"] = store.rows(
         "SELECT item_kind, item_code, expected_qty, counted_qty, unit, "
         "status, investigation, approved_by, "
