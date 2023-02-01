@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import data_quality, shop_reports
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -33,8 +33,8 @@ def _audit(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
         "campaigns": shop_reports.campaign_health,
     }
     if args.quality_command in reports:
-        return reports[args.quality_command](store), 0
+        return ok(reports[args.quality_command](store))
     if args.quality_command == "checks":
-        return {"checks": data_quality.check_names()}, 0
+        return ok({"checks": data_quality.check_names()})
     result = data_quality.audit(store, severity=args.severity)
     return result, 1 if result["by_severity"].get("error") else 0
