@@ -7,7 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import sand, specs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_deci_kpa, parse_grams
@@ -66,7 +66,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _sand(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.sand_command == "add":
-        return (
+        return ok(
             sand.create_batch(
                 store,
                 config.actor,
@@ -81,15 +81,14 @@ def _sand(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 ),
                 clay_bp=(parse_bp(args.clay_min), parse_bp(args.clay_max)),
                 cost_cents_per_kg=parse_cents(args.cost_per_kg),
-            ),
-            0,
+            )
         )
     if args.sand_command == "show":
-        return sand.get_batch(store, args.code), 0
+        return ok(sand.get_batch(store, args.code))
     if args.sand_command == "list":
-        return {"sand_batches": sand.list_batches(store, args.kind, args.status, args.search)}, 0
+        return ok({"sand_batches": sand.list_batches(store, args.kind, args.status, args.search)})
     if args.sand_command == "set-status":
-        return sand.set_batch_status(store, config.actor, args.code, args.status), 0
+        return ok(sand.set_batch_status(store, config.actor, args.code, args.status))
     if args.sand_command == "test-add":
         result = sand.record_test(
             store,
@@ -105,20 +104,18 @@ def _sand(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
         )
         return result, 0 if result["verdict"] == "in_spec" else 1
     if args.sand_command == "test-list":
-        return {"sand_tests": sand.list_tests(store, args.batch, args.verdict)}, 0
+        return ok({"sand_tests": sand.list_tests(store, args.batch, args.verdict)})
     if args.sand_command == "event":
         mass = parse_grams(args.mass_kg)
-        return (
+        return ok(
             sand.record_event(
                 store, config.actor, args.code, args.batch, args.kind, mass, notes=args.notes
-            ),
-            0,
+            )
         )
     if args.sand_command == "consume":
-        return (
+        return ok(
             sand.consume_for_mold(
                 store, config.actor, args.mold, args.batch, parse_grams(args.mass_kg)
-            ),
-            0,
+            )
         )
-    return sand.mold_sand_cost(store, args.mold), 0
+    return ok(sand.mold_sand_cost(store, args.mold))
