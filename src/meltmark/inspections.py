@@ -60,8 +60,7 @@ def open_inspection(
 
 
 def get_inspection(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "inspection code")
-    inspection = store.one_or_raise(_SELECT + " WHERE i.code = ?", (code,), "inspection", code)
+    inspection = store.by_code(_SELECT + " WHERE i.code = ?", code, "inspection")
     inspection["results"] = store.rows(
         "SELECT r.*, c.name AS check_name, c.kind AS check_kind, "
         "c.min_value, c.max_value, c.nominal_value "

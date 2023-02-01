@@ -73,9 +73,8 @@ def create_plan(
 
 
 def get_plan(store: Store, code: str, as_of: str | None = None) -> dict[str, Any]:
-    code = clean_code(code, "plan code")
-    row = store.one_or_raise(
-        "SELECT * FROM maintenance_plans WHERE code = ?", (code,), "maintenance plan", code
+    row = store.by_code(
+        "SELECT * FROM maintenance_plans WHERE code = ?", code, "maintenance plan", "plan code"
     )
     row["due_reasons"] = _due_reasons(store, row, as_of or utc_now())
     row["due"] = bool(row["due_reasons"]) and row["status"] == "active"
@@ -228,13 +227,11 @@ def create_work_order(
 
 
 def get_work_order(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "work order code")
-    row = store.one_or_raise(
+    row = store.by_code(
         "SELECT w.*, p.code AS plan_code FROM work_orders w "
         "LEFT JOIN maintenance_plans p ON p.id = w.plan_id WHERE w.code = ?",
-        (code,),
-        "work order",
         code,
+        "work order",
     )
     row["allowed_transitions"] = list(specs.WORK_ORDER_TRANSITIONS[row["status"]])
     return row
