@@ -52,10 +52,7 @@ def create_unit(
 
 
 def get_unit(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "treatment unit code")
-    return store.one_or_raise(
-        "SELECT * FROM treatment_units WHERE code = ?", (code,), "treatment unit", code
-    )
+    return store.by_code("SELECT * FROM treatment_units WHERE code = ?", code, "treatment unit")
 
 
 def list_units(store: Store, status: str | None = None) -> list[dict[str, Any]]:
