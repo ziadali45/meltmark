@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import goods_receipts, purchasing, specs, supplier_reports, suppliers
-from meltmark.cli_common import Handler, group_subparsers, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, ok, parse_assignments
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
@@ -74,7 +74,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _supplier(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.supplier_command == "add":
-        return (
+        return ok(
             suppliers.create_supplier(
                 store,
                 config.actor,
@@ -83,29 +83,27 @@ def _supplier(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
                 args.contact,
                 args.lead_time_days,
                 args.payment_terms_days,
-            ),
-            0,
+            )
         )
     if args.supplier_command == "show":
-        return suppliers.get_supplier(store, args.code), 0
+        return ok(suppliers.get_supplier(store, args.code))
     if args.supplier_command == "list":
-        return {"suppliers": suppliers.list_suppliers(store, args.status, args.search)}, 0
+        return ok({"suppliers": suppliers.list_suppliers(store, args.status, args.search)})
     if args.supplier_command == "performance":
-        return supplier_reports.supplier_performance(store, args.since, args.until), 0
-    return suppliers.set_supplier_status(store, config.actor, args.code, args.status), 0
+        return ok(supplier_reports.supplier_performance(store, args.since, args.until))
+    return ok(suppliers.set_supplier_status(store, config.actor, args.code, args.status))
 
 
 def _purchase(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     command = args.purchase_command
     if command == "add":
-        return (
+        return ok(
             purchasing.create_purchase_order(
                 store, config.actor, args.code, args.supplier, args.expected_date, args.notes
-            ),
-            0,
+            )
         )
     if command == "line-add":
-        return (
+        return ok(
             purchasing.add_po_line(
                 store,
                 config.actor,
@@ -116,26 +114,24 @@ def _purchase(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
                 grade=args.grade,
                 alloy_code=args.alloy,
                 delivery_date=args.delivery_date,
-            ),
-            0,
+            )
         )
     if command == "show":
-        return purchasing.get_purchase_order(store, args.code), 0
+        return ok(purchasing.get_purchase_order(store, args.code))
     if command == "list":
-        return {
-            "purchase_orders": purchasing.list_purchase_orders(store, args.status, args.supplier)
-        }, 0
+        orders = purchasing.list_purchase_orders(store, args.status, args.supplier)
+        return ok({"purchase_orders": orders})
     if command == "send":
-        return purchasing.send_purchase_order(store, config.actor, args.code, args.at), 0
+        return ok(purchasing.send_purchase_order(store, config.actor, args.code, args.at))
     if command == "cancel":
-        return purchasing.cancel_purchase_order(store, config.actor, args.code), 0
+        return ok(purchasing.cancel_purchase_order(store, config.actor, args.code))
     if command == "receipts":
-        return {"receipts": goods_receipts.list_receipts(store, args.purchase_order)}, 0
+        return ok({"receipts": goods_receipts.list_receipts(store, args.purchase_order)})
     chemistry = {
         element: parse_bp(pct)
         for element, pct in parse_assignments(args.chemistry, "chemistry").items()
     }
-    return (
+    return ok(
         goods_receipts.receive_goods(
             store,
             config.actor,
@@ -148,6 +144,5 @@ def _purchase(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
             chemistry_bp=chemistry or None,
             reorder_g=parse_grams(args.reorder_kg),
             at=args.at,
-        ),
-        0,
+        )
     )
