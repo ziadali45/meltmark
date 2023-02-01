@@ -81,8 +81,7 @@ def create_credit_note(
 
 
 def get_credit_note(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "credit note code")
-    return store.one_or_raise(_SELECT + "WHERE cn.code = ?", (cleaned,), "credit note", cleaned)
+    return store.by_code(_SELECT + "WHERE cn.code = ?", code, "credit note")
 
 
 def list_credit_notes(

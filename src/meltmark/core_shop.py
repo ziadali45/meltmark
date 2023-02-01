@@ -39,15 +39,13 @@ def create_machine(
 
 
 def get_machine(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "core machine code")
-    return store.one_or_raise(
+    return store.by_code(
         "SELECT m.*, COUNT(p.id) AS production_batches, "
         "COALESCE(SUM(p.quantity_good), 0) AS cores_made "
         "FROM core_machines m LEFT JOIN core_production p ON p.machine_id = m.id "
         "WHERE m.code = ? GROUP BY m.id",
-        (cleaned,),
+        code,
         "core machine",
-        cleaned,
     )
 
 
@@ -129,14 +127,12 @@ def create_recipe(
 
 
 def get_recipe(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "core recipe code")
-    recipe = store.one_or_raise(
+    recipe = store.by_code(
         "SELECT r.*, COUNT(p.id) AS production_batches FROM core_recipes r "
         "LEFT JOIN core_production p ON p.recipe_id = r.id "
         "WHERE r.code = ? GROUP BY r.id",
-        (cleaned,),
+        code,
         "core recipe",
-        cleaned,
     )
     recipe["binder_per_kg_sand_g"] = recipe["binder_bp"] // 10
     return recipe
@@ -242,16 +238,14 @@ def record_production(
 
 
 def get_production(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "core production code")
-    batch = store.one_or_raise(
+    batch = store.by_code(
         "SELECT p.*, m.code AS machine_code, r.code AS recipe_code, "
         "t.code AS core_box_code FROM core_production p "
         "LEFT JOIN core_machines m ON m.id = p.machine_id "
         "LEFT JOIN core_recipes r ON r.id = p.recipe_id "
         "LEFT JOIN tooling t ON t.id = p.core_box_id WHERE p.code = ?",
-        (cleaned,),
+        code,
         "core production",
-        cleaned,
     )
     total = batch["quantity_good"] + batch["quantity_scrap"]
     batch["quantity_total"] = total

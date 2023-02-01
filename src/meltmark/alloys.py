@@ -38,8 +38,7 @@ def create_alloy(
 
 
 def get_alloy(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "alloy code")
-    row = store.one_or_raise("SELECT * FROM alloys WHERE code = ?", (code,), "alloy", code)
+    row = store.by_code("SELECT * FROM alloys WHERE code = ?", code, "alloy")
     row["chemistry"] = store.rows(
         "SELECT element, min_bp, max_bp, target_bp FROM chemistry "
         "WHERE alloy_id = ? ORDER BY element",

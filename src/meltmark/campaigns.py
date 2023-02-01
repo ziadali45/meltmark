@@ -40,16 +40,15 @@ def create_refractory(
 
 
 def get_refractory(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "refractory code")
-    return store.one_or_raise(
+    return store.by_code(
         "SELECT r.*, COALESCE(SUM(c.mass_g), 0) AS consumed_g, "
         "COALESCE(SUM(c.cost_cents), 0) AS consumed_cost_cents "
         "FROM refractory_materials r "
         "LEFT JOIN refractory_consumption c ON c.material_id = r.id "
         "WHERE r.code = ? GROUP BY r.id",
-        (cleaned,),
+        code,
         "refractory material",
-        cleaned,
+        "refractory code",
     )
 
 
@@ -175,14 +174,13 @@ def _decorate_campaign(store: Store, row: dict[str, Any]) -> dict[str, Any]:
 
 
 def get_campaign(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "campaign code")
-    row = store.one_or_raise(
+    row = store.by_code(
         "SELECT c.*, f.code AS furnace_code, f.lining_heats AS furnace_lining_heats, "
         "f.status AS furnace_status FROM furnace_campaigns c "
         "JOIN furnaces f ON f.id = c.furnace_id WHERE c.code = ?",
-        (cleaned,),
+        code,
         "furnace campaign",
-        cleaned,
+        "campaign code",
     )
     return _decorate_campaign(store, row)
 
