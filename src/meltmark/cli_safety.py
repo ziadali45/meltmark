@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from meltmark import safety, specs
-from meltmark.cli_common import Handler, group_subparsers
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -87,7 +87,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _safety(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.safety_command == "incident-add":
-        return (
+        return ok(
             safety.record_incident(
                 store,
                 config.actor,
@@ -98,20 +98,18 @@ def _safety(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
                 occurred_at=args.occurred_at,
                 location=args.location,
                 employee_code=args.employee,
-            ),
-            0,
+            )
         )
     if args.safety_command == "incident-list":
-        return {"incidents": safety.list_incidents(store, args.status, args.kind)}, 0
+        return ok({"incidents": safety.list_incidents(store, args.status, args.kind)})
     if args.safety_command == "incident-update":
-        return (
+        return ok(
             safety.update_incident(
                 store, config.actor, args.code, args.status, args.corrective_action
-            ),
-            0,
+            )
         )
     if args.safety_command == "permit-add":
-        return (
+        return ok(
             safety.create_permit(
                 store,
                 config.actor,
@@ -123,13 +121,12 @@ def _safety(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
                 issuer=args.issuer,
                 asset_kind=args.asset_kind,
                 asset_code=args.asset_code,
-            ),
-            0,
+            )
         )
     if args.safety_command == "permit-list":
-        return {"permits": safety.list_permits(store, args.as_of, args.kind)}, 0
+        return ok({"permits": safety.list_permits(store, args.as_of, args.kind)})
     if args.safety_command == "permit-set-status":
-        return safety.set_permit_status(store, config.actor, args.code, args.status), 0
+        return ok(safety.set_permit_status(store, config.actor, args.code, args.status))
     if args.safety_command == "emissions-add":
         result = safety.record_emissions(
             store,
@@ -144,14 +141,13 @@ def _safety(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
         )
         return result, 0 if result["verdict"] == "within_limit" else 1
     if args.safety_command == "inspection-schedule":
-        return (
+        return ok(
             safety.schedule_inspection(
                 store, config.actor, args.code, args.equipment_kind, args.equipment, args.due_on
-            ),
-            0,
+            )
         )
     if args.safety_command == "inspection-complete":
-        return (
+        return ok(
             safety.complete_inspection(
                 store,
                 config.actor,
@@ -160,10 +156,9 @@ def _safety(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
                 inspected_on=args.inspected_on,
                 inspector=args.inspector,
                 notes=args.notes,
-            ),
-            0,
+            )
         )
     if args.safety_command == "inspection-list":
         rows = safety.list_inspections(store, args.as_of, args.overdue_only)
         return {"inspections": rows}, 1 if any(r["overdue"] for r in rows) else 0
-    return safety.safety_report(store, args.as_of), 0
+    return ok(safety.safety_report(store, args.as_of))
