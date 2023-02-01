@@ -23,9 +23,7 @@ def create_customer(
 
 
 def get_customer(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "customer code")
-    row = store.one_or_raise("SELECT * FROM customers WHERE code = ?", (code,), "customer", code)
-    return row
+    return store.by_code("SELECT * FROM customers WHERE code = ?", code, "customer")
 
 
 def list_customers(store: Store, search: str | None = None) -> list[dict[str, Any]]:

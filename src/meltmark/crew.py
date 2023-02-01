@@ -42,8 +42,7 @@ def create_employee(
 
 
 def get_employee(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "employee code")
-    row = store.one_or_raise("SELECT * FROM employees WHERE code = ?", (code,), "employee", code)
+    row = store.by_code("SELECT * FROM employees WHERE code = ?", code, "employee")
     row["skills"] = store.rows(
         "SELECT skill, level, certified_until FROM employee_skills "
         "WHERE employee_id = ? ORDER BY skill",
@@ -165,8 +164,7 @@ def shift_duration_minutes(shift: dict[str, Any]) -> int:
 
 
 def get_shift(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "shift code")
-    row = store.one_or_raise("SELECT * FROM shifts WHERE code = ?", (code,), "shift", code)
+    row = store.by_code("SELECT * FROM shifts WHERE code = ?", code, "shift")
     row["duration_minutes"] = shift_duration_minutes(row)
     row["wraps_midnight"] = int(row["end_minute"]) <= int(row["start_minute"])
     return row
