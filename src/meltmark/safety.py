@@ -7,7 +7,7 @@ and reported with expiry and overdue alerts, not invented interlocks."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
@@ -189,13 +189,9 @@ def list_permits(
 
 def set_permit_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.PERMIT_STATUSES, "status")
-    with store.audited(actor, "set_status", "permit", code) as entry:
-        permit = get_permit(store, code)
-        if permit["status"] == status:
-            raise ConflictError(f"permit {permit['code']} is already {status}")
-        store.conn.execute("UPDATE permits SET status = ? WHERE id = ?", (status, permit["id"]))
-        entry.code, entry.detail = permit["code"], f"status={status}"
-    return get_permit(store, code)
+    return transitions.change_status(
+        store, actor, "permit", code, "permits", "permit", get_permit, status
+    )
 
 
 def blocking_permit(

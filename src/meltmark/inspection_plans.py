@@ -5,7 +5,7 @@ NDT and visual checks carry no numeric limits and are judged pass/fail."""
 
 from typing import Any
 
-from meltmark import alloys, specs
+from meltmark import alloys, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, require_positive
@@ -76,15 +76,17 @@ def list_plans(
 
 def set_plan_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.PLAN_STATUSES, "plan status")
-    with store.audited(actor, "set_status", "inspection_plan", code) as entry:
-        entry.detail = status
-        plan = get_plan(store, code)
-        if plan["status"] == status:
-            raise ConflictError(f"plan {plan['code']} is already {status}")
-        store.conn.execute(
-            "UPDATE inspection_plans SET status = ? WHERE id = ?", (status, plan["id"])
-        )
-    return get_plan(store, code)
+    return transitions.change_status(
+        store,
+        actor,
+        "inspection_plan",
+        code,
+        "inspection_plans",
+        "plan",
+        get_plan,
+        status,
+        detail=status,
+    )
 
 
 def add_check(

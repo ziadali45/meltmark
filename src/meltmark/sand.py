@@ -10,7 +10,7 @@ a passing test within a tenth of any range edge warns instead."""
 import sqlite3
 from typing import Any
 
-from meltmark import molds, specs
+from meltmark import molds, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
@@ -137,13 +137,9 @@ def list_batches(
 
 def set_batch_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.SAND_BATCH_STATUSES, "status")
-    with store.audited(actor, "set_status", "sand_batch", code) as entry:
-        batch = get_batch(store, code)
-        if batch["status"] == status:
-            raise ConflictError(f"sand batch {batch['code']} is already {status}")
-        store.conn.execute("UPDATE sand_batches SET status = ? WHERE id = ?", (status, batch["id"]))
-        entry.code, entry.detail = batch["code"], f"status={status}"
-    return get_batch(store, code)
+    return transitions.change_status(
+        store, actor, "sand_batch", code, "sand_batches", "sand batch", get_batch, status
+    )
 
 
 def judge_test(batch: dict[str, Any], measured: dict[str, int]) -> dict[str, Any]:
