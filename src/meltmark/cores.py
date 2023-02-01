@@ -70,9 +70,7 @@ def create_cores(
 
 
 def get_cores(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "core batch code")
-    row = store.one_or_raise(_SELECT + "WHERE c.code = ?", (code,), "core batch", code)
-    return _with_binder_share(row)
+    return _with_binder_share(store.by_code(_SELECT + "WHERE c.code = ?", code, "core batch"))
 
 
 def list_cores(

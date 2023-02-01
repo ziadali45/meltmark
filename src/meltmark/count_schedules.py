@@ -45,13 +45,7 @@ def create_schedule(
 
 
 def get_schedule(store: Store, code: str) -> dict[str, Any]:
-    schedule_code = clean_code(code, "count schedule code")
-    return store.one_or_raise(
-        "SELECT * FROM count_schedules WHERE code = ?",
-        (schedule_code,),
-        "count schedule",
-        schedule_code,
-    )
+    return store.by_code("SELECT * FROM count_schedules WHERE code = ?", code, "count schedule")
 
 
 def list_schedules(store: Store, status: str | None = None) -> list[dict[str, Any]]:
