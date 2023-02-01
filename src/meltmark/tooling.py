@@ -3,8 +3,8 @@ it must then be cast in that alloy."""
 
 from typing import Any
 
-from meltmark import alloys, specs
-from meltmark.errors import ConflictError, ValidationError
+from meltmark import alloys, specs, transitions
+from meltmark.errors import ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text
 
@@ -64,12 +64,15 @@ def list_tooling(
 
 def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.TOOLING_STATUSES, "status")
-    with store.audited(actor, "set_status", "tooling", code) as entry:
-        entry.detail = f"status={status}"
-        tool = get_tooling(store, code)
-        if tool["status"] == status:
-            raise ConflictError(f"tooling {tool['code']} is already {status}")
-        if tool["status"] == "retired":
-            raise ConflictError(f"tooling {tool['code']} is retired and cannot return to service")
-        store.conn.execute("UPDATE tooling SET status = ? WHERE id = ?", (status, tool["id"]))
-    return get_tooling(store, code)
+    return transitions.change_status(
+        store,
+        actor,
+        "tooling",
+        code,
+        "tooling",
+        "tooling",
+        get_tooling,
+        status,
+        final=("retired",),
+        final_suffix=" and cannot return to service",
+    )

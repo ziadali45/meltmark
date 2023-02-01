@@ -3,7 +3,7 @@ roll-ups are judged against, plus lab/overhead rates for actuals."""
 
 from typing import Any
 
-from meltmark import alloys, specs
+from meltmark import alloys, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, require_non_negative
@@ -109,16 +109,18 @@ def standard_for_part(
 
 
 def retire_standard_cost(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.audited(actor, "retire", "standard_cost", code) as entry:
-        standard = get_standard_cost(store, code)
-        entry.code = standard["code"]
-        if standard["status"] == "retired":
-            raise ConflictError(f"standard cost {standard['code']} is already retired")
-        store.conn.execute(
-            "UPDATE standard_costs SET status = 'retired' WHERE id = ?",
-            (standard["id"],),
-        )
-    return get_standard_cost(store, code)
+    return transitions.change_status(
+        store,
+        actor,
+        "standard_cost",
+        code,
+        "standard_costs",
+        "standard cost",
+        get_standard_cost,
+        "retired",
+        detail="",
+        action="retire",
+    )
 
 
 def list_standard_costs(
