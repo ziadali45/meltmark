@@ -9,7 +9,7 @@ employee is recorded, the actor who entered it stays in the audit."""
 from datetime import date
 from typing import Any
 
-from meltmark import heats, lots, maintenance, orders, specs
+from meltmark import heats, lots, maintenance, orders, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, code_filter, parse_date, require_non_negative
@@ -69,13 +69,9 @@ def list_employees(
 
 def set_employee_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.EMPLOYEE_STATUSES, "status")
-    with store.audited(actor, "set_status", "employee", code) as entry:
-        employee = get_employee(store, code)
-        if employee["status"] == status:
-            raise ConflictError(f"employee {employee['code']} is already {status}")
-        store.conn.execute("UPDATE employees SET status = ? WHERE id = ?", (status, employee["id"]))
-        entry.code, entry.detail = employee["code"], f"status={status}"
-    return get_employee(store, code)
+    return transitions.change_status(
+        store, actor, "employee", code, "employees", "employee", get_employee, status
+    )
 
 
 def certify_skill(
