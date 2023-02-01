@@ -10,7 +10,7 @@ open work still holds it."""
 from datetime import timedelta
 from typing import Any
 
-from meltmark import assets, specs
+from meltmark import assets, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_moment, require_positive
@@ -116,15 +116,18 @@ def _due_reasons(store: Store, plan: dict[str, Any], as_of: str) -> list[str]:
 
 
 def retire_plan(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.audited(actor, "retire", "maintenance_plan", code) as entry:
-        plan = get_plan(store, code)
-        if plan["status"] == "retired":
-            raise ConflictError(f"plan {plan['code']} is already retired")
-        store.conn.execute(
-            "UPDATE maintenance_plans SET status = 'retired' WHERE id = ?", (plan["id"],)
-        )
-        entry.code = plan["code"]
-    return get_plan(store, code)
+    return transitions.change_status(
+        store,
+        actor,
+        "maintenance_plan",
+        code,
+        "maintenance_plans",
+        "plan",
+        get_plan,
+        "retired",
+        detail="",
+        action="retire",
+    )
 
 
 def generate_due(store: Store, actor: str | None, as_of: str | None = None) -> dict[str, Any]:

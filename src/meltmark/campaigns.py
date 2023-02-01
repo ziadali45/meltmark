@@ -9,7 +9,7 @@ the counter heats actually increment when they melt.
 
 from typing import Any
 
-from meltmark import furnaces, specs
+from meltmark import furnaces, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date, require_non_negative
@@ -66,16 +66,18 @@ def list_refractory(store: Store, status: str | None = None) -> list[dict[str, A
 
 
 def retire_refractory(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.audited(actor, "retire", "refractory_material", code) as entry:
-        material = get_refractory(store, code)
-        entry.code = material["code"]
-        if material["status"] == "retired":
-            raise ConflictError(f"refractory {material['code']} is already retired")
-        store.conn.execute(
-            "UPDATE refractory_materials SET status = 'retired' WHERE id = ?",
-            (material["id"],),
-        )
-    return get_refractory(store, code)
+    return transitions.change_status(
+        store,
+        actor,
+        "refractory_material",
+        code,
+        "refractory_materials",
+        "refractory",
+        get_refractory,
+        "retired",
+        detail="",
+        action="retire",
+    )
 
 
 def refractory_by_kind(store: Store) -> list[dict[str, Any]]:

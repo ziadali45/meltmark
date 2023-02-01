@@ -8,7 +8,7 @@ that can drift from the records behind it.
 
 from typing import Any
 
-from meltmark import specs, tooling
+from meltmark import specs, tooling, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date, require_non_negative
@@ -67,18 +67,17 @@ def list_machines(store: Store, status: str | None = None) -> list[dict[str, Any
 
 def set_machine_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.CORE_MACHINE_STATUSES, "machine status")
-    with store.audited(actor, "set_status", "core_machine", code) as entry:
-        machine = get_machine(store, code)
-        entry.code = machine["code"]
-        entry.detail = f"status={status}"
-        if machine["status"] == status:
-            raise ConflictError(f"core machine {machine['code']} is already {status}")
-        if machine["status"] == "retired":
-            raise ConflictError(f"core machine {machine['code']} is retired")
-        store.conn.execute(
-            "UPDATE core_machines SET status = ? WHERE id = ?", (status, machine["id"])
-        )
-    return get_machine(store, code)
+    return transitions.change_status(
+        store,
+        actor,
+        "core_machine",
+        code,
+        "core_machines",
+        "core machine",
+        get_machine,
+        status,
+        final=("retired",),
+    )
 
 
 def create_recipe(
@@ -154,15 +153,18 @@ def list_recipes(store: Store, status: str | None = None) -> list[dict[str, Any]
 
 
 def retire_recipe(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.audited(actor, "retire", "core_recipe", code) as entry:
-        recipe = get_recipe(store, code)
-        entry.code = recipe["code"]
-        if recipe["status"] == "retired":
-            raise ConflictError(f"core recipe {recipe['code']} is already retired")
-        store.conn.execute(
-            "UPDATE core_recipes SET status = 'retired' WHERE id = ?", (recipe["id"],)
-        )
-    return get_recipe(store, code)
+    return transitions.change_status(
+        store,
+        actor,
+        "core_recipe",
+        code,
+        "core_recipes",
+        "core recipe",
+        get_recipe,
+        "retired",
+        detail="",
+        action="retire",
+    )
 
 
 def recipe_binder_g(recipe: dict[str, Any], sand_g: int) -> int:

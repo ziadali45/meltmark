@@ -27,9 +27,10 @@ def change_status(
     final: tuple[str, ...] = (),
     final_suffix: str = "",
     detail: str | None = None,
+    action: str = "set_status",
 ) -> dict[str, Any]:
     """Move one row to ``status`` under audit, refusing no-ops/finals."""
-    with store.audited(actor, "set_status", entity, code) as entry:
+    with store.audited(actor, action, entity, code) as entry:
         row = getter(store, code)
         entry.code = row["code"]
         entry.detail = detail if detail is not None else f"status={status}"
