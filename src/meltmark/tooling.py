@@ -39,13 +39,11 @@ def create_tooling(
 
 
 def get_tooling(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "tooling code")
-    return store.one_or_raise(
+    return store.by_code(
         "SELECT t.*, a.code AS alloy_code FROM tooling t "
         "LEFT JOIN alloys a ON a.id = t.alloy_id WHERE t.code = ?",
-        (code,),
-        "tooling",
         code,
+        "tooling",
     )
 
 

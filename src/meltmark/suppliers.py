@@ -37,10 +37,7 @@ def create_supplier(
 
 
 def get_supplier(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "supplier code")
-    return store.one_or_raise(
-        "SELECT * FROM suppliers WHERE code = ?", (cleaned,), "supplier", cleaned
-    )
+    return store.by_code("SELECT * FROM suppliers WHERE code = ?", code, "supplier")
 
 
 def require_active_supplier(store: Store, code: str) -> dict[str, Any]:
