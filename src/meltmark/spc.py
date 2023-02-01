@@ -9,8 +9,8 @@ binary floating-point rounding.
 
 from typing import Any
 
-from meltmark import alloys, specs
-from meltmark.errors import ConflictError, ValidationError
+from meltmark import alloys, specs, transitions
+from meltmark.errors import ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text
 
@@ -99,13 +99,18 @@ def list_series(
 
 
 def retire_series(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.audited(actor, "retire", "spc_series", code) as entry:
-        series = get_series(store, code)
-        entry.code = series["code"]
-        if series["status"] == "retired":
-            raise ConflictError(f"SPC series {series['code']} is already retired")
-        store.conn.execute("UPDATE spc_series SET status = 'retired' WHERE id = ?", (series["id"],))
-    return get_series(store, series["code"])
+    return transitions.change_status(
+        store,
+        actor,
+        "spc_series",
+        code,
+        "spc_series",
+        "SPC series",
+        get_series,
+        "retired",
+        detail="",
+        action="retire",
+    )
 
 
 def series_by_kind(store: Store) -> list[dict[str, Any]]:
