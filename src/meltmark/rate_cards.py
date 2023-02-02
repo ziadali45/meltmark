@@ -62,8 +62,7 @@ def create_rate_card(
 
 
 def get_rate_card(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "rate card code")
-    return store.one_or_raise("SELECT * FROM rate_cards WHERE code = ?", (code,), "rate card", code)
+    return store.by_code("SELECT * FROM rate_cards WHERE code = ?", code, "rate card")
 
 
 def require_active_rate_card(store: Store, code: str) -> dict[str, Any]:

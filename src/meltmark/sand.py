@@ -102,10 +102,7 @@ def _latest_test(store: Store, batch_id: int) -> dict[str, Any] | None:
 
 
 def get_batch(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "sand batch code")
-    row = store.one_or_raise(
-        "SELECT * FROM sand_batches WHERE code = ?", (code,), "sand batch", code
-    )
+    row = store.by_code("SELECT * FROM sand_batches WHERE code = ?", code, "sand batch")
     row["latest_test"] = _latest_test(store, int(row["id"]))
     row["usable"] = (
         row["status"] == "active"
@@ -231,13 +228,11 @@ def record_test(
 
 
 def get_test(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "sand test code")
-    return store.one_or_raise(
+    return store.by_code(
         "SELECT t.*, b.code AS batch_code FROM sand_tests t "
         "JOIN sand_batches b ON b.id = t.batch_id WHERE t.code = ?",
-        (code,),
-        "sand test",
         code,
+        "sand test",
     )
 
 
