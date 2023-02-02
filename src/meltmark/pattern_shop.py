@@ -138,14 +138,13 @@ def record_inspection(
 
 
 def get_inspection(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "inspection code")
-    return store.one_or_raise(
+    return store.by_code(
         "SELECT i.*, t.code AS tooling_code, t.status AS tooling_status "
         "FROM tooling_inspections i JOIN tooling t ON t.id = i.tooling_id "
         "WHERE i.code = ?",
-        (cleaned,),
+        code,
         "tooling inspection",
-        cleaned,
+        "inspection code",
     )
 
 
@@ -241,14 +240,13 @@ def open_repair(
 
 
 def get_repair(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "repair code")
-    return store.one_or_raise(
+    return store.by_code(
         "SELECT r.*, t.code AS tooling_code, t.status AS tooling_status "
         "FROM tooling_repairs r JOIN tooling t ON t.id = r.tooling_id "
         "WHERE r.code = ?",
-        (cleaned,),
+        code,
         "tooling repair",
-        cleaned,
+        "repair code",
     )
 
 
