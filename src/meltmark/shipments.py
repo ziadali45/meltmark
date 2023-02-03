@@ -121,8 +121,7 @@ def add_shipment_line(
 
 
 def _shipment_row(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "shipment code")
-    return store.one_or_raise(_SELECT + "WHERE s.code = ?", (cleaned,), "shipment", cleaned)
+    return store.by_code(_SELECT + "WHERE s.code = ?", code, "shipment")
 
 
 def shipment_lines(store: Store, shipment_id: int) -> list[dict[str, Any]]:
