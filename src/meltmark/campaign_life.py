@@ -270,12 +270,10 @@ def record_power_reading(
 
 
 def get_power_reading(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "power reading code")
-    return store.one_or_raise(
+    return store.by_code(
         "SELECT p.*, f.code AS furnace_code, h.code AS heat_code "
         "FROM power_readings p JOIN furnaces f ON f.id = p.furnace_id "
         "LEFT JOIN heats h ON h.id = p.heat_id WHERE p.code = ?",
-        (cleaned,),
+        code,
         "power reading",
-        cleaned,
     )

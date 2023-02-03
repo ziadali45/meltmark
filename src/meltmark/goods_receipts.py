@@ -106,10 +106,7 @@ def receive_goods(
 
 
 def get_receipt(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "goods receipt code")
-    return store.one_or_raise(
-        _RECEIPT_SELECT + "WHERE g.code = ?", (cleaned,), "goods receipt", cleaned
-    )
+    return store.by_code(_RECEIPT_SELECT + "WHERE g.code = ?", code, "goods receipt")
 
 
 def list_receipts(store: Store, purchase_order_code: str | None = None) -> list[dict[str, Any]]:
