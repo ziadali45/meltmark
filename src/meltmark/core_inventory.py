@@ -191,13 +191,11 @@ def assembly_check(
 
 
 def get_assembly_check(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "assembly check code")
-    check = store.one_or_raise(
+    check = store.by_code(
         "SELECT c.*, m.code AS mold_code FROM core_assembly_checks c "
         "JOIN molds m ON m.id = c.mold_id WHERE c.code = ?",
-        (cleaned,),
+        code,
         "assembly check",
-        cleaned,
     )
     check["variance"] = check["found_cores"] - check["required_cores"]
     return check
