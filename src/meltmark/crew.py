@@ -351,17 +351,15 @@ def book_labour(
 
 
 def get_booking(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "labour booking code")
-    row = store.one_or_raise(
+    row = store.by_code(
         "SELECT b.*, e.code AS employee_code, h.code AS heat_code, "
         "o.code AS order_code, w.code AS work_order_code, l.code AS lot_code "
         "FROM labour_bookings b JOIN employees e ON e.id = b.employee_id "
         "LEFT JOIN heats h ON h.id = b.heat_id LEFT JOIN orders o ON o.id = b.order_id "
         "LEFT JOIN work_orders w ON w.id = b.work_order_id "
         "LEFT JOIN lots l ON l.id = b.lot_id WHERE b.code = ?",
-        (code,),
-        "labour booking",
         code,
+        "labour booking",
     )
     row["cost_cents"] = int(row["cost_milli_cents"]) // 1000
     row["cost_remainder_milli_cents"] = int(row["cost_milli_cents"]) % 1000

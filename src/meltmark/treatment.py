@@ -168,8 +168,7 @@ def schedule_cycle(
 
 
 def get_cycle(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "cycle code")
-    row = store.one_or_raise(_CYCLE_SELECT + "WHERE c.code = ?", (code,), "treatment cycle", code)
+    row = store.by_code(_CYCLE_SELECT + "WHERE c.code = ?", code, "treatment cycle", "cycle code")
     row["planned_minutes"] = (
         int(
             (
