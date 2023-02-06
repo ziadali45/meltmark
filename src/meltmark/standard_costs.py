@@ -81,13 +81,11 @@ def create_standard_cost(
 
 
 def get_standard_cost(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "standard cost code")
-    row = store.one_or_raise(
+    row = store.by_code(
         "SELECT s.*, a.code AS alloy_code FROM standard_costs s "
         "LEFT JOIN alloys a ON a.id = s.alloy_id WHERE s.code = ?",
-        (cleaned,),
+        code,
         "standard cost",
-        cleaned,
     )
     return _total(row)
 
