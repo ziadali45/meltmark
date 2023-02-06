@@ -76,10 +76,7 @@ def create_series(
 
 
 def get_series(store: Store, code: str) -> dict[str, Any]:
-    series_code = clean_code(code, "SPC series code")
-    return store.one_or_raise(
-        _SELECT + "WHERE s.code = ? GROUP BY s.id", (series_code,), "SPC series", series_code
-    )
+    return store.by_code(_SELECT + "WHERE s.code = ? GROUP BY s.id", code, "SPC series")
 
 
 def list_series(
