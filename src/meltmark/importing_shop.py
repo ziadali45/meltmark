@@ -8,7 +8,7 @@ from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
-from meltmark.bundle_rows import Field, Handler, recorded_handler, recorded_section
+from meltmark.bundle_rows import Field, Handler, recorded_section
 
 # References several shop sections share, declared once.
 _TOOLING_REF: Field = ("tooling_id", "ref", "tooling", "tooling_code")
@@ -265,131 +265,113 @@ CAMPAIGN_SECTIONS: tuple[tuple[str, Handler], ...] = (
 
 
 SPC_COUNT_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    (
+    recorded_section(
         "spc_series",
-        recorded_handler(
-            "spc_series",
-            "spc_series",
+        "spc_series",
+        (
+            _CODE,
+            ("name", "text"),
+            ("kind", "member", specs.SPC_KINDS, None),
+            _ALLOY_REF,
+            ("part_number", "text0"),
+            ("unit", "text0"),
+            ("lsl_milli", "opt_int"),
+            ("usl_milli", "opt_int"),
+            ("target_milli", "opt_int"),
+            ("status", "member", specs.SPC_STATUSES, "active"),
+        ),
+        nested_specs=(
             (
-                _CODE,
-                ("name", "text"),
-                ("kind", "member", specs.SPC_KINDS, None),
-                _ALLOY_REF,
-                ("part_number", "text0"),
-                ("unit", "text0"),
-                ("lsl_milli", "opt_int"),
-                ("usl_milli", "opt_int"),
-                ("target_milli", "opt_int"),
-                ("status", "member", specs.SPC_STATUSES, "active"),
-            ),
-            nested_specs=(
+                "points",
+                "spc_point",
+                "series_id",
                 (
-                    "points",
-                    "spc_point",
-                    "series_id",
-                    (
-                        _CODE,
-                        ("value_milli", "int"),
-                        ("measured_at", "text"),
-                        ("source_ref", "text0"),
-                        _ACTOR,
-                    ),
+                    _CODE,
+                    ("value_milli", "int"),
+                    ("measured_at", "text"),
+                    ("source_ref", "text0"),
+                    _ACTOR,
                 ),
             ),
         ),
     ),
-    (
+    recorded_section(
         "count_sessions",
-        recorded_handler(
-            "count_sessions",
-            "count_session",
+        "count_session",
+        (
+            _CODE,
+            ("kind", "member", specs.COUNT_KINDS, None),
+            ("status", "member", specs.COUNT_SESSION_STATUSES, "scheduled"),
+            ("scheduled_on", "text"),
+            ("counted_by", "text0"),
+            _NOTES,
+            ("closed_at", "opt_text"),
+        ),
+        nested_specs=(
             (
-                _CODE,
-                ("kind", "member", specs.COUNT_KINDS, None),
-                ("status", "member", specs.COUNT_SESSION_STATUSES, "scheduled"),
-                ("scheduled_on", "text"),
-                ("counted_by", "text0"),
-                _NOTES,
-                ("closed_at", "opt_text"),
-            ),
-            nested_specs=(
+                "lines",
+                "count_line",
+                "session_id",
                 (
-                    "lines",
-                    "count_line",
-                    "session_id",
-                    (
-                        ("item_kind", "member", specs.COUNT_ITEM_KINDS, None),
-                        ("item_code", "text"),
-                        ("expected_qty", "int"),
-                        ("counted_qty", "opt_int"),
-                        ("unit", "text0"),
-                        ("status", "member", specs.COUNT_LINE_STATUSES, "pending"),
-                        ("investigation", "text0"),
-                        ("approved_by", "text0"),
-                    ),
+                    ("item_kind", "member", specs.COUNT_ITEM_KINDS, None),
+                    ("item_code", "text"),
+                    ("expected_qty", "int"),
+                    ("counted_qty", "opt_int"),
+                    ("unit", "text0"),
+                    ("status", "member", specs.COUNT_LINE_STATUSES, "pending"),
+                    ("investigation", "text0"),
+                    ("approved_by", "text0"),
                 ),
             ),
         ),
     ),
-    (
+    recorded_section(
         "inventory_adjustments",
-        recorded_handler(
-            "inventory_adjustments",
-            "inventory_adjustment",
-            (
-                _CODE,
-                ("item_kind", "member", specs.COUNT_ITEM_KINDS, None),
-                ("item_code", "text"),
-                ("delta_qty", "int"),
-                ("reason", "text"),
-                ("approved_by", "text"),
-                _ACTOR,
-            ),
+        "inventory_adjustment",
+        (
+            _CODE,
+            ("item_kind", "member", specs.COUNT_ITEM_KINDS, None),
+            ("item_code", "text"),
+            ("delta_qty", "int"),
+            ("reason", "text"),
+            ("approved_by", "text"),
+            _ACTOR,
         ),
     ),
-    (
+    recorded_section(
         "standard_costs",
-        recorded_handler(
-            "standard_costs",
-            "standard_cost",
-            (
-                _CODE,
-                ("part_number", "text"),
-                _ALLOY_REF,
-                ("material_cents", "int0"),
-                ("sand_cents", "int0"),
-                ("lab_cents", "int0"),
-                ("labour_cents", "int0"),
-                ("energy_cents", "int0"),
-                ("tooling_cents", "int0"),
-                ("overhead_bp", "int0"),
-                _ACTIVE_STANDARD,
-            ),
+        "standard_cost",
+        (
+            _CODE,
+            ("part_number", "text"),
+            _ALLOY_REF,
+            ("material_cents", "int0"),
+            ("sand_cents", "int0"),
+            ("lab_cents", "int0"),
+            ("labour_cents", "int0"),
+            ("energy_cents", "int0"),
+            ("tooling_cents", "int0"),
+            ("overhead_bp", "int0"),
+            _ACTIVE_STANDARD,
         ),
     ),
-    (
+    recorded_section(
         "cost_rates",
-        recorded_handler(
-            "cost_rates",
-            "cost_rates",
-            (_CODE, ("lab_reading_cents", "int0"), ("overhead_bp", "int0"), _ACTIVE_STANDARD),
-        ),
+        "cost_rates",
+        (_CODE, ("lab_reading_cents", "int0"), ("overhead_bp", "int0"), _ACTIVE_STANDARD),
     ),
-    (
+    recorded_section(
         "count_schedules",
-        recorded_handler(
-            "count_schedules",
-            "count_schedule",
-            (
-                ("status", "member", ("active", "paused"), "active"),
-                _CODE,
-                _ACTOR,
-                _NOTES,
-                ("item_kind", "member", specs.COUNT_KINDS, None),
-                ("next_due_on", "text"),
-                ("interval_days", "int"),
-                ("last_session_code", "opt_text"),
-            ),
+        "count_schedule",
+        (
+            ("status", "member", ("active", "paused"), "active"),
+            _CODE,
+            _ACTOR,
+            _NOTES,
+            ("item_kind", "member", specs.COUNT_KINDS, None),
+            ("next_due_on", "text"),
+            ("interval_days", "int"),
+            ("last_session_code", "opt_text"),
         ),
     ),
 )
