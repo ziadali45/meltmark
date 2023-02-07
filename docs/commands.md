@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (317)
+## Commands (321)
 
 | Command | Purpose |
 | --- | --- |
@@ -59,6 +59,10 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `pattern usage CODE` | Castings credited to a tool |
 | `pattern amortisation CODE` | Tooling cost per casting and life remaining |
 | `pattern retire CODE --reason` | Retire a tool with a reason |
+| `pattern forecast CODE --as-of` | Project tooling life exhaustion at recorded usage rate |
+| `pattern fleet-forecast --as-of [--within-days]` | All tools by projected exhaustion; exit 1 when a decision is due |
+| `pattern overdue-inspections --as-of` | Tools owing an inspection; exit 1 when any |
+| `pattern repair-burden` | Repair spend against purchase price; exit 1 when repairs exceed purchase |
 | `core-shop machine-add --code --name --kind [--capacity-per-hour]` | Add a core machine |
 | `core-shop machines [--status]` | List core machines |
 | `core-shop machine-set-status CODE available\|maintenance\|retired` | Set core machine status |

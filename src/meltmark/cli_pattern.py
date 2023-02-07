@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import pattern_dimensions, pattern_shop, specs, tooling_life
+from meltmark import pattern_dimensions, pattern_shop, specs, tooling_forecast, tooling_life
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.errors import ValidationError
@@ -82,6 +82,15 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     retire.add_argument("code")
     retire.add_argument("--reason", required=True, choices=specs.TOOLING_RETIREMENT_REASONS)
     retire.add_argument("--notes", default="")
+    forecast = psub.add_parser("forecast", help="project tooling life exhaustion")
+    forecast.add_argument("code")
+    forecast.add_argument("--as-of", required=True)
+    fleet = psub.add_parser("fleet-forecast", help="all tools by projected exhaustion")
+    fleet.add_argument("--as-of", required=True)
+    fleet.add_argument("--within-days", type=int, default=180)
+    overdue = psub.add_parser("overdue-inspections", help="tools owing an inspection")
+    overdue.add_argument("--as-of", required=True)
+    psub.add_parser("repair-burden", help="repair spend against purchase price")
     return {"pattern": _pattern}
 
 
@@ -138,6 +147,17 @@ def _pattern_dimensions_usage(
                 store, config.actor, args.code, args.reason, notes=args.notes
             )
         )
+    if command == "forecast":
+        return ok(tooling_forecast.forecast(store, args.code, args.as_of))
+    if command == "fleet-forecast":
+        fleet = tooling_forecast.fleet_forecast(store, args.as_of, args.within_days)
+        return fleet, 1 if fleet["decision_due_count"] else 0
+    if command == "overdue-inspections":
+        overdue = tooling_forecast.overdue_inspections(store, args.as_of)
+        return overdue, 1 if overdue["overdue_count"] else 0
+    if command == "repair-burden":
+        burden = tooling_forecast.repair_burden(store)
+        return burden, 1 if burden["exceeding_count"] else 0
     return None
 
 
