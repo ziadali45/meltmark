@@ -103,100 +103,85 @@ PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
 
 
 CORE_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    (
+    recorded_section(
         "core_machines",
-        recorded_handler(
-            "core_machines",
-            "core_machine",
-            (
-                _CODE,
-                ("name", "text"),
-                ("kind", "member", specs.CORE_MACHINE_KINDS, None),
-                ("status", "member", specs.CORE_MACHINE_STATUSES, "available"),
-                ("capacity_per_hour", "int0"),
-            ),
+        "core_machine",
+        (
+            _CODE,
+            ("name", "text"),
+            ("kind", "member", specs.CORE_MACHINE_KINDS, None),
+            ("status", "member", specs.CORE_MACHINE_STATUSES, "available"),
+            ("capacity_per_hour", "int0"),
         ),
     ),
-    (
+    recorded_section(
         "core_recipes",
-        recorded_handler(
-            "core_recipes",
-            "core_recipe",
-            (
-                _CODE,
-                ("name", "text"),
-                ("binder_kind", "member", specs.BINDER_KINDS, None),
-                ("binder_bp", "int"),
-                ("moisture_bp", "int0"),
-                ("cure_temp_c", "opt_int"),
-                ("cure_minutes", "opt_int"),
-                ("status", "member", specs.CORE_RECIPE_STATUSES, "active"),
-            ),
+        "core_recipe",
+        (
+            _CODE,
+            ("name", "text"),
+            ("binder_kind", "member", specs.BINDER_KINDS, None),
+            ("binder_bp", "int"),
+            ("moisture_bp", "int0"),
+            ("cure_temp_c", "opt_int"),
+            ("cure_minutes", "opt_int"),
+            ("status", "member", specs.CORE_RECIPE_STATUSES, "active"),
         ),
     ),
-    (
+    recorded_section(
         "core_production",
-        recorded_handler(
-            "core_production",
-            "core_production",
+        "core_production",
+        (
+            _CODE,
+            ("machine_id", "opt_ref", "core_machine", "machine_code"),
+            ("recipe_id", "opt_ref", "core_recipe", "recipe_code"),
+            ("core_box_id", "opt_ref", "tooling", "core_box_code"),
+            ("part_number", "text"),
+            ("quantity_good", "int"),
+            ("quantity_scrap", "int0"),
+            ("sand_g", "int0"),
+            ("produced_on", "text"),
+            _ACTOR,
+        ),
+        nested_specs=(
             (
-                _CODE,
-                ("machine_id", "opt_ref", "core_machine", "machine_code"),
-                ("recipe_id", "opt_ref", "core_recipe", "recipe_code"),
-                ("core_box_id", "opt_ref", "tooling", "core_box_code"),
-                ("part_number", "text"),
-                ("quantity_good", "int"),
-                ("quantity_scrap", "int0"),
-                ("sand_g", "int0"),
-                ("produced_on", "text"),
-                _ACTOR,
-            ),
-            nested_specs=(
+                "defects",
+                "core_defect",
+                "production_id",
                 (
-                    "defects",
-                    "core_defect",
-                    "production_id",
-                    (
-                        _CODE,
-                        ("reason", "member", specs.CORE_DEFECT_REASONS, None),
-                        ("quantity", "int"),
-                        _NOTES,
-                    ),
+                    _CODE,
+                    ("reason", "member", specs.CORE_DEFECT_REASONS, None),
+                    ("quantity", "int"),
+                    _NOTES,
                 ),
             ),
         ),
     ),
-    (
+    recorded_section(
         "core_issues",
-        recorded_handler(
-            "core_issues",
-            "core_issue",
-            (
-                _CODE,
-                ("part_number", "text"),
-                _MOLD_REF,
-                ("quantity", "int"),
-                ("issued_on", "text"),
-                _ACTOR,
-            ),
+        "core_issue",
+        (
+            _CODE,
+            ("part_number", "text"),
+            _MOLD_REF,
+            ("quantity", "int"),
+            ("issued_on", "text"),
+            _ACTOR,
         ),
     ),
-    (
+    recorded_section(
         "core_assembly_checks",
-        recorded_handler(
-            "core_assembly_checks",
-            "core_assembly_check",
-            (
-                _CODE,
-                _MOLD_REF,
-                ("part_number", "text0"),
-                ("required_cores", "int"),
-                ("found_cores", "int"),
-                ("verdict", "member", ("pass", "fail"), None),
-                ("checked_on", "text"),
-                ("notes", "text0"),
-                _ACTOR,
-            ),
+        "core_assembly_check",
+        (
+            _CODE,
+            _MOLD_REF,
+            ("part_number", "text0"),
+            ("required_cores", "int"),
+            ("found_cores", "int"),
+            ("verdict", "member", ("pass", "fail"), None),
+            ("checked_on", "text"),
+            ("notes", "text0"),
+            _ACTOR,
         ),
     ),
 )
