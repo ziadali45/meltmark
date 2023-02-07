@@ -11,7 +11,15 @@ from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
-from meltmark.bundle_rows import Handler, insert_recorded, nested, recorded_handler, resolve, row
+from meltmark.bundle_rows import (
+    Handler,
+    insert_recorded,
+    nested,
+    recorded_handler,
+    recorded_section,
+    resolve,
+    row,
+)
 from meltmark.bundle_rows import integer as _int
 from meltmark.bundle_rows import member as _member
 from meltmark.bundle_rows import opt_int as _opt_int
@@ -21,133 +29,112 @@ from meltmark.errors import NotFoundError
 from meltmark.store import Store, utc_now
 
 DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    (
+    recorded_section(
         "sand_batches",
-        recorded_handler(
-            "sand_batches",
-            "sand_batch",
-            (
-                _CODE,
-                ("name", "text"),
-                ("kind", "member", specs.SAND_KINDS, None),
-                ("status", "member", specs.SAND_BATCH_STATUSES, "active"),
-                ("stock_g", "int0"),
-                ("cost_cents_per_kg", "int0"),
-                ("moisture_min_bp", "int"),
-                ("moisture_max_bp", "int"),
-                ("permeability_min", "int"),
-                ("permeability_max", "int"),
-                ("green_strength_min_dkpa", "int"),
-                ("green_strength_max_dkpa", "int"),
-                ("clay_min_bp", "int"),
-                ("clay_max_bp", "int"),
-            ),
+        "sand_batch",
+        (
+            _CODE,
+            ("name", "text"),
+            ("kind", "member", specs.SAND_KINDS, None),
+            ("status", "member", specs.SAND_BATCH_STATUSES, "active"),
+            ("stock_g", "int0"),
+            ("cost_cents_per_kg", "int0"),
+            ("moisture_min_bp", "int"),
+            ("moisture_max_bp", "int"),
+            ("permeability_min", "int"),
+            ("permeability_max", "int"),
+            ("green_strength_min_dkpa", "int"),
+            ("green_strength_max_dkpa", "int"),
+            ("clay_min_bp", "int"),
+            ("clay_max_bp", "int"),
         ),
     ),
-    (
+    recorded_section(
         "sand_tests",
-        recorded_handler(
-            "sand_tests",
-            "sand_test",
-            (
-                _CODE,
-                ("batch_id", "ref", "sand_batch", "batch_code"),
-                ("moisture_bp", "int"),
-                ("permeability", "int"),
-                ("green_strength_dkpa", "int"),
-                ("clay_bp", "int"),
-                ("verdict", "member", specs.SAND_VERDICTS, None),
-                ("tested_at", "text"),
-                _ACTOR,
-                _NOTES,
-            ),
+        "sand_test",
+        (
+            _CODE,
+            ("batch_id", "ref", "sand_batch", "batch_code"),
+            ("moisture_bp", "int"),
+            ("permeability", "int"),
+            ("green_strength_dkpa", "int"),
+            ("clay_bp", "int"),
+            ("verdict", "member", specs.SAND_VERDICTS, None),
+            ("tested_at", "text"),
+            _ACTOR,
+            _NOTES,
         ),
     ),
-    (
+    recorded_section(
         "sand_events",
-        recorded_handler(
-            "sand_events",
-            "sand_event",
-            (
-                _CODE,
-                ("batch_id", "ref", "sand_batch", "batch_code"),
-                ("kind", "member", specs.SAND_EVENT_KINDS, None),
-                ("mass_g", "int"),
-                _NOTES,
-                ("mold_id", "opt_ref", "mold", "mold_code"),
-                _ACTOR,
-            ),
+        "sand_event",
+        (
+            _CODE,
+            ("batch_id", "ref", "sand_batch", "batch_code"),
+            ("kind", "member", specs.SAND_EVENT_KINDS, None),
+            ("mass_g", "int"),
+            _NOTES,
+            ("mold_id", "opt_ref", "mold", "mold_code"),
+            _ACTOR,
         ),
     ),
-    (
+    recorded_section(
         "mold_sand_consumption",
-        recorded_handler(
-            "mold_sand_consumption",
-            "mold_sand_consumption",
-            (
-                ("mold_id", "ref", "mold", "mold_code"),
-                ("batch_id", "ref", "sand_batch", "batch_code"),
-                ("mass_g", "int"),
-                ("cost_milli_cents", "int0"),
-                ("test_code", "text0"),
-                _ACTOR,
-            ),
-            audit_field="mold_code",
+        "mold_sand_consumption",
+        (
+            ("mold_id", "ref", "mold", "mold_code"),
+            ("batch_id", "ref", "sand_batch", "batch_code"),
+            ("mass_g", "int"),
+            ("cost_milli_cents", "int0"),
+            ("test_code", "text0"),
+            _ACTOR,
         ),
+        audit_field="mold_code",
     ),
-    (
+    recorded_section(
         "spectrometer_readings",
-        recorded_handler(
-            "spectrometer_readings",
-            "spectrometer_reading",
+        "spectrometer_reading",
+        (
+            _CODE,
+            ("heat_id", "ref", "heat", "heat_code"),
+            ("sample_kind", "member", specs.SAMPLE_KINDS, None),
+            ("taken_at", "text"),
+            _ACTOR,
+            _NOTES,
+        ),
+        nested_specs=(
             (
-                _CODE,
-                ("heat_id", "ref", "heat", "heat_code"),
-                ("sample_kind", "member", specs.SAMPLE_KINDS, None),
-                ("taken_at", "text"),
-                _ACTOR,
-                _NOTES,
-            ),
-            nested_specs=(
-                (
-                    "elements",
-                    "reading_element",
-                    "reading_id",
-                    (("element", "element"), ("ppm", "int")),
-                ),
+                "elements",
+                "reading_element",
+                "reading_id",
+                (("element", "element"), ("ppm", "int")),
             ),
         ),
     ),
-    (
+    recorded_section(
         "heat_decisions",
-        recorded_handler(
-            "heat_decisions",
-            "heat_decision",
-            (
-                _CODE,
-                ("heat_id", "ref", "heat", "heat_code"),
-                ("reading_id", "opt_ref", "spectrometer_reading", "reading_code"),
-                ("decision", "member", specs.HEAT_DECISIONS, None),
-                ("reason", "text0"),
-                _ACTOR,
-            ),
+        "heat_decision",
+        (
+            _CODE,
+            ("heat_id", "ref", "heat", "heat_code"),
+            ("reading_id", "opt_ref", "spectrometer_reading", "reading_code"),
+            ("decision", "member", specs.HEAT_DECISIONS, None),
+            ("reason", "text0"),
+            _ACTOR,
         ),
     ),
-    (
+    recorded_section(
         "correction_additions",
-        recorded_handler(
-            "correction_additions",
-            "correction_addition",
-            (
-                _CODE,
-                ("heat_id", "ref", "heat", "heat_code"),
-                ("element", "element"),
-                ("grams", "int"),
-                ("grade_bp", "int"),
-                ("recovery_bp", "int"),
-                ("predicted_ppm", "int"),
-                _ACTOR,
-            ),
+        "correction_addition",
+        (
+            _CODE,
+            ("heat_id", "ref", "heat", "heat_code"),
+            ("element", "element"),
+            ("grams", "int"),
+            ("grade_bp", "int"),
+            ("recovery_bp", "int"),
+            ("predicted_ppm", "int"),
+            _ACTOR,
         ),
     ),
 )
