@@ -99,3 +99,59 @@ def fleet_forecast(store: Store, as_of: str, within_days: int = 180) -> dict[str
         "tools": tools,
         "decision_due_count": sum(1 for tool in tools if tool["decision_due"]),
     }
+
+
+def overdue_inspections(store: Store, as_of: str) -> dict[str, Any]:
+    """Tools whose latest inspection promised a next date now past, plus
+    tools never inspected. A retired tool owes no inspection."""
+    day = parse_date(as_of, "as of")
+    rows = store.rows(
+        "SELECT t.code AS tooling_code, t.status, "
+        "(SELECT MAX(i.inspected_on) FROM tooling_inspections i "
+        "WHERE i.tooling_id = t.id) AS last_inspected_on, "
+        "(SELECT i.next_due_on FROM tooling_inspections i "
+        "WHERE i.tooling_id = t.id ORDER BY i.inspected_on DESC, i.id DESC "
+        "LIMIT 1) AS next_due_on FROM tooling t "
+        "WHERE t.status != 'retired' ORDER BY t.code"
+    )
+    overdue: list[dict[str, Any]] = []
+    for row in rows:
+        due = row["next_due_on"]
+        if row["last_inspected_on"] is None:
+            overdue.append({**row, "reason": "never inspected", "days_overdue": None})
+        elif due and parse_date(str(due), "next due on") < day:
+            overdue.append(
+                {
+                    **row,
+                    "reason": "next inspection date passed",
+                    "days_overdue": (day - parse_date(str(due), "next due on")).days,
+                }
+            )
+    return {"as_of": day.isoformat(), "overdue": overdue, "overdue_count": len(overdue)}
+
+
+def repair_burden(store: Store) -> dict[str, Any]:
+    """Completed repair spend against purchase price per tool, worst
+    burden first: a tool whose repairs pass its purchase price is a
+    replacement candidate, stated in basis points of purchase."""
+    rows = store.rows(
+        "SELECT t.code AS tooling_code, t.status, "
+        "COALESCE(p.purchase_cost_cents, 0) AS purchase_cost_cents, "
+        "COALESCE((SELECT SUM(r.cost_cents) FROM tooling_repairs r "
+        "WHERE r.tooling_id = t.id AND r.status = 'completed'), 0) "
+        "AS repair_cost_cents, "
+        "(SELECT COUNT(*) FROM tooling_repairs r WHERE r.tooling_id = t.id "
+        "AND r.status = 'completed') AS completed_repairs "
+        "FROM tooling t LEFT JOIN tooling_profiles p ON p.tooling_id = t.id "
+        "ORDER BY t.code"
+    )
+    for row in rows:
+        purchase = int(row["purchase_cost_cents"])
+        repairs = int(row["repair_cost_cents"])
+        row["repair_burden_bp"] = repairs * 10_000 // purchase if purchase else None
+        row["repairs_exceed_purchase"] = purchase > 0 and repairs > purchase
+    rows.sort(key=lambda row: (-(row["repair_burden_bp"] or -1), str(row["tooling_code"])))
+    return {
+        "tools": rows,
+        "exceeding_count": sum(1 for row in rows if row["repairs_exceed_purchase"]),
+    }
