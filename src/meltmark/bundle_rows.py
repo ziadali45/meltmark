@@ -275,6 +275,16 @@ def recorded_handler(
     return handle
 
 
+def recorded_section(
+    section: str, what: str, fields: tuple[Field, ...], **options: Any
+) -> tuple[str, Handler]:
+    """One named bundle section: the name is declared once, not twice.
+
+    Options are recorded_handler's nested_specs/audit_field/created.
+    """
+    return section, recorded_handler(section, what, fields, **options)
+
+
 def insert_recorded(
     store: Store, what: str, values: dict[str, Any], code: str | None = None
 ) -> int:
