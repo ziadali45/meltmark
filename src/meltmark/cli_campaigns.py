@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import campaign_life, campaigns, specs
+from meltmark import campaign_forecast, campaign_life, campaigns, specs
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -70,6 +70,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     power.add_argument("--current-a")
     power.add_argument("--power-kw")
     power.add_argument("--frequency-hz", type=int)
+    forecast = gsub.add_parser("forecast", help="project lining and heat limit dates")
+    forecast.add_argument("code")
+    forecast.add_argument("--as-of", required=True)
     return {"campaign": _campaign}
 
 
@@ -162,6 +165,8 @@ def _campaign(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
                 store, config.actor, args.code, args.ended_on, args.reason, notes=args.notes
             )
         )
+    if command == "forecast":
+        return ok(campaign_forecast.forecast(store, args.code, args.as_of))
     return ok(
         campaign_life.record_power_reading(
             store,
