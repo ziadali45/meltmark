@@ -5,7 +5,7 @@ import pytest
 from meltmark import lab, spc, spc_import, spc_stats
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR, seed_foundry
+from seed import ACTOR, seed_accepted_lot, seed_foundry
 
 
 def _series(store: Store) -> None:
@@ -134,3 +134,32 @@ def test_import_chemistry_points_idempotent(store: Store) -> None:
     assert again["skipped_existing"] == 1
     points = spc_stats.list_points(store, "SPC-C")
     assert points[0]["source_ref"] == "H-1"
+
+
+def test_import_inspection_points_idempotent(store: Store) -> None:
+    seed_accepted_lot(store)
+    spc.create_series(
+        store,
+        ACTOR,
+        "SPC-H",
+        "Hardness PH-100",
+        "hardness",
+        unit="HB",
+        part_number="PH-100",
+        lsl_milli=180_000,
+        usl_milli=240_000,
+    )
+    imported = spc_import.import_inspection_points(store, ACTOR, "SPC-H", "hardness")
+    assert imported["imported"] == 1
+    assert imported["points"] == 1
+    assert imported["mean_milli"] == "210000.0000"
+    again = spc_import.import_inspection_points(store, ACTOR, "SPC-H", "hardness")
+    assert again["imported"] == 0
+    assert again["skipped_existing"] == 1
+    points = spc_stats.list_points(store, "SPC-H")
+    assert points[0]["value_milli"] == 210_000
+    assert points[0]["source_ref"] == "LOT-1"
+    bore = spc_import.import_inspection_points(store, ACTOR, "SPC-H", "bore")
+    assert bore["imported"] == 0
+    with pytest.raises(ValidationError, match="check name"):
+        spc_import.import_inspection_points(store, ACTOR, "SPC-H", "  ")
