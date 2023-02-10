@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import count_adjust, count_schedules, cycle_counts, specs
+from meltmark import count_adjust, count_schedules, count_trend, cycle_counts, specs
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -58,6 +58,11 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     status = gsub.add_parser("schedule-status", help="pause or resume a schedule")
     status.add_argument("code")
     status.add_argument("--status", required=True, choices=("active", "paused"))
+    trend = gsub.add_parser("trend", help="accuracy by closed session")
+    trend.add_argument("--kind", choices=specs.COUNT_KINDS)
+    offenders = gsub.add_parser("offenders", help="items varying in repeat sessions")
+    offenders.add_argument("--min-sessions", type=int, default=2)
+    gsub.add_parser("shrinkage", help="net variance direction by item kind")
     return {"count": _count}
 
 
@@ -106,4 +111,11 @@ def _count(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
         )
     if command == "schedule-status":
         return ok(count_schedules.set_schedule_status(store, actor, args.code, args.status))
+    if command == "trend":
+        return ok(count_trend.session_series(store, args.kind))
+    if command == "offenders":
+        found = count_trend.repeat_offenders(store, args.min_sessions)
+        return found, 1 if found["offender_count"] else 0
+    if command == "shrinkage":
+        return ok(count_trend.shrinkage(store))
     return ok(count_adjust.accuracy_report(store, args.kind))
