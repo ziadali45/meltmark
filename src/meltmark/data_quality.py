@@ -81,6 +81,54 @@ _CHECKS: tuple[tuple[str, str, str, str], ...] = (
         "SELECT 1 FROM tooling_profiles p WHERE p.tooling_id = t.id) "
         "ORDER BY t.code",
     ),
+    (
+        "order_past_due_open",
+        "warning",
+        "Confirmed order past its due date and not completed",
+        "SELECT code, due_date AS detail FROM orders "
+        "WHERE status IN ('confirmed', 'in_production') "
+        "AND due_date IS NOT NULL AND due_date < date('now') ORDER BY code",
+    ),
+    (
+        "invoice_overdue_unpaid",
+        "warning",
+        "Issued invoice past due and not fully paid",
+        "SELECT code, due_date AS detail FROM invoices "
+        "WHERE status IN ('issued', 'partially_paid') "
+        "AND due_date IS NOT NULL AND due_date < date('now') ORDER BY code",
+    ),
+    (
+        "material_lot_negative_remaining",
+        "error",
+        "Material lot whose remaining mass is negative",
+        "SELECT code, CAST(remaining_g AS TEXT) AS detail FROM material_lots "
+        "WHERE remaining_g < 0 ORDER BY code",
+    ),
+    (
+        "count_schedule_overdue",
+        "warning",
+        "Active count schedule whose next due date has passed",
+        "SELECT code, next_due_on AS detail FROM count_schedules "
+        "WHERE status = 'active' AND next_due_on < date('now') ORDER BY code",
+    ),
+    (
+        "spc_series_without_limits",
+        "info",
+        "Active SPC series with neither specification limit declared",
+        "SELECT code, kind AS detail FROM spc_series "
+        "WHERE status = 'active' AND lsl_milli IS NULL AND usl_milli IS NULL "
+        "ORDER BY code",
+    ),
+    (
+        "tooling_life_exceeded",
+        "warning",
+        "Tool still available past its expected castings",
+        "SELECT t.code, CAST(p.expected_castings AS TEXT) AS detail "
+        "FROM tooling t JOIN tooling_profiles p ON p.tooling_id = t.id "
+        "WHERE t.status = 'available' AND p.expected_castings IS NOT NULL "
+        "AND (SELECT COALESCE(SUM(castings), 0) FROM tooling_usage u "
+        "WHERE u.tooling_id = t.id) >= p.expected_castings ORDER BY t.code",
+    ),
 )
 
 
