@@ -13,7 +13,7 @@ def test_audit_flags_seeded_gaps(store: Store) -> None:
     # Seed tooling has no profiles and PH-100 has no standard cost yet.
     assert "pattern_without_profile" in checks
     assert "part_without_standard_cost" in checks
-    assert result["checks_run"] == 8
+    assert result["checks_run"] == 14
     assert result["finding_count"] == len(result["findings"])
     pattern_shop.set_profile(store, ACTOR, "PAT-1", storage_location="Rack A3")
     pattern_shop.set_profile(store, ACTOR, "CB-1", storage_location="Rack B1")
@@ -34,11 +34,16 @@ def test_audit_warnings_and_errors(store: Store) -> None:
     assert by_check["tooling_maintenance_without_repair"]["code"] == "PAT-1"
     assert by_check["active_campaign_without_lining_reading"]["code"] == "FC-1"
     assert by_check["spc_series_without_points"]["code"] == "SPC-X"
+    assert by_check["spc_series_without_limits"]["code"] == "SPC-X"
     # Seeded heat carries charge lines, so no error is expected here.
     assert "melted_heat_without_charge" not in by_check
     assert result["by_severity"]["warning"] >= 2
     with pytest.raises(ValidationError, match="severity must be one of"):
         data_quality.audit(store, severity="fatal")
     catalogue = data_quality.check_names()
-    assert len(catalogue) == 8
+    assert len(catalogue) == 14
+    names = {row["check"] for row in catalogue}
+    assert {"order_past_due_open", "invoice_overdue_unpaid"} <= names
+    assert {"material_lot_negative_remaining", "count_schedule_overdue"} <= names
+    assert "tooling_life_exceeded" in names
     assert catalogue[0]["severity"] in ("error", "warning", "info")
