@@ -141,82 +141,70 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
 
 
 CREW_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    (
+    recorded_section(
         "employees",
-        recorded_handler(
-            "employees",
-            "employee",
+        "employee",
+        (
+            _CODE,
+            ("name", "text"),
+            ("role", "member", specs.EMPLOYEE_ROLES, None),
+            ("rate_cents_per_minute", "int0"),
+            ("status", "member", specs.EMPLOYEE_STATUSES, "active"),
+            ("hired_on", "opt_text"),
+        ),
+        nested_specs=(
             (
-                _CODE,
-                ("name", "text"),
-                ("role", "member", specs.EMPLOYEE_ROLES, None),
-                ("rate_cents_per_minute", "int0"),
-                ("status", "member", specs.EMPLOYEE_STATUSES, "active"),
-                ("hired_on", "opt_text"),
-            ),
-            nested_specs=(
+                "skills",
+                "employee_skill",
+                "employee_id",
                 (
-                    "skills",
-                    "employee_skill",
-                    "employee_id",
-                    (
-                        ("skill", "member", specs.SKILLS, None),
-                        ("level", "int"),
-                        ("certified_until", "opt_text"),
-                    ),
+                    ("skill", "member", specs.SKILLS, None),
+                    ("level", "int"),
+                    ("certified_until", "opt_text"),
                 ),
             ),
         ),
     ),
-    (
+    recorded_section(
         "shifts",
-        recorded_handler(
-            "shifts",
-            "shift",
-            (
-                _CODE,
-                ("name", "text"),
-                ("start_minute", "int"),
-                ("end_minute", "int"),
-            ),
+        "shift",
+        (
+            _CODE,
+            ("name", "text"),
+            ("start_minute", "int"),
+            ("end_minute", "int"),
         ),
     ),
-    (
+    recorded_section(
         "shift_rosters",
-        recorded_handler(
-            "shift_rosters",
-            "shift_roster",
-            (
-                _CODE,
-                ("employee_id", "ref", "employee", "employee_code"),
-                ("shift_id", "ref", "shift", "shift_code"),
-                ("work_date", "text"),
-            ),
-            created=False,
+        "shift_roster",
+        (
+            _CODE,
+            ("employee_id", "ref", "employee", "employee_code"),
+            ("shift_id", "ref", "shift", "shift_code"),
+            ("work_date", "text"),
         ),
+        created=False,
     ),
-    (
+    recorded_section(
         "labour_bookings",
-        recorded_handler(
-            "labour_bookings",
-            "labour_booking",
-            (
-                _CODE,
-                ("employee_id", "ref", "employee", "employee_code"),
-                ("target_kind", "member", specs.LABOUR_TARGETS, None),
-                ("heat_id", "opt_ref", "heat", "heat_code"),
-                ("order_id", "opt_ref", "order", "order_code"),
-                ("work_order_id", "opt_ref", "work_order", "work_order_code"),
-                ("lot_id", "opt_ref", "lot", "lot_code"),
-                ("step", "text0"),
-                ("work_date", "text"),
-                ("minutes", "int"),
-                ("regular_minutes", "int"),
-                ("overtime_minutes", "int0"),
-                ("rate_cents_per_minute", "int0"),
-                ("cost_milli_cents", "int0"),
-                _ACTOR,
-            ),
+        "labour_booking",
+        (
+            _CODE,
+            ("employee_id", "ref", "employee", "employee_code"),
+            ("target_kind", "member", specs.LABOUR_TARGETS, None),
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("order_id", "opt_ref", "order", "order_code"),
+            ("work_order_id", "opt_ref", "work_order", "work_order_code"),
+            ("lot_id", "opt_ref", "lot", "lot_code"),
+            ("step", "text0"),
+            ("work_date", "text"),
+            ("minutes", "int"),
+            ("regular_minutes", "int"),
+            ("overtime_minutes", "int0"),
+            ("rate_cents_per_minute", "int0"),
+            ("cost_milli_cents", "int0"),
+            _ACTOR,
         ),
     ),
 )
