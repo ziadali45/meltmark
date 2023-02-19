@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import core_inventory, core_shop, specs
+from meltmark import core_forecast, core_inventory, core_shop, specs
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -77,6 +77,12 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     checks = ssub.add_parser("checks", help="list assembly checks")
     checks.add_argument("--mold")
     checks.add_argument("--verdict", choices=("pass", "fail"))
+    cover = ssub.add_parser("cover", help="core stock cover at issue rate")
+    cover.add_argument("--as-of", required=True)
+    cover.add_argument("--warn-days", type=int, default=7)
+    yields = ssub.add_parser("yield-by", help="core yield by machine or recipe")
+    yields.add_argument("--by", required=True, choices=("machine", "recipe"), dest="dimension")
+    ssub.add_parser("pass-rate", help="assembly check pass rate by part")
     return {"core-shop": _core_shop}
 
 
@@ -169,4 +175,11 @@ def _core_shop(store: Store, config: Config, args: argparse.Namespace) -> tuple[
             part_number=args.part,
         )
         return result, 0 if result["verdict"] == "pass" else 1
-    return ok({"checks": core_inventory.list_assembly_checks(store, args.mold, args.verdict)})
+    if command == "checks":
+        return ok({"checks": core_inventory.list_assembly_checks(store, args.mold, args.verdict)})
+    if command == "cover":
+        cover = core_forecast.stock_cover(store, args.as_of, args.warn_days)
+        return cover, 1 if cover["low_cover_count"] else 0
+    if command == "yield-by":
+        return ok(core_forecast.yield_by(store, args.dimension))
+    return ok(core_forecast.assembly_pass_rate(store))
