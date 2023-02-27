@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (328)
+## Commands (330)
 
 | Command | Purpose |
 | --- | --- |
@@ -203,6 +203,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `sand event --code --batch --kind prepare\|reclaim\|discard\|adjust --mass-kg [--notes]` | Move sand stock (adjust is signed) |
 | `sand consume --mold --batch --mass-kg` | Consume sand into a prepared mold; blocked when the latest test is out of spec |
 | `sand mold-cost MOLD` | Sand mass and exact cost recorded for a mold |
+| `sand cover --as-of [--warn-days]` | Sand stock cover at consumption rate; exit 1 on low cover |
+| `sand test-health --as-of [--stale-days]` | Test freshness and in-spec rate; exit 1 on attention |
 | `lab reading-add --code --heat --kind preliminary\|final [--taken-at] [--notes] ELEMENT=PPM...` | Record a spectrometer reading; exit 1 when it fails the alloy spec |
 | `lab reading-list [--heat] [--kind]` | List spectrometer readings |
 | `lab correction-plan --heat --element --grade [--recovery] [--target]` | Exact ferroalloy grams to reach target (percent) |
