@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import sand, specs
+from meltmark import sand, sand_forecast, specs
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -61,6 +61,12 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     consume.add_argument("--batch", required=True)
     consume.add_argument("--mass-kg", required=True)
     sand_sub.add_parser("mold-cost", help="sand cost recorded for a mold").add_argument("mold")
+    cover = sand_sub.add_parser("cover", help="sand stock cover at consumption rate")
+    cover.add_argument("--as-of", required=True)
+    cover.add_argument("--warn-days", type=int, default=14)
+    health = sand_sub.add_parser("test-health", help="test freshness and in-spec rate")
+    health.add_argument("--as-of", required=True)
+    health.add_argument("--stale-days", type=int, default=7)
     return {"sand": _sand}
 
 
@@ -118,4 +124,10 @@ def _sand(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 store, config.actor, args.mold, args.batch, parse_grams(args.mass_kg)
             )
         )
-    return ok(sand.mold_sand_cost(store, args.mold))
+    if args.sand_command == "mold-cost":
+        return ok(sand.mold_sand_cost(store, args.mold))
+    if args.sand_command == "cover":
+        cover = sand_forecast.stock_cover(store, args.as_of, args.warn_days)
+        return cover, 1 if cover["low_cover_count"] else 0
+    health = sand_forecast.test_health(store, args.as_of, args.stale_days)
+    return health, 1 if health["attention_count"] else 0
