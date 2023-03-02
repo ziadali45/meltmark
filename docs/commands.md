@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (330)
+## Commands (332)
 
 | Command | Purpose |
 | --- | --- |
@@ -105,6 +105,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `spc capability [--alloy] [--part]` | Capability report, worst Cpk first |
 | `spc import-chemistry CODE --element` | Import spectrometer points |
 | `spc import-inspection CODE --check` | Import inspection points |
+| `spc drift CODE [--recent]` | Drift halves, slope and recent-window mean |
+| `spc drift-report [--kind]` | Drift by series, largest shift first |
 | `count create --code --kind --scheduled-on` | Schedule a count, snapshot expected |
 | `count show CODE` | Show a count session with lines |
 | `count list [--status] [--kind]` | List count sessions |
