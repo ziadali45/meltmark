@@ -415,7 +415,12 @@ energy, maintenance, rate cards, quotations, suppliers, purchase orders
 and goods receipts, shipments, invoices, credit notes, payments, the
 production calendar, scrap events, molding sand, spectrometer readings
 and heat decisions, employees, shifts, rosters and labour bookings,
-safety records, customer returns, and the audit trail — all by business
+safety records, customer returns, tooling profiles, inspections,
+repairs, dimensions and usage, core machines, recipes, production,
+issues and assembly checks, refractory materials, furnace campaigns,
+consumption, lining and power readings, SPC series and points, count
+sessions, lines, schedules and inventory adjustments, standard costs
+and cost rates, and the audit trail — all by business
 code, never row ids. `import` also accepts version 1, 2, 3 and 4 bundles;
 sections they do not carry import as empty. Import runs in one
 transaction with a savepoint per row: good rows land, bad rows are
