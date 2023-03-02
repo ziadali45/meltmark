@@ -55,8 +55,9 @@ Configuration can come from the environment (`MELTMARK_DB`,
 keeps carrying only the payload.
 
 See `docs/commands.md` for the full command reference (332 commands),
-`docs/architecture.md` for the design, `docs/commercial.md` and
-`docs/scheduling-and-costs.md` for those workflows, and
+`docs/architecture.md` for the design, `docs/commercial.md`,
+`docs/scheduling-and-costs.md` and `docs/shop-floor.md` for those
+workflows, and
 `docs/operator-guide.md` and `docs/runbook.md` for running it. Money is
 USD integer cents; mass is
 integer grams (kilograms on the command line); chemistry percentages are
