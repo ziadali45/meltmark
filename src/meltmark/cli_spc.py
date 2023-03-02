@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import spc, spc_import, spc_stats, specs
+from meltmark import spc, spc_import, spc_stats, spc_trend, specs
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -54,6 +54,11 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     inspection = gsub.add_parser("import-inspection", help="import inspection points")
     inspection.add_argument("code")
     inspection.add_argument("--check", required=True)
+    drift = gsub.add_parser("drift", help="series drift halves and slope")
+    drift.add_argument("code")
+    drift.add_argument("--recent", type=int, default=5)
+    report = gsub.add_parser("drift-report", help="drift by series, largest shift first")
+    report.add_argument("--kind", choices=specs.SPC_KINDS)
     return {"spc": _spc}
 
 
@@ -103,4 +108,8 @@ def _spc(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
         return ok(spc_stats.capability_report(store, args.alloy, args.part))
     if command == "import-chemistry":
         return ok(spc_import.import_chemistry_points(store, config.actor, args.code, args.element))
-    return ok(spc_import.import_inspection_points(store, config.actor, args.code, args.check))
+    if command == "import-inspection":
+        return ok(spc_import.import_inspection_points(store, config.actor, args.code, args.check))
+    if command == "drift":
+        return ok(spc_trend.drift(store, args.code, args.recent))
+    return ok(spc_trend.drift_report(store, args.kind))
