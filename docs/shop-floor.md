@@ -123,3 +123,30 @@ Accuracy reporting covers exact-match rate by item kind
 items varying in repeat sessions (`count offenders`, exit 1 when
 any), and net variance direction by kind (`count shrinkage`).
 Units differ by kind, so kinds are never summed together.
+
+## Full cost roll-up
+
+Standard costs declare per-casting components plus overhead basis
+points, one active per part and alloy, alloy-specific preferred;
+lab and overhead rates are a single active set (`cost standard-add`,
+`cost rates-set`). Order cost is exact in milli-cents: heat-level
+material, lab, heat energy and heat labour allocated by mold-mass
+share, plus sand, direct labour, cycle energy, tooling amortisation
+per good casting, overhead and scrap burden, against revenue and
+margin (`cost order`, `cost lot`). Margin reports group by customer,
+alloy and part, worst first; variance compares actual against
+standard (`cost margin`, `cost variance`).
+
+`cost what-if` scales named components by basis points and recomputes
+overhead, total, margin and break-even. `cost sensitivity` ranks
+components by total-cost impact at a chosen step. Both state their
+basis and never write.
+
+## Bundle transfer
+
+Bundle version 5 covers all shop-floor sections above by business
+code, with nested children (dimension readings, core defects, SPC
+points, count lines). Import restores recorded state without
+re-applying effects, and the audit trail stays append-only. Older
+bundle versions 1 to 4 still import. See `docs/operator-guide.md`
+for the transfer workflow.
