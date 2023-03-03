@@ -1,0 +1,96 @@
+from pathlib import Path
+
+import pytest
+
+from cliutil import actor_command as _cmd
+from cliutil import run_json, seed_furnace
+
+
+def test_pattern_forecast_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, _tool = _cmd(
+        db, capsys, "tooling add --code PAT-1 --kind pattern --name Housing --cavities 4"
+    )
+    assert code == 0
+    code, _profile = _cmd(
+        db,
+        capsys,
+        "pattern profile-set PAT-1 --location Rack-A3 "
+        "--purchase-cost 100.00 --expected-castings 1000",
+    )
+    assert code == 0
+    code, _usage = _cmd(
+        db,
+        capsys,
+        "pattern usage-record --code TU-1 --tooling PAT-1 --castings 100 --on 2026-01-01",
+    )
+    assert code == 0
+    code, forecast = run_json(db, capsys, "pattern", "forecast", "PAT-1", "--as-of", "2026-01-11")
+    assert code == 0
+    assert forecast["days_to_exhaustion"] == 90
+    assert forecast["projected_exhaustion_on"] == "2026-04-11"
+    code, fleet = run_json(
+        db, capsys, "pattern", "fleet-forecast", "--as-of", "2026-01-11", "--within-days", "90"
+    )
+    assert code == 1
+    assert fleet["decision_due_count"] == 1
+    code, overdue = run_json(db, capsys, "pattern", "overdue-inspections", "--as-of", "2026-01-11")
+    assert code == 1
+    assert overdue["overdue"][0]["reason"] == "never inspected"
+    code, burden = run_json(db, capsys, "pattern", "repair-burden")
+    assert code == 0
+    assert burden["exceeding_count"] == 0
+    assert burden["tools"][0]["repair_burden_bp"] == 0
+
+
+def test_campaign_forecast_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    seed_furnace(db, capsys)
+    code, _campaign = _cmd(
+        db,
+        capsys,
+        "campaign start --code FC-1 --furnace F1 --started-on 2026-12-01 "
+        "--heat-limit 10 --min-thickness-mm 40.0 --max-days 365",
+    )
+    assert code == 0
+    code, _reading = _cmd(
+        db,
+        capsys,
+        "campaign lining --code LR-7 --campaign FC-1 --location sidewall "
+        "--thickness-mm 91.0 --on 2026-12-01",
+    )
+    assert code == 0
+    code, _reading = _cmd(
+        db,
+        capsys,
+        "campaign lining --code LR-8 --campaign FC-1 --location sidewall "
+        "--thickness-mm 81.0 --on 2026-12-11",
+    )
+    assert code == 0
+    code, forecast = run_json(db, capsys, "campaign", "forecast", "FC-1", "--as-of", "2026-12-11")
+    assert code == 0
+    assert forecast["locations"][0]["days_to_minimum"] == 41
+    assert forecast["binding_projection_on"] == "2027-01-21"
+
+
+def test_spc_drift_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, _series = _cmd(
+        db,
+        capsys,
+        "spc series-add --code SPC-R --name Rising --kind hardness --unit HB",
+    )
+    assert code == 0
+    for index, value in enumerate(("0.100", "0.200", "0.300", "0.400"), start=1):
+        code, _point = _cmd(
+            db,
+            capsys,
+            f"spc point --code PT-{index} --series SPC-R --value {value} "
+            f"--at 2026-12-{index:02d}T08:00:00+00:00",
+        )
+        assert code == 0
+    code, drift = run_json(db, capsys, "spc", "drift", "SPC-R", "--recent", "2")
+    assert code == 0
+    assert drift["direction"] == "rising"
+    assert drift["shift_milli"] == "200.0000"
+    code, report = run_json(db, capsys, "spc", "drift-report", "--kind", "hardness")
+    assert code == 0
+    assert report["series_count"] == 1
+    assert report["series"][0]["series_code"] == "SPC-R"
