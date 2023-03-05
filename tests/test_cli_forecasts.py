@@ -94,3 +94,46 @@ def test_spc_drift_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert code == 0
     assert report["series_count"] == 1
     assert report["series"][0]["series_code"] == "SPC-R"
+
+
+def _closed_count(db: Path, capsys: pytest.CaptureFixture[str], code: str, counted: int) -> None:
+    created, _session = _cmd(
+        db, capsys, f"count create --code {code} --kind material --scheduled-on 2026-12-06"
+    )
+    assert created == 0
+    recorded, _counted = _cmd(
+        db, capsys, f"count record {code} --item ML-1 --counted {counted}", actor="lee"
+    )
+    assert recorded == 0
+    investigated, _finding = _cmd(
+        db, capsys, f"count investigate {code} --item ML-1 --finding spillage", actor="lee"
+    )
+    assert investigated == 0
+    accepted, _line = _cmd(db, capsys, f"count accept {code} --item ML-1 --approver pat")
+    assert accepted == 0
+    closed, _session = _cmd(db, capsys, f"count close {code}")
+    assert closed == 0
+
+
+def test_count_trend_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, _lot = _cmd(
+        db,
+        capsys,
+        "material add --code ML-1 --kind pig_iron --supplier NorthYard "
+        "--mass-kg 400 --cost-per-kg 0.60",
+    )
+    assert code == 0
+    _closed_count(db, capsys, "CC-1", 398_500)
+    _closed_count(db, capsys, "CC-2", 399_000)
+    code, trend = run_json(db, capsys, "count", "trend")
+    assert code == 0
+    assert trend["session_count"] == 2
+    assert trend["latest_accuracy_bp"] == 0
+    code, offenders = run_json(db, capsys, "count", "offenders")
+    assert code == 1
+    assert offenders["offenders"][0]["item_code"] == "ML-1"
+    assert offenders["offenders"][0]["sessions"] == 2
+    code, shrinkage = run_json(db, capsys, "count", "shrinkage")
+    assert code == 0
+    assert shrinkage["by_item_kind"][0]["direction"] == "shrinkage"
+    assert shrinkage["by_item_kind"][0]["net_variance"] == -2_500
