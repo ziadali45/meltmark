@@ -19,6 +19,7 @@ from meltmark.bundle_rows import (
     opt_int,
     opt_text,
     recorded_handler,
+    recorded_section,
     resolve,
     row,
     text,
@@ -95,60 +96,51 @@ def _inspection(store: Store, actor: str, raw: Any, index: int) -> None:
 
 
 PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    (
+    recorded_section(
         "ladles",
-        recorded_handler(
-            "ladles",
-            "ladle",
-            (
-                CODE_FIELD,
-                ("name", "text"),
-                ("capacity_g", "int"),
-                ("status", "member", specs.LADLE_STATUSES, "available"),
-                ("lining_heats", "int0"),
-                ("lining_limit", "opt_int"),
-                ("preheat_temp_c", "opt_int"),
-                ("last_preheat_at", "opt_text"),
-            ),
+        "ladle",
+        (
+            CODE_FIELD,
+            ("name", "text"),
+            ("capacity_g", "int"),
+            ("status", "member", specs.LADLE_STATUSES, "available"),
+            ("lining_heats", "int0"),
+            ("lining_limit", "opt_int"),
+            ("preheat_temp_c", "opt_int"),
+            ("last_preheat_at", "opt_text"),
         ),
     ),
-    (
+    recorded_section(
         "molds",
-        recorded_handler(
-            "molds",
-            "mold",
-            (
-                CODE_FIELD,
-                ("order_id", "ref", "order", "order_code"),
-                ("pattern_id", "opt_ref", "tooling", "pattern_code"),
-                ("alloy_id", "ref", "alloy", "alloy_code"),
-                ("cavities", "int"),
-                ("casting_g", "int"),
-                ("gating_g", "int0"),
-                ("riser_g", "int0"),
-                ("status", "member", specs.MOLD_STATUSES, "prepared"),
-                ("heat_id", "opt_ref", "heat", "heat_code"),
-                ("poured_g", "opt_int"),
-                ("poured_at", "opt_text"),
-                ("shakeout_at", "opt_text"),
-            ),
+        "mold",
+        (
+            CODE_FIELD,
+            ("order_id", "ref", "order", "order_code"),
+            ("pattern_id", "opt_ref", "tooling", "pattern_code"),
+            ("alloy_id", "ref", "alloy", "alloy_code"),
+            ("cavities", "int"),
+            ("casting_g", "int"),
+            ("gating_g", "int0"),
+            ("riser_g", "int0"),
+            ("status", "member", specs.MOLD_STATUSES, "prepared"),
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("poured_g", "opt_int"),
+            ("poured_at", "opt_text"),
+            ("shakeout_at", "opt_text"),
         ),
     ),
-    (
+    recorded_section(
         "cores",
-        recorded_handler(
-            "cores",
-            "core",
-            (
-                CODE_FIELD,
-                ("mold_id", "ref", "mold", "mold_code"),
-                ("core_box_id", "opt_ref", "tooling", "core_box_code"),
-                ("quantity", "int"),
-                ("sand_g", "int"),
-                ("binder_g", "int"),
-                ("binder_kind", "member", specs.BINDER_KINDS, None),
-                ("status", "member", specs.CORE_STATUSES, "made"),
-            ),
+        "core",
+        (
+            CODE_FIELD,
+            ("mold_id", "ref", "mold", "mold_code"),
+            ("core_box_id", "opt_ref", "tooling", "core_box_code"),
+            ("quantity", "int"),
+            ("sand_g", "int"),
+            ("binder_g", "int"),
+            ("binder_kind", "member", specs.BINDER_KINDS, None),
+            ("status", "member", specs.CORE_STATUSES, "made"),
         ),
     ),
     (
