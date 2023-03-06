@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (332)
+## Commands (334)
 
 | Command | Purpose |
 | --- | --- |
@@ -303,6 +303,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `energy list [--source] [--asset]` | List energy entries with exact cost |
 | `energy per-tonne [--since] [--until]` | Heat energy per tonne of charge by alloy over `[since, until)` |
 | `energy allocation [--since] [--until]` | Energy cost allocated to orders; unallocated heat energy reported |
+| `energy trend` | Monthly heat-energy intensity with change |
+| `energy asset-share` | Energy and cost share by asset |
 | `plan-maint add --code --asset-kind --asset --title [--interval-days] [--interval-heats] [--lining-threshold] [--at]` | Preventive plan; at least one trigger required |
 | `plan-maint list [--as-of]` | Plans with due state and reasons |
 | `plan-maint retire CODE` | Retire a plan |
