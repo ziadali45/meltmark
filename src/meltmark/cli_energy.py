@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import energy, specs
+from meltmark import energy, energy_trend, specs
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -44,6 +44,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         report = esub.add_parser(name, help=help_text)
         report.add_argument("--since", help="ISO timestamp with offset, inclusive")
         report.add_argument("--until", help="ISO timestamp with offset, exclusive")
+    esub.add_parser("trend", help="monthly heat-energy intensity")
+    esub.add_parser("asset-share", help="energy share by asset")
     return {"meter": _meter, "energy": _energy}
 
 
@@ -79,4 +81,8 @@ def _energy(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
         return ok({"energy_entries": energy.list_energy(store, args.source, args.asset)})
     if args.energy_command == "per-tonne":
         return ok(energy.per_tonne(store, args.since, args.until))
-    return ok(energy.allocation_by_order(store, args.since, args.until))
+    if args.energy_command == "allocation":
+        return ok(energy.allocation_by_order(store, args.since, args.until))
+    if args.energy_command == "trend":
+        return ok(energy_trend.monthly_intensity(store))
+    return ok(energy_trend.asset_share(store))
