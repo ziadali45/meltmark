@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import data_quality, shop_reports
+from meltmark import data_quality, shop_health, shop_reports
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -21,6 +21,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     gsub.add_parser("core-yield", help="core production yield by part")
     gsub.add_parser("core-defects", help="core defect pareto by reason")
     gsub.add_parser("campaigns", help="campaign health and heats remaining")
+    health = gsub.add_parser("health", help="dated decision roll-up across shop signals")
+    health.add_argument("--as-of", required=True)
     return {"quality": _audit}
 
 
@@ -36,5 +38,8 @@ def _audit(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
         return ok(reports[args.quality_command](store))
     if args.quality_command == "checks":
         return ok({"checks": data_quality.check_names()})
+    if args.quality_command == "health":
+        result = shop_health.health(store, args.as_of)
+        return result, 1 if result["signal_total"] else 0
     result = data_quality.audit(store, severity=args.severity)
     return result, 1 if result["by_severity"].get("error") else 0
