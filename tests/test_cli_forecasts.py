@@ -182,3 +182,20 @@ def test_sand_forecast_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None
     assert code == 1
     assert health["batches"][0]["attention_reason"] == "never tested"
     assert health["attention_count"] == 1
+
+
+def test_quality_health_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, health = run_json(db, capsys, "quality", "health", "--as-of", "2026-12-11")
+    assert code == 0
+    assert health["as_of"] == "2026-12-11"
+    assert health["signal_total"] == 0
+    assert health["active_campaigns"] == []
+    assert health["top_spc_drift"] is None
+    code, _tool = _cmd(
+        db, capsys, "tooling add --code PAT-9 --kind pattern --name Spare --cavities 2"
+    )
+    assert code == 0
+    code, health = run_json(db, capsys, "quality", "health", "--as-of", "2026-12-11")
+    assert code == 1
+    assert health["signals"]["overdue_inspections"] == 1
+    assert health["signal_total"] >= 1
