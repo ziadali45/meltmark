@@ -35,6 +35,35 @@ def test_sensitivity_ranks_material_first(store: Store) -> None:
     assert deltas == sorted(deltas, reverse=True)
 
 
+def test_scenario_multiple_components_and_discount(store: Store) -> None:
+    _order(store)
+    base = cost_whatif.scenario(store, "ORD-1", {})
+    discounted = cost_whatif.scenario(store, "ORD-1", {"material_mc": -1000})
+    assert discounted["material_mc"] == 39_600_000
+    assert discounted["total_delta_mc"] == -4_840_000
+    assert discounted["margin_delta_mc"] == 4_840_000
+    assert discounted["total_mc"] == base["total_mc"] - 4_840_000
+    combined = cost_whatif.scenario(store, "ORD-1", {"material_mc": 1000, "energy_mc": 1000})
+    single = cost_whatif.scenario(store, "ORD-1", {"energy_mc": 1000})
+    assert combined["total_delta_mc"] == 4_840_000 + single["total_delta_mc"]
+    assert combined["margin_mc"] == base["margin_mc"] - combined["total_delta_mc"]
+
+
+def test_sensitivity_step_scales_deltas(store: Store) -> None:
+    _order(store)
+    small = cost_whatif.sensitivity(store, "ORD-1", step_bp=500)
+    large = cost_whatif.sensitivity(store, "ORD-1", step_bp=1000)
+    assert large["step_bp"] == 1000
+    assert small["components"][0]["component"] == "material_mc"
+    assert large["components"][0]["component"] == "material_mc"
+    assert large["components"][0]["total_delta_mc"] == (
+        2 * small["components"][0]["total_delta_mc"]
+    )
+    names = [row["component"] for row in large["components"]]
+    assert "material_mc" in names
+    assert len(names) == len(set(names))
+
+
 def test_scenario_validation(store: Store) -> None:
     _order(store)
     with pytest.raises(ValidationError):
