@@ -86,3 +86,20 @@ def test_health_empty_shop(store: Store) -> None:
     assert result["top_spc_drift"] is None
     assert result["signals"]["overdue_inspections"] == 0
     assert result["signal_total"] == sum(result["signals"].values())
+    assert result["signals"]["data_quality_errors"] == 0
+    assert result["signals"]["data_quality_warnings"] == 0
+    assert result["signals"]["repeat_count_offenders"] == 0
+    assert result["signals"]["low_sand_cover_batches"] == 0
+    assert len(result["sources"]) == 9
+    assert result["sources"][0] == "pattern overdue-inspections"
+    assert result["sources"][-1] == "spc drift-report"
+    assert set(result["signals"]) == {
+        "overdue_inspections",
+        "tooling_decisions_due",
+        "low_core_cover_parts",
+        "sand_attention_batches",
+        "low_sand_cover_batches",
+        "repeat_count_offenders",
+        "data_quality_errors",
+        "data_quality_warnings",
+    }
