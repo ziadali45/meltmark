@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 0.6.0
+
+- Pattern shop and tooling lifecycle: storage/cost profiles,
+  inspections, repairs, dimensional checks, usage counts, exact
+  amortisation per casting, retirement, life forecast, overdue
+  inspections and repair burden.
+- Core shop: machines, sand/binder recipes, production batches with
+  defect reconciliation, derived core inventory, mold assembly
+  checks, stock cover, yield by machine/recipe and pass rate.
+- Furnace campaigns and refractory: lining campaigns with derived
+  heats, consumption, thickness readings, power readings, end
+  criteria and wear/heat-limit forecast.
+- SPC and quality analytics: milli-unit series, exact Decimal
+  mean/sigma/Cp/Cpk, out-of-control rules, capability report,
+  chemistry and inspection imports, drift; data-quality audit with
+  fourteen checks and a dated shop-health roll-up.
+- Cycle counts: scheduled counts for material, tooling and cores,
+  variance investigation with second-actor approval, recurring
+  schedules, accuracy trend, repeat offenders and shrinkage.
+- Full cost roll-up: standard costs and rates, exact milli-cent
+  order/lot cost with sand, lab, labour, energy, tooling and scrap
+  burden, margin and variance reports, what-if and sensitivity.
+- Sand stock cover and test health; monthly energy intensity and
+  asset share.
+- Bundle version 5 covers all shop-floor sections; versions 1 to 4
+  still import, audit append-only. 335 CLI commands.
+
 ## 0.5.0
 
 - Molding sand: batches with declared ranges for moisture, clay,
