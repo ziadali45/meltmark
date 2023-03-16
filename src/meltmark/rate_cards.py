@@ -5,7 +5,7 @@ it. Retiring a card stops new quotations using it."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, transitions
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, require_non_negative
@@ -62,8 +62,7 @@ def create_rate_card(
 
 
 def get_rate_card(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "rate card code")
-    return store.one_or_raise("SELECT * FROM rate_cards WHERE code = ?", (code,), "rate card", code)
+    return store.by_code("SELECT * FROM rate_cards WHERE code = ?", code, "rate card")
 
 
 def require_active_rate_card(store: Store, code: str) -> dict[str, Any]:
@@ -84,9 +83,15 @@ def list_rate_cards(store: Store, status: str | None = None) -> list[dict[str, A
 
 
 def retire_rate_card(store: Store, actor: str | None, code: str) -> dict[str, Any]:
-    with store.audited(actor, "retire", "rate_card", code):
-        card = get_rate_card(store, code)
-        if card["status"] == "retired":
-            raise ConflictError(f"rate card {card['code']} is already retired")
-        store.conn.execute("UPDATE rate_cards SET status = 'retired' WHERE id = ?", (card["id"],))
-    return get_rate_card(store, code)
+    return transitions.change_status(
+        store,
+        actor,
+        "rate_card",
+        code,
+        "rate_cards",
+        "rate card",
+        get_rate_card,
+        "retired",
+        detail="",
+        action="retire",
+    )

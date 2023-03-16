@@ -36,9 +36,7 @@ def create_furnace(
 
 
 def get_furnace(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "furnace code")
-    row = store.one_or_raise("SELECT * FROM furnaces WHERE code = ?", (code,), "furnace", code)
-    return decorate_lining(row)
+    return decorate_lining(store.by_code("SELECT * FROM furnaces WHERE code = ?", code, "furnace"))
 
 
 def require_available(store: Store, code: str) -> dict[str, Any]:

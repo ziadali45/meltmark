@@ -24,23 +24,9 @@ def _group(rows: list[dict[str, Any]], key: str) -> dict[int, list[dict[str, Any
     return grouped
 
 
-def trace(
-    store: Store,
-    heat_code: str | None = None,
-    lot_code: str | None = None,
-    order_code: str | None = None,
-) -> dict[str, Any]:
-    selectors = [
-        ("heat", heat_code),
-        ("lot", lot_code),
-        ("order", order_code),
-    ]
-    chosen = [(kind, code) for kind, code in selectors if code]
-    if len(chosen) != 1:
-        raise ValidationError("trace needs exactly one of --heat, --lot or --order")
-    kind, raw_code = chosen[0]
-    code = clean_code(raw_code, f"{kind} code")
-
+def _trace_molds(store: Store, kind: str, code: str) -> list[dict[str, Any]]:
+    """Molds in the traced chain, distinguishing a real entity with no
+    molds yet from a typo."""
     mold_filter = {
         "heat": "h.code = ?",
         "lot": "l.code = ?",
@@ -59,7 +45,6 @@ def trace(
         (code,),
     )
     if not molds:
-        # Distinguish a real entity with no molds yet from a typo.
         exists = store.one(
             {
                 "heat": "SELECT id FROM heats WHERE code = ?",
@@ -70,28 +55,19 @@ def trace(
         )
         if exists is None:
             raise NotFoundError(f"{kind} not found: {code}")
-        return {"selector": {kind: code}, "heats": [], "molds": []}
+    return molds
 
-    heat_ids = sorted({m["heat_id"] for m in molds if m["heat_id"] is not None})
-    lot_ids = sorted({m["lot_id"] for m in molds if m["lot_id"] is not None})
-    heats = _by_ids(
-        store,
-        "SELECT h.id, h.code, h.status, f.code AS furnace_code, a.code AS alloy_code, "
-        "h.poured_g, h.good_g, h.returns_g FROM heats h "
-        "JOIN furnaces f ON f.id = h.furnace_id JOIN alloys a ON a.id = h.alloy_id "
-        "WHERE h.id IN (SELECT value FROM json_each(?)) ORDER BY h.code",
-        heat_ids,
-    )
-    pours = _group(
-        _by_ids(
-            store,
-            "SELECT p.heat_id, p.code, p.status, p.initial_temp_c, p.leftover_g, "
-            "la.code AS ladle_code FROM pours p JOIN ladles la ON la.id = p.ladle_id "
-            "WHERE p.heat_id IN (SELECT value FROM json_each(?)) ORDER BY p.code",
-            heat_ids,
-        ),
-        "heat_id",
-    )
+
+def _lot_children(
+    store: Store, lot_ids: list[int]
+) -> tuple[
+    dict[int, dict[str, Any]],
+    dict[int, list[dict[str, Any]]],
+    dict[int, list[dict[str, Any]]],
+    dict[int, list[dict[str, Any]]],
+]:
+    """Lots by id with their inspections, nonconformances and treatment
+    cycles grouped by lot, one set-based query per level."""
     lots = {
         row["id"]: row
         for row in _by_ids(
@@ -132,6 +108,51 @@ def trace(
         ),
         "lot_id",
     )
+    return lots, inspections, ncrs, cycles
+
+
+def trace(
+    store: Store,
+    heat_code: str | None = None,
+    lot_code: str | None = None,
+    order_code: str | None = None,
+) -> dict[str, Any]:
+    selectors = [
+        ("heat", heat_code),
+        ("lot", lot_code),
+        ("order", order_code),
+    ]
+    chosen = [(kind, code) for kind, code in selectors if code]
+    if len(chosen) != 1:
+        raise ValidationError("trace needs exactly one of --heat, --lot or --order")
+    kind, raw_code = chosen[0]
+    code = clean_code(raw_code, f"{kind} code")
+
+    molds = _trace_molds(store, kind, code)
+    if not molds:
+        return {"selector": {kind: code}, "heats": [], "molds": []}
+
+    heat_ids = sorted({m["heat_id"] for m in molds if m["heat_id"] is not None})
+    lot_ids = sorted({m["lot_id"] for m in molds if m["lot_id"] is not None})
+    heats = _by_ids(
+        store,
+        "SELECT h.id, h.code, h.status, f.code AS furnace_code, a.code AS alloy_code, "
+        "h.poured_g, h.good_g, h.returns_g FROM heats h "
+        "JOIN furnaces f ON f.id = h.furnace_id JOIN alloys a ON a.id = h.alloy_id "
+        "WHERE h.id IN (SELECT value FROM json_each(?)) ORDER BY h.code",
+        heat_ids,
+    )
+    pours = _group(
+        _by_ids(
+            store,
+            "SELECT p.heat_id, p.code, p.status, p.initial_temp_c, p.leftover_g, "
+            "la.code AS ladle_code FROM pours p JOIN ladles la ON la.id = p.ladle_id "
+            "WHERE p.heat_id IN (SELECT value FROM json_each(?)) ORDER BY p.code",
+            heat_ids,
+        ),
+        "heat_id",
+    )
+    lots, inspections, ncrs, cycles = _lot_children(store, lot_ids)
 
     for mold in molds:
         lot = lots.get(mold["lot_id"]) if mold["lot_id"] is not None else None

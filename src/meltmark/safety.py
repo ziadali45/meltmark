@@ -7,7 +7,7 @@ and reported with expiry and overdue alerts, not invented interlocks."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
@@ -60,8 +60,7 @@ def record_incident(
 
 
 def get_incident(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "incident code")
-    return store.one_or_raise("SELECT * FROM incidents WHERE code = ?", (code,), "incident", code)
+    return store.by_code("SELECT * FROM incidents WHERE code = ?", code, "incident")
 
 
 def update_incident(
@@ -141,8 +140,7 @@ def create_permit(
 
 
 def get_permit(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "permit code")
-    return store.one_or_raise("SELECT * FROM permits WHERE code = ?", (code,), "permit", code)
+    return store.by_code("SELECT * FROM permits WHERE code = ?", code, "permit")
 
 
 def list_incidents(
@@ -189,13 +187,9 @@ def list_permits(
 
 def set_permit_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.PERMIT_STATUSES, "status")
-    with store.audited(actor, "set_status", "permit", code) as entry:
-        permit = get_permit(store, code)
-        if permit["status"] == status:
-            raise ConflictError(f"permit {permit['code']} is already {status}")
-        store.conn.execute("UPDATE permits SET status = ? WHERE id = ?", (status, permit["id"]))
-        entry.code, entry.detail = permit["code"], f"status={status}"
-    return get_permit(store, code)
+    return transitions.change_status(
+        store, actor, "permit", code, "permits", "permit", get_permit, status
+    )
 
 
 def blocking_permit(
@@ -261,13 +255,12 @@ def record_emissions(
 
 
 def get_emissions(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "emissions code")
-    row = store.one_or_raise(
+    row = store.by_code(
         "SELECT e.*, p.code AS permit_code FROM emissions_readings e "
         "LEFT JOIN permits p ON p.id = e.permit_id WHERE e.code = ?",
-        (code,),
-        "emissions reading",
         code,
+        "emissions reading",
+        "emissions code",
     )
     row["headroom_milli"] = int(row["limit_milli"]) - int(row["measured_milli"])
     row["of_limit_bp"] = int(row["measured_milli"]) * 10_000 // int(row["limit_milli"])
@@ -300,12 +293,11 @@ def schedule_inspection(
 
 
 def get_inspection(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "inspection code")
-    return store.one_or_raise(
+    return store.by_code(
         "SELECT * FROM equipment_inspections WHERE code = ?",
-        (code,),
-        "equipment inspection",
         code,
+        "equipment inspection",
+        "inspection code",
     )
 
 

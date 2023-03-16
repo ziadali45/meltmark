@@ -6,14 +6,15 @@ import argparse
 from typing import Any
 
 from meltmark import due_risk, scheduling, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    schedule = sub.add_parser("schedule", help="production calendar bookings")
-    schedule_sub = schedule.add_subparsers(dest="schedule_command", required=True)
+    schedule_sub = group_subparsers(
+        sub, "schedule", "production calendar bookings", "schedule_command"
+    )
     book = schedule_sub.add_parser("book", help="book a heat, cycle, pour or maintenance window")
     book.add_argument("--code", required=True)
     book.add_argument("--kind", choices=specs.SCHEDULE_KINDS, required=True)
@@ -48,7 +49,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 def _schedule(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     command = args.schedule_command
     if command == "book":
-        return (
+        return ok(
             scheduling.book_entry(
                 store,
                 config.actor,
@@ -62,22 +63,22 @@ def _schedule(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
                 cycle_code=args.cycle,
                 work_order_code=args.work_order,
                 title=args.title,
-            ),
-            0,
+            )
         )
     if command == "show":
-        return scheduling.get_entry(store, args.code), 0
+        return ok(scheduling.get_entry(store, args.code))
     if command == "list":
         entries = scheduling.list_entries(store, args.asset, args.kind, args.since, args.until)
-        return {"entries": entries}, 0
+        return ok({"entries": entries})
     if command == "reschedule":
-        return (
+        return ok(
             scheduling.reschedule_entry(
                 store, config.actor, args.code, args.starts_at, args.ends_at, args.reason
-            ),
-            0,
+            )
         )
     if command == "risk":
-        return due_risk.due_date_risk(store, args.as_of, args.steps_per_day, args.melt_lead_days), 0
+        return ok(
+            due_risk.due_date_risk(store, args.as_of, args.steps_per_day, args.melt_lead_days)
+        )
     status = "cancelled" if command == "cancel" else "done"
-    return scheduling.set_entry_status(store, config.actor, args.code, status), 0
+    return ok(scheduling.set_entry_status(store, config.actor, args.code, status))

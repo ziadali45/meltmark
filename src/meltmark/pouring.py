@@ -79,8 +79,7 @@ def start_pour(
 
 
 def get_pour(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "pour code")
-    row = store.one_or_raise(_SELECT + "WHERE p.code = ?", (code,), "pour", code)
+    row = store.by_code(_SELECT + "WHERE p.code = ?", code, "pour")
     row["molds"] = store.rows(
         "SELECT pm.sequence, m.code AS mold_code, pm.poured_g, pm.temp_c, pm.poured_at "
         "FROM pour_molds pm JOIN molds m ON m.id = pm.mold_id "

@@ -10,6 +10,8 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.bundle_rows import (
+    ACTOR_FIELD,
+    CODE_FIELD,
     Handler,
     insert_recorded,
     member,
@@ -17,6 +19,7 @@ from meltmark.bundle_rows import (
     opt_int,
     opt_text,
     recorded_handler,
+    recorded_section,
     resolve,
     row,
     text,
@@ -93,60 +96,51 @@ def _inspection(store: Store, actor: str, raw: Any, index: int) -> None:
 
 
 PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    (
+    recorded_section(
         "ladles",
-        recorded_handler(
-            "ladles",
-            "ladle",
-            (
-                ("code", "text"),
-                ("name", "text"),
-                ("capacity_g", "int"),
-                ("status", "member", specs.LADLE_STATUSES, "available"),
-                ("lining_heats", "int0"),
-                ("lining_limit", "opt_int"),
-                ("preheat_temp_c", "opt_int"),
-                ("last_preheat_at", "opt_text"),
-            ),
+        "ladle",
+        (
+            CODE_FIELD,
+            ("name", "text"),
+            ("capacity_g", "int"),
+            ("status", "member", specs.LADLE_STATUSES, "available"),
+            ("lining_heats", "int0"),
+            ("lining_limit", "opt_int"),
+            ("preheat_temp_c", "opt_int"),
+            ("last_preheat_at", "opt_text"),
         ),
     ),
-    (
+    recorded_section(
         "molds",
-        recorded_handler(
-            "molds",
-            "mold",
-            (
-                ("code", "text"),
-                ("order_id", "ref", "order", "order_code"),
-                ("pattern_id", "opt_ref", "tooling", "pattern_code"),
-                ("alloy_id", "ref", "alloy", "alloy_code"),
-                ("cavities", "int"),
-                ("casting_g", "int"),
-                ("gating_g", "int0"),
-                ("riser_g", "int0"),
-                ("status", "member", specs.MOLD_STATUSES, "prepared"),
-                ("heat_id", "opt_ref", "heat", "heat_code"),
-                ("poured_g", "opt_int"),
-                ("poured_at", "opt_text"),
-                ("shakeout_at", "opt_text"),
-            ),
+        "mold",
+        (
+            CODE_FIELD,
+            ("order_id", "ref", "order", "order_code"),
+            ("pattern_id", "opt_ref", "tooling", "pattern_code"),
+            ("alloy_id", "ref", "alloy", "alloy_code"),
+            ("cavities", "int"),
+            ("casting_g", "int"),
+            ("gating_g", "int0"),
+            ("riser_g", "int0"),
+            ("status", "member", specs.MOLD_STATUSES, "prepared"),
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("poured_g", "opt_int"),
+            ("poured_at", "opt_text"),
+            ("shakeout_at", "opt_text"),
         ),
     ),
-    (
+    recorded_section(
         "cores",
-        recorded_handler(
-            "cores",
-            "core",
-            (
-                ("code", "text"),
-                ("mold_id", "ref", "mold", "mold_code"),
-                ("core_box_id", "opt_ref", "tooling", "core_box_code"),
-                ("quantity", "int"),
-                ("sand_g", "int"),
-                ("binder_g", "int"),
-                ("binder_kind", "member", specs.BINDER_KINDS, None),
-                ("status", "member", specs.CORE_STATUSES, "made"),
-            ),
+        "core",
+        (
+            CODE_FIELD,
+            ("mold_id", "ref", "mold", "mold_code"),
+            ("core_box_id", "opt_ref", "tooling", "core_box_code"),
+            ("quantity", "int"),
+            ("sand_g", "int"),
+            ("binder_g", "int"),
+            ("binder_kind", "member", specs.BINDER_KINDS, None),
+            ("status", "member", specs.CORE_STATUSES, "made"),
         ),
     ),
     (
@@ -155,7 +149,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "pours",
             "pour",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("heat_id", "ref", "heat", "heat_code"),
                 ("ladle_id", "ref", "ladle", "ladle_code"),
                 ("status", "member", specs.POUR_STATUSES, "open"),
@@ -185,7 +179,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                         ("mold_id", "opt_ref", "mold", "mold_code"),
                         ("temp_c", "int"),
                         ("recorded_at", "text"),
-                        ("actor", "text"),
+                        ACTOR_FIELD,
                     ),
                 ),
                 (
@@ -206,7 +200,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "lots",
             "lot",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("mold_id", "ref", "mold", "mold_code"),
                 ("order_id", "ref", "order", "order_code"),
                 ("heat_id", "opt_ref", "heat", "heat_code"),
@@ -241,7 +235,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "treatment_units",
             "treatment_unit",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("name", "text"),
                 ("kind", "member", specs.TREATMENT_UNIT_KINDS, None),
                 ("max_load_g", "int"),
@@ -255,7 +249,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "treatment_cycles",
             "treatment_cycle",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("unit_id", "ref", "treatment_unit", "unit_code"),
                 ("lot_id", "ref", "lot", "lot_code"),
                 ("kind", "member", specs.TREATMENT_KINDS, None),
@@ -277,7 +271,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "inspection_plans",
             "inspection_plan",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("part_number", "text"),
                 ("alloy_id", "ref", "alloy", "alloy_code"),
                 ("revision", "int"),
@@ -307,7 +301,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "nonconformances",
             "nonconformance",
             (
-                ("code", "text"),
+                CODE_FIELD,
                 ("inspection_id", "opt_ref", "inspection", "inspection_code"),
                 ("lot_id", "ref", "lot", "lot_code"),
                 ("reason_code", "member", specs.REASON_CODES, None),

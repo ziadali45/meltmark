@@ -5,7 +5,7 @@ supplier name they always had."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, transitions
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, like_pattern, require_non_negative
@@ -37,10 +37,7 @@ def create_supplier(
 
 
 def get_supplier(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "supplier code")
-    return store.one_or_raise(
-        "SELECT * FROM suppliers WHERE code = ?", (cleaned,), "supplier", cleaned
-    )
+    return store.by_code("SELECT * FROM suppliers WHERE code = ?", code, "supplier")
 
 
 def require_active_supplier(store: Store, code: str) -> dict[str, Any]:
@@ -68,10 +65,14 @@ def list_suppliers(
 
 def set_supplier_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     wanted = specs.check_member(status, specs.SUPPLIER_STATUSES, "supplier status")
-    with store.audited(actor, "set_status", "supplier", code) as entry:
-        entry.detail = wanted
-        supplier = get_supplier(store, code)
-        if supplier["status"] == wanted:
-            raise ConflictError(f"supplier {supplier['code']} is already {wanted}")
-        store.conn.execute("UPDATE suppliers SET status = ? WHERE id = ?", (wanted, supplier["id"]))
-    return get_supplier(store, code)
+    return transitions.change_status(
+        store,
+        actor,
+        "supplier",
+        code,
+        "suppliers",
+        "supplier",
+        get_supplier,
+        wanted,
+        detail=wanted,
+    )

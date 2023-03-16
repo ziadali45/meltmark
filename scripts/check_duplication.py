@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # Ratcheted down as duplication is removed; never raise to pass.
-MAX_FILTERED_DUPLICATE_PCT = 11.0
+MAX_FILTERED_DUPLICATE_PCT = 10.7
 MAX_REPEATED_BLOCKS = 9
 BLOCK = 6
 # Lines that are structural, not logic: imports, blanks, closers.

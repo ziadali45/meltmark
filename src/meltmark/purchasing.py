@@ -93,8 +93,7 @@ def add_po_line(
 
 
 def _po_row(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "purchase order code")
-    return store.one_or_raise(_SELECT + "WHERE po.code = ?", (cleaned,), "purchase order", cleaned)
+    return store.by_code(_SELECT + "WHERE po.code = ?", code, "purchase order")
 
 
 def po_lines(store: Store, po_id: int) -> list[dict[str, Any]]:

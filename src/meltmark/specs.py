@@ -38,9 +38,25 @@ ELEMENTS = (
 TOOLING_KINDS = ("pattern", "core_box")
 TOOLING_STATUSES = ("available", "maintenance", "retired")
 TOOLING_MATERIALS = ("wood", "aluminium", "steel", "resin", "other")
+# Pattern-shop lifecycle. A conditional inspection keeps the tool in
+# service with a repair expected; a failed one puts it in maintenance.
+TOOLING_INSPECTION_KINDS = ("visual", "dimensional", "trial_casting", "storage_audit")
+TOOLING_INSPECTION_RESULTS = ("pass", "conditional", "fail")
+TOOLING_REPAIR_STATUSES = ("open", "completed", "cancelled")
+TOOLING_RETIREMENT_REASONS = ("worn_out", "damaged", "superseded", "part_discontinued", "other")
 
 FURNACE_KINDS = ("induction", "cupola", "arc", "crucible", "reverberatory")
 FURNACE_STATUSES = ("available", "maintenance", "relining", "retired")
+# Furnace campaigns and refractory. Lining thickness is integer tenths
+# of a millimetre; a campaign ends on heats, thickness, age, damage or
+# a planned reline, whichever the shop records first.
+REFRACTORY_KINDS = ("brick", "castable", "ramming", "mortar", "insulation", "other")
+REFRACTORY_STATUSES = ("active", "retired")
+CAMPAIGN_STATUSES = ("active", "ended")
+CAMPAIGN_END_REASONS = ("heat_limit", "lining_thin", "age", "damage", "planned_reline", "other")
+REFRACTORY_USE_KINDS = ("reline", "patch", "repair", "top_up")
+LINING_LOCATIONS = ("sidewall", "bottom", "slag_line", "roof", "spout", "other")
+POWER_READING_KINDS = ("coil", "power_supply", "busbar", "cooling")
 
 ORDER_STATUSES = ("draft", "confirmed", "in_production", "completed", "cancelled")
 # The order state machine. Terminal states map to the empty tuple.
@@ -95,6 +111,21 @@ MOLD_TRANSITIONS: dict[str, tuple[str, ...]] = {
 
 CORE_STATUSES = ("made", "installed", "scrapped")
 BINDER_KINDS = ("resin", "sodium_silicate", "oil", "clay", "other")
+# Core shop. Recipes state binder and moisture in basis points of sand
+# mass; production records good and scrap cores separately so yield and
+# defect rates are exact counts, never rounded percentages stored back.
+CORE_MACHINE_KINDS = ("cold_box", "hot_box", "shell", "co2", "manual")
+CORE_MACHINE_STATUSES = ("available", "maintenance", "retired")
+CORE_RECIPE_STATUSES = ("active", "retired")
+CORE_DEFECT_REASONS = (
+    "broken",
+    "soft",
+    "gas",
+    "dimension",
+    "surface",
+    "handling",
+    "other",
+)
 
 LADLE_STATUSES = ("available", "in_use", "maintenance", "relining", "retired")
 POUR_STATUSES = ("open", "completed", "cancelled")
@@ -211,6 +242,23 @@ INSPECTION_RESULTS = ("pass", "fail")
 # line, then dispositioned: rework, scrap, credit, or restock.
 RMA_STATUSES = ("authorised", "received", "inspected", "closed", "rejected")
 RMA_DISPOSITIONS = ("pending", "rework", "scrap", "credit", "restock")
+
+# Statistical process control. Values are integer milli-units of the
+# series unit; mean, sigma and capability indices are exact Decimal.
+SPC_KINDS = ("chemistry", "hardness", "dimensional", "temperature", "other")
+SPC_STATUSES = ("active", "retired")
+SPC_RULES = ("beyond_3sigma", "run_8", "trend_6", "two_of_three_2sigma")
+# Cycle counts. Expected quantities snapshot at session creation;
+# variances are investigated and adjustments approved by a second actor.
+COUNT_KINDS = ("material", "tooling", "core", "all")
+COUNT_SESSION_STATUSES = ("scheduled", "counting", "investigating", "closed")
+COUNT_LINE_STATUSES = ("pending", "counted", "variance", "adjusted", "accepted")
+COUNT_ITEM_KINDS = ("material_lot", "tooling", "core_part")
+# Cost roll-up. Standard costs are per good casting in cents by
+# component; actuals are exact milli-cents allocated from heats, sand,
+# lab readings, labour, energy and tooling amortisation.
+STANDARD_COST_STATUSES = ("active", "retired")
+COST_COMPONENTS = ("material", "sand", "lab", "labour", "energy", "tooling")
 
 REASON_CODES = (
     "porosity",

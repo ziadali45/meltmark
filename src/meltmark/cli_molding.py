@@ -6,15 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import cores, molds, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    mold = sub.add_parser("mold", help="molds and heat allocation")
-    mold_sub = mold.add_subparsers(dest="mold_command", required=True)
+    mold_sub = group_subparsers(sub, "mold", "molds and heat allocation", "mold_command")
     madd = mold_sub.add_parser("add", help="prepare a mold for an order (allowances in kg)")
     madd.add_argument("--code", required=True)
     madd.add_argument("--order", required=True)
@@ -36,8 +35,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     mtrans.add_argument("status", choices=specs.MOLD_STATUSES)
     mtrans.add_argument("--poured-kg")
 
-    core = sub.add_parser("core", help="core batches")
-    core_sub = core.add_subparsers(dest="core_command", required=True)
+    core_sub = group_subparsers(sub, "core", "core batches", "core_command")
     cadd = core_sub.add_parser("add", help="make a core batch for a mold (sand/binder kg)")
     cadd.add_argument("--code", required=True)
     cadd.add_argument("--mold", required=True)
@@ -60,7 +58,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _mold(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.mold_command == "add":
-        return (
+        return ok(
             molds.create_mold(
                 store,
                 config.actor,
@@ -70,24 +68,23 @@ def _mold(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 cavities=args.cavities,
                 gating_g=parse_grams(args.gating_kg),
                 riser_g=parse_grams(args.riser_kg),
-            ),
-            0,
+            )
         )
     if args.mold_command == "show":
-        return molds.get_mold(store, args.code), 0
+        return ok(molds.get_mold(store, args.code))
     if args.mold_command == "list":
-        return {"molds": molds.list_molds(store, args.status, args.order, args.heat)}, 0
+        return ok({"molds": molds.list_molds(store, args.status, args.order, args.heat)})
     if args.mold_command == "allocate":
-        return molds.allocate_mold(store, config.actor, args.code, args.heat), 0
+        return ok(molds.allocate_mold(store, config.actor, args.code, args.heat))
     if args.mold_command == "deallocate":
-        return molds.deallocate_mold(store, config.actor, args.code), 0
+        return ok(molds.deallocate_mold(store, config.actor, args.code))
     poured = parse_grams(args.poured_kg) if args.poured_kg else None
-    return molds.transition_mold(store, config.actor, args.code, args.status, poured), 0
+    return ok(molds.transition_mold(store, config.actor, args.code, args.status, poured))
 
 
 def _core(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.core_command == "add":
-        return (
+        return ok(
             cores.create_cores(
                 store,
                 config.actor,
@@ -98,13 +95,12 @@ def _core(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 parse_grams(args.binder_kg),
                 args.binder_kind,
                 core_box_code=args.core_box,
-            ),
-            0,
+            )
         )
     if args.core_command == "show":
-        return cores.get_cores(store, args.code), 0
+        return ok(cores.get_cores(store, args.code))
     if args.core_command == "list":
-        return {"cores": cores.list_cores(store, args.mold, args.status)}, 0
+        return ok({"cores": cores.list_cores(store, args.mold, args.status)})
     if args.core_command == "set-status":
-        return cores.set_core_status(store, config.actor, args.code, args.status), 0
-    return cores.mold_core_totals(store, args.mold), 0
+        return ok(cores.set_core_status(store, config.actor, args.code, args.status))
+    return ok(cores.mold_core_totals(store, args.mold))
