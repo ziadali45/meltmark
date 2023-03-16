@@ -6,14 +6,13 @@ import argparse
 from typing import Any
 
 from meltmark import lots, route, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    lot = sub.add_parser("lot", help="casting lots and finishing route")
-    lot_sub = lot.add_subparsers(dest="lot_command", required=True)
+    lot_sub = group_subparsers(sub, "lot", "casting lots and finishing route", "lot_command")
     shake = lot_sub.add_parser("shakeout", help="shake out a poured mold into a lot")
     shake.add_argument("--code", required=True)
     shake.add_argument("--mold", required=True)
@@ -49,7 +48,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _lot(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.lot_command == "shakeout":
-        return (
+        return ok(
             lots.shakeout_lot(
                 store,
                 config.actor,
@@ -59,20 +58,19 @@ def _lot(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
                 args.scrap,
                 scrap_reason=args.scrap_reason,
                 at=args.at,
-            ),
-            0,
+            )
         )
     if args.lot_command == "show":
-        return lots.get_lot(store, args.code), 0
+        return ok(lots.get_lot(store, args.code))
     if args.lot_command == "list":
         listed = lots.list_lots(
             store, status=args.status, order_code=args.order, heat_code=args.heat
         )
-        return {"lots": listed}, 0
+        return ok({"lots": listed})
     if args.lot_command == "step-start":
-        return route.start_step(store, config.actor, args.code, args.step, at=args.at), 0
+        return ok(route.start_step(store, config.actor, args.code, args.step, at=args.at))
     if args.lot_command == "step-complete":
-        return (
+        return ok(
             route.complete_step(
                 store,
                 config.actor,
@@ -80,9 +78,8 @@ def _lot(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
                 args.step,
                 at=args.at,
                 duration_minutes=args.duration_minutes,
-            ),
-            0,
+            )
         )
     if args.lot_command == "rework":
-        return route.rework_lot(store, config.actor, args.code, args.step, args.reason), 0
-    return route.scrap_from_lot(store, config.actor, args.code, args.quantity, args.reason), 0
+        return ok(route.rework_lot(store, config.actor, args.code, args.step, args.reason))
+    return ok(route.scrap_from_lot(store, config.actor, args.code, args.quantity, args.reason))

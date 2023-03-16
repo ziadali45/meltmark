@@ -18,7 +18,7 @@ from meltmark import (
     traceability,
     transfer,
 )
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -28,8 +28,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     sub.add_parser("init", help="create the database if needed and report its state")
     sub.add_parser("health", help="integrity, foreign keys, schema and file mode check")
 
-    report = sub.add_parser("report", help="aggregation reports")
-    report_sub = report.add_subparsers(dest="report_command", required=True)
+    report_sub = group_subparsers(sub, "report", "aggregation reports", "report_command")
     report_sub.add_parser("summary", help="counts, open order value, yield by alloy, furnace use")
     yield_parser = report_sub.add_parser(
         "yield-scrap", help="good vs scrap by alloy for lots shaken out in a period"
@@ -60,8 +59,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     rework_parser.add_argument("--since", help="ISO timestamp with offset, inclusive")
     rework_parser.add_argument("--until", help="ISO timestamp with offset, exclusive")
     report_sub.add_parser("first-pass-yield", help="monthly first-pass yield trend")
-    audit_parser = sub.add_parser("audit", help="audit trail")
-    audit_sub = audit_parser.add_subparsers(dest="audit_command", required=True)
+    audit_sub = group_subparsers(sub, "audit", "audit trail", "audit_command")
     alist = audit_sub.add_parser("list", help="list audit entries, newest first")
     alist.add_argument("--entity")
     alist.add_argument("--code", dest="entity_code")
@@ -90,7 +88,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _init(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     row = store.one("SELECT MAX(version) AS v FROM schema_migrations")
-    return {"db": str(config.db_path), "schema_version": row["v"] if row else None}, 0
+    return ok({"db": str(config.db_path), "schema_version": row["v"] if row else None})
 
 
 def _health(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
@@ -99,46 +97,41 @@ def _health(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
 
 def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.report_command == "yield-scrap":
-        return production_reports.yield_scrap(store, since=args.since, until=args.until), 0
+        return ok(production_reports.yield_scrap(store, since=args.since, until=args.until))
     if args.report_command == "wip":
-        return production_reports.wip_by_step(store), 0
+        return ok(production_reports.wip_by_step(store))
     if args.report_command == "utilisation":
-        return production_reports.utilisation(store), 0
+        return ok(production_reports.utilisation(store))
     if args.report_command == "trace":
-        return (
-            traceability.trace(
-                store, heat_code=args.heat, lot_code=args.lot, order_code=args.order
-            ),
-            0,
+        return ok(
+            traceability.trace(store, heat_code=args.heat, lot_code=args.lot, order_code=args.order)
         )
     if args.report_command == "scrap-cost":
-        return (
+        return ok(
             scrap_costs.scrap_cost_report(
                 store, args.rate_card, since=args.since, until=args.until, group_by=args.group_by
-            ),
-            0,
+            )
         )
     if args.report_command == "rework-cost":
-        return (
-            scrap_costs.rework_report(store, args.rate_card, since=args.since, until=args.until),
-            0,
+        return ok(
+            scrap_costs.rework_report(store, args.rate_card, since=args.since, until=args.until)
         )
     if args.report_command == "first-pass-yield":
-        return scrap_costs.first_pass_yield(store), 0
-    return reports.summary(store), 0
+        return ok(scrap_costs.first_pass_yield(store))
+    return ok(reports.summary(store))
 
 
 def _audit(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     rows = audit.list_audit(store, args.entity, args.entity_code, args.actor_filter, args.limit)
-    return {"audit": rows}, 0
+    return ok({"audit": rows})
 
 
 def _export(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     bundle = exporting.export_bundle(store)
     if args.out:
         Path(args.out).write_text(json.dumps(bundle, indent=2, sort_keys=True) + "\n")
-        return {"path": args.out, "alloys": len(bundle["alloys"])}, 0
-    return bundle, 0
+        return ok({"path": args.out, "alloys": len(bundle["alloys"])})
+    return ok(bundle)
 
 
 def _import(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
@@ -153,4 +146,4 @@ def _import(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
 
 
 def _backup(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return backup.backup(store, Path(args.path)), 0
+    return ok(backup.backup(store, Path(args.path)))

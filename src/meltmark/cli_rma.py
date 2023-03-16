@@ -6,26 +6,17 @@ import argparse
 from typing import Any
 
 from meltmark import rma, specs
-from meltmark.cli_common import Handler, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, ok, parse_int_assignments
 from meltmark.config import Config
-from meltmark.errors import ValidationError
 from meltmark.store import Store
 
 
 def _quantities(items: list[str]) -> dict[str, int]:
-    parsed = parse_assignments(items, "lot quantity")
-    quantities: dict[str, int] = {}
-    for lot, quantity in parsed.items():
-        try:
-            quantities[lot] = int(quantity)
-        except ValueError as exc:
-            raise ValidationError(f"{lot} quantity must be an integer, got {quantity!r}") from exc
-    return quantities
+    return parse_int_assignments(items, "lot quantity", "an integer")
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    group = sub.add_parser("return", help="customer returns (RMA)")
-    ret = group.add_subparsers(dest="return_command", required=True)
+    ret = group_subparsers(sub, "return", "customer returns (RMA)", "return_command")
     authorise = ret.add_parser("authorise", help="authorise a return against a shipment")
     authorise.add_argument("--code", required=True)
     authorise.add_argument("--shipment", required=True)
@@ -55,7 +46,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _return(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.return_command == "authorise":
-        return (
+        return ok(
             rma.authorise_return(
                 store,
                 config.actor,
@@ -65,17 +56,16 @@ def _return(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
                 args.reason,
                 invoice_code=args.invoice,
                 notes=args.notes,
-            ),
-            0,
+            )
         )
     if args.return_command == "show":
-        return rma.get_return(store, args.code), 0
+        return ok(rma.get_return(store, args.code))
     if args.return_command == "list":
-        return {"returns": rma.list_returns(store, args.status, args.customer)}, 0
+        return ok({"returns": rma.list_returns(store, args.status, args.customer)})
     if args.return_command == "receive":
-        return rma.receive_return(store, config.actor, args.code, _quantities(args.lines)), 0
+        return ok(rma.receive_return(store, config.actor, args.code, _quantities(args.lines)))
     if args.return_command == "disposition":
-        return (
+        return ok(
             rma.set_disposition(
                 store,
                 config.actor,
@@ -83,11 +73,10 @@ def _return(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
                 args.lot,
                 args.disposition,
                 credit_note_code=args.credit_note,
-            ),
-            0,
+            )
         )
     if args.return_command == "close":
-        return rma.close_return(store, config.actor, args.code), 0
+        return ok(rma.close_return(store, config.actor, args.code))
     if args.return_command == "reject":
-        return rma.reject_return(store, config.actor, args.code, args.reason), 0
-    return rma.return_rate_report(store), 0
+        return ok(rma.reject_return(store, config.actor, args.code, args.reason))
+    return ok(rma.return_rate_report(store))

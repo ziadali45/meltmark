@@ -137,8 +137,7 @@ def _draft_quote(store: Store, code: str) -> dict[str, Any]:
 
 
 def _quote_row(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "quotation code")
-    return store.one_or_raise(_SELECT + "WHERE q.code = ?", (cleaned,), "quotation", cleaned)
+    return store.by_code(_SELECT + "WHERE q.code = ?", code, "quotation")
 
 
 def quote_lines(store: Store, quote_id: int) -> list[dict[str, Any]]:

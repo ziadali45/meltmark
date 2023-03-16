@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (230)
+## Commands (335)
 
 | Command | Purpose |
 | --- | --- |
@@ -42,6 +42,107 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `tooling add --code --kind pattern\|core_box --name [--alloy] [--cavities] [--material]` | Add tooling |
 | `tooling list [--kind] [--status]` | List tooling |
 | `tooling set-status CODE available\|maintenance\|retired` | Set tooling status |
+| `pattern profile-set CODE [--location] [--purchase-cost] [--expected-castings] [--acquired-on]` | Set tooling storage and cost profile |
+| `pattern profile CODE` | Show a tool with its profile |
+| `pattern locations [--location]` | List tooling by storage location |
+| `pattern inspect --code --tooling --kind --result --on [--next-due-on]` | Record a tooling inspection; failure moves tool to maintenance |
+| `pattern inspections [--tooling] [--result]` | List tooling inspections |
+| `pattern due [--as-of]` | Inspections due or never done; exit 1 if any |
+| `pattern repair-open --code --tooling --description --started-on [--cost] [--vendor]` | Open a repair; tool leaves service |
+| `pattern repair-finish CODE --completed-on [--final-cost] [--hold]` | Complete a repair, optionally holding the tool |
+| `pattern repair-cancel CODE --reason` | Cancel an open repair |
+| `pattern repairs [--tooling] [--status]` | List tooling repairs |
+| `pattern dimension-define CODE --name --nominal-mm --tolerance-mm` | Declare a checked dimension |
+| `pattern dimension-measure --code --tooling --name --measured-mm --on` | Measure a dimension; exit 1 if out of band |
+| `pattern dimensions CODE` | List dimensions with latest readings |
+| `pattern usage-record --code --tooling --castings --on [--mold]` | Record castings made with a tool |
+| `pattern usage CODE` | Castings credited to a tool |
+| `pattern amortisation CODE` | Tooling cost per casting and life remaining |
+| `pattern retire CODE --reason` | Retire a tool with a reason |
+| `pattern forecast CODE --as-of` | Project tooling life exhaustion at recorded usage rate |
+| `pattern fleet-forecast --as-of [--within-days]` | All tools by projected exhaustion; exit 1 when a decision is due |
+| `pattern overdue-inspections --as-of` | Tools owing an inspection; exit 1 when any |
+| `pattern repair-burden` | Repair spend against purchase price; exit 1 when repairs exceed purchase |
+| `core-shop machine-add --code --name --kind [--capacity-per-hour]` | Add a core machine |
+| `core-shop machines [--status]` | List core machines |
+| `core-shop machine-set-status CODE available\|maintenance\|retired` | Set core machine status |
+| `core-shop recipe-add --code --name --binder-kind --binder-pct [--moisture-pct]` | Add a core sand recipe |
+| `core-shop recipes [--status]` | List core recipes |
+| `core-shop recipe-retire CODE` | Retire a core recipe |
+| `core-shop produce --code --part --good --on [--scrap] [--machine] [--recipe] [--core-box] [--sand-kg]` | Record a core production batch |
+| `core-shop production CODE` | Show one production batch with defects |
+| `core-shop production-list [--part] [--machine]` | List production batches |
+| `core-shop defect --code --production --reason --quantity` | Classify scrap cores by reason |
+| `core-shop defects [--part]` | Core defect report by reason |
+| `core-shop inventory [--part]` | Cores on hand by part |
+| `core-shop issue --code --part --mold --quantity --on` | Issue cores into a prepared mold |
+| `core-shop check --code --mold --required --found --on [--part]` | Assembly check; exit 1 if counts differ |
+| `core-shop checks [--mold] [--verdict]` | List assembly checks |
+| `core-shop cover --as-of [--warn-days]` | Core stock cover at issue rate; exit 1 on low cover |
+| `core-shop yield-by --by` | Core yield by machine or recipe, worst first |
+| `core-shop pass-rate` | Assembly check pass rate by part |
+| `campaign refractory-add --code --name --kind [--cost-per-kg]` | Add a refractory material |
+| `campaign refractory-list [--status]` | List refractory materials |
+| `campaign refractory-retire CODE` | Retire a refractory material |
+| `campaign refractory-by-kind` | Refractory use by material kind |
+| `campaign start --code --furnace --started-on [--heat-limit] [--min-thickness-mm] [--max-days]` | Start a lining campaign |
+| `campaign show CODE` | Show one campaign with cost per heat |
+| `campaign list [--furnace] [--status]` | List campaigns |
+| `campaign use --code --campaign --material --kind --mass-kg --on [--cost]` | Record refractory used |
+| `campaign lining --code --campaign --location --thickness-mm --on` | Record lining thickness |
+| `campaign lining-status CODE` | Latest lining thickness by location |
+| `campaign criteria CODE [--as-of]` | Judge end criteria; exit 1 if any tripped |
+| `campaign forecast CODE --as-of` | Project lining minimum and heat limit dates at measured rates |
+| `campaign end CODE --ended-on --reason` | End a campaign with a reason |
+| `campaign power --code --furnace --kind --at [--heat] [--voltage-v] [--current-a] [--power-kw]` | Record coil/power reading |
+| `spc series-add --code --name --kind [--unit] [--alloy] [--part] [--lsl] [--usl] [--target]` | Declare a control-chart series |
+| `spc series-list [--kind] [--alloy] [--part]` | List SPC series |
+| `spc series-retire CODE` | Retire an SPC series |
+| `spc point --code --series --value --at [--source]` | Record one SPC point |
+| `spc points CODE` | List points in measured order |
+| `spc stats CODE` | Mean, sigma and Cp/Cpk for a series |
+| `spc chart CODE` | Control limits and violations; exit 1 if out of control |
+| `spc capability [--alloy] [--part]` | Capability report, worst Cpk first |
+| `spc import-chemistry CODE --element` | Import spectrometer points |
+| `spc import-inspection CODE --check` | Import inspection points |
+| `spc drift CODE [--recent]` | Drift halves, slope and recent-window mean |
+| `spc drift-report [--kind]` | Drift by series, largest shift first |
+| `count create --code --kind --scheduled-on` | Schedule a count, snapshot expected |
+| `count show CODE` | Show a count session with lines |
+| `count list [--status] [--kind]` | List count sessions |
+| `count record CODE --item --counted` | Record a counted quantity |
+| `count investigate CODE --item --finding` | Record a variance finding |
+| `count adjust CODE --item --approver` | Apply variance with second-actor approval |
+| `count accept CODE --item --approver` | Accept variance without adjusting |
+| `count close CODE` | Close a fully resolved session |
+| `count accuracy [--kind]` | Inventory accuracy report |
+| `count schedule-create --code --kind --interval-days --first-due-on` | Create a recurring count schedule |
+| `count schedule-list [--status]` | List count schedules |
+| `count schedule-due [--as-of]` | Schedules due by a date |
+| `count schedule-run CODE --session-code --run-on` | Run a schedule, creating its session |
+| `count schedule-status CODE --status` | Pause or resume a schedule |
+| `count trend [--kind]` | Accuracy by closed session with change |
+| `count offenders [--min-sessions]` | Items varying in repeat sessions; exit 1 when any |
+| `count shrinkage` | Net variance direction by item kind |
+| `cost standard-add --code --part [--alloy] [--material] [--sand] [--lab] [--labour] [--energy] [--tooling] [--overhead-pct]` | Declare a per-casting standard |
+| `cost standard-list [--part] [--status]` | List standard costs |
+| `cost standard-retire CODE` | Retire a standard cost |
+| `cost rates-set --code [--lab-reading] [--overhead-pct]` | Set lab and overhead rates |
+| `cost rates` | Show active cost rates |
+| `cost order CODE` | Full cost roll-up for an order |
+| `cost lot CODE` | Allocated cost for a lot |
+| `cost margin [--by customer\|alloy\|part]` | Margin report, worst first |
+| `cost variance` | Standard versus actual variance |
+| `cost what-if CODE [--adjust component=bp ...]` | Order cost under component adjustments |
+| `cost sensitivity CODE [--step-bp]` | Rank components by cost impact |
+| `quality run [--severity error\|warning\|info]` | Cross-entity consistency checks; exit 1 on errors |
+| `quality checks` | List the checks the audit runs |
+| `quality shop-summary` | Tooling, core, and campaign summary |
+| `quality tooling` | Tooling utilisation and remaining life |
+| `quality core-yield` | Core production yield by part |
+| `quality core-defects` | Core defect pareto by reason |
+| `quality campaigns` | Campaign health and heats remaining |
+| `quality health --as-of` | Dated decision roll-up; exit 1 when signals present |
 | `furnace add --code --name --kind --capacity-kg [--lining-limit]` | Add a furnace |
 | `furnace list [--status]` | List furnaces with heat counts |
 | `furnace set-status CODE available\|maintenance\|relining\|retired` | Set furnace status |
@@ -105,6 +206,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `sand event --code --batch --kind prepare\|reclaim\|discard\|adjust --mass-kg [--notes]` | Move sand stock (adjust is signed) |
 | `sand consume --mold --batch --mass-kg` | Consume sand into a prepared mold; blocked when the latest test is out of spec |
 | `sand mold-cost MOLD` | Sand mass and exact cost recorded for a mold |
+| `sand cover --as-of [--warn-days]` | Sand stock cover at consumption rate; exit 1 on low cover |
+| `sand test-health --as-of [--stale-days]` | Test freshness and in-spec rate; exit 1 on attention |
 | `lab reading-add --code --heat --kind preliminary\|final [--taken-at] [--notes] ELEMENT=PPM...` | Record a spectrometer reading; exit 1 when it fails the alloy spec |
 | `lab reading-list [--heat] [--kind]` | List spectrometer readings |
 | `lab correction-plan --heat --element --grade [--recovery] [--target]` | Exact ferroalloy grams to reach target (percent) |
@@ -201,6 +304,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `energy list [--source] [--asset]` | List energy entries with exact cost |
 | `energy per-tonne [--since] [--until]` | Heat energy per tonne of charge by alloy over `[since, until)` |
 | `energy allocation [--since] [--until]` | Energy cost allocated to orders; unallocated heat energy reported |
+| `energy trend` | Monthly heat-energy intensity with change |
+| `energy asset-share` | Energy and cost share by asset |
 | `plan-maint add --code --asset-kind --asset --title [--interval-days] [--interval-heats] [--lining-threshold] [--at]` | Preventive plan; at least one trigger required |
 | `plan-maint list [--as-of]` | Plans with due state and reasons |
 | `plan-maint retire CODE` | Retire a plan |
@@ -306,15 +411,20 @@ completion and summarised by `work overdue`.
 
 ## Bundles
 
-`export` writes a version 4 JSON bundle covering reference data, orders,
+`export` writes a version 5 JSON bundle covering reference data, orders,
 heats, production (molds, cores, ladles, pours, lots and route steps),
 treatment, inspection and nonconformances, charge-material inventory,
 energy, maintenance, rate cards, quotations, suppliers, purchase orders
 and goods receipts, shipments, invoices, credit notes, payments, the
 production calendar, scrap events, molding sand, spectrometer readings
 and heat decisions, employees, shifts, rosters and labour bookings,
-safety records, customer returns, and the audit trail — all by business
-code, never row ids. `import` also accepts version 1, 2 and 3 bundles;
+safety records, customer returns, tooling profiles, inspections,
+repairs, dimensions and usage, core machines, recipes, production,
+issues and assembly checks, refractory materials, furnace campaigns,
+consumption, lining and power readings, SPC series and points, count
+sessions, lines, schedules and inventory adjustments, standard costs
+and cost rates, and the audit trail — all by business
+code, never row ids. `import` also accepts version 1, 2, 3 and 4 bundles;
 sections they do not carry import as empty. Import runs in one
 transaction with a savepoint per row: good rows land, bad rows are
 reported by section and index, and any rejection makes the import partial

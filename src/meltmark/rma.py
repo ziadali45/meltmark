@@ -96,16 +96,15 @@ def authorise_return(
 
 
 def get_return(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "return code")
-    row = store.one_or_raise(
+    row = store.by_code(
         "SELECT r.*, c.code AS customer_code, s.code AS shipment_code, "
         "i.code AS invoice_code FROM customer_returns r "
         "JOIN customers c ON c.id = r.customer_id "
         "JOIN shipments s ON s.id = r.shipment_id "
         "LEFT JOIN invoices i ON i.id = r.invoice_id WHERE r.code = ?",
-        (code,),
-        "customer return",
         code,
+        "customer return",
+        "return code",
     )
     row["lines"] = store.rows(
         "SELECT rl.*, l.code AS lot_code, o.code AS order_code, "

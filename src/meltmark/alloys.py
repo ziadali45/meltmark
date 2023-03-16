@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, like_pattern
@@ -38,8 +38,7 @@ def create_alloy(
 
 
 def get_alloy(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "alloy code")
-    row = store.one_or_raise("SELECT * FROM alloys WHERE code = ?", (code,), "alloy", code)
+    row = store.by_code("SELECT * FROM alloys WHERE code = ?", code, "alloy")
     row["chemistry"] = store.rows(
         "SELECT element, min_bp, max_bp, target_bp FROM chemistry "
         "WHERE alloy_id = ? ORDER BY element",
@@ -71,13 +70,9 @@ def list_alloys(
 
 def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.ALLOY_STATUSES, "status")
-    with store.audited(actor, "set_status", "alloy", code) as entry:
-        alloy = get_alloy(store, code)
-        if alloy["status"] == status:
-            raise ConflictError(f"alloy {alloy['code']} is already {status}")
-        store.conn.execute("UPDATE alloys SET status = ? WHERE id = ?", (status, alloy["id"]))
-        entry.code, entry.detail = alloy["code"], f"status={status}"
-    return get_alloy(store, code)
+    return transitions.change_status(
+        store, actor, "alloy", code, "alloys", "alloy", get_alloy, status
+    )
 
 
 def set_hardness_spec(

@@ -100,8 +100,7 @@ def create_lot(
 
 
 def get_lot(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "material lot code")
-    row = store.one_or_raise(_SELECT + "WHERE m.code = ?", (code,), "material lot", code)
+    row = store.by_code(_SELECT + "WHERE m.code = ?", code, "material lot")
     row["chemistry"] = store.rows(
         "SELECT element, bp FROM material_chemistry WHERE lot_id = ? ORDER BY element",
         (row["id"],),
@@ -133,6 +132,70 @@ def list_lots(
     return [_with_stock_valuation(row) for row in rows]
 
 
+def _charge_candidates(
+    store: Store,
+    heat: dict[str, Any],
+    mass_g: int,
+    wanted: str | None,
+    lot_code: str | None,
+) -> tuple[list[dict[str, Any]], str]:
+    """Lots a charge may draw from, checked whole before any decrement:
+    one named lot, or FIFO stock of the kind tied to no alloy or this
+    heat's alloy. Insufficient stock fails with nothing written."""
+    if lot_code is not None:
+        lots = [get_lot(store, lot_code)]
+        if wanted is not None and lots[0]["kind"] != wanted:
+            raise ConflictError(f"lot {lots[0]['code']} is {lots[0]['kind']}, not {wanted}")
+        mode = "specified"
+    else:
+        lots = [
+            row
+            for row in list_lots(store, kind=wanted)
+            if row["remaining_g"] > 0 and row["alloy_id"] in (None, heat["alloy_id"])
+        ]
+        mode = "fifo"
+    for lot in lots:
+        if lot["alloy_id"] is not None and lot["alloy_id"] != heat["alloy_id"]:
+            raise ConflictError(
+                f"lot {lot['code']} is tied to alloy {lot['alloy_code']}, "
+                f"heat {heat['code']} is {heat['alloy_code']}"
+            )
+    available = sum(int(lot["remaining_g"]) for lot in lots)
+    if available < mass_g:
+        scope = f"lot {lots[0]['code']}" if lot_code else f"{wanted} stock"
+        raise ConflictError(f"insufficient {scope}: {available} g available, {mass_g} g requested")
+    return lots, mode
+
+
+def _draw_lot(
+    store: Store, heat: dict[str, Any], lot: dict[str, Any], take: int, mode: str
+) -> None:
+    """Draw one lot into a heat: decrement stock, record the consumption
+    and add the charge line at that lot's own cost."""
+    charge_kind = specs.MATERIAL_CHARGE_KIND.get(lot["kind"], lot["kind"])
+    store.conn.execute(
+        "UPDATE material_lots SET remaining_g = remaining_g - ? WHERE id = ?",
+        (take, lot["id"]),
+    )
+    store.conn.execute(
+        "INSERT INTO material_consumptions (lot_id, heat_id, mass_g, mode, "
+        "created_at) VALUES (?, ?, ?, ?, ?)",
+        (lot["id"], heat["id"], take, mode, utc_now()),
+    )
+    store.conn.execute(
+        "INSERT INTO charge_lines (heat_id, kind, description, mass_g, "
+        "cost_cents_per_kg, material_lot_id) VALUES (?, ?, ?, ?, ?, ?)",
+        (
+            heat["id"],
+            charge_kind,
+            f"{lot['code']} {lot['grade']}".strip(),
+            take,
+            lot["cost_cents_per_kg"],
+            lot["id"],
+        ),
+    )
+
+
 def charge_from_stock(
     store: Store,
     actor: str | None,
@@ -161,30 +224,7 @@ def charge_from_stock(
                 f"charge would total {heat['charge_mass_g'] + mass_g} g, over furnace "
                 f"{heat['furnace_code']} capacity {heat['capacity_g']} g"
             )
-        if lot_code is not None:
-            lots = [get_lot(store, lot_code)]
-            if wanted is not None and lots[0]["kind"] != wanted:
-                raise ConflictError(f"lot {lots[0]['code']} is {lots[0]['kind']}, not {wanted}")
-            mode = "specified"
-        else:
-            lots = [
-                row
-                for row in list_lots(store, kind=wanted)
-                if row["remaining_g"] > 0 and row["alloy_id"] in (None, heat["alloy_id"])
-            ]
-            mode = "fifo"
-        for lot in lots:
-            if lot["alloy_id"] is not None and lot["alloy_id"] != heat["alloy_id"]:
-                raise ConflictError(
-                    f"lot {lot['code']} is tied to alloy {lot['alloy_code']}, "
-                    f"heat {heat['code']} is {heat['alloy_code']}"
-                )
-        available = sum(int(lot["remaining_g"]) for lot in lots)
-        if available < mass_g:
-            scope = f"lot {lots[0]['code']}" if lot_code else f"{wanted} stock"
-            raise ConflictError(
-                f"insufficient {scope}: {available} g available, {mass_g} g requested"
-            )
+        lots, mode = _charge_candidates(store, heat, mass_g, wanted, lot_code)
         left = mass_g
         for lot in lots:
             if left == 0:
@@ -192,28 +232,7 @@ def charge_from_stock(
             take = min(left, int(lot["remaining_g"]))
             if take == 0:
                 continue
-            charge_kind = specs.MATERIAL_CHARGE_KIND.get(lot["kind"], lot["kind"])
-            store.conn.execute(
-                "UPDATE material_lots SET remaining_g = remaining_g - ? WHERE id = ?",
-                (take, lot["id"]),
-            )
-            store.conn.execute(
-                "INSERT INTO material_consumptions (lot_id, heat_id, mass_g, mode, "
-                "created_at) VALUES (?, ?, ?, ?, ?)",
-                (lot["id"], heat["id"], take, mode, utc_now()),
-            )
-            store.conn.execute(
-                "INSERT INTO charge_lines (heat_id, kind, description, mass_g, "
-                "cost_cents_per_kg, material_lot_id) VALUES (?, ?, ?, ?, ?, ?)",
-                (
-                    heat["id"],
-                    charge_kind,
-                    f"{lot['code']} {lot['grade']}".strip(),
-                    take,
-                    lot["cost_cents_per_kg"],
-                    lot["id"],
-                ),
-            )
+            _draw_lot(store, heat, lot, take, mode)
             drawn.append({"lot_code": lot["code"], "mass_g": take, "mode": mode})
             left -= take
         entry.detail = f"{mass_g}g {mode} {len(drawn)} lots"

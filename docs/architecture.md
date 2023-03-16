@@ -11,7 +11,7 @@ logging.
    element symbols, and the state-machine transition tables. One home per
    piece of knowledge.
 2. **Store** (`store.py`, `migrations.py`) — SQLite connection, append-only
-   contiguity-checked migrations (schema version 21, including indexes on
+   contiguity-checked migrations (schema version 28, including indexes on
    foreign-key and status lookup columns), the one transaction
    boundary (`BEGIN IMMEDIATE`; nested calls join the outer transaction),
    savepoints for import rows, and the audit writer. `Store.audited` is
@@ -40,7 +40,17 @@ logging.
    `lab.py` spectrometer readings, correction mass balance and heat
    release, `crew.py` employees/skills/shifts/labour, `safety.py`
    incidents/permits/emissions/inspections, `rma.py` customer returns),
-   and system
+   shop floor (`pattern_shop.py`, `pattern_dimensions.py`,
+   `tooling_life.py`, `tooling_forecast.py` tooling lifecycle;
+   `core_shop.py`, `core_inventory.py`, `core_forecast.py` core shop;
+   `campaigns.py`, `campaign_life.py`, `campaign_forecast.py` furnace
+   campaigns; `spc.py`, `spc_stats.py`, `spc_import.py`, `spc_trend.py`
+   statistical process control; `cycle_counts.py`, `count_adjust.py`,
+   `count_schedules.py`, `count_trend.py` cycle counts;
+   `standard_costs.py`, `cost_rollup.py`, `cost_whatif.py` cost
+   roll-up; `data_quality.py`, `shop_reports.py`, `sand_forecast.py`
+   audits and forecasts), shared spines (`transitions.py` status
+   changes, `Store.by_code` business-code getters), and system
    (`exporting*.py`, `transfer.py`, `importing_*.py`, `bundle_rows.py`,
    `backup.py`, `audit.py`, `health.py`). Check-then-write rules re-read
    inside the transaction.
@@ -72,7 +82,11 @@ sand moisture and clay are basis points, permeability integer AFS,
 green strength deci-kPa; labour is integer minutes at cents per minute
 with overtime past 480 minutes a day at time-and-a-half, costed in
 exact milli-cents. Energy is integer
-milli-kWh priced in cents per kWh. Charge, stock and energy costs are
+milli-kWh priced in cents per kWh. Lining thickness is integer tenths
+of a millimetre; SPC values are integer milli-units with Decimal
+statistics at four places; forecasts take explicit as-of dates and
+state their rate basis, never reading the wall clock. Charge, stock
+and energy costs are
 exact: a sub-cent remainder is reported, never rounded away. Yield, scrap
 rates, lining wear and available returns are derived from recorded masses
 and

@@ -38,9 +38,7 @@ def create_ladle(
 
 
 def get_ladle(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "ladle code")
-    row = store.one_or_raise("SELECT * FROM ladles WHERE code = ?", (code,), "ladle", code)
-    return decorate_lining(row)
+    return decorate_lining(store.by_code("SELECT * FROM ladles WHERE code = ?", code, "ladle"))
 
 
 def list_ladles(store: Store, status: str | None = None) -> list[dict[str, Any]]:

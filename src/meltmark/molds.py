@@ -93,9 +93,7 @@ def create_mold(
 
 
 def get_mold(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "mold code")
-    row = store.one_or_raise(_SELECT + "WHERE m.code = ?", (code,), "mold", code)
-    return _with_mold_yield(row)
+    return _with_mold_yield(store.by_code(_SELECT + "WHERE m.code = ?", code, "mold"))
 
 
 def require_prepared(mold: dict[str, Any], consequence: str) -> None:

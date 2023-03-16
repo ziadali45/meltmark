@@ -1,6 +1,8 @@
 """Shared CLI plumbing: the handler signature every command group returns
 from its register function, and KEY=VALUE argument parsing."""
 
+from __future__ import annotations
+
 import argparse
 from collections.abc import Callable
 from typing import Any
@@ -11,6 +13,22 @@ from meltmark.store import Store
 
 # A handler returns (payload, exit_code); main renders and exits with it.
 Handler = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
+
+
+def ok(payload: Any) -> tuple[Any, int]:
+    """Successful handler result: payload with exit code 0."""
+    return payload, 0
+
+
+def group_subparsers(
+    sub: argparse._SubParsersAction[argparse.ArgumentParser],
+    name: str,
+    help_text: str,
+    dest: str,
+) -> argparse._SubParsersAction[argparse.ArgumentParser]:
+    """Create one command group and its required subcommand parser."""
+    group = sub.add_parser(name, help=help_text)
+    return group.add_subparsers(dest=dest, required=True)
 
 
 def parse_assignments(items: list[str], what: str) -> dict[str, str]:
@@ -26,3 +44,19 @@ def parse_assignments(items: list[str], what: str) -> dict[str, str]:
             raise ValidationError(f"{what} entry {key!r} given twice")
         parsed[key] = value.strip()
     return parsed
+
+
+def parse_int_assignments(items: list[str], what: str, unit: str) -> dict[str, int]:
+    """Parse KEY=VALUE arguments where every value must be an integer."""
+    parsed: dict[str, int] = {}
+    for name, value in parse_assignments(items, what).items():
+        try:
+            parsed[name] = int(value)
+        except ValueError:
+            raise ValidationError(f"{what} for {name} must be {unit}, got {value!r}") from None
+    return parsed
+
+
+def parse_bp_assignments(items: list[str], what: str) -> dict[str, int]:
+    """Parse KEY=BP arguments where every value is basis points."""
+    return parse_int_assignments(items, what, "basis points")

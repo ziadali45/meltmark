@@ -57,8 +57,7 @@ def record_payment(
 
 
 def get_payment(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "payment code")
-    payment = store.one_or_raise(_SELECT + "WHERE p.code = ?", (cleaned,), "payment", cleaned)
+    payment = store.by_code(_SELECT + "WHERE p.code = ?", code, "payment")
     payment["allocations"] = store.rows(
         "SELECT i.code AS invoice_code, pa.amount_cents FROM payment_allocations pa "
         "JOIN invoices i ON i.id = pa.invoice_id WHERE pa.payment_id = ? "
@@ -158,6 +157,23 @@ def _targets(
     return _open_invoices(store, int(payment["customer_id"]))
 
 
+def _cap_shares(shares: list[int], balances: list[int]) -> list[int]:
+    """Cap proportional shares at each balance, pushing any excess to
+    invoices with room, oldest first. A proportional share can exceed a
+    small balance when the payment covers most of the total."""
+    excess = 0
+    for index, balance in enumerate(balances):
+        if shares[index] > balance:
+            excess += shares[index] - balance
+            shares[index] = balance
+    for index, balance in enumerate(balances):
+        room = balance - shares[index]
+        add = min(room, excess)
+        shares[index] += add
+        excess -= add
+    return shares
+
+
 def _shares(
     remaining: int,
     targets: list[dict[str, Any]],
@@ -167,19 +183,7 @@ def _shares(
     balances = [int(target["balance_cents"]) for target in targets]
     if mode == "proportional" and not invoice_codes:
         shares = split_largest_remainder(min(remaining, sum(balances)), balances)
-        # A proportional share can exceed a small balance when the payment
-        # covers most of the total; cap and push the excess oldest-first.
-        excess = 0
-        for index, balance in enumerate(balances):
-            if shares[index] > balance:
-                excess += shares[index] - balance
-                shares[index] = balance
-        for index, balance in enumerate(balances):
-            room = balance - shares[index]
-            add = min(room, excess)
-            shares[index] += add
-            excess -= add
-        return shares
+        return _cap_shares(shares, balances)
     shares = []
     left = remaining
     for balance in balances:

@@ -169,8 +169,7 @@ def _resolve_asset(
 
 
 def get_entry(store: Store, code: str) -> dict[str, Any]:
-    cleaned = clean_code(code, "schedule entry code")
-    entry = store.one_or_raise(_SELECT + "WHERE e.code = ?", (cleaned,), "schedule entry", cleaned)
+    entry = store.by_code(_SELECT + "WHERE e.code = ?", code, "schedule entry")
     entry["changes"] = store.rows(
         "SELECT old_starts_at, old_ends_at, new_starts_at, new_ends_at, reason, actor, "
         "created_at FROM schedule_changes WHERE entry_id = ? ORDER BY id",
