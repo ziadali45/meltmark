@@ -60,14 +60,13 @@ def record_reading(
 
 
 def get_reading(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "reading code")
-    row = store.one_or_raise(
+    row = store.by_code(
         "SELECT r.*, h.code AS heat_code, a.code AS alloy_code "
         "FROM spectrometer_readings r JOIN heats h ON h.id = r.heat_id "
         "JOIN alloys a ON a.id = h.alloy_id WHERE r.code = ?",
-        (code,),
-        "spectrometer reading",
         code,
+        "spectrometer reading",
+        "reading code",
     )
     row["elements"] = {
         e["element"]: e["ppm"]

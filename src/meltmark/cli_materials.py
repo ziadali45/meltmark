@@ -6,15 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import materials, specs
-from meltmark.cli_common import Handler, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, ok, parse_assignments
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    material = sub.add_parser("material", help="charge-material lots and stock")
-    msub = material.add_subparsers(dest="material_command", required=True)
+    msub = group_subparsers(sub, "material", "charge-material lots and stock", "material_command")
     add = msub.add_parser("add", help="receive a material lot (mass in kg)")
     add.add_argument("--code", required=True)
     add.add_argument("--kind", required=True, choices=specs.MATERIAL_KINDS)
@@ -52,7 +51,7 @@ def _material(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
             element: parse_bp(pct)
             for element, pct in parse_assignments(args.chemistry, "chemistry").items()
         }
-        return (
+        return ok(
             materials.create_lot(
                 store,
                 config.actor,
@@ -66,23 +65,21 @@ def _material(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
                 reorder_g=parse_grams(args.reorder_kg),
                 received_at=args.received_at,
                 chemistry_bp=chemistry,
-            ),
-            0,
+            )
         )
     if args.material_command == "show":
-        return materials.get_lot(store, args.code), 0
+        return ok(materials.get_lot(store, args.code))
     if args.material_command == "list":
         lots = materials.list_lots(store, args.kind, args.alloy, low_only=args.low)
-        return {"material_lots": lots}, 0
+        return ok({"material_lots": lots})
     if args.material_command == "adjust":
-        return (
+        return ok(
             materials.adjust_lot(
                 store, config.actor, args.code, parse_grams(args.delta_kg), args.reason
-            ),
-            0,
+            )
         )
     if args.material_command == "charge":
-        return (
+        return ok(
             materials.charge_from_stock(
                 store,
                 config.actor,
@@ -90,7 +87,6 @@ def _material(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
                 parse_grams(args.mass_kg),
                 kind=args.kind,
                 lot_code=args.lot,
-            ),
-            0,
+            )
         )
-    return materials.stock_report(store), 0
+    return ok(materials.stock_report(store))

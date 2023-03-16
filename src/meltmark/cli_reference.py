@@ -6,15 +6,16 @@ import argparse
 from typing import Any
 
 from meltmark import alloys, customers, furnaces, specs, tooling
-from meltmark.cli_common import Handler, parse_assignments
+from meltmark.cli_common import Handler, group_subparsers, ok, parse_assignments
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    alloy = sub.add_parser("alloy", help="alloys and chemistry specifications")
-    alloy_sub = alloy.add_subparsers(dest="alloy_command", required=True)
+    alloy_sub = group_subparsers(
+        sub, "alloy", "alloys and chemistry specifications", "alloy_command"
+    )
     add = alloy_sub.add_parser("add", help="add an alloy")
     add.add_argument("--code", required=True)
     add.add_argument("--name", required=True)
@@ -45,16 +46,14 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     check.add_argument("code")
     check.add_argument("measured", nargs="+", metavar="ELEMENT=PCT")
 
-    customer = sub.add_parser("customer", help="customers")
-    customer_sub = customer.add_subparsers(dest="customer_command", required=True)
+    customer_sub = group_subparsers(sub, "customer", "customers", "customer_command")
     cadd = customer_sub.add_parser("add", help="add a customer")
     cadd.add_argument("--code", required=True)
     cadd.add_argument("--name", required=True)
     cadd.add_argument("--contact", default="")
     customer_sub.add_parser("list", help="list customers").add_argument("--search")
 
-    tool = sub.add_parser("tooling", help="patterns and core boxes")
-    tool_sub = tool.add_subparsers(dest="tooling_command", required=True)
+    tool_sub = group_subparsers(sub, "tooling", "patterns and core boxes", "tooling_command")
     tadd = tool_sub.add_parser("add", help="add a pattern or core box")
     tadd.add_argument("--code", required=True)
     tadd.add_argument("--kind", required=True, choices=specs.TOOLING_KINDS)
@@ -69,8 +68,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     tstatus.add_argument("code")
     tstatus.add_argument("status", choices=specs.TOOLING_STATUSES)
 
-    furnace = sub.add_parser("furnace", help="furnaces and lining life")
-    furnace_sub = furnace.add_subparsers(dest="furnace_command", required=True)
+    furnace_sub = group_subparsers(sub, "furnace", "furnaces and lining life", "furnace_command")
     fadd = furnace_sub.add_parser("add", help="add a furnace (capacity in kg)")
     fadd.add_argument("--code", required=True)
     fadd.add_argument("--name", required=True)
@@ -94,7 +92,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _alloy(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.alloy_command == "add":
-        return (
+        return ok(
             alloys.create_alloy(
                 store,
                 config.actor,
@@ -103,22 +101,20 @@ def _alloy(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
                 args.family,
                 args.melt_temp_c,
                 args.pour_temp_c,
-            ),
-            0,
+            )
         )
     if args.alloy_command == "show":
-        return alloys.get_alloy(store, args.code), 0
+        return ok(alloys.get_alloy(store, args.code))
     if args.alloy_command == "list":
-        return {"alloys": alloys.list_alloys(store, args.search, args.family)}, 0
+        return ok({"alloys": alloys.list_alloys(store, args.search, args.family)})
     if args.alloy_command == "set-status":
-        return alloys.set_status(store, config.actor, args.code, args.status), 0
+        return ok(alloys.set_status(store, config.actor, args.code, args.status))
     if args.alloy_command == "hardness-set":
-        return (
-            alloys.set_hardness_spec(store, config.actor, args.code, args.min_hb, args.max_hb),
-            0,
+        return ok(
+            alloys.set_hardness_spec(store, config.actor, args.code, args.min_hb, args.max_hb)
         )
     if args.alloy_command == "chemistry-set":
-        return (
+        return ok(
             alloys.set_chemistry(
                 store,
                 config.actor,
@@ -127,8 +123,7 @@ def _alloy(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
                 parse_bp(args.min_pct),
                 parse_bp(args.max_pct),
                 parse_bp(args.target_pct) if args.target_pct else None,
-            ),
-            0,
+            )
         )
     measured = {
         element: parse_bp(pct)
@@ -140,13 +135,15 @@ def _alloy(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
 
 def _customer(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.customer_command == "add":
-        return customers.create_customer(store, config.actor, args.code, args.name, args.contact), 0
-    return {"customers": customers.list_customers(store, args.search)}, 0
+        return ok(
+            customers.create_customer(store, config.actor, args.code, args.name, args.contact)
+        )
+    return ok({"customers": customers.list_customers(store, args.search)})
 
 
 def _tooling(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.tooling_command == "add":
-        return (
+        return ok(
             tooling.create_tooling(
                 store,
                 config.actor,
@@ -156,17 +153,16 @@ def _tooling(store: Store, config: Config, args: argparse.Namespace) -> tuple[An
                 alloy_code=args.alloy,
                 cavities=args.cavities,
                 material=args.material,
-            ),
-            0,
+            )
         )
     if args.tooling_command == "list":
-        return {"tooling": tooling.list_tooling(store, args.kind, args.status)}, 0
-    return tooling.set_status(store, config.actor, args.code, args.status), 0
+        return ok({"tooling": tooling.list_tooling(store, args.kind, args.status)})
+    return ok(tooling.set_status(store, config.actor, args.code, args.status))
 
 
 def _furnace(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.furnace_command == "add":
-        return (
+        return ok(
             furnaces.create_furnace(
                 store,
                 config.actor,
@@ -175,9 +171,8 @@ def _furnace(store: Store, config: Config, args: argparse.Namespace) -> tuple[An
                 args.kind,
                 parse_grams(args.capacity_kg),
                 args.lining_limit,
-            ),
-            0,
+            )
         )
     if args.furnace_command == "list":
-        return {"furnaces": furnaces.list_furnaces(store, args.status)}, 0
-    return furnaces.set_status(store, config.actor, args.code, args.status), 0
+        return ok({"furnaces": furnaces.list_furnaces(store, args.status)})
+    return ok(furnaces.set_status(store, config.actor, args.code, args.status))

@@ -5,16 +5,17 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import energy, specs
-from meltmark.cli_common import Handler
+from meltmark import energy, energy_trend, specs
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_kwh
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    meter = sub.add_parser("meter", help="cumulative energy meter readings per asset")
-    msub = meter.add_subparsers(dest="meter_command", required=True)
+    msub = group_subparsers(
+        sub, "meter", "cumulative energy meter readings per asset", "meter_command"
+    )
     add = msub.add_parser("add", help="record a cumulative reading in kWh")
     add.add_argument("--asset-kind", required=True, choices=specs.ASSET_KINDS)
     add.add_argument("--asset", required=True)
@@ -24,8 +25,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     listing.add_argument("--asset-kind", choices=specs.ASSET_KINDS)
     listing.add_argument("--asset")
 
-    power = sub.add_parser("energy", help="energy per heat/cycle and cost allocation")
-    esub = power.add_subparsers(dest="energy_command", required=True)
+    esub = group_subparsers(
+        sub, "energy", "energy per heat/cycle and cost allocation", "energy_command"
+    )
     record = esub.add_parser("record", help="attribute kWh to a heat or treatment cycle")
     record.add_argument("--source", required=True, choices=specs.ENERGY_SOURCES)
     record.add_argument("--code", required=True, help="heat or cycle code")
@@ -42,12 +44,14 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         report = esub.add_parser(name, help=help_text)
         report.add_argument("--since", help="ISO timestamp with offset, inclusive")
         report.add_argument("--until", help="ISO timestamp with offset, exclusive")
+    esub.add_parser("trend", help="monthly heat-energy intensity")
+    esub.add_parser("asset-share", help="energy share by asset")
     return {"meter": _meter, "energy": _energy}
 
 
 def _meter(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.meter_command == "add":
-        return (
+        return ok(
             energy.record_meter(
                 store,
                 config.actor,
@@ -55,15 +59,14 @@ def _meter(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
                 args.asset,
                 parse_kwh(args.reading_kwh),
                 at=args.at,
-            ),
-            0,
+            )
         )
-    return {"meter_readings": energy.list_meters(store, args.asset_kind, args.asset)}, 0
+    return ok({"meter_readings": energy.list_meters(store, args.asset_kind, args.asset)})
 
 
 def _energy(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.energy_command == "record":
-        return (
+        return ok(
             energy.record_energy(
                 store,
                 config.actor,
@@ -72,11 +75,14 @@ def _energy(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
                 parse_kwh(args.kwh),
                 price_cents_per_kwh=parse_cents(args.price_per_kwh),
                 at=args.at,
-            ),
-            0,
+            )
         )
     if args.energy_command == "list":
-        return {"energy_entries": energy.list_energy(store, args.source, args.asset)}, 0
+        return ok({"energy_entries": energy.list_energy(store, args.source, args.asset)})
     if args.energy_command == "per-tonne":
-        return energy.per_tonne(store, args.since, args.until), 0
-    return energy.allocation_by_order(store, args.since, args.until), 0
+        return ok(energy.per_tonne(store, args.since, args.until))
+    if args.energy_command == "allocation":
+        return ok(energy.allocation_by_order(store, args.since, args.until))
+    if args.energy_command == "trend":
+        return ok(energy_trend.monthly_intensity(store))
+    return ok(energy_trend.asset_share(store))

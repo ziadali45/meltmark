@@ -181,6 +181,17 @@ class Store:
             raise NotFoundError(f"{what} not found: {code}")
         return row
 
+    def by_code(
+        self, sql: str, code: str, what: str, code_label: str | None = None
+    ) -> dict[str, Any]:
+        """Clean a business code and fetch its row or raise not-found.
+
+        The code label for validation defaults to the entity label plus
+        "code", matching the wording getters used before this was shared.
+        """
+        cleaned = clean_code(code, code_label or f"{what} code")
+        return self.one_or_raise(sql, (cleaned,), what, cleaned)
+
     def filtered(
         self,
         sql: str,

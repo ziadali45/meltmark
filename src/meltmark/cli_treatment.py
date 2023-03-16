@@ -6,15 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import specs, treatment, treatment_cycles
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    unit = sub.add_parser("treatment-unit", help="heat treatment units")
-    unit_sub = unit.add_subparsers(dest="unit_command", required=True)
+    unit_sub = group_subparsers(sub, "treatment-unit", "heat treatment units", "unit_command")
     uadd = unit_sub.add_parser("add", help="register a furnace, oven or quench tank")
     uadd.add_argument("--code", required=True)
     uadd.add_argument("--name", required=True)
@@ -25,8 +24,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     ustatus.add_argument("code")
     ustatus.add_argument("status", choices=specs.TREATMENT_UNIT_STATUSES)
 
-    cycle = sub.add_parser("treatment", help="heat treatment cycles")
-    cycle_sub = cycle.add_subparsers(dest="cycle_command", required=True)
+    cycle_sub = group_subparsers(sub, "treatment", "heat treatment cycles", "cycle_command")
     schedule = cycle_sub.add_parser("schedule", help="book a cycle on a unit for a lot")
     schedule.add_argument("--code", required=True)
     schedule.add_argument("--unit", required=True)
@@ -57,7 +55,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _unit(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.unit_command == "add":
-        return (
+        return ok(
             treatment.create_unit(
                 store,
                 config.actor,
@@ -65,17 +63,16 @@ def _unit(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 args.name,
                 args.kind,
                 parse_grams(args.capacity_kg),
-            ),
-            0,
+            )
         )
     if args.unit_command == "list":
-        return {"treatment_units": treatment.list_units(store)}, 0
-    return treatment.set_unit_status(store, config.actor, args.code, args.status), 0
+        return ok({"treatment_units": treatment.list_units(store)})
+    return ok(treatment.set_unit_status(store, config.actor, args.code, args.status))
 
 
 def _cycle(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.cycle_command == "schedule":
-        return (
+        return ok(
             treatment.schedule_cycle(
                 store,
                 config.actor,
@@ -88,22 +85,20 @@ def _cycle(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
                 args.peak_temp_c,
                 args.soak_minutes,
                 parse_grams(args.load_kg),
-            ),
-            0,
+            )
         )
     if args.cycle_command == "show":
-        return treatment.get_cycle(store, args.code), 0
+        return ok(treatment.get_cycle(store, args.code))
     if args.cycle_command == "list":
-        return {"cycles": treatment.list_cycles(store, args.status, args.unit)}, 0
+        return ok({"cycles": treatment.list_cycles(store, args.status, args.unit)})
     if args.cycle_command == "start":
-        return treatment_cycles.start_cycle(store, config.actor, args.code, at=args.at), 0
+        return ok(treatment_cycles.start_cycle(store, config.actor, args.code, at=args.at))
     if args.cycle_command == "complete":
-        return (
+        return ok(
             treatment_cycles.complete_cycle(
                 store, config.actor, args.code, hardness_hb=args.hardness_hb, at=args.at
-            ),
-            0,
+            )
         )
     if args.cycle_command == "cancel":
-        return treatment_cycles.cancel_cycle(store, config.actor, args.code), 0
-    return treatment_cycles.certificate(store, args.code), 0
+        return ok(treatment_cycles.cancel_cycle(store, config.actor, args.code))
+    return ok(treatment_cycles.certificate(store, args.code))

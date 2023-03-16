@@ -6,15 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import ladles, pouring, returns, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    ladle = sub.add_parser("ladle", help="ladles, lining life, and preheat")
-    ladle_sub = ladle.add_subparsers(dest="ladle_command", required=True)
+    ladle_sub = group_subparsers(sub, "ladle", "ladles, lining life, and preheat", "ladle_command")
     ladd = ladle_sub.add_parser("add", help="add a ladle (capacity in kg)")
     ladd.add_argument("--code", required=True)
     ladd.add_argument("--name", required=True)
@@ -31,8 +30,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     preheat.add_argument("--temp-c", required=True, type=int)
     preheat.add_argument("--at", help="ISO timestamp with offset")
 
-    pour = sub.add_parser("pour", help="pour events linking heat, ladle, and molds")
-    pour_sub = pour.add_subparsers(dest="pour_command", required=True)
+    pour_sub = group_subparsers(
+        sub, "pour", "pour events linking heat, ladle, and molds", "pour_command"
+    )
     pstart = pour_sub.add_parser("start", help="open a pour from a melted heat")
     pstart.add_argument("--code", required=True)
     pstart.add_argument("--heat", required=True)
@@ -60,8 +60,9 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     complete.add_argument("--at", help="ISO timestamp with offset")
     pour_sub.add_parser("cancel", help="cancel a pour that poured no molds").add_argument("code")
 
-    ret = sub.add_parser("returns", help="leftover metal available as charge")
-    ret_sub = ret.add_subparsers(dest="returns_command", required=True)
+    ret_sub = group_subparsers(
+        sub, "returns", "leftover metal available as charge", "returns_command"
+    )
     ret_sub.add_parser("list", help="list returns stock by pour").add_argument("--alloy")
     use = ret_sub.add_parser("use", help="charge returns from a pour into a planned heat (kg)")
     use.add_argument("--pour", required=True)
@@ -73,7 +74,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _ladle(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.ladle_command == "add":
-        return (
+        return ok(
             ladles.create_ladle(
                 store,
                 config.actor,
@@ -81,57 +82,51 @@ def _ladle(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
                 args.name,
                 parse_grams(args.capacity_kg),
                 args.lining_limit,
-            ),
-            0,
+            )
         )
     if args.ladle_command == "list":
-        return {"ladles": ladles.list_ladles(store, args.status)}, 0
+        return ok({"ladles": ladles.list_ladles(store, args.status)})
     if args.ladle_command == "set-status":
-        return ladles.set_ladle_status(store, config.actor, args.code, args.status), 0
-    return ladles.record_preheat(store, config.actor, args.code, args.temp_c, at=args.at), 0
+        return ok(ladles.set_ladle_status(store, config.actor, args.code, args.status))
+    return ok(ladles.record_preheat(store, config.actor, args.code, args.temp_c, at=args.at))
 
 
 def _pour(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.pour_command == "start":
-        return (
+        return ok(
             pouring.start_pour(
                 store, config.actor, args.code, args.heat, args.ladle, args.temp_c, at=args.at
-            ),
-            0,
+            )
         )
     if args.pour_command == "show":
-        return pouring.get_pour(store, args.code), 0
+        return ok(pouring.get_pour(store, args.code))
     if args.pour_command == "list":
-        return {"pours": pouring.list_pours(store, args.status, args.heat)}, 0
+        return ok({"pours": pouring.list_pours(store, args.status, args.heat)})
     if args.pour_command == "mold":
         poured = parse_grams(args.poured_kg) if args.poured_kg else None
-        return (
+        return ok(
             pouring.pour_mold(
                 store, config.actor, args.code, args.mold, poured, args.temp_c, at=args.at
-            ),
-            0,
+            )
         )
     if args.pour_command == "reading":
-        return (
+        return ok(
             pouring.add_reading(
                 store, config.actor, args.code, args.temp_c, mold_code=args.mold, at=args.at
-            ),
-            0,
+            )
         )
     if args.pour_command == "complete":
-        return (
+        return ok(
             pouring.complete_pour(
                 store, config.actor, args.code, parse_grams(args.leftover_kg), at=args.at
-            ),
-            0,
+            )
         )
-    return pouring.cancel_pour(store, config.actor, args.code), 0
+    return ok(pouring.cancel_pour(store, config.actor, args.code))
 
 
 def _returns(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.returns_command == "list":
-        return {"returns": returns.list_returns(store, args.alloy)}, 0
-    return (
-        returns.use_returns(store, config.actor, args.pour, args.heat, parse_grams(args.mass_kg)),
-        0,
+        return ok({"returns": returns.list_returns(store, args.alloy)})
+    return ok(
+        returns.use_returns(store, config.actor, args.pour, args.heat, parse_grams(args.mass_kg))
     )

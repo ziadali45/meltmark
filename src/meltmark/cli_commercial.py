@@ -6,15 +6,16 @@ import argparse
 from typing import Any
 
 from meltmark import quotations, quote_costing, quote_decisions, quote_margin, rate_cards, specs
-from meltmark.cli_common import Handler
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams, parse_kwh
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    card = sub.add_parser("rate-card", help="cost rate cards for quotation pricing")
-    card_sub = card.add_subparsers(dest="rate_card_command", required=True)
+    card_sub = group_subparsers(
+        sub, "rate-card", "cost rate cards for quotation pricing", "rate_card_command"
+    )
     cadd = card_sub.add_parser("add", help="add a rate card (USD/kg, kWh/kg, USD/kWh, USD/min)")
     cadd.add_argument("--code", required=True)
     cadd.add_argument("--name", required=True)
@@ -29,8 +30,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     clist.add_argument("--status", choices=specs.RATE_CARD_STATUSES)
     card_sub.add_parser("retire", help="retire a rate card").add_argument("code")
 
-    quote = sub.add_parser("quote", help="quotations to customers")
-    quote_sub = quote.add_subparsers(dest="quote_command", required=True)
+    quote_sub = group_subparsers(sub, "quote", "quotations to customers", "quote_command")
     qadd = quote_sub.add_parser("add", help="draft a quotation")
     qadd.add_argument("--code", required=True)
     qadd.add_argument("--customer", required=True)
@@ -78,7 +78,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 
 def _rate_card(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.rate_card_command == "add":
-        return (
+        return ok(
             rate_cards.create_rate_card(
                 store,
                 config.actor,
@@ -90,20 +90,19 @@ def _rate_card(store: Store, config: Config, args: argparse.Namespace) -> tuple[
                 args.labour_minutes_per_unit,
                 parse_cents(args.labour_per_minute),
                 overhead_bp=parse_bp(args.overhead_pct),
-            ),
-            0,
+            )
         )
     if args.rate_card_command == "show":
-        return rate_cards.get_rate_card(store, args.code), 0
+        return ok(rate_cards.get_rate_card(store, args.code))
     if args.rate_card_command == "list":
-        return {"rate_cards": rate_cards.list_rate_cards(store, args.status)}, 0
-    return rate_cards.retire_rate_card(store, config.actor, args.code), 0
+        return ok({"rate_cards": rate_cards.list_rate_cards(store, args.status)})
+    return ok(rate_cards.retire_rate_card(store, config.actor, args.code))
 
 
 def _quote(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     command = args.quote_command
     if command == "add":
-        return (
+        return ok(
             quotations.create_quotation(
                 store,
                 config.actor,
@@ -113,11 +112,10 @@ def _quote(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
                 args.lead_time_days,
                 rate_card_code=args.rate_card,
                 notes=args.notes,
-            ),
-            0,
+            )
         )
     if command == "line-add":
-        return (
+        return ok(
             quotations.add_line(
                 store,
                 config.actor,
@@ -131,32 +129,30 @@ def _quote(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
                 revision=args.revision,
                 tooling_charge_cents=parse_cents(args.tooling_charge),
                 lead_time_days=args.lead_time_days,
-            ),
-            0,
+            )
         )
     if command == "line-remove":
-        return quotations.remove_line(store, config.actor, args.code, args.line_no), 0
+        return ok(quotations.remove_line(store, config.actor, args.code, args.line_no))
     if command == "show":
-        return quotations.get_quotation(store, args.code), 0
+        return ok(quotations.get_quotation(store, args.code))
     if command == "list":
-        return {"quotations": quotations.list_quotations(store, args.status, args.customer)}, 0
+        return ok({"quotations": quotations.list_quotations(store, args.status, args.customer)})
     if command == "costing":
-        return quote_costing.cost_build_up(store, args.code), 0
+        return ok(quote_costing.cost_build_up(store, args.code))
     if command == "send":
-        return quote_decisions.send_quotation(store, config.actor, args.code), 0
+        return ok(quote_decisions.send_quotation(store, config.actor, args.code))
     if command == "accept":
-        return (
+        return ok(
             quote_decisions.accept_quotation(
                 store, config.actor, args.code, order_prefix=args.order_prefix, as_of=args.as_of
-            ),
-            0,
+            )
         )
     if command == "reject":
-        return quote_decisions.reject_quotation(store, config.actor, args.code, args.reason), 0
+        return ok(quote_decisions.reject_quotation(store, config.actor, args.code, args.reason))
     if command == "expire":
-        return quote_decisions.expire_quotation(store, config.actor, args.code, args.as_of), 0
+        return ok(quote_decisions.expire_quotation(store, config.actor, args.code, args.as_of))
     if command == "expire-overdue":
-        return quote_decisions.expire_overdue(store, config.actor, args.as_of), 0
+        return ok(quote_decisions.expire_overdue(store, config.actor, args.as_of))
     if command == "margin":
-        return quote_margin.quote_vs_actual(store, args.code), 0
-    return quote_decisions.cancel_quotation(store, config.actor, args.code), 0
+        return ok(quote_margin.quote_vs_actual(store, args.code))
+    return ok(quote_decisions.cancel_quotation(store, config.actor, args.code))

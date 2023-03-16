@@ -6,16 +6,17 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import sand, specs
-from meltmark.cli_common import Handler
+from meltmark import sand, sand_forecast, specs
+from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_deci_kpa, parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    group = sub.add_parser("sand", help="molding sand batches, tests and stock")
-    sand_sub = group.add_subparsers(dest="sand_command", required=True)
+    sand_sub = group_subparsers(
+        sub, "sand", "molding sand batches, tests and stock", "sand_command"
+    )
     add = sand_sub.add_parser("add", help="register a batch with its test ranges")
     add.add_argument("--code", required=True)
     add.add_argument("--name", required=True)
@@ -60,12 +61,18 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     consume.add_argument("--batch", required=True)
     consume.add_argument("--mass-kg", required=True)
     sand_sub.add_parser("mold-cost", help="sand cost recorded for a mold").add_argument("mold")
+    cover = sand_sub.add_parser("cover", help="sand stock cover at consumption rate")
+    cover.add_argument("--as-of", required=True)
+    cover.add_argument("--warn-days", type=int, default=14)
+    health = sand_sub.add_parser("test-health", help="test freshness and in-spec rate")
+    health.add_argument("--as-of", required=True)
+    health.add_argument("--stale-days", type=int, default=7)
     return {"sand": _sand}
 
 
 def _sand(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     if args.sand_command == "add":
-        return (
+        return ok(
             sand.create_batch(
                 store,
                 config.actor,
@@ -80,15 +87,14 @@ def _sand(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
                 ),
                 clay_bp=(parse_bp(args.clay_min), parse_bp(args.clay_max)),
                 cost_cents_per_kg=parse_cents(args.cost_per_kg),
-            ),
-            0,
+            )
         )
     if args.sand_command == "show":
-        return sand.get_batch(store, args.code), 0
+        return ok(sand.get_batch(store, args.code))
     if args.sand_command == "list":
-        return {"sand_batches": sand.list_batches(store, args.kind, args.status, args.search)}, 0
+        return ok({"sand_batches": sand.list_batches(store, args.kind, args.status, args.search)})
     if args.sand_command == "set-status":
-        return sand.set_batch_status(store, config.actor, args.code, args.status), 0
+        return ok(sand.set_batch_status(store, config.actor, args.code, args.status))
     if args.sand_command == "test-add":
         result = sand.record_test(
             store,
@@ -104,20 +110,24 @@ def _sand(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, 
         )
         return result, 0 if result["verdict"] == "in_spec" else 1
     if args.sand_command == "test-list":
-        return {"sand_tests": sand.list_tests(store, args.batch, args.verdict)}, 0
+        return ok({"sand_tests": sand.list_tests(store, args.batch, args.verdict)})
     if args.sand_command == "event":
         mass = parse_grams(args.mass_kg)
-        return (
+        return ok(
             sand.record_event(
                 store, config.actor, args.code, args.batch, args.kind, mass, notes=args.notes
-            ),
-            0,
+            )
         )
     if args.sand_command == "consume":
-        return (
+        return ok(
             sand.consume_for_mold(
                 store, config.actor, args.mold, args.batch, parse_grams(args.mass_kg)
-            ),
-            0,
+            )
         )
-    return sand.mold_sand_cost(store, args.mold), 0
+    if args.sand_command == "mold-cost":
+        return ok(sand.mold_sand_cost(store, args.mold))
+    if args.sand_command == "cover":
+        cover = sand_forecast.stock_cover(store, args.as_of, args.warn_days)
+        return cover, 1 if cover["low_cover_count"] else 0
+    health = sand_forecast.test_health(store, args.as_of, args.stale_days)
+    return health, 1 if health["attention_count"] else 0

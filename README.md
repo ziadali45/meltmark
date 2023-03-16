@@ -54,9 +54,10 @@ Configuration can come from the environment (`MELTMARK_DB`,
 `--log-level INFO` turns on structured JSON logs on stderr while stdout
 keeps carrying only the payload.
 
-See `docs/commands.md` for the full command reference (230 commands),
-`docs/architecture.md` for the design, `docs/commercial.md` and
-`docs/scheduling-and-costs.md` for those workflows, and
+See `docs/commands.md` for the full command reference (335 commands),
+`docs/architecture.md` for the design, `docs/commercial.md`,
+`docs/scheduling-and-costs.md` and `docs/shop-floor.md` for those
+workflows, and
 `docs/operator-guide.md` and `docs/runbook.md` for running it. Money is
 USD integer cents; mass is
 integer grams (kilograms on the command line); chemistry percentages are

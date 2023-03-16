@@ -9,7 +9,7 @@ employee is recorded, the actor who entered it stays in the audit."""
 from datetime import date
 from typing import Any
 
-from meltmark import heats, lots, maintenance, orders, specs
+from meltmark import heats, lots, maintenance, orders, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, code_filter, parse_date, require_non_negative
@@ -42,8 +42,7 @@ def create_employee(
 
 
 def get_employee(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "employee code")
-    row = store.one_or_raise("SELECT * FROM employees WHERE code = ?", (code,), "employee", code)
+    row = store.by_code("SELECT * FROM employees WHERE code = ?", code, "employee")
     row["skills"] = store.rows(
         "SELECT skill, level, certified_until FROM employee_skills "
         "WHERE employee_id = ? ORDER BY skill",
@@ -69,13 +68,9 @@ def list_employees(
 
 def set_employee_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
     status = specs.check_member(status, specs.EMPLOYEE_STATUSES, "status")
-    with store.audited(actor, "set_status", "employee", code) as entry:
-        employee = get_employee(store, code)
-        if employee["status"] == status:
-            raise ConflictError(f"employee {employee['code']} is already {status}")
-        store.conn.execute("UPDATE employees SET status = ? WHERE id = ?", (status, employee["id"]))
-        entry.code, entry.detail = employee["code"], f"status={status}"
-    return get_employee(store, code)
+    return transitions.change_status(
+        store, actor, "employee", code, "employees", "employee", get_employee, status
+    )
 
 
 def certify_skill(
@@ -169,8 +164,7 @@ def shift_duration_minutes(shift: dict[str, Any]) -> int:
 
 
 def get_shift(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "shift code")
-    row = store.one_or_raise("SELECT * FROM shifts WHERE code = ?", (code,), "shift", code)
+    row = store.by_code("SELECT * FROM shifts WHERE code = ?", code, "shift")
     row["duration_minutes"] = shift_duration_minutes(row)
     row["wraps_midnight"] = int(row["end_minute"]) <= int(row["start_minute"])
     return row
@@ -357,17 +351,15 @@ def book_labour(
 
 
 def get_booking(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "labour booking code")
-    row = store.one_or_raise(
+    row = store.by_code(
         "SELECT b.*, e.code AS employee_code, h.code AS heat_code, "
         "o.code AS order_code, w.code AS work_order_code, l.code AS lot_code "
         "FROM labour_bookings b JOIN employees e ON e.id = b.employee_id "
         "LEFT JOIN heats h ON h.id = b.heat_id LEFT JOIN orders o ON o.id = b.order_id "
         "LEFT JOIN work_orders w ON w.id = b.work_order_id "
         "LEFT JOIN lots l ON l.id = b.lot_id WHERE b.code = ?",
-        (code,),
-        "labour booking",
         code,
+        "labour booking",
     )
     row["cost_cents"] = int(row["cost_milli_cents"]) // 1000
     row["cost_remainder_milli_cents"] = int(row["cost_milli_cents"]) % 1000

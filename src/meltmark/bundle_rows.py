@@ -86,6 +86,31 @@ TABLES = {
     "equipment_inspection": "equipment_inspections",
     "customer_return": "customer_returns",
     "return_line": "return_lines",
+    "tooling_profile": "tooling_profiles",
+    "tooling_inspection": "tooling_inspections",
+    "tooling_repair": "tooling_repairs",
+    "tooling_dimension": "tooling_dimensions",
+    "tooling_dimension_reading": "tooling_dimension_readings",
+    "tooling_usage": "tooling_usage",
+    "core_machine": "core_machines",
+    "core_recipe": "core_recipes",
+    "core_production": "core_production",
+    "core_defect": "core_defects",
+    "core_issue": "core_issues",
+    "core_assembly_check": "core_assembly_checks",
+    "refractory_material": "refractory_materials",
+    "furnace_campaign": "furnace_campaigns",
+    "refractory_consumption": "refractory_consumption",
+    "lining_reading": "lining_readings",
+    "power_reading": "power_readings",
+    "spc_series": "spc_series",
+    "spc_point": "spc_points",
+    "count_session": "count_sessions",
+    "count_line": "count_lines",
+    "inventory_adjustment": "inventory_adjustments",
+    "standard_cost": "standard_costs",
+    "cost_rates": "cost_rates",
+    "count_schedule": "count_schedules",
 }
 
 
@@ -157,13 +182,22 @@ ASSET_FIELDS: tuple[Field, ...] = (
     ("asset_kind", "member", specs.ASSET_KINDS, None),
     ("asset_code", "text"),
 )
+# Fields nearly every bundle section carries, declared once.
+CODE_FIELD: Field = ("code", "text")
+ACTOR_FIELD: Field = ("actor", "text")
+NOTES_FIELD: Field = ("notes", "text0")
 # The customer reference every commercial section carries.
 CUSTOMER_FIELD: Field = ("customer_id", "ref", "customer", "customer_code")
 LOT_FIELD: Field = ("lot_id", "ref", "lot", "lot_code")
 # (bundle field, table key, foreign-key column, fields)
 Nested = tuple[str, str, str, tuple[Field, ...]]
 # Nested tables that carry their own created_at column.
-_NESTED_CREATED = {"return_consumption"}
+_NESTED_CREATED = {
+    "return_consumption",
+    "tooling_dimension_reading",
+    "core_defect",
+    "spc_point",
+}
 
 
 def _field_value(store: Store, data: dict[str, Any], spec: Field) -> Any:
@@ -239,6 +273,16 @@ def recorded_handler(
             store.audit(actor, "import", what, text(data, audit_field))
 
     return handle
+
+
+def recorded_section(
+    section: str, what: str, fields: tuple[Field, ...], **options: Any
+) -> tuple[str, Handler]:
+    """One named bundle section: the name is declared once, not twice.
+
+    Options are recorded_handler's nested_specs/audit_field/created.
+    """
+    return section, recorded_handler(section, what, fields, **options)
 
 
 def insert_recorded(

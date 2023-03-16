@@ -61,8 +61,7 @@ def raise_ncr(
 
 
 def get_ncr(store: Store, code: str) -> dict[str, Any]:
-    code = clean_code(code, "nonconformance code")
-    return store.one_or_raise(_SELECT + " WHERE n.code = ?", (code,), "nonconformance", code)
+    return store.by_code(_SELECT + " WHERE n.code = ?", code, "nonconformance")
 
 
 def list_ncrs(
