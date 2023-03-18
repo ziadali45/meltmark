@@ -1,11 +1,14 @@
 """Data-quality audit: cross-entity consistency checks that no single
 domain rule owns. Each check is one set-based query returning the
-offending business codes; the audit reports, it never repairs."""
+offending business codes; the audit reports, it never repairs. Date
+checks bind an explicit as-of date so a run is reproducible."""
 
+from datetime import datetime, timezone
 from typing import Any
 
 from meltmark import specs
 from meltmark.store import Store
+from meltmark.units import parse_date
 
 # (check name, severity, description, SQL returning code + detail)
 _CHECKS: tuple[tuple[str, str, str, str], ...] = (
@@ -41,7 +44,7 @@ _CHECKS: tuple[tuple[str, str, str, str], ...] = (
         "Count session still open more than 14 days after scheduling",
         "SELECT code, scheduled_on AS detail FROM count_sessions "
         "WHERE status != 'closed' "
-        "AND scheduled_on < date('now', '-14 days') ORDER BY code",
+        "AND scheduled_on < date(?, '-14 days') ORDER BY code",
     ),
     (
         "part_without_standard_cost",
@@ -87,7 +90,7 @@ _CHECKS: tuple[tuple[str, str, str, str], ...] = (
         "Confirmed order past its due date and not completed",
         "SELECT code, due_date AS detail FROM orders "
         "WHERE status IN ('confirmed', 'in_production') "
-        "AND due_date IS NOT NULL AND due_date < date('now') ORDER BY code",
+        "AND due_date IS NOT NULL AND due_date < date(?) ORDER BY code",
     ),
     (
         "invoice_overdue_unpaid",
@@ -95,7 +98,7 @@ _CHECKS: tuple[tuple[str, str, str, str], ...] = (
         "Issued invoice past due and not fully paid",
         "SELECT code, due_date AS detail FROM invoices "
         "WHERE status IN ('issued', 'partially_paid') "
-        "AND due_date IS NOT NULL AND due_date < date('now') ORDER BY code",
+        "AND due_date IS NOT NULL AND due_date < date(?) ORDER BY code",
     ),
     (
         "material_lot_negative_remaining",
@@ -109,7 +112,7 @@ _CHECKS: tuple[tuple[str, str, str, str], ...] = (
         "warning",
         "Active count schedule whose next due date has passed",
         "SELECT code, next_due_on AS detail FROM count_schedules "
-        "WHERE status = 'active' AND next_due_on < date('now') ORDER BY code",
+        "WHERE status = 'active' AND next_due_on < date(?) ORDER BY code",
     ),
     (
         "spc_series_without_limits",
@@ -132,17 +135,20 @@ _CHECKS: tuple[tuple[str, str, str, str], ...] = (
 )
 
 
-def audit(store: Store, severity: str | None = None) -> dict[str, Any]:
+def audit(store: Store, severity: str | None = None, as_of: str | None = None) -> dict[str, Any]:
     """Run every consistency check, optionally only one severity.
     Findings carry the check name, severity, entity code and detail so
-    an operator can act without re-running the query by hand."""
+    an operator can act without re-running the query by hand. Date
+    checks bind as_of (today when omitted) so a dated run reproduces."""
     if severity is not None:
         severity = specs.check_member(severity, ("error", "warning", "info"), "severity")
+    day = parse_date(as_of, "as of") if as_of else datetime.now(timezone.utc).date()
     findings: list[dict[str, Any]] = []
     for name, check_severity, description, sql in _CHECKS:
         if severity is not None and check_severity != severity:
             continue
-        for row in store.rows(sql):
+        params = (day.isoformat(),) if "?" in sql else ()
+        for row in store.rows(sql, params):
             findings.append(
                 {
                     "check": name,
@@ -156,6 +162,7 @@ def audit(store: Store, severity: str | None = None) -> dict[str, Any]:
     for finding in findings:
         by_severity[finding["severity"]] = by_severity.get(finding["severity"], 0) + 1
     return {
+        "as_of": day.isoformat(),
         "findings": findings,
         "finding_count": len(findings),
         "by_severity": by_severity,

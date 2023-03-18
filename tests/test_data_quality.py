@@ -111,3 +111,28 @@ def test_audit_flags_negative_material_stock(store: Store) -> None:
     assert by_check["material_lot_negative_remaining"]["detail"] == "-5"
     assert by_check["material_lot_negative_remaining"]["severity"] == "error"
     assert result["by_severity"]["error"] >= 1
+
+
+def test_audit_as_of_is_reproducible(store: Store) -> None:
+    seed_foundry(store)
+    orders.create_order(
+        store,
+        ACTOR,
+        "ORD-DUE",
+        "ACME",
+        "GJL250",
+        "PH-100",
+        5,
+        50_000,
+        12_000,
+        due_date="2026-06-01",
+    )
+    orders.transition(store, ACTOR, "ORD-DUE", "confirmed")
+    before = data_quality.audit(store, severity="warning", as_of="2026-05-01")
+    assert before["as_of"] == "2026-05-01"
+    assert "order_past_due_open" not in {f["check"] for f in before["findings"]}
+    after = data_quality.audit(store, severity="warning", as_of="2026-06-02")
+    assert after["as_of"] == "2026-06-02"
+    assert "order_past_due_open" in {f["check"] for f in after["findings"]}
+    with pytest.raises(ValidationError, match="as of"):
+        data_quality.audit(store, as_of="02/06/2026")
