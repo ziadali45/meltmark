@@ -84,3 +84,12 @@ def test_step_timing_validation(store: Store) -> None:
     lot = route.complete_step(store, ACTOR, "LOT-1", "cut_off", duration_minutes=25)
     step = next(s for s in lot["route"] if s["step"] == "cut_off")
     assert step["duration_minutes"] == 25
+
+
+def test_rework_missing_step_is_typed_error(store: Store) -> None:
+    seed_lot(store)
+    # Simulate an imported lot whose route rows are incomplete.
+    store.conn.execute("DELETE FROM route_steps WHERE step = 'grinding'")
+    store.conn.commit()
+    with pytest.raises(ConflictError, match="no grinding route step recorded"):
+        route.rework_lot(store, ACTOR, "LOT-1", "grinding", "surface")
