@@ -34,7 +34,7 @@ def health(store: Store, as_of: str) -> dict[str, Any]:
     sand_cover = sand_forecast.stock_cover(store, stamp)
     offenders = count_trend.repeat_offenders(store)
     drift = spc_trend.drift_report(store)
-    audit = data_quality.audit(store)
+    audit = data_quality.audit(store, as_of=stamp)
     campaign_rows = []
     for campaign in campaigns.list_campaigns(store, status="active"):
         forecast = campaign_forecast.forecast(store, str(campaign["code"]), stamp)
