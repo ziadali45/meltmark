@@ -134,12 +134,16 @@ def add_charge(
     return get_heat(store, code)
 
 
-def transition(store: Store, actor: str | None, code: str, target: str) -> dict[str, Any]:
+def transition(
+    store: Store, actor: str | None, code: str, target: str, count_lining: bool = True
+) -> dict[str, Any]:
     """planned -> melted -> poured, or cancel before pouring. Melting needs a
     non-empty charge, consumes one heat of lining life in the same
     transaction, and is blocked by an expired/suspended permit linked to
     the furnace. Pouring goes through record_outcome, which carries the
-    mass balance, so a bare transition to poured is refused."""
+    mass balance, so a bare transition to poured is refused. Bundle
+    import replays a recorded melt with count_lining=False because the
+    imported furnace row already carries its recorded wear."""
     target = specs.check_member(target, specs.HEAT_STATUSES, "status")
     if target == "poured":
         raise ValidationError("record the pour with its outcome masses, not a bare transition")
@@ -155,7 +159,8 @@ def transition(store: Store, actor: str | None, code: str, target: str) -> dict[
                     f"permit {permit['code']} for furnace {heat['furnace_code']} "
                     f"is {permit['state']}; melting is blocked"
                 )
-            furnaces.record_heat_on_lining(store, heat["furnace_id"])
+            if count_lining:
+                furnaces.record_heat_on_lining(store, heat["furnace_id"])
         store.conn.execute("UPDATE heats SET status = ? WHERE id = ?", (target, heat["id"]))
         entry.code, entry.detail = heat["code"], f"{heat['status']} -> {target}"
     return get_heat(store, code)
