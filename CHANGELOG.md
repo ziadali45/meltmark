@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.6.1
+
+- Rework of a lot whose route step row is missing (for example in
+  imported data) now fails with a typed conflict instead of an
+  internal error.
+- The data-quality audit binds an explicit as-of date
+  (`quality run --as-of`) instead of reading the database clock, so
+  findings are reproducible for a fixed date.
+- Bundle import replays a recorded melt without recounting lining
+  wear, replacing the compensating furnace rewrite.
+
 ## 0.6.0
 
 - Pattern shop and tooling lifecycle: storage/cost profiles,
