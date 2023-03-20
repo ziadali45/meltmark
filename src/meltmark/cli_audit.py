@@ -15,6 +15,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     gsub = group_subparsers(sub, "quality", "cross-entity data-quality audit", "quality_command")
     run = gsub.add_parser("run", help="run consistency checks; exit 1 on errors")
     run.add_argument("--severity", choices=("error", "warning", "info"))
+    run.add_argument("--as-of", help="date for overdue checks (default today)")
     gsub.add_parser("checks", help="list the checks the audit runs")
     gsub.add_parser("shop-summary", help="tooling, core, and campaign summary")
     gsub.add_parser("tooling", help="tooling utilisation and remaining life")
@@ -41,5 +42,5 @@ def _audit(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any,
     if args.quality_command == "health":
         result = shop_health.health(store, args.as_of)
         return result, 1 if result["signal_total"] else 0
-    result = data_quality.audit(store, severity=args.severity)
+    result = data_quality.audit(store, severity=args.severity, as_of=args.as_of)
     return result, 1 if result["by_severity"].get("error") else 0

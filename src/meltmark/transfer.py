@@ -230,12 +230,7 @@ def _restore_heat_status(store: Store, actor: str, heat_code: str, row: dict[str
         _opt_text(row, "status") or "planned", specs.HEAT_STATUSES, "status"
     )
     if status in ("melted", "poured"):
-        furnace = furnaces.get_furnace(store, _text(row, "furnace_code"))
-        heats.transition(store, actor, heat_code, "melted")
-        store.conn.execute(
-            "UPDATE furnaces SET lining_heats = ? WHERE id = ?",
-            (furnace["lining_heats"], furnace["id"]),
-        )
+        heats.transition(store, actor, heat_code, "melted", count_lining=False)
     if status == "poured":
         heats.record_outcome(
             store,
