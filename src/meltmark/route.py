@@ -111,7 +111,9 @@ def rework_lot(
         if lot["status"] == "scrapped":
             raise ConflictError(f"lot {lot['code']} is scrapped; nothing to rework")
         rows = _current_rows(store, lot["id"])
-        target = next(r for r in rows if r["step"] == step)
+        target = next((r for r in rows if r["step"] == step), None)
+        if target is None:
+            raise ConflictError(f"lot {lot['code']} has no {step} route step recorded")
         if target["status"] != "completed":
             raise ConflictError(
                 f"step {step} on lot {lot['code']} is {target['status']}; "
