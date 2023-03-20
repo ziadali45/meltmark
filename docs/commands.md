@@ -135,7 +135,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `cost variance` | Standard versus actual variance |
 | `cost what-if CODE [--adjust component=bp ...]` | Order cost under component adjustments |
 | `cost sensitivity CODE [--step-bp]` | Rank components by cost impact |
-| `quality run [--severity error\|warning\|info]` | Cross-entity consistency checks; exit 1 on errors |
+| `quality run [--severity error\|warning\|info] [--as-of]` | Cross-entity consistency checks; exit 1 on errors |
 | `quality checks` | List the checks the audit runs |
 | `quality shop-summary` | Tooling, core, and campaign summary |
 | `quality tooling` | Tooling utilisation and remaining life |

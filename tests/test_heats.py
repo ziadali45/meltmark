@@ -80,6 +80,15 @@ def test_melt_pour_yield_and_lining(store: Store) -> None:
         heats.transition(store, "sam", "H-1", "cancelled")
 
 
+def test_replayed_melt_does_not_recount_lining(store: Store) -> None:
+    seed(store)
+    heats.create_heat(store, "sam", "H-9", "F1", "GJL250")
+    heats.add_charge(store, "sam", "H-9", "pig_iron", "Pig iron", 500_000, 55)
+    heats.transition(store, "sam", "H-9", "melted", count_lining=False)
+    assert heats.get_heat(store, "H-9")["status"] == "melted"
+    assert furnaces.get_furnace(store, "F1")["lining_heats"] == 0
+
+
 def test_plan_charge_exact_allocation() -> None:
     plan = heats.plan_charge(1_000_000, {"pig_iron": 5000, "returns": 3000, "scrap": 2000})
     assert [(p["kind"], p["mass_g"]) for p in plan] == [
