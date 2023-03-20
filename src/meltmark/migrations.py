@@ -1160,4 +1160,46 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON count_schedules (status, next_due_on);
         """,
     ),
+    (
+        29,
+        """
+        CREATE TABLE part_revisions (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            part_number TEXT NOT NULL, revision TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'draft',
+            effective_from TEXT, effective_to TEXT,
+            serial_cut_in TEXT NOT NULL DEFAULT '',
+            superseded_by TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (part_number, revision));
+        CREATE TABLE engineering_changes (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL DEFAULT 'request',
+            title TEXT NOT NULL, part_number TEXT NOT NULL,
+            from_revision TEXT NOT NULL DEFAULT '',
+            to_revision TEXT NOT NULL,
+            reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
+            requested_by TEXT NOT NULL, approved_by TEXT NOT NULL DEFAULT '',
+            decision_reason TEXT NOT NULL DEFAULT '',
+            effective_from TEXT, serial_cut_in TEXT NOT NULL DEFAULT '',
+            decided_at TEXT, implemented_at TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE change_impacts (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            change_id INTEGER NOT NULL REFERENCES engineering_changes(id),
+            area TEXT NOT NULL, detail TEXT NOT NULL,
+            disposition TEXT NOT NULL DEFAULT 'none',
+            owner TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open',
+            completed_by TEXT NOT NULL DEFAULT '', completed_at TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_part_revisions_part
+            ON part_revisions (part_number, status);
+        CREATE INDEX idx_changes_part
+            ON engineering_changes (part_number, status);
+        CREATE INDEX idx_change_impacts_change
+            ON change_impacts (change_id, status);
+        """,
+    ),
 )

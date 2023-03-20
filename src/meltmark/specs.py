@@ -260,6 +260,26 @@ COUNT_ITEM_KINDS = ("material_lot", "tooling", "core_part")
 STANDARD_COST_STATUSES = ("active", "retired")
 COST_COMPONENTS = ("material", "sand", "lab", "labour", "energy", "tooling")
 
+# Engineering change control. A part revision is draft until activated;
+# activating one supersedes the previously active revision of that part.
+# A superseded or obsolete revision blocks new orders naming it. Change
+# requests are approved by a second person and implemented only when
+# every recorded impact is closed.
+REVISION_STATUSES = ("draft", "active", "superseded", "obsolete")
+CHANGE_KINDS = ("request", "order")
+CHANGE_STATUSES = ("draft", "submitted", "approved", "rejected", "implemented", "cancelled")
+CHANGE_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("submitted", "cancelled"),
+    "submitted": ("approved", "rejected", "cancelled"),
+    "approved": ("implemented", "cancelled"),
+    "rejected": (),
+    "implemented": (),
+    "cancelled": (),
+}
+IMPACT_AREAS = ("tooling", "pattern", "inventory", "orders", "inspection", "documents", "customer")
+IMPACT_DISPOSITIONS = ("use_up", "rework", "scrap", "notify", "none")
+IMPACT_STATUSES = ("open", "done")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
