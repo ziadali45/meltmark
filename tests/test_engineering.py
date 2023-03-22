@@ -26,3 +26,32 @@ def test_revision_lifecycle_supersedes_previous(foundry: Store) -> None:
     assert current["revision"] == "B" and current["serial_cut_in"] == "SN-5000"
     with pytest.raises(ConflictError, match="not draft"):
         engineering.activate_revision(foundry, ACTOR, "REV-PH100-B")
+
+
+def test_superseded_revision_blocks_new_orders(foundry: Store) -> None:
+    from meltmark import orders
+
+    engineering.register_revision(foundry, ACTOR, "REV-A", "PH-100", "A")
+    engineering.activate_revision(foundry, ACTOR, "REV-A", "2026-01-01")
+    engineering.register_revision(foundry, ACTOR, "REV-B", "PH-100", "B")
+    engineering.activate_revision(foundry, ACTOR, "REV-B", "2026-07-01")
+    with pytest.raises(ConflictError, match="superseded"):
+        orders.create_order(
+            foundry, ACTOR, "ORD-OLD", "ACME", "GJL250", "PH-100", 1, 1000, 100, revision="A"
+        )
+    with pytest.raises(ConflictError, match="no registered revision"):
+        orders.create_order(
+            foundry, ACTOR, "ORD-X", "ACME", "GJL250", "PH-100", 1, 1000, 100, revision="Z"
+        )
+    placed = orders.create_order(
+        foundry, ACTOR, "ORD-NEW", "ACME", "GJL250", "PH-100", 1, 1000, 100, revision="B"
+    )
+    assert placed["revision"] == "B"
+    # Unregistered parts are untouched by the register.
+    other = orders.create_order(
+        foundry, ACTOR, "ORD-FREE", "ACME", "GJL250", "ZZ-9", 1, 1000, 100, revision="Q"
+    )
+    assert other["part_number"] == "ZZ-9"
+    with pytest.raises(ConflictError, match="activate its successor"):
+        engineering.obsolete_revision(foundry, ACTOR, "REV-B")
+    assert engineering.obsolete_revision(foundry, ACTOR, "REV-A")["status"] == "obsolete"

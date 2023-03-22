@@ -119,3 +119,47 @@ def activate_revision(
             (start.isoformat(), serial_cut_in.strip(), serial_cut_in.strip(), rev["id"]),
         )
     return get_revision(store, code)
+
+
+def obsolete_revision(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Withdraw a revision entirely: no new orders, no reactivation.
+    An active revision must be superseded first so the part is never
+    left silently without a current revision."""
+    with store.audited(actor, "obsolete", "part_revision", code) as entry:
+        rev = get_revision(store, code)
+        if rev["status"] == "active":
+            raise ConflictError(f"revision {rev['code']} is active; activate its successor first")
+        if rev["status"] == "obsolete":
+            raise ConflictError(f"revision {rev['code']} is already obsolete")
+        entry.code = rev["code"]
+        entry.detail = f"{rev['part_number']} rev {rev['revision']} withdrawn"
+        store.conn.execute(
+            "UPDATE part_revisions SET status = 'obsolete', "
+            "effective_to = COALESCE(effective_to, ?) WHERE id = ?",
+            (as_of_date(None).isoformat(), rev["id"]),
+        )
+    return get_revision(store, code)
+
+
+def require_orderable_revision(store: Store, part_number: str, revision: str) -> None:
+    """The order gate. Unregistered parts pass (register adopted part
+    by part); a registered part may only be ordered at its active
+    revision, never at a superseded, obsolete or still-draft one."""
+    registered = store.rows(
+        "SELECT revision, status FROM part_revisions WHERE part_number = ? ORDER BY revision",
+        (part_number.strip(),),
+    )
+    if not registered:
+        return
+    wanted = _clean_revision(revision)
+    match = next((r for r in registered if r["revision"] == wanted), None)
+    if match is None:
+        known = ", ".join(r["revision"] for r in registered)
+        raise ConflictError(
+            f"part {part_number.strip()} has no registered revision {wanted}; known: {known}"
+        )
+    if match["status"] != "active":
+        raise ConflictError(
+            f"part {part_number.strip()} revision {wanted} is {match['status']}; "
+            "new orders need the active revision"
+        )
