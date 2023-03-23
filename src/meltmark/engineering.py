@@ -163,3 +163,84 @@ def require_orderable_revision(store: Store, part_number: str, revision: str) ->
             f"part {part_number.strip()} revision {wanted} is {match['status']}; "
             "new orders need the active revision"
         )
+
+
+def create_change(
+    store: Store,
+    actor: str | None,
+    code: str,
+    title: str,
+    part_number: str,
+    to_revision: str,
+    reason: str,
+    kind: str = "request",
+    from_revision: str = "",
+    requested_by: str = "",
+) -> dict[str, Any]:
+    """Open a change request (or a direct change order) moving a part
+    to a new revision. The target revision must be registered draft
+    or not yet registered; it may not already be active or dead."""
+    code = clean_code(code, "change code")
+    title = clean_text(title, "change title")
+    part = clean_text(part_number, "part number")
+    target = _clean_revision(to_revision)
+    reason = clean_text(reason, "change reason")
+    kind = specs.check_member(kind, specs.CHANGE_KINDS, "change kind")
+    with store.audited(actor, "create", "engineering_change", code) as entry:
+        existing = revision_of(store, part, target)
+        if existing is not None and existing["status"] != "draft":
+            raise ConflictError(
+                f"part {part} revision {target} is {existing['status']}; "
+                "a change targets a draft revision"
+            )
+        entry.detail = f"{kind} {part} -> rev {target}"
+        store.insert_unique(
+            "INSERT INTO engineering_changes (code, kind, title, part_number, "
+            "from_revision, to_revision, reason, requested_by, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                kind,
+                title,
+                part,
+                _clean_revision(from_revision) if from_revision.strip() else "",
+                target,
+                reason,
+                requested_by.strip() or entry.actor,
+                entry.actor,
+                utc_now(),
+            ),
+            "engineering change",
+            code,
+        )
+    return get_change(store, code)
+
+
+def get_change(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT * FROM engineering_changes WHERE code = ?",
+        code,
+        "engineering change",
+        "change code",
+    )
+    row["allowed_transitions"] = list(specs.CHANGE_TRANSITIONS[row["status"]])
+    row["impacts"] = store.rows(
+        "SELECT * FROM change_impacts WHERE change_id = ? ORDER BY area, code", (row["id"],)
+    )
+    return row
+
+
+def list_changes(
+    store: Store, status: str | None = None, part_number: str | None = None
+) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        "SELECT * FROM engineering_changes",
+        [
+            specs.member_filter("status = ?", status, specs.CHANGE_STATUSES, "status"),
+            ("part_number = ?", part_number.strip() if part_number else None),
+        ],
+        "created_at, code",
+    )
+    for row in rows:
+        row["allowed_transitions"] = list(specs.CHANGE_TRANSITIONS[row["status"]])
+    return rows
