@@ -105,3 +105,27 @@ def test_change_workflow_second_person_decision(foundry: Store) -> None:
     assert engineering.complete_impact(foundry, ACTOR, "IMP-1", "lee")["status"] == "done"
     with pytest.raises(ConflictError, match="already done"):
         engineering.complete_impact(foundry, ACTOR, "IMP-1")
+
+
+def test_implement_activates_revision_and_supersedes(foundry: Store) -> None:
+    engineering.register_revision(foundry, ACTOR, "REV-A", "PH-100", "A")
+    engineering.activate_revision(foundry, ACTOR, "REV-A", "2026-01-01")
+    engineering.create_change(
+        foundry, ACTOR, "ECR-3", "New bore", "PH-100", "B", "drawing", requested_by="sam"
+    )
+    engineering.add_impact(foundry, ACTOR, "IMP-3", "ECR-3", "pattern", "rework PAT-1", "rework")
+    engineering.transition_change(foundry, ACTOR, "ECR-3", "submitted")
+    engineering.transition_change(
+        foundry, ACTOR, "ECR-3", "approved", approved_by="lee", effective_from="2026-09-01"
+    )
+    report = engineering.impact_report(foundry, "ECR-3")
+    assert report["impacts_open"] == 1 and report["ready_to_implement"] is False
+    assert report["by_area"] == {"pattern": 1} and report["by_disposition"] == {"rework": 1}
+    with pytest.raises(ConflictError, match="open impacts: IMP-3"):
+        engineering.implement_change(foundry, ACTOR, "ECR-3")
+    engineering.complete_impact(foundry, ACTOR, "IMP-3", "lee")
+    done = engineering.implement_change(foundry, ACTOR, "ECR-3", serial_cut_in="SN-7000")
+    assert done["status"] == "implemented" and done["serial_cut_in"] == "SN-7000"
+    assert engineering.current_revision(foundry, "PH-100", "2026-09-02")["revision"] == "B"
+    assert engineering.get_revision(foundry, "REV-A")["status"] == "superseded"
+    assert engineering.impact_report(foundry, "ECR-3")["impacts_open"] == 0

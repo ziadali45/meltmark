@@ -359,3 +359,84 @@ def transition_change(
             ),
         )
     return get_change(store, code)
+
+
+def implement_change(
+    store: Store,
+    actor: str | None,
+    code: str,
+    effectivity: str | None = None,
+    serial_cut_in: str = "",
+) -> dict[str, Any]:
+    """Implement an approved change: every impact closed, the target
+    revision registered if needed and activated from the effectivity
+    date, the previous revision superseded. All in one transaction,
+    so the register never shows a half-applied change."""
+    with store.audited(actor, "implement", "engineering_change", code) as entry:
+        change = get_change(store, code)
+        specs.check_transition(
+            "change", change["code"], change["status"], "implemented", specs.CHANGE_TRANSITIONS
+        )
+        open_impacts = [i["code"] for i in change["impacts"] if i["status"] != "done"]
+        if open_impacts:
+            raise ConflictError(
+                f"change {change['code']} has open impacts: {', '.join(open_impacts)}"
+            )
+        start = (
+            parse_date(effectivity, "effective from")
+            if effectivity
+            else parse_date(change["effective_from"], "effective from")
+            if change["effective_from"]
+            else as_of_date(None)
+        )
+        cut_in = serial_cut_in.strip() or change["serial_cut_in"]
+        target = revision_of(store, change["part_number"], change["to_revision"])
+        if target is None:
+            target = register_revision(
+                store,
+                actor,
+                f"REV-{change['part_number']}-{change['to_revision']}",
+                change["part_number"],
+                change["to_revision"],
+                change["title"],
+                cut_in,
+            )
+        activate_revision(store, actor, target["code"], start.isoformat(), cut_in)
+        entry.code = change["code"]
+        entry.detail = (
+            f"{change['part_number']} rev {change['to_revision']} from {start.isoformat()}"
+        )
+        store.conn.execute(
+            "UPDATE engineering_changes SET status = 'implemented', effective_from = ?, "
+            "serial_cut_in = ?, implemented_at = ? WHERE id = ?",
+            (start.isoformat(), cut_in, utc_now(), change["id"]),
+        )
+    return get_change(store, code)
+
+
+def impact_report(store: Store, code: str) -> dict[str, Any]:
+    """One change's impact picture: counts by area and disposition,
+    what is still open and who owns it."""
+    change = get_change(store, code)
+    by_area: dict[str, int] = {}
+    by_disposition: dict[str, int] = {}
+    for impact in change["impacts"]:
+        by_area[impact["area"]] = by_area.get(impact["area"], 0) + 1
+        by_disposition[impact["disposition"]] = by_disposition.get(impact["disposition"], 0) + 1
+    open_rows = [i for i in change["impacts"] if i["status"] == "open"]
+    return {
+        "change_code": change["code"],
+        "part_number": change["part_number"],
+        "from_revision": change["from_revision"],
+        "to_revision": change["to_revision"],
+        "status": change["status"],
+        "impacts_total": len(change["impacts"]),
+        "impacts_open": len(open_rows),
+        "by_area": by_area,
+        "by_disposition": by_disposition,
+        "open": [
+            {"code": i["code"], "area": i["area"], "owner": i["owner"], "detail": i["detail"]}
+            for i in open_rows
+        ],
+        "ready_to_implement": change["status"] == "approved" and not open_rows,
+    }
