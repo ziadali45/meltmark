@@ -79,3 +79,29 @@ def test_change_request_creation_guards(foundry: Store) -> None:
     ]
     assert [c["code"] for c in engineering.list_changes(foundry, status="draft")] == ["ECR-1"]
     assert engineering.list_changes(foundry, part_number="PH-100")[0]["to_revision"] == "B"
+
+
+def test_change_workflow_second_person_decision(foundry: Store) -> None:
+    engineering.create_change(
+        foundry, ACTOR, "ECR-2", "Wall thickness", "PH-100", "B", "porosity", requested_by="sam"
+    )
+    impact = engineering.add_impact(
+        foundry, ACTOR, "IMP-1", "ECR-2", "inventory", "40 castings at rev A", "use_up", "lee"
+    )
+    assert impact["change_code"] == "ECR-2" and impact["status"] == "open"
+    engineering.transition_change(foundry, ACTOR, "ECR-2", "submitted")
+    with pytest.raises(ConflictError, match="cannot decide their own"):
+        engineering.transition_change(foundry, ACTOR, "ECR-2", "approved", approved_by="Sam")
+    approved = engineering.transition_change(
+        foundry,
+        ACTOR,
+        "ECR-2",
+        "approved",
+        approved_by="lee",
+        effective_from="2026-08-01",
+        serial_cut_in="SN-6000",
+    )
+    assert approved["approved_by"] == "lee" and approved["effective_from"] == "2026-08-01"
+    assert engineering.complete_impact(foundry, ACTOR, "IMP-1", "lee")["status"] == "done"
+    with pytest.raises(ConflictError, match="already done"):
+        engineering.complete_impact(foundry, ACTOR, "IMP-1")
