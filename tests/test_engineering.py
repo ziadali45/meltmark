@@ -55,3 +55,27 @@ def test_superseded_revision_blocks_new_orders(foundry: Store) -> None:
     with pytest.raises(ConflictError, match="activate its successor"):
         engineering.obsolete_revision(foundry, ACTOR, "REV-B")
     assert engineering.obsolete_revision(foundry, ACTOR, "REV-A")["status"] == "obsolete"
+
+
+def test_change_request_creation_guards(foundry: Store) -> None:
+    engineering.register_revision(foundry, ACTOR, "REV-A", "PH-100", "A")
+    engineering.activate_revision(foundry, ACTOR, "REV-A", "2026-01-01")
+    with pytest.raises(ConflictError, match="targets a draft"):
+        engineering.create_change(foundry, ACTOR, "ECR-0", "redo A", "PH-100", "A", "no-op change")
+    change = engineering.create_change(
+        foundry,
+        ACTOR,
+        "ECR-1",
+        "Move bore 2mm",
+        "PH-100",
+        "B",
+        "customer drawing rev B",
+        from_revision="A",
+        requested_by="sam",
+    )
+    assert change["status"] == "draft" and change["allowed_transitions"] == [
+        "submitted",
+        "cancelled",
+    ]
+    assert [c["code"] for c in engineering.list_changes(foundry, status="draft")] == ["ECR-1"]
+    assert engineering.list_changes(foundry, part_number="PH-100")[0]["to_revision"] == "B"
