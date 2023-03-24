@@ -129,3 +129,21 @@ def test_implement_activates_revision_and_supersedes(foundry: Store) -> None:
     assert engineering.current_revision(foundry, "PH-100", "2026-09-02")["revision"] == "B"
     assert engineering.get_revision(foundry, "REV-A")["status"] == "superseded"
     assert engineering.impact_report(foundry, "ECR-3")["impacts_open"] == 0
+
+
+def test_engineering_report_flags_stale_orders(foundry: Store) -> None:
+    # ORD-1 (seed) names PH-100 rev A; superseding A makes it stale.
+    engineering.register_revision(foundry, ACTOR, "REV-A", "PH-100", "A")
+    engineering.activate_revision(foundry, ACTOR, "REV-A", "2026-01-01")
+    engineering.register_revision(foundry, ACTOR, "REV-B", "PH-100", "B")
+    engineering.activate_revision(foundry, ACTOR, "REV-B", "2026-07-01")
+    engineering.create_change(
+        foundry, ACTOR, "ECR-4", "Next", "PH-100", "C", "future", requested_by="sam"
+    )
+    report = engineering.engineering_report(foundry, "2026-12-25")
+    assert report["revisions_by_status"] == {"active": 1, "superseded": 1}
+    assert report["changes_by_status"] == {"draft": 1}
+    stale = report["stale_revision_orders"]
+    assert [s["order_code"] for s in stale] == ["ORD-1"]
+    assert stale[0]["revision_status"] == "superseded"
+    assert report["open_changes"][0]["code"] == "ECR-4"
