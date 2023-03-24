@@ -440,3 +440,48 @@ def impact_report(store: Store, code: str) -> dict[str, Any]:
         ],
         "ready_to_implement": change["status"] == "approved" and not open_rows,
     }
+
+
+def engineering_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Open changes by status with ageing, revisions by status, and
+    the exposure that matters: open orders still naming a revision
+    that is no longer active for their part."""
+    day = as_of_date(as_of)
+    by_status = store.rows(
+        "SELECT status, COUNT(*) AS n FROM engineering_changes GROUP BY status ORDER BY status"
+    )
+    revisions = store.rows(
+        "SELECT status, COUNT(*) AS n FROM part_revisions GROUP BY status ORDER BY status"
+    )
+    stale_orders = store.rows(
+        "SELECT o.code AS order_code, o.part_number, o.revision, r.status AS revision_status, "
+        "o.status AS order_status FROM orders o "
+        "JOIN part_revisions r ON r.part_number = o.part_number AND r.revision = o.revision "
+        "WHERE r.status != 'active' AND o.status IN ('draft', 'confirmed', 'in_production') "
+        "ORDER BY o.code"
+    )
+    open_changes = []
+    for change in list_changes(store):
+        if change["status"] in ("draft", "submitted", "approved"):
+            created = parse_date(change["created_at"][:10], "created at")
+            open_changes.append(
+                {
+                    "code": change["code"],
+                    "part_number": change["part_number"],
+                    "to_revision": change["to_revision"],
+                    "status": change["status"],
+                    "age_days": (day - created).days,
+                    "open_impacts": store.aggregate(
+                        "SELECT COUNT(*) AS n FROM change_impacts "
+                        "WHERE change_id = ? AND status = 'open'",
+                        (change["id"],),
+                    )["n"],
+                }
+            )
+    return {
+        "as_of": day.isoformat(),
+        "changes_by_status": {r["status"]: int(r["n"]) for r in by_status},
+        "revisions_by_status": {r["status"]: int(r["n"]) for r in revisions},
+        "open_changes": open_changes,
+        "stale_revision_orders": stale_orders,
+    }
