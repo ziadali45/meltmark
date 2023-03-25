@@ -31,6 +31,24 @@ def group_subparsers(
     return group.add_subparsers(dest=dest, required=True)
 
 
+def add_command(
+    sub: argparse._SubParsersAction[argparse.ArgumentParser],
+    name: str,
+    help_text: str,
+    *arguments: str | tuple[str, dict[str, Any]],
+) -> argparse.ArgumentParser:
+    """Declare one leaf command and its arguments in a single call:
+    a bare string is a plain argument, a (name, options) pair carries
+    argparse options. Keeps command tables declarative."""
+    parser = sub.add_parser(name, help=help_text)
+    for argument in arguments:
+        if isinstance(argument, str):
+            parser.add_argument(argument)
+        else:
+            parser.add_argument(argument[0], **argument[1])
+    return parser
+
+
 def parse_assignments(items: list[str], what: str) -> dict[str, str]:
     """Parse KEY=VALUE arguments, refusing malformed entries and duplicates
     instead of silently letting a later value overwrite an earlier one."""
