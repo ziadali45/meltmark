@@ -280,6 +280,16 @@ IMPACT_AREAS = ("tooling", "pattern", "inventory", "orders", "inspection", "docu
 IMPACT_DISPOSITIONS = ("use_up", "rework", "scrap", "notify", "none")
 IMPACT_STATUSES = ("open", "done")
 
+# Finished-goods warehouse. Stock is counted in castings per bin;
+# a bin's capacity is a hard ceiling for putaway and moves. Staging
+# reserves quantity against a draft shipment without removing it;
+# dispatch staging is what finally takes castings off the shelf.
+BIN_STATUSES = ("active", "blocked", "retired")
+STOCK_STATUSES = ("available", "quarantined", "depleted")
+MOVEMENT_KINDS = ("putaway", "pick", "move", "stage", "dispatch", "adjust", "quarantine", "release")
+STAGING_STATUSES = ("staged", "dispatched", "cancelled")
+AGEING_BUCKETS = ((30, "0-30"), (60, "31-60"), (90, "61-90"), (None, "over-90"))
+
 REASON_CODES = (
     "porosity",
     "shrinkage",

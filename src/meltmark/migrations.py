@@ -1202,4 +1202,46 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON change_impacts (change_id, status);
         """,
     ),
+    (
+        30,
+        """
+        CREATE TABLE warehouse_bins (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            zone TEXT NOT NULL DEFAULT '', aisle TEXT NOT NULL DEFAULT '',
+            level INTEGER NOT NULL DEFAULT 0,
+            capacity_units INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE finished_stock (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            lot_id INTEGER REFERENCES lots(id),
+            part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
+            bin_id INTEGER NOT NULL REFERENCES warehouse_bins(id),
+            quantity INTEGER NOT NULL,
+            unit_cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'available',
+            received_on TEXT NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE stock_movements (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            stock_id INTEGER NOT NULL REFERENCES finished_stock(id),
+            kind TEXT NOT NULL, quantity INTEGER NOT NULL,
+            from_bin TEXT NOT NULL DEFAULT '', to_bin TEXT NOT NULL DEFAULT '',
+            shipment_code TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE dispatch_staging (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            shipment_id INTEGER NOT NULL REFERENCES shipments(id),
+            stock_id INTEGER NOT NULL REFERENCES finished_stock(id),
+            quantity INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'staged',
+            staged_on TEXT NOT NULL, dispatched_at TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_stock_bin ON finished_stock (bin_id, status);
+        CREATE INDEX idx_stock_part ON finished_stock (part_number, revision);
+        CREATE INDEX idx_movements_stock ON stock_movements (stock_id, created_at);
+        CREATE INDEX idx_staging_shipment ON dispatch_staging (shipment_id, status);
+        """,
+    ),
 )
