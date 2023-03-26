@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (335)
+## Commands (350)
 
 | Command | Purpose |
 | --- | --- |
@@ -362,6 +362,21 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `export [--out PATH]` | Export a JSON bundle |
 | `import PATH` | Import a JSON bundle; partial import exits 1 |
 | `backup PATH` | Back up the database to a new `0600` file |
+| `engineering revision-add --code --part --revision [--description] [--serial-cut-in]` | Register a draft part revision |
+| `engineering revision-list [--part] [--status]` | List part revisions |
+| `engineering revision-show CODE` | Show one part revision |
+| `engineering revision-activate CODE [--effective-from] [--serial-cut-in]` | Activate a draft revision, superseding the previous |
+| `engineering revision-obsolete CODE` | Withdraw a revision |
+| `engineering revision-current PART [--as-of]` | Revision in force for a part |
+| `engineering change-add --code --title --part --to-revision --reason [--kind] [--from-revision] [--requested-by]` | Open a change request or order |
+| `engineering change-list [--status] [--part]` | List engineering changes |
+| `engineering change-show CODE` | Show a change with its impacts |
+| `engineering change-transition CODE STATUS [--approved-by] [--decision-reason] [--effective-from] [--serial-cut-in]` | Submit, approve, reject or cancel a change |
+| `engineering change-implement CODE [--effective-from] [--serial-cut-in]` | Implement an approved change |
+| `engineering impact-add --code --change --area --detail [--disposition] [--owner]` | Record a change impact |
+| `engineering impact-complete CODE [--completed-by]` | Close a change impact |
+| `engineering impact-report CODE` | Impact picture for one change |
+| `engineering report [--as-of]` | Engineering change report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
