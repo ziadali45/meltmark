@@ -8,11 +8,14 @@ shelf can always be reconciled against its history."""
 
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import lots, specs, transitions
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
+    as_of_date,
     clean_code,
+    clean_text,
+    parse_date,
     require_non_negative,
     require_positive,
 )
@@ -100,3 +103,111 @@ def _require_bin_room(store: Store, bin_row: dict[str, Any], quantity: int) -> N
             f"bin {bin_row['code']} holds {bin_row['used_units']}/"
             f"{bin_row['capacity_units']}; {quantity} more do not fit"
         )
+
+
+def _record_movement(
+    store: Store,
+    actor: str,
+    code: str,
+    stock_id: int,
+    kind: str,
+    quantity: int,
+    from_bin: str = "",
+    to_bin: str = "",
+    shipment_code: str = "",
+    notes: str = "",
+) -> None:
+    store.insert_unique(
+        "INSERT INTO stock_movements (code, stock_id, kind, quantity, from_bin, "
+        "to_bin, shipment_code, notes, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (code, stock_id, kind, quantity, from_bin, to_bin, shipment_code, notes, actor, utc_now()),
+        "stock movement",
+        code,
+    )
+
+
+def putaway(
+    store: Store,
+    actor: str | None,
+    code: str,
+    part_number: str,
+    quantity: int,
+    bin_code: str,
+    revision: str = "",
+    lot_code: str = "",
+    unit_cost_cents: int = 0,
+    received_on: str | None = None,
+) -> dict[str, Any]:
+    """Put finished castings into a bin. The bin must be active with
+    room; a named lot must exist and belong to the part's order."""
+    code = clean_code(code, "stock code")
+    part = clean_text(part_number, "part number")
+    require_positive(quantity, "putaway quantity")
+    require_non_negative(unit_cost_cents, "unit cost")
+    day = (
+        parse_date(received_on, "received on").isoformat()
+        if received_on
+        else as_of_date(None).isoformat()
+    )
+    with store.audited(actor, "putaway", "finished_stock", code) as entry:
+        bin_row = get_bin(store, bin_code)
+        _require_bin_room(store, bin_row, quantity)
+        lot_id = None
+        if lot_code.strip():
+            lot = lots.get_lot(store, lot_code)
+            lot_id = int(lot["id"])
+        entry.detail = (
+            f"{quantity} x {part} rev {revision.strip().upper() or '-'} -> {bin_row['code']}"
+        )
+        stock_id = store.insert_unique(
+            "INSERT INTO finished_stock (code, lot_id, part_number, revision, bin_id, "
+            "quantity, unit_cost_cents, received_on, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code, lot_id, part, revision.strip().upper(), bin_row["id"], quantity,
+                unit_cost_cents, day, entry.actor, utc_now(),
+            ),
+            "finished stock",
+            code,
+        )  # fmt: skip
+        _record_movement(
+            store, entry.actor, f"MOV-{code}", stock_id, "putaway", quantity, to_bin=bin_row["code"]
+        )
+    return get_stock(store, code)
+
+
+def get_stock(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(_STOCK_SELECT + "WHERE f.code = ?", code, "finished stock", "stock code")
+    staged = store.aggregate(
+        "SELECT COALESCE(SUM(quantity), 0) AS units FROM dispatch_staging "
+        "WHERE stock_id = ? AND status = 'staged'",
+        (row["id"],),
+    )
+    row["staged_units"] = int(staged["units"])
+    row["available_units"] = int(row["quantity"]) - row["staged_units"]
+    row["value_cents"] = int(row["quantity"]) * int(row["unit_cost_cents"])
+    row["movements"] = store.rows(
+        "SELECT * FROM stock_movements WHERE stock_id = ? ORDER BY created_at, code",
+        (row["id"],),
+    )
+    return row
+
+
+def list_stock(
+    store: Store,
+    part_number: str | None = None,
+    revision: str | None = None,
+    status: str | None = None,
+    bin_code: str | None = None,
+) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        _STOCK_SELECT.rstrip(),
+        [
+            ("f.part_number = ?", part_number.strip() if part_number else None),
+            ("f.revision = ?", revision.strip().upper() if revision else None),
+            specs.member_filter("f.status = ?", status, specs.STOCK_STATUSES, "status"),
+            ("b.code = ?", clean_code(bin_code, "bin code") if bin_code else None),
+        ],
+        "f.received_on, f.code",
+    )
+    return [get_stock(store, row["code"]) for row in rows]
