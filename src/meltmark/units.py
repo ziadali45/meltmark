@@ -7,6 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from meltmark import specs
 from meltmark.errors import ValidationError
 
 
@@ -139,6 +140,23 @@ def clean_code(text: str, what: str = "code") -> str:
 def code_filter(clause: str, value: str | None, what: str) -> tuple[str, str | None]:
     """One optional list filter on a business-code column."""
     return clause, clean_code(value, what) if value else None
+
+
+def order_heat_filters(
+    alias: str,
+    status: str | None,
+    statuses: tuple[str, ...],
+    order_code: str | None,
+    heat_code: str | None,
+) -> list[tuple[str, str | None]]:
+    """The status/order/heat filter triple lot and mold listings share:
+    validated status on the aliased table, business codes for the
+    joined order and heat."""
+    return [
+        specs.member_filter(f"{alias}.status = ?", status, statuses, "status"),
+        code_filter("o.code = ?", order_code, "order code"),
+        code_filter("h.code = ?", heat_code, "heat code"),
+    ]
 
 
 def clean_text(text: str, what: str) -> str:
