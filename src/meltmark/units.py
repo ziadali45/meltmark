@@ -211,6 +211,12 @@ def as_of_date(as_of: str | None) -> date:
     return parse_date(as_of, "as of") if as_of else date.today()
 
 
+def date_or_today(text: str | None, what: str) -> str:
+    """An explicit YYYY-MM-DD date as ISO text, else today: the default
+    every dated record shares when the operator omits the date."""
+    return parse_date(text, what).isoformat() if text else as_of_date(None).isoformat()
+
+
 def split_largest_remainder(total: int, weights: list[int]) -> list[int]:
     """Split ``total`` across ``weights`` so the parts sum exactly to it.
 
