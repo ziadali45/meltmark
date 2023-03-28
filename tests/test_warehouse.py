@@ -61,3 +61,33 @@ def test_move_pick_and_quarantine(foundry: Store) -> None:
     assert released["status"] == "available"
     depleted = warehouse.pick_stock(foundry, ACTOR, "FG-1", 5, "MOV-P4")
     assert depleted["status"] == "depleted" and depleted["quantity"] == 0
+
+
+def test_staging_reserves_then_dispatches(foundry: Store) -> None:
+    from meltmark import shipments
+
+    warehouse.create_bin(foundry, ACTOR, "B-01", 50)
+    warehouse.putaway(
+        foundry, ACTOR, "FG-1", "PH-100", 20, "B-01", revision="B", received_on="2026-11-01"
+    )
+    shipments.create_shipment(foundry, ACTOR, "SH-1", "ACME")
+    staging = warehouse.stage_for_shipment(foundry, ACTOR, "STG-1", "SH-1", "FG-1", 12)
+    assert staging["status"] == "staged" and staging["bin_code"] == "B-01"
+    stock = warehouse.get_stock(foundry, "FG-1")
+    assert stock["quantity"] == 20 and stock["available_units"] == 8
+    with pytest.raises(ConflictError, match="staged units"):
+        warehouse.move_stock(foundry, ACTOR, "FG-1", "B-01", "MOV-X")
+    with pytest.raises(ConflictError, match="available, not 9"):
+        warehouse.stage_for_shipment(foundry, ACTOR, "STG-2", "SH-1", "FG-1", 9)
+    dispatched = warehouse.dispatch_staging(foundry, ACTOR, "STG-1")
+    assert dispatched["status"] == "dispatched" and dispatched["dispatched_at"]
+    stock = warehouse.get_stock(foundry, "FG-1")
+    assert stock["quantity"] == 8 and stock["available_units"] == 8
+    assert stock["movements"][-1]["kind"] == "dispatch"
+    warehouse.stage_for_shipment(foundry, ACTOR, "STG-3", "SH-1", "FG-1", 8)
+    assert warehouse.cancel_staging(foundry, ACTOR, "STG-3")["status"] == "cancelled"
+    assert warehouse.get_stock(foundry, "FG-1")["available_units"] == 8
+    assert [s["code"] for s in warehouse.list_staging(foundry, shipment_code="SH-1")] == [
+        "STG-1",
+        "STG-3",
+    ]
