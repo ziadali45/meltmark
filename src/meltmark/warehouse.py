@@ -211,3 +211,89 @@ def list_stock(
         "f.received_on, f.code",
     )
     return [get_stock(store, row["code"]) for row in rows]
+
+
+def move_stock(
+    store: Store, actor: str | None, code: str, to_bin_code: str, movement_code: str
+) -> dict[str, Any]:
+    """Move a whole stock line to another bin with room. Staged lines
+    stay put: staging already promised those castings to a shipment."""
+    with store.audited(actor, "move", "finished_stock", code) as entry:
+        stock = get_stock(store, code)
+        if stock["staged_units"]:
+            raise ConflictError(f"stock {stock['code']} has staged units; unstage first")
+        target = get_bin(store, to_bin_code)
+        if target["code"] == stock["bin_code"]:
+            raise ConflictError(f"stock {stock['code']} is already in bin {target['code']}")
+        _require_bin_room(store, target, int(stock["quantity"]))
+        entry.code = stock["code"]
+        entry.detail = f"{stock['bin_code']} -> {target['code']}"
+        store.conn.execute(
+            "UPDATE finished_stock SET bin_id = ? WHERE id = ?", (target["id"], stock["id"])
+        )
+        _record_movement(
+            store, entry.actor, clean_code(movement_code, "movement code"), int(stock["id"]),
+            "move", int(stock["quantity"]), from_bin=stock["bin_code"], to_bin=target["code"],
+        )  # fmt: skip
+    return get_stock(store, code)
+
+
+def pick_stock(
+    store: Store,
+    actor: str | None,
+    code: str,
+    quantity: int,
+    movement_code: str,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Pick castings off the shelf for a non-shipment purpose (sample,
+    rework). Staged units are not pickable; picking the last unit
+    depletes the line."""
+    require_positive(quantity, "pick quantity")
+    with store.audited(actor, "pick", "finished_stock", code) as entry:
+        stock = get_stock(store, code)
+        if stock["status"] != "available":
+            raise ConflictError(f"stock {stock['code']} is {stock['status']}; picking refused")
+        if quantity > stock["available_units"]:
+            raise ConflictError(
+                f"stock {stock['code']} has {stock['available_units']} available, not {quantity}"
+            )
+        entry.code = stock["code"]
+        entry.detail = f"picked {quantity}"
+        remaining = int(stock["quantity"]) - quantity
+        store.conn.execute(
+            "UPDATE finished_stock SET quantity = ?, "
+            "status = CASE WHEN ? = 0 THEN 'depleted' ELSE status END WHERE id = ?",
+            (remaining, remaining, stock["id"]),
+        )
+        _record_movement(
+            store, entry.actor, clean_code(movement_code, "movement code"), int(stock["id"]),
+            "pick", quantity, from_bin=stock["bin_code"], notes=notes.strip(),
+        )  # fmt: skip
+    return get_stock(store, code)
+
+
+def set_stock_quarantine(
+    store: Store, actor: str | None, code: str, quarantined: bool, movement_code: str
+) -> dict[str, Any]:
+    """Quarantine or release a stock line. Quarantined stock cannot be
+    picked or staged; staged stock must be unstaged first."""
+    action = "quarantine" if quarantined else "release"
+    with store.audited(actor, action, "finished_stock", code) as entry:
+        stock = get_stock(store, code)
+        wanted = "quarantined" if quarantined else "available"
+        if stock["status"] == wanted or stock["status"] == "depleted":
+            raise ConflictError(f"stock {stock['code']} is {stock['status']}")
+        if quarantined and stock["staged_units"]:
+            raise ConflictError(f"stock {stock['code']} has staged units; unstage first")
+        entry.code = stock["code"]
+        entry.detail = f"{stock['status']} -> {wanted}"
+        store.conn.execute(
+            "UPDATE finished_stock SET status = ? WHERE id = ?", (wanted, stock["id"])
+        )
+        _record_movement(
+            store, entry.actor, clean_code(movement_code, "movement code"), int(stock["id"]),
+            "quarantine" if quarantined else "release", int(stock["quantity"]),
+            from_bin=stock["bin_code"],
+        )  # fmt: skip
+    return get_stock(store, code)

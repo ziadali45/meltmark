@@ -38,3 +38,26 @@ def test_putaway_capacity_and_movements(foundry: Store) -> None:
         warehouse.putaway(foundry, ACTOR, "FG-3", "PH-100", 1, "B-02")
     assert [s["code"] for s in warehouse.list_stock(foundry, part_number="PH-100")] == ["FG-1"]
     assert warehouse.list_stock(foundry, revision="A") == []
+
+
+def test_move_pick_and_quarantine(foundry: Store) -> None:
+    warehouse.create_bin(foundry, ACTOR, "B-01", 20)
+    warehouse.create_bin(foundry, ACTOR, "B-02", 5)
+    warehouse.putaway(foundry, ACTOR, "FG-1", "PH-100", 8, "B-01", received_on="2026-11-01")
+    with pytest.raises(ConflictError, match="do not fit"):
+        warehouse.move_stock(foundry, ACTOR, "FG-1", "B-02", "MOV-M1")
+    warehouse.create_bin(foundry, ACTOR, "B-03", 20)
+    moved = warehouse.move_stock(foundry, ACTOR, "FG-1", "B-03", "MOV-M2")
+    assert moved["bin_code"] == "B-03" and moved["movements"][-1]["kind"] == "move"
+    picked = warehouse.pick_stock(foundry, ACTOR, "FG-1", 3, "MOV-P1", "samples")
+    assert picked["quantity"] == 5 and picked["available_units"] == 5
+    with pytest.raises(ConflictError, match="available, not 6"):
+        warehouse.pick_stock(foundry, ACTOR, "FG-1", 6, "MOV-P2")
+    held = warehouse.set_stock_quarantine(foundry, ACTOR, "FG-1", True, "MOV-Q1")
+    assert held["status"] == "quarantined"
+    with pytest.raises(ConflictError, match="picking refused"):
+        warehouse.pick_stock(foundry, ACTOR, "FG-1", 1, "MOV-P3")
+    released = warehouse.set_stock_quarantine(foundry, ACTOR, "FG-1", False, "MOV-Q2")
+    assert released["status"] == "available"
+    depleted = warehouse.pick_stock(foundry, ACTOR, "FG-1", 5, "MOV-P4")
+    assert depleted["status"] == "depleted" and depleted["quantity"] == 0
