@@ -8,14 +8,13 @@ shelf can always be reconciled against its history."""
 
 from typing import Any
 
-from meltmark import lots, specs, transitions
+from meltmark import lots, shipments, specs, transitions
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
-    as_of_date,
     clean_code,
     clean_text,
-    parse_date,
+    date_or_today,
     require_non_negative,
     require_positive,
 )
@@ -144,11 +143,7 @@ def putaway(
     part = clean_text(part_number, "part number")
     require_positive(quantity, "putaway quantity")
     require_non_negative(unit_cost_cents, "unit cost")
-    day = (
-        parse_date(received_on, "received on").isoformat()
-        if received_on
-        else as_of_date(None).isoformat()
-    )
+    day = date_or_today(received_on, "received on")
     with store.audited(actor, "putaway", "finished_stock", code) as entry:
         bin_row = get_bin(store, bin_code)
         _require_bin_room(store, bin_row, quantity)
@@ -297,3 +292,118 @@ def set_stock_quarantine(
             from_bin=stock["bin_code"],
         )  # fmt: skip
     return get_stock(store, code)
+
+
+def stage_for_shipment(
+    store: Store,
+    actor: str | None,
+    code: str,
+    shipment_code: str,
+    stock_code: str,
+    quantity: int,
+    staged_on: str | None = None,
+) -> dict[str, Any]:
+    """Reserve finished castings for a draft shipment. The castings
+    stay on the shelf and in the bin load; availability drops."""
+    code = clean_code(code, "staging code")
+    require_positive(quantity, "staged quantity")
+    day = date_or_today(staged_on, "staged on")
+    with store.audited(actor, "stage", "dispatch_staging", code) as entry:
+        shipment = shipments.get_shipment(store, shipment_code)
+        if shipment["status"] != "draft":
+            raise ConflictError(
+                f"shipment {shipment['code']} is {shipment['status']}; staging closed"
+            )
+        stock = get_stock(store, stock_code)
+        if stock["status"] != "available":
+            raise ConflictError(f"stock {stock['code']} is {stock['status']}; staging refused")
+        if quantity > stock["available_units"]:
+            raise ConflictError(
+                f"stock {stock['code']} has {stock['available_units']} available, not {quantity}"
+            )
+        entry.detail = f"{quantity} x {stock['part_number']} for {shipment['code']}"
+        store.insert_unique(
+            "INSERT INTO dispatch_staging (code, shipment_id, stock_id, quantity, "
+            "staged_on, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (code, shipment["id"], stock["id"], quantity, day, entry.actor, utc_now()),
+            "dispatch staging",
+            code,
+        )
+        _record_movement(
+            store, entry.actor, f"MOV-{code}", int(stock["id"]), "stage", quantity,
+            from_bin=stock["bin_code"], shipment_code=shipment["code"],
+        )  # fmt: skip
+    return get_staging(store, code)
+
+
+def get_staging(store: Store, code: str) -> dict[str, Any]:
+    return store.by_code(
+        "SELECT d.*, s.code AS shipment_code, f.code AS stock_code, f.part_number, "
+        "f.revision, b.code AS bin_code FROM dispatch_staging d "
+        "JOIN shipments s ON s.id = d.shipment_id "
+        "JOIN finished_stock f ON f.id = d.stock_id "
+        "JOIN warehouse_bins b ON b.id = f.bin_id WHERE d.code = ?",
+        code,
+        "dispatch staging",
+        "staging code",
+    )
+
+
+def list_staging(
+    store: Store, shipment_code: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
+    return store.filtered(
+        "SELECT d.*, s.code AS shipment_code, f.code AS stock_code, f.part_number, "
+        "f.revision, b.code AS bin_code FROM dispatch_staging d "
+        "JOIN shipments s ON s.id = d.shipment_id "
+        "JOIN finished_stock f ON f.id = d.stock_id "
+        "JOIN warehouse_bins b ON b.id = f.bin_id",
+        [
+            ("s.code = ?", clean_code(shipment_code, "shipment code") if shipment_code else None),
+            specs.member_filter("d.status = ?", status, specs.STAGING_STATUSES, "status"),
+        ],
+        "d.staged_on, d.code",
+    )
+
+
+def cancel_staging(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Release a staging reservation back to available stock."""
+    with store.audited(actor, "cancel_staging", "dispatch_staging", code) as entry:
+        staging = get_staging(store, code)
+        if staging["status"] != "staged":
+            raise ConflictError(f"staging {staging['code']} is {staging['status']}")
+        entry.code = staging["code"]
+        entry.detail = f"released {staging['quantity']} for {staging['shipment_code']}"
+        store.conn.execute(
+            "UPDATE dispatch_staging SET status = 'cancelled' WHERE id = ?", (staging["id"],)
+        )
+    return get_staging(store, code)
+
+
+def dispatch_staging(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Take staged castings off the shelf for real: stock quantity
+    falls, the staging row closes as dispatched. The shipment itself
+    is dispatched through the shipments workflow."""
+    with store.audited(actor, "dispatch_staging", "dispatch_staging", code) as entry:
+        staging = get_staging(store, code)
+        if staging["status"] != "staged":
+            raise ConflictError(f"staging {staging['code']} is {staging['status']}")
+        stock = get_stock(store, staging["stock_code"])
+        entry.code = staging["code"]
+        entry.detail = f"{staging['quantity']} x {stock['part_number']} dispatched"
+        remaining = int(stock["quantity"]) - int(staging["quantity"])
+        store.conn.execute(
+            "UPDATE finished_stock SET quantity = ?, "
+            "status = CASE WHEN ? = 0 THEN 'depleted' ELSE status END WHERE id = ?",
+            (remaining, remaining, stock["id"]),
+        )
+        store.conn.execute(
+            "UPDATE dispatch_staging SET status = 'dispatched', dispatched_at = ? WHERE id = ?",
+            (utc_now(), staging["id"]),
+        )
+        _record_movement(
+            store, entry.actor, f"MOV-D-{staging['code']}", int(stock["id"]), "dispatch",
+            int(staging["quantity"]), from_bin=stock["bin_code"],
+            shipment_code=staging["shipment_code"],
+        )  # fmt: skip
+    return get_staging(store, code)
