@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (350)
+## Commands (366)
 
 | Command | Purpose |
 | --- | --- |
@@ -377,6 +377,22 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `engineering impact-complete CODE [--completed-by]` | Close a change impact |
 | `engineering impact-report CODE` | Impact picture for one change |
 | `engineering report [--as-of]` | Engineering change report |
+| `warehouse bin-add --code --capacity [--zone] [--aisle] [--level]` | Create a warehouse bin |
+| `warehouse bin-list [--status] [--zone]` | List bins with utilisation |
+| `warehouse bin-set-status CODE STATUS` | Block, reactivate or retire a bin |
+| `warehouse putaway --code --part --quantity --bin [--revision] [--lot] [--unit-cost] [--received-on]` | Put finished castings into a bin |
+| `warehouse stock-list [--part] [--revision] [--status] [--bin]` | List finished stock |
+| `warehouse stock-show CODE` | Show a stock line and its movements |
+| `warehouse move CODE --to-bin --movement` | Move a stock line to another bin |
+| `warehouse pick CODE --quantity --movement [--notes]` | Pick castings off the shelf |
+| `warehouse quarantine CODE --movement` | Quarantine a stock line |
+| `warehouse release CODE --movement` | Release a quarantined stock line |
+| `warehouse stage --code --shipment --stock --quantity [--staged-on]` | Stage stock for a draft shipment |
+| `warehouse staging-list [--shipment] [--status]` | List dispatch staging |
+| `warehouse staging-cancel CODE` | Release a staging reservation |
+| `warehouse staging-dispatch CODE` | Dispatch staged castings off the shelf |
+| `warehouse ageing [--as-of]` | Finished stock ageing buckets |
+| `warehouse report [--as-of]` | Warehouse capacity and stock report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
