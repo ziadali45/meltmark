@@ -40,6 +40,7 @@ from meltmark import (
     cli_spc,
     cli_system,
     cli_treatment,
+    cli_warehouse,
 )
 from meltmark.cli_common import Handler
 from meltmark.config import Config
@@ -78,6 +79,7 @@ _GROUPS = (
     cli_counts,
     cli_costs,
     cli_engineering,
+    cli_warehouse,
     cli_audit,
 )
 _HANDLERS: dict[str, Handler] = {}
