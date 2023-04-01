@@ -4,161 +4,128 @@ Emissions values are decimal units parsed to exact milli-units."""
 from __future__ import annotations
 
 import argparse
-from decimal import Decimal, InvalidOperation
+from collections.abc import Callable
 from typing import Any
 
 from meltmark import safety, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark.cli_common import Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
-from meltmark.errors import ValidationError
 from meltmark.store import Store
+from meltmark.units import parse_milli
 
-
-def _milli(text: str, what: str) -> int:
-    try:
-        value = Decimal(text.strip()) * 1000
-    except InvalidOperation as exc:
-        raise ValidationError(f"{what} is not a number: {text!r}") from exc
-    if value != value.to_integral_value():
-        raise ValidationError(f"{what} is finer than 0.001: {text!r}")
-    return int(value)
+_Action = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
+_REQ = {"required": True}
+_EMPTY = {"default": ""}
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
     safe = group_subparsers(
         sub, "safety", "incidents, permits, emissions, inspections", "safety_command"
     )
-    incident = safe.add_parser("incident-add", help="record an incident or near miss")
-    incident.add_argument("--code", required=True)
-    incident.add_argument("--kind", required=True, choices=specs.INCIDENT_KINDS)
-    incident.add_argument("--severity", required=True, choices=specs.INCIDENT_SEVERITIES)
-    incident.add_argument("--description", required=True)
-    incident.add_argument("--occurred-at")
-    incident.add_argument("--location", default="")
-    incident.add_argument("--employee", default="")
-    incidents = safe.add_parser("incident-list", help="list incidents")
-    incidents.add_argument("--status", choices=specs.INCIDENT_STATUSES)
-    incidents.add_argument("--kind", choices=specs.INCIDENT_KINDS)
-    update = safe.add_parser("incident-update", help="investigate or close an incident")
-    update.add_argument("code")
-    update.add_argument("status", choices=specs.INCIDENT_STATUSES)
-    update.add_argument("--corrective-action", default="")
-    permit = safe.add_parser("permit-add", help="register a permit")
-    permit.add_argument("--code", required=True)
-    permit.add_argument("--name", required=True)
-    permit.add_argument("--kind", required=True, choices=specs.PERMIT_KINDS)
-    permit.add_argument("--valid-from", required=True)
-    permit.add_argument("--expires-on", required=True)
-    permit.add_argument("--issuer", default="")
-    permit.add_argument("--asset-kind", default="")
-    permit.add_argument("--asset-code", default="")
-    permits = safe.add_parser("permit-list", help="list permits with expiry states")
-    permits.add_argument("--as-of")
-    permits.add_argument("--kind", choices=specs.PERMIT_KINDS)
-    pstatus = safe.add_parser("permit-set-status", help="suspend, revoke or reactivate a permit")
-    pstatus.add_argument("code")
-    pstatus.add_argument("status", choices=specs.PERMIT_STATUSES)
-    emissions = safe.add_parser("emissions-add", help="record an emissions reading vs its limit")
-    emissions.add_argument("--code", required=True)
-    emissions.add_argument("--pollutant", required=True)
-    emissions.add_argument("--measured", required=True)
-    emissions.add_argument("--limit", required=True)
-    emissions.add_argument("--unit", default="mg/m3")
-    emissions.add_argument("--permit")
-    emissions.add_argument("--taken-at")
-    schedule = safe.add_parser("inspection-schedule", help="schedule a PPE/equipment inspection")
-    schedule.add_argument("--code", required=True)
-    schedule.add_argument("--equipment-kind", required=True, choices=specs.EQUIPMENT_KINDS)
-    schedule.add_argument("--equipment", required=True)
-    schedule.add_argument("--due-on", required=True)
-    complete = safe.add_parser("inspection-complete", help="complete an inspection pass/fail")
-    complete.add_argument("code")
-    complete.add_argument("result", choices=specs.INSPECTION_RESULTS)
-    complete.add_argument("--inspected-on")
-    complete.add_argument("--inspector", default="")
-    complete.add_argument("--notes", default="")
-    inspections = safe.add_parser("inspection-list", help="list inspections, overdue flagged")
-    inspections.add_argument("--as-of")
-    inspections.add_argument("--overdue-only", action="store_true")
-    report = safe.add_parser("report", help="safety report: incidents, permits, overdue")
-    report.add_argument("--as-of")
-    return {"safety": _safety}
+    add_command(safe, "incident-add", "record an incident or near miss", ("--code", _REQ),
+                ("--kind", {"required": True, "choices": specs.INCIDENT_KINDS}),
+                ("--severity", {"required": True, "choices": specs.INCIDENT_SEVERITIES}),
+                ("--description", _REQ), "--occurred-at",
+                ("--location", _EMPTY), ("--employee", _EMPTY))  # fmt: skip
+    add_command(safe, "incident-list", "list incidents",
+                ("--status", {"choices": specs.INCIDENT_STATUSES}),
+                ("--kind", {"choices": specs.INCIDENT_KINDS}))  # fmt: skip
+    add_command(safe, "incident-update", "investigate or close an incident", "code",
+                ("status", {"choices": specs.INCIDENT_STATUSES}),
+                ("--corrective-action", _EMPTY))  # fmt: skip
+    add_command(safe, "permit-add", "register a permit", ("--code", _REQ), ("--name", _REQ),
+                ("--kind", {"required": True, "choices": specs.PERMIT_KINDS}),
+                ("--valid-from", _REQ), ("--expires-on", _REQ), ("--issuer", _EMPTY),
+                ("--asset-kind", _EMPTY), ("--asset-code", _EMPTY))  # fmt: skip
+    add_command(safe, "permit-list", "list permits with expiry states", "--as-of",
+                ("--kind", {"choices": specs.PERMIT_KINDS}))  # fmt: skip
+    add_command(safe, "permit-set-status", "suspend, revoke or reactivate a permit", "code",
+                ("status", {"choices": specs.PERMIT_STATUSES}))  # fmt: skip
+    add_command(safe, "emissions-add", "record an emissions reading vs its limit",
+                ("--code", _REQ), ("--pollutant", _REQ), ("--measured", _REQ),
+                ("--limit", _REQ), ("--unit", {"default": "mg/m3"}),
+                "--permit", "--taken-at")  # fmt: skip
+    add_command(safe, "inspection-schedule", "schedule a PPE/equipment inspection",
+                ("--code", _REQ),
+                ("--equipment-kind", {"required": True, "choices": specs.EQUIPMENT_KINDS}),
+                ("--equipment", _REQ), ("--due-on", _REQ))  # fmt: skip
+    add_command(safe, "inspection-complete", "complete an inspection pass/fail", "code",
+                ("result", {"choices": specs.INSPECTION_RESULTS}),
+                "--inspected-on", ("--inspector", _EMPTY), ("--notes", _EMPTY))  # fmt: skip
+    add_command(safe, "inspection-list", "list inspections, overdue flagged", "--as-of",
+                ("--overdue-only", {"action": "store_true"}))  # fmt: skip
+    add_command(safe, "report", "safety report: incidents, permits, overdue", "--as-of")
+    return {"safety": _dispatch}
 
 
-def _safety(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.safety_command == "incident-add":
-        return ok(
-            safety.record_incident(
-                store,
-                config.actor,
-                args.code,
-                args.kind,
-                args.severity,
-                args.description,
-                occurred_at=args.occurred_at,
-                location=args.location,
-                employee_code=args.employee,
-            )
+def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    return _ACTIONS[args.safety_command](store, config, args)
+
+
+def _emissions(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    result = safety.record_emissions(
+        store, config.actor, args.code, args.pollutant,
+        parse_milli(args.measured, "measured emissions"),
+        parse_milli(args.limit, "emissions limit"),
+        unit=args.unit, permit_code=args.permit, taken_at=args.taken_at,
+    )  # fmt: skip
+    return result, 0 if result["verdict"] == "within_limit" else 1
+
+
+def _inspections(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    rows = safety.list_inspections(store, args.as_of, args.overdue_only)
+    return {"inspections": rows}, 1 if any(r["overdue"] for r in rows) else 0
+
+
+_ACTIONS: dict[str, _Action] = {
+    "incident-add": lambda s, c, a: ok(
+        safety.record_incident(
+            s,
+            c.actor,
+            a.code,
+            a.kind,
+            a.severity,
+            a.description,
+            occurred_at=a.occurred_at,
+            location=a.location,
+            employee_code=a.employee,
         )
-    if args.safety_command == "incident-list":
-        return ok({"incidents": safety.list_incidents(store, args.status, args.kind)})
-    if args.safety_command == "incident-update":
-        return ok(
-            safety.update_incident(
-                store, config.actor, args.code, args.status, args.corrective_action
-            )
+    ),
+    "incident-list": lambda s, c, a: ok({"incidents": safety.list_incidents(s, a.status, a.kind)}),
+    "incident-update": lambda s, c, a: ok(
+        safety.update_incident(s, c.actor, a.code, a.status, a.corrective_action)
+    ),
+    "permit-add": lambda s, c, a: ok(
+        safety.create_permit(
+            s,
+            c.actor,
+            a.code,
+            a.name,
+            a.kind,
+            a.valid_from,
+            a.expires_on,
+            issuer=a.issuer,
+            asset_kind=a.asset_kind,
+            asset_code=a.asset_code,
         )
-    if args.safety_command == "permit-add":
-        return ok(
-            safety.create_permit(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                args.kind,
-                args.valid_from,
-                args.expires_on,
-                issuer=args.issuer,
-                asset_kind=args.asset_kind,
-                asset_code=args.asset_code,
-            )
+    ),
+    "permit-list": lambda s, c, a: ok({"permits": safety.list_permits(s, a.as_of, a.kind)}),
+    "permit-set-status": lambda s, c, a: ok(safety.set_permit_status(s, c.actor, a.code, a.status)),
+    "emissions-add": _emissions,
+    "inspection-schedule": lambda s, c, a: ok(
+        safety.schedule_inspection(s, c.actor, a.code, a.equipment_kind, a.equipment, a.due_on)
+    ),
+    "inspection-complete": lambda s, c, a: ok(
+        safety.complete_inspection(
+            s,
+            c.actor,
+            a.code,
+            a.result,
+            inspected_on=a.inspected_on,
+            inspector=a.inspector,
+            notes=a.notes,
         )
-    if args.safety_command == "permit-list":
-        return ok({"permits": safety.list_permits(store, args.as_of, args.kind)})
-    if args.safety_command == "permit-set-status":
-        return ok(safety.set_permit_status(store, config.actor, args.code, args.status))
-    if args.safety_command == "emissions-add":
-        result = safety.record_emissions(
-            store,
-            config.actor,
-            args.code,
-            args.pollutant,
-            _milli(args.measured, "measured emissions"),
-            _milli(args.limit, "emissions limit"),
-            unit=args.unit,
-            permit_code=args.permit,
-            taken_at=args.taken_at,
-        )
-        return result, 0 if result["verdict"] == "within_limit" else 1
-    if args.safety_command == "inspection-schedule":
-        return ok(
-            safety.schedule_inspection(
-                store, config.actor, args.code, args.equipment_kind, args.equipment, args.due_on
-            )
-        )
-    if args.safety_command == "inspection-complete":
-        return ok(
-            safety.complete_inspection(
-                store,
-                config.actor,
-                args.code,
-                args.result,
-                inspected_on=args.inspected_on,
-                inspector=args.inspector,
-                notes=args.notes,
-            )
-        )
-    if args.safety_command == "inspection-list":
-        rows = safety.list_inspections(store, args.as_of, args.overdue_only)
-        return {"inspections": rows}, 1 if any(r["overdue"] for r in rows) else 0
-    return ok(safety.safety_report(store, args.as_of))
+    ),
+    "inspection-list": _inspections,
+    "report": lambda s, c, a: ok(safety.safety_report(s, a.as_of)),
+}
