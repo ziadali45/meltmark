@@ -91,3 +91,29 @@ def test_staging_reserves_then_dispatches(foundry: Store) -> None:
         "STG-1",
         "STG-3",
     ]
+
+
+def test_ageing_and_capacity_report(foundry: Store) -> None:
+    warehouse.create_bin(foundry, ACTOR, "A-01", 10, zone="A")
+    warehouse.create_bin(foundry, ACTOR, "B-01", 100, zone="B")
+    warehouse.putaway(
+        foundry, ACTOR, "FG-OLD", "PH-100", 9, "A-01", revision="A",
+        unit_cost_cents=1000, received_on="2026-08-01",
+    )  # fmt: skip
+    warehouse.putaway(
+        foundry, ACTOR, "FG-NEW", "PH-100", 20, "B-01", revision="B",
+        unit_cost_cents=1200, received_on="2026-12-20",
+    )  # fmt: skip
+    ageing = warehouse.stock_ageing(foundry, "2026-12-25")
+    assert ageing["buckets"]["over-90"]["units"] == 9
+    assert ageing["buckets"]["0-30"]["units"] == 20
+    assert ageing["oldest"][0]["code"] == "FG-OLD"
+    report = warehouse.warehouse_report(foundry, "2026-12-25")
+    assert report["available_units"] == 29
+    assert report["stock_value_cents"] == 9 * 1000 + 20 * 1200
+    assert report["zones"]["A"]["utilisation_bp"] == 9000
+    assert report["bins_near_full"] == ["A-01"]
+    assert [(r["revision"], r["units"]) for r in report["by_part_revision"]] == [
+        ("A", 9),
+        ("B", 20),
+    ]

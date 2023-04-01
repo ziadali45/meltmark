@@ -12,9 +12,11 @@ from meltmark import lots, shipments, specs, transitions
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
+    as_of_date,
     clean_code,
     clean_text,
     date_or_today,
+    parse_date,
     require_non_negative,
     require_positive,
 )
@@ -182,7 +184,7 @@ def get_stock(store: Store, code: str) -> dict[str, Any]:
     row["available_units"] = int(row["quantity"]) - row["staged_units"]
     row["value_cents"] = int(row["quantity"]) * int(row["unit_cost_cents"])
     row["movements"] = store.rows(
-        "SELECT * FROM stock_movements WHERE stock_id = ? ORDER BY created_at, code",
+        "SELECT * FROM stock_movements WHERE stock_id = ? ORDER BY id",
         (row["id"],),
     )
     return row
@@ -407,3 +409,79 @@ def dispatch_staging(store: Store, actor: str | None, code: str) -> dict[str, An
             shipment_code=staging["shipment_code"],
         )  # fmt: skip
     return get_staging(store, code)
+
+
+def stock_ageing(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Finished stock by age bucket since receipt, units and value.
+    Old castings are working capital sitting still; the over-90
+    bucket is the one management should be asking about."""
+    day = as_of_date(as_of)
+    buckets: dict[str, dict[str, int]] = {
+        label: {"units": 0, "value_cents": 0, "lines": 0} for _, label in specs.AGEING_BUCKETS
+    }
+    oldest: list[dict[str, Any]] = []
+    for stock in list_stock(store, status="available"):
+        age = (day - parse_date(stock["received_on"], "received on")).days
+        label = next(name for limit, name in specs.AGEING_BUCKETS if limit is None or age <= limit)
+        bucket = buckets[label]
+        bucket["units"] += int(stock["quantity"])
+        bucket["value_cents"] += int(stock["value_cents"])
+        bucket["lines"] += 1
+        oldest.append(
+            {
+                "code": stock["code"],
+                "part_number": stock["part_number"],
+                "revision": stock["revision"],
+                "quantity": stock["quantity"],
+                "age_days": age,
+                "bin_code": stock["bin_code"],
+            }
+        )
+    oldest.sort(key=lambda row: -int(row["age_days"]))
+    return {"as_of": day.isoformat(), "buckets": buckets, "oldest": oldest[:10]}
+
+
+def warehouse_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Capacity by zone, stock by part and revision, quarantined and
+    staged totals, and the ageing picture in one answer."""
+    bins = list_bins(store)
+    zones: dict[str, dict[str, int]] = {}
+    for bin_row in bins:
+        zone = zones.setdefault(
+            bin_row["zone"] or "-", {"capacity_units": 0, "used_units": 0, "bins": 0}
+        )
+        zone["capacity_units"] += int(bin_row["capacity_units"])
+        zone["used_units"] += int(bin_row["used_units"])
+        zone["bins"] += 1
+    for zone in zones.values():
+        zone["utilisation_bp"] = (
+            zone["used_units"] * 10_000 // zone["capacity_units"] if zone["capacity_units"] else 0
+        )
+    by_part = store.rows(
+        "SELECT part_number, revision, SUM(quantity) AS units, "
+        "SUM(quantity * unit_cost_cents) AS value_cents FROM finished_stock "
+        "WHERE status = 'available' GROUP BY part_number, revision "
+        "ORDER BY part_number, revision"
+    )
+    totals = store.aggregate(
+        "SELECT COALESCE(SUM(CASE WHEN status = 'available' THEN quantity END), 0) AS available, "
+        "COALESCE(SUM(CASE WHEN status = 'quarantined' THEN quantity END), 0) AS quarantined, "
+        "COALESCE(SUM(quantity * unit_cost_cents), 0) AS value_cents FROM finished_stock "
+        "WHERE status != 'depleted'"
+    )
+    staged = store.aggregate(
+        "SELECT COALESCE(SUM(quantity), 0) AS units FROM dispatch_staging WHERE status = 'staged'"
+    )
+    full_bins = [b["code"] for b in bins if b["utilisation_bp"] >= 9000 and b["status"] == "active"]
+    return {
+        "zones": zones,
+        "bins_total": len(bins),
+        "bins_blocked": [b["code"] for b in bins if b["status"] == "blocked"],
+        "bins_near_full": full_bins,
+        "available_units": int(totals["available"]),
+        "quarantined_units": int(totals["quarantined"]),
+        "staged_units": int(staged["units"]),
+        "stock_value_cents": int(totals["value_cents"]),
+        "by_part_revision": by_part,
+        "ageing": stock_ageing(store, as_of),
+    }
