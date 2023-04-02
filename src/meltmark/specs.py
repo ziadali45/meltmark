@@ -290,6 +290,21 @@ MOVEMENT_KINDS = ("putaway", "pick", "move", "stage", "dispatch", "adjust", "qua
 STAGING_STATUSES = ("staged", "dispatched", "cancelled")
 AGEING_BUCKETS = ((30, "0-30"), (60, "31-60"), (90, "61-90"), (None, "over-90"))
 
+# Instrument calibration. Readings are integer milli-units of the
+# instrument's unit; as-found error beyond tolerance quarantines the
+# instrument and makes every heat/inspection since the last good
+# calibration suspect until reviewed.
+INSTRUMENT_KINDS = (
+    "pyrometer",
+    "scale",
+    "spectrometer",
+    "hardness_tester",
+    "thermocouple",
+    "other",
+)
+INSTRUMENT_STATUSES = ("active", "quarantined", "retired")
+CALIBRATION_VERDICTS = ("pass", "adjusted", "fail")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
