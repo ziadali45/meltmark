@@ -1244,4 +1244,35 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_staging_shipment ON dispatch_staging (shipment_id, status);
         """,
     ),
+    (
+        31,
+        """
+        CREATE TABLE instruments (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL, kind TEXT NOT NULL,
+            serial TEXT NOT NULL DEFAULT '',
+            location TEXT NOT NULL DEFAULT '',
+            unit TEXT NOT NULL DEFAULT '',
+            tolerance_milli INTEGER NOT NULL,
+            interval_days INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            last_calibrated_on TEXT, next_due_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE calibrations (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            instrument_id INTEGER NOT NULL REFERENCES instruments(id),
+            calibrated_on TEXT NOT NULL, due_on TEXT NOT NULL,
+            reference_milli INTEGER NOT NULL,
+            as_found_milli INTEGER NOT NULL,
+            as_left_milli INTEGER NOT NULL,
+            verdict TEXT NOT NULL,
+            provider TEXT NOT NULL DEFAULT '',
+            certificate TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_instruments_due ON instruments (status, next_due_on);
+        CREATE INDEX idx_calibrations_instrument
+            ON calibrations (instrument_id, calibrated_on);
+        """,
+    ),
 )
