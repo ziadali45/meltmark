@@ -4,18 +4,15 @@ Emissions values are decimal units parsed to exact milli-units."""
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable
 from typing import Any
 
 from meltmark import safety, specs
-from meltmark.cli_common import Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import REQUIRED as _REQ
+from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_milli
-
-_Action = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
-_REQ = {"required": True}
-_EMPTY = {"default": ""}
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
@@ -77,7 +74,7 @@ def _inspections(store: Store, config: Config, args: argparse.Namespace) -> tupl
     return {"inspections": rows}, 1 if any(r["overdue"] for r in rows) else 0
 
 
-_ACTIONS: dict[str, _Action] = {
+_ACTIONS: dict[str, Action] = {
     "incident-add": lambda s, c, a: ok(
         safety.record_incident(
             s,
