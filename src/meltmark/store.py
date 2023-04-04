@@ -5,7 +5,7 @@ IN-lists go through json_each so no SQL text is assembled from values."""
 import json
 import os
 import sqlite3
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -206,6 +206,17 @@ class Store:
         where = f" WHERE {' AND '.join(clause for clause, _ in active)}" if active else ""
         grouping = f" GROUP BY {group_by}" if group_by else ""
         return self.rows(sql + where + grouping + f" ORDER BY {order_by}", [v for _, v in active])
+
+    def decorated_filtered(
+        self,
+        sql: str,
+        filters: Sequence[tuple[str, Any]],
+        order_by: str,
+        decorate: Callable[[dict[str, Any]], dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """filtered() with each row decorated by the caller's derived
+        fields, so listing modules state only their decoration."""
+        return [decorate(row) for row in self.filtered(sql, filters, order_by)]
 
     def in_rows(self, table_sql: str, values: Sequence[Any]) -> list[dict[str, Any]]:
         """Fetch rows whose code is in ``values`` with one bound JSON parameter."""

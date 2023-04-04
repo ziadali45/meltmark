@@ -108,12 +108,12 @@ def list_molds(
     order_code: str | None = None,
     heat_code: str | None = None,
 ) -> list[dict[str, Any]]:
-    rows = store.filtered(
+    return store.decorated_filtered(
         _SELECT,
         order_heat_filters("m", status, specs.MOLD_STATUSES, order_code, heat_code),
         "m.code",
+        _with_mold_yield,
     )
-    return [_with_mold_yield(r) for r in rows]
 
 
 def allocated_g(store: Store, heat_id: int) -> int:
