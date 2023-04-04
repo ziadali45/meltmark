@@ -207,3 +207,83 @@ def require_calibrated(
             f"instrument {instrument['code']} is {instrument['state']}; sign-off with it is blocked"
         )
     return instrument
+
+
+def _last_good_calibration(store: Store, instrument_id: int) -> dict[str, Any] | None:
+    return store.one(
+        "SELECT * FROM calibrations WHERE instrument_id = ? AND verdict = 'pass' "
+        "ORDER BY calibrated_on DESC, id DESC LIMIT 1",
+        (instrument_id,),
+    )
+
+
+def impact_report(store: Store, instrument_code: str) -> dict[str, Any]:
+    """What was judged with this instrument since its last good
+    calibration: heats for pyrometers/scales, spectrometer readings
+    for spectrometers, decided inspections for hardness testers.
+    Everything listed is suspect until reviewed, not auto-rejected."""
+    instrument = get_instrument(store, instrument_code)
+    good = _last_good_calibration(store, int(instrument["id"]))
+    since = good["calibrated_on"] if good else "0001-01-01"
+    heats = store.rows(
+        "SELECT code, status, substr(created_at, 1, 10) AS created_on FROM heats "
+        "WHERE substr(created_at, 1, 10) > ? ORDER BY code",
+        (since,),
+    )
+    readings = store.rows(
+        "SELECT r.code, h.code AS heat_code, substr(r.taken_at, 1, 10) AS taken_on "
+        "FROM spectrometer_readings r JOIN heats h ON h.id = r.heat_id "
+        "WHERE substr(r.taken_at, 1, 10) > ? ORDER BY r.code",
+        (since,),
+    )
+    inspections = store.rows(
+        "SELECT i.code, i.status, substr(i.decided_at, 1, 10) AS decided_on, "
+        "l.code AS lot_code FROM inspections i JOIN lots l ON l.id = i.lot_id "
+        "WHERE i.decided_at IS NOT NULL AND substr(i.decided_at, 1, 10) > ? ORDER BY i.code",
+        (since,),
+    )
+    relevant = {
+        "pyrometer": ("heats", heats),
+        "thermocouple": ("heats", heats),
+        "scale": ("heats", heats),
+        "spectrometer": ("spectrometer_readings", readings),
+        "hardness_tester": ("inspections", inspections),
+    }.get(instrument["kind"], ("heats", heats))
+    latest = store.one(
+        "SELECT * FROM calibrations WHERE instrument_id = ? "
+        "ORDER BY calibrated_on DESC, id DESC LIMIT 1",
+        (instrument["id"],),
+    )
+    return {
+        "instrument_code": instrument["code"],
+        "kind": instrument["kind"],
+        "state": instrument["state"],
+        "last_good_calibration_on": good["calibrated_on"] if good else None,
+        "latest_verdict": latest["verdict"] if latest else None,
+        "suspect_since": since if good else None,
+        "relevant_records": relevant[0],
+        "suspect_count": len(relevant[1]),
+        "suspect": relevant[1][:50],
+        "heats_since": len(heats),
+        "readings_since": len(readings),
+        "inspections_since": len(inspections),
+    }
+
+
+def calibration_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Due picture across the instrument fleet: overdue and
+    never-calibrated first, quarantined, and verdict history."""
+    instruments = list_instruments(store, as_of=as_of)
+    verdicts = store.rows(
+        "SELECT verdict, COUNT(*) AS n FROM calibrations GROUP BY verdict ORDER BY verdict"
+    )
+    return {
+        "as_of": as_of_date(as_of).isoformat(),
+        "instruments_total": len(instruments),
+        "overdue": [i["code"] for i in instruments if i["state"] == "overdue"],
+        "due_soon": [i["code"] for i in instruments if i["state"] == "due_soon"],
+        "never_calibrated": [i["code"] for i in instruments if i["state"] == "never_calibrated"],
+        "quarantined": [i["code"] for i in instruments if i["state"] == "quarantined"],
+        "calibrated": [i["code"] for i in instruments if i["state"] == "calibrated"],
+        "verdicts": {row["verdict"]: int(row["n"]) for row in verdicts},
+    }
