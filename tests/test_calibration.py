@@ -52,3 +52,25 @@ def test_calibration_verdicts_and_quarantine(foundry: Store) -> None:
         calibration.require_calibrated(foundry, "PYRO-1", "2026-12-25")
     history = calibration.calibration_history(foundry, "PYRO-1")
     assert [h["verdict"] for h in history] == ["pass", "adjusted", "fail"]
+
+
+def test_impact_report_since_last_good(foundry: Store) -> None:
+    # Seed heat H-1 was created today; a good calibration long ago
+    # makes it suspect after a later failure.
+    calibration.register_instrument(
+        foundry, ACTOR, "PYRO-1", "Pyrometer", "pyrometer", 5000, 90, unit="C"
+    )
+    calibration.record_calibration(
+        foundry, ACTOR, "CAL-1", "PYRO-1", 1_400_000, 1_401_000, calibrated_on="2026-09-01"
+    )
+    calibration.record_calibration(
+        foundry, ACTOR, "CAL-2", "PYRO-1", 1_400_000, 1_430_000, calibrated_on="2026-12-24"
+    )
+    impact = calibration.impact_report(foundry, "PYRO-1")
+    assert impact["last_good_calibration_on"] == "2026-09-01"
+    assert impact["latest_verdict"] == "fail" and impact["state"] == "quarantined"
+    assert impact["relevant_records"] == "heats"
+    assert "H-1" in [h["code"] for h in impact["suspect"]]
+    report = calibration.calibration_report(foundry, "2026-12-25")
+    assert report["quarantined"] == ["PYRO-1"]
+    assert report["verdicts"] == {"fail": 1, "pass": 1}
