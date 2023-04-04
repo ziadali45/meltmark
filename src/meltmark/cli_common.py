@@ -13,6 +13,11 @@ from meltmark.store import Store
 
 # A handler returns (payload, exit_code); main renders and exits with it.
 Handler = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
+# One leaf command's action in a dispatch table; same shape as Handler.
+Action = Handler
+# Argument option shorthands for declarative command tables.
+REQUIRED: dict[str, Any] = {"required": True}
+EMPTY_DEFAULT: dict[str, Any] = {"default": ""}
 
 
 def ok(payload: Any) -> tuple[Any, int]:
