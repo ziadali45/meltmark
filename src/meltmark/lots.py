@@ -140,9 +140,10 @@ def list_lots(
     order_code: str | None = None,
     heat_code: str | None = None,
 ) -> list[dict[str, Any]]:
-    rows = store.filtered(
+    """Lots with scrap share, optionally filtered by status, order, heat."""
+    return store.decorated_filtered(
         _SELECT,
         order_heat_filters("l", status, specs.LOT_STATUSES, order_code, heat_code),
         "l.code",
+        _with_lot_scrap_share,
     )
-    return [_with_lot_scrap_share(r) for r in rows]
