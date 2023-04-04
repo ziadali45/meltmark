@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (366)
+## Commands (374)
 
 | Command | Purpose |
 | --- | --- |
@@ -393,6 +393,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `warehouse staging-dispatch CODE` | Dispatch staged castings off the shelf |
 | `warehouse ageing [--as-of]` | Finished stock ageing buckets |
 | `warehouse report [--as-of]` | Warehouse capacity and stock report |
+| `calibration instrument-add --code --name --kind --tolerance --interval-days [--unit] [--serial] [--location] [--last-calibrated-on]` | Register an instrument |
+| `calibration instrument-list [--kind] [--status] [--as-of]` | List instruments with due states |
+| `calibration instrument-show CODE [--as-of]` | Show one instrument |
+| `calibration instrument-set-status CODE STATUS` | Quarantine, reactivate or retire an instrument |
+| `calibration record --code --instrument --reference --as-found [--as-left] [--calibrated-on] [--provider] [--certificate] [--notes]` | Record a calibration; exit 1 on fail |
+| `calibration history CODE` | Calibration history for an instrument |
+| `calibration impact CODE` | Records suspect since last good calibration |
+| `calibration report [--as-of]` | Calibration due report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
