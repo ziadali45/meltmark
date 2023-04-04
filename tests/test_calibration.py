@@ -1,7 +1,10 @@
 """Instrument calibration: due states, out-of-tolerance quarantine,
 impact since last good calibration, sign-off blocking."""
 
+import pytest
+
 from meltmark import calibration
+from meltmark.errors import ConflictError
 from meltmark.store import Store
 from seed import ACTOR
 
@@ -22,3 +25,30 @@ def test_instrument_due_states(foundry: Store) -> None:
     codes = [i["code"] for i in calibration.list_instruments(foundry, as_of="2026-12-25")]
     assert codes[0] == "SCALE-1"  # never calibrated sorts first
     assert calibration.list_instruments(foundry, kind="pyrometer")[0]["code"] == "PYRO-1"
+
+
+def test_calibration_verdicts_and_quarantine(foundry: Store) -> None:
+    calibration.register_instrument(
+        foundry, ACTOR, "PYRO-1", "Pyrometer", "pyrometer", 5000, 90, unit="C"
+    )
+    with pytest.raises(ConflictError, match="never_calibrated"):
+        calibration.require_calibrated(foundry, "PYRO-1", "2026-12-25")
+    passed = calibration.record_calibration(
+        foundry, ACTOR, "CAL-1", "PYRO-1", 1_400_000, 1_403_000, calibrated_on="2026-10-01"
+    )
+    assert passed["verdict"] == "pass" and passed["as_found_error_milli"] == 3000
+    assert calibration.require_calibrated(foundry, "PYRO-1", "2026-12-25")["code"] == "PYRO-1"
+    adjusted = calibration.record_calibration(
+        foundry, ACTOR, "CAL-2", "PYRO-1", 1_400_000, 1_412_000, 1_401_000,
+        calibrated_on="2026-12-20", provider="CalLab", certificate="CERT-9",
+    )  # fmt: skip
+    assert adjusted["verdict"] == "adjusted" and adjusted["out_of_tolerance"] is True
+    failed = calibration.record_calibration(
+        foundry, ACTOR, "CAL-3", "PYRO-1", 1_400_000, 1_420_000, calibrated_on="2026-12-24"
+    )
+    assert failed["verdict"] == "fail"
+    assert calibration.get_instrument(foundry, "PYRO-1")["state"] == "quarantined"
+    with pytest.raises(ConflictError, match="quarantined"):
+        calibration.require_calibrated(foundry, "PYRO-1", "2026-12-25")
+    history = calibration.calibration_history(foundry, "PYRO-1")
+    assert [h["verdict"] for h in history] == ["pass", "adjusted", "fail"]

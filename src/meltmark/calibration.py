@@ -9,7 +9,8 @@ judged with it since the last good calibration?"""
 from datetime import timedelta
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import specs, transitions, units
+from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
     as_of_date,
@@ -111,3 +112,98 @@ def set_instrument_status(
         store, actor, "instrument", code, "instruments", "instrument",
         get_instrument, status, final=("retired",),
     )  # fmt: skip
+
+
+def record_calibration(
+    store: Store,
+    actor: str | None,
+    code: str,
+    instrument_code: str,
+    reference_milli: int,
+    as_found_milli: int,
+    as_left_milli: int | None = None,
+    calibrated_on: str | None = None,
+    provider: str = "",
+    certificate: str = "",
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one calibration against a reference. As-found error
+    beyond tolerance fails and quarantines the instrument; an
+    adjustment that brings as-left within tolerance passes as
+    'adjusted' but the as-found failure stays on record for impact
+    review. Due date rolls from the calibration date."""
+    code = clean_code(code, "calibration code")
+    day = parse_date(units.date_or_today(calibrated_on, "calibrated on"), "calibrated on")
+    left = as_found_milli if as_left_milli is None else as_left_milli
+    with store.audited(actor, "calibrate", "instrument", instrument_code) as entry:
+        instrument = get_instrument(store, instrument_code)
+        if instrument["status"] == "retired":
+            raise ConflictError(f"instrument {instrument['code']} is retired")
+        tolerance = int(instrument["tolerance_milli"])
+        found_error = as_found_milli - reference_milli
+        left_error = left - reference_milli
+        if abs(left_error) > tolerance:
+            verdict = "fail"
+        elif abs(found_error) > tolerance:
+            verdict = "adjusted"
+        else:
+            verdict = "pass"
+        due = day + timedelta(days=int(instrument["interval_days"]))
+        entry.code = instrument["code"]
+        entry.detail = f"{verdict} as-found error={found_error} due={due.isoformat()}"
+        store.insert_unique(
+            "INSERT INTO calibrations (code, instrument_id, calibrated_on, due_on, "
+            "reference_milli, as_found_milli, as_left_milli, verdict, provider, "
+            "certificate, notes, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code, instrument["id"], day.isoformat(), due.isoformat(), reference_milli,
+                as_found_milli, left, verdict, provider.strip(), certificate.strip(),
+                notes.strip(), entry.actor, utc_now(),
+            ),
+            "calibration",
+            code,
+        )  # fmt: skip
+        store.conn.execute(
+            "UPDATE instruments SET last_calibrated_on = ?, next_due_on = ?, "
+            "status = CASE WHEN ? = 'fail' THEN 'quarantined' "
+            "WHEN status = 'quarantined' THEN 'active' ELSE status END WHERE id = ?",
+            (day.isoformat(), due.isoformat(), verdict, instrument["id"]),
+        )
+    return get_calibration(store, code)
+
+
+def get_calibration(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT c.*, i.code AS instrument_code, i.tolerance_milli, i.unit "
+        "FROM calibrations c JOIN instruments i ON i.id = c.instrument_id WHERE c.code = ?",
+        code,
+        "calibration",
+        "calibration code",
+    )
+    row["as_found_error_milli"] = int(row["as_found_milli"]) - int(row["reference_milli"])
+    row["as_left_error_milli"] = int(row["as_left_milli"]) - int(row["reference_milli"])
+    row["out_of_tolerance"] = abs(row["as_found_error_milli"]) > int(row["tolerance_milli"])
+    return row
+
+
+def calibration_history(store: Store, instrument_code: str) -> list[dict[str, Any]]:
+    instrument = get_instrument(store, instrument_code)
+    rows = store.rows(
+        "SELECT code FROM calibrations WHERE instrument_id = ? ORDER BY calibrated_on, id",
+        (instrument["id"],),
+    )
+    return [get_calibration(store, row["code"]) for row in rows]
+
+
+def require_calibrated(
+    store: Store, instrument_code: str, as_of: str | None = None
+) -> dict[str, Any]:
+    """The sign-off gate: an instrument named for a measurement must
+    be active and in calibration on the day. Overdue, quarantined,
+    retired and never-calibrated instruments all block."""
+    instrument = get_instrument(store, instrument_code, as_of)
+    if instrument["state"] in ("overdue", "never_calibrated", "quarantined", "retired"):
+        raise ConflictError(
+            f"instrument {instrument['code']} is {instrument['state']}; sign-off with it is blocked"
+        )
+    return instrument
