@@ -305,6 +305,23 @@ INSTRUMENT_KINDS = (
 INSTRUMENT_STATUSES = ("active", "quarantined", "retired")
 CALIBRATION_VERDICTS = ("pass", "adjusted", "fail")
 
+# Supplier quality. The approved supplier list gates sending purchase
+# orders once a supplier has approval records (adopted supplier by
+# supplier, like the revision register). Corrective actions walk the
+# 8D spine: containment, root cause, action, verification, closed.
+AUDIT_RESULTS = ("pass", "conditional", "fail")
+APPROVAL_STATUSES = ("approved", "conditional", "suspended", "removed")
+APPROVAL_SCOPES = ("all", *MATERIAL_KINDS)
+CORRECTIVE_STATUSES = ("open", "containment", "root_cause", "action", "verification", "closed")
+CORRECTIVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "open": ("containment", "closed"),
+    "containment": ("root_cause",),
+    "root_cause": ("action",),
+    "action": ("verification",),
+    "verification": ("closed", "action"),
+    "closed": (),
+}
+
 REASON_CODES = (
     "porosity",
     "shrinkage",

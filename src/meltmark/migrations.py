@@ -1275,4 +1275,43 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON calibrations (instrument_id, calibrated_on);
         """,
     ),
+    (
+        32,
+        """
+        CREATE TABLE supplier_audits (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            audited_on TEXT NOT NULL, auditor TEXT NOT NULL DEFAULT '',
+            score_bp INTEGER NOT NULL, result TEXT NOT NULL,
+            findings TEXT NOT NULL DEFAULT '', next_due_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE supplier_approvals (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            scope TEXT NOT NULL DEFAULT 'all',
+            status TEXT NOT NULL DEFAULT 'approved',
+            approved_on TEXT NOT NULL, expires_on TEXT,
+            approved_by TEXT NOT NULL DEFAULT '',
+            reason TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE supplier_corrective_actions (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            title TEXT NOT NULL, issue TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            opened_on TEXT NOT NULL, due_on TEXT,
+            owner TEXT NOT NULL DEFAULT '',
+            containment TEXT NOT NULL DEFAULT '',
+            root_cause TEXT NOT NULL DEFAULT '',
+            action TEXT NOT NULL DEFAULT '',
+            verification TEXT NOT NULL DEFAULT '',
+            closed_on TEXT, actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_supplier_audits_supplier
+            ON supplier_audits (supplier_id, audited_on);
+        CREATE INDEX idx_supplier_approvals_supplier
+            ON supplier_approvals (supplier_id, status);
+        CREATE INDEX idx_corrective_supplier
+            ON supplier_corrective_actions (supplier_id, status);
+        """,
+    ),
 )
