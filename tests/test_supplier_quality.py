@@ -3,7 +3,7 @@ actions and computed scorecards."""
 
 import pytest
 
-from meltmark import purchasing, supplier_quality, suppliers
+from meltmark import goods_receipts, purchasing, supplier_quality, suppliers
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
 from seed import ACTOR
@@ -78,3 +78,28 @@ def test_corrective_action_walks_8d_spine(foundry: Store) -> None:
     assert closed["status"] == "closed" and closed["closed_on"] == "2027-01-15"
     assert closed["root_cause"] == "Uncovered bays in rain"
     assert supplier_quality.list_corrective_actions(foundry, status="closed")[0]["code"] == "CA-1"
+
+
+def test_scorecard_from_receipts_and_audit(foundry: Store) -> None:
+    _supplier(foundry)
+    supplier_quality.record_audit(
+        foundry, ACTOR, "AUD-1", "SUP-1", 8000, "pass", audited_on="2026-11-01"
+    )
+    purchasing.create_purchase_order(foundry, ACTOR, "PO-1", "SUP-1")
+    purchasing.add_po_line(foundry, ACTOR, "PO-1", "scrap", 100_000, 40, delivery_date="2026-12-20")
+    purchasing.send_purchase_order(foundry, ACTOR, "PO-1")
+    goods_receipts.receive_goods(
+        foundry, ACTOR, "GR-1", "PO-1", 1, "SCR-1", 60_000,
+        cert_ref="CERT-1", at="2026-12-19T08:00:00+00:00",
+    )  # fmt: skip
+    goods_receipts.receive_goods(
+        foundry, ACTOR, "GR-2", "PO-1", 1, "SCR-2", 40_000, at="2026-12-23T08:00:00+00:00"
+    )
+    card = supplier_quality.supplier_scorecard(foundry, "SUP-1", "2026-12-25")
+    assert card["delivery_bp"] == 5000  # one of two receipts on time
+    assert card["quality_bp"] == (5000 + 8000) // 2  # cert share blended with audit
+    assert card["price_bp"] == 10_000  # only supplier of scrap, hence cheapest
+    assert card["overall_bp"] == (5000 + 6500 + 10_000) // 3
+    assert card["missing_evidence"] == []
+    report = supplier_quality.supplier_quality_report(foundry, "2026-12-25")
+    assert report["scorecards"][0]["supplier_code"] == "SUP-1"
