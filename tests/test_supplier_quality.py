@@ -49,3 +49,32 @@ def test_approved_list_gates_purchase_orders(foundry: Store) -> None:
         purchasing.send_purchase_order(foundry, ACTOR, "PO-4")
     listing = supplier_quality.approved_suppliers(foundry, "2026-12-25")
     assert listing[0]["effective_status"] == "suspended"
+
+
+def test_corrective_action_walks_8d_spine(foundry: Store) -> None:
+    _supplier(foundry)
+    action = supplier_quality.open_corrective_action(
+        foundry, ACTOR, "CA-1", "SUP-1", "Wet scrap", "Moisture 8% in two loads",
+        owner="lee", due_on="2027-01-31", opened_on="2026-12-20",
+    )  # fmt: skip
+    assert action["allowed_transitions"] == ["containment", "closed"]
+    with pytest.raises(ValidationError, match="evidence"):
+        supplier_quality.advance_corrective_action(foundry, ACTOR, "CA-1", "containment")
+    supplier_quality.advance_corrective_action(
+        foundry, ACTOR, "CA-1", "containment", "Quarantined loads, 100% moisture check"
+    )
+    supplier_quality.advance_corrective_action(
+        foundry, ACTOR, "CA-1", "root_cause", "Uncovered bays in rain"
+    )
+    supplier_quality.advance_corrective_action(
+        foundry, ACTOR, "CA-1", "action", "Covers fitted, drainage cleared"
+    )
+    supplier_quality.advance_corrective_action(
+        foundry, ACTOR, "CA-1", "verification", "Three loads under 2% moisture"
+    )
+    closed = supplier_quality.advance_corrective_action(
+        foundry, ACTOR, "CA-1", "closed", on="2027-01-15"
+    )
+    assert closed["status"] == "closed" and closed["closed_on"] == "2027-01-15"
+    assert closed["root_cause"] == "Uncovered bays in rain"
+    assert supplier_quality.list_corrective_actions(foundry, status="closed")[0]["code"] == "CA-1"
