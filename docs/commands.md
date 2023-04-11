@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (374)
+## Commands (385)
 
 | Command | Purpose |
 | --- | --- |
@@ -401,6 +401,17 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `calibration history CODE` | Calibration history for an instrument |
 | `calibration impact CODE` | Records suspect since last good calibration |
 | `calibration report [--as-of]` | Calibration due report |
+| `supplier-quality audit-add --code --supplier --score --result [--audited-on] [--auditor] [--findings] [--next-due-on]` | Record a supplier audit |
+| `supplier-quality audit-list [--supplier] [--result]` | List supplier audits |
+| `supplier-quality approve --code --supplier [--scope] [--status] [--approved-on] [--expires-on] [--approved-by] [--reason]` | Add a supplier to the approved list |
+| `supplier-quality approval-set-status CODE STATUS [--reason]` | Change an approval standing |
+| `supplier-quality approved-list [--as-of]` | The approved supplier list |
+| `supplier-quality corrective-open --code --supplier --title --issue [--owner] [--due-on] [--opened-on]` | Open an 8D corrective action |
+| `supplier-quality corrective-advance CODE STATUS [--note] [--on]` | Advance a corrective action |
+| `supplier-quality corrective-list [--supplier] [--status]` | List corrective actions |
+| `supplier-quality corrective-show CODE` | Show one corrective action |
+| `supplier-quality scorecard SUPPLIER [--as-of]` | Delivery, quality and price scorecard |
+| `supplier-quality report [--as-of]` | Supplier quality report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
