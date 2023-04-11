@@ -318,3 +318,120 @@ def list_corrective_actions(
     for row in rows:
         row["allowed_transitions"] = list(specs.CORRECTIVE_TRANSITIONS[row["status"]])
     return rows
+
+
+def supplier_scorecard(
+    store: Store, supplier_code: str, as_of: str | None = None
+) -> dict[str, Any]:
+    """Delivery, quality and price from recorded history, in bp.
+
+    Delivery: receipts on or before the line delivery date (lines
+    without a date are excluded, not assumed on time). Quality:
+    receipts carrying a certificate, blended with the latest audit
+    score when one exists. Price: this supplier's average unit cost
+    against the cheapest average for the same kinds across suppliers
+    (10000 bp at or below the cheapest). Overall is the mean of the
+    parts that have evidence; missing evidence is named, not faked."""
+    supplier = suppliers.get_supplier(store, supplier_code)
+    delivery = store.aggregate(
+        "SELECT COUNT(*) AS receipts, "
+        "SUM(CASE WHEN substr(gr.received_at, 1, 10) <= l.delivery_date THEN 1 ELSE 0 END) "
+        "AS on_time FROM goods_receipts gr JOIN po_lines l ON l.id = gr.po_line_id "
+        "JOIN purchase_orders po ON po.id = l.po_id "
+        "WHERE po.supplier_id = ? AND l.delivery_date IS NOT NULL",
+        (supplier["id"],),
+    )
+    quality = store.aggregate(
+        "SELECT COUNT(*) AS receipts, "
+        "SUM(CASE WHEN gr.cert_ref != '' THEN 1 ELSE 0 END) AS certified "
+        "FROM goods_receipts gr JOIN po_lines l ON l.id = gr.po_line_id "
+        "JOIN purchase_orders po ON po.id = l.po_id WHERE po.supplier_id = ?",
+        (supplier["id"],),
+    )
+    prices = store.rows(
+        "SELECT l.kind, AVG(l.unit_cost_cents_per_kg) AS avg_cost, "
+        "(SELECT MIN(avg2) FROM (SELECT AVG(l2.unit_cost_cents_per_kg) AS avg2 "
+        "FROM po_lines l2 JOIN purchase_orders po2 ON po2.id = l2.po_id "
+        "WHERE l2.kind = l.kind AND l2.unit_cost_cents_per_kg > 0 "
+        "GROUP BY po2.supplier_id)) AS cheapest "
+        "FROM po_lines l JOIN purchase_orders po ON po.id = l.po_id "
+        "WHERE po.supplier_id = ? AND l.unit_cost_cents_per_kg > 0 GROUP BY l.kind",
+        (supplier["id"],),
+    )
+    delivery_bp = (
+        int(delivery["on_time"] or 0) * 10_000 // int(delivery["receipts"])
+        if delivery["receipts"]
+        else None
+    )
+    cert_bp = (
+        int(quality["certified"] or 0) * 10_000 // int(quality["receipts"])
+        if quality["receipts"]
+        else None
+    )
+    audit = latest_audit(store, int(supplier["id"]))
+    quality_parts = [
+        p for p in (cert_bp, int(audit["score_bp"]) if audit else None) if p is not None
+    ]
+    quality_bp = sum(quality_parts) // len(quality_parts) if quality_parts else None
+    price_scores = [
+        min(10_000, int(float(row["cheapest"]) * 10_000 / float(row["avg_cost"])))
+        for row in prices
+        if row["avg_cost"]
+    ]
+    price_bp = sum(price_scores) // len(price_scores) if price_scores else None
+    parts = {"delivery_bp": delivery_bp, "quality_bp": quality_bp, "price_bp": price_bp}
+    present = [value for value in parts.values() if value is not None]
+    open_actions = store.aggregate(
+        "SELECT COUNT(*) AS n FROM supplier_corrective_actions "
+        "WHERE supplier_id = ? AND status != 'closed'",
+        (supplier["id"],),
+    )["n"]
+    return {
+        "supplier_code": supplier["code"],
+        "as_of": as_of_date(as_of).isoformat(),
+        **parts,
+        "overall_bp": sum(present) // len(present) if present else None,
+        "evidence": {
+            "dated_receipts": int(delivery["receipts"]),
+            "receipts": int(quality["receipts"]),
+            "latest_audit": audit["code"] if audit else None,
+            "priced_kinds": [row["kind"] for row in prices],
+        },
+        "missing_evidence": [name for name, value in parts.items() if value is None],
+        "open_corrective_actions": int(open_actions),
+    }
+
+
+def supplier_quality_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Approved list standing, audits due, open corrective actions
+    (overdue named), and a scorecard per supplier."""
+    day = as_of_date(as_of)
+    approvals = approved_suppliers(store, day.isoformat())
+    audits_due = [
+        a["code"]
+        for a in list_audits(store)
+        if a["next_due_on"] and parse_date(a["next_due_on"], "next due on") < day
+    ]
+    open_actions = [a for a in list_corrective_actions(store) if a["status"] != "closed"]
+    overdue_actions = [
+        a["code"] for a in open_actions if a["due_on"] and parse_date(a["due_on"], "due on") < day
+    ]
+    return {
+        "as_of": day.isoformat(),
+        "approved": [a["supplier_code"] for a in approvals if a["effective_status"] == "approved"],
+        "conditional": [
+            a["supplier_code"] for a in approvals if a["effective_status"] == "conditional"
+        ],
+        "suspended_or_expired": [
+            a["supplier_code"]
+            for a in approvals
+            if a["effective_status"] in ("suspended", "expired", "removed")
+        ],
+        "audits_overdue": audits_due,
+        "corrective_actions_open": [a["code"] for a in open_actions],
+        "corrective_actions_overdue": overdue_actions,
+        "scorecards": [
+            supplier_scorecard(store, s["code"], day.isoformat())
+            for s in suppliers.list_suppliers(store)
+        ],
+    }
