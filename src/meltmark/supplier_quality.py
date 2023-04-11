@@ -13,7 +13,7 @@ from typing import Any
 from meltmark import specs, suppliers
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import as_of_date, clean_code, date_or_today, parse_date
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 
 def record_audit(
@@ -209,3 +209,112 @@ def require_approved_supplier(
                 f"supplier {supplier['code']} is not approved for {kind}; "
                 "purchase order blocked by the approved supplier list"
             )
+
+
+def open_corrective_action(
+    store: Store,
+    actor: str | None,
+    code: str,
+    supplier_code: str,
+    title: str,
+    issue: str,
+    owner: str = "",
+    due_on: str | None = None,
+    opened_on: str | None = None,
+) -> dict[str, Any]:
+    """Open an 8D-style corrective action against a supplier."""
+    code = clean_code(code, "corrective action code")
+    title = clean_text(title, "corrective action title")
+    issue = clean_text(issue, "issue")
+    due = parse_date(due_on, "due on").isoformat() if due_on else None
+    with store.audited(actor, "corrective_open", "supplier", supplier_code) as entry:
+        supplier = suppliers.get_supplier(store, supplier_code)
+        entry.code = supplier["code"]
+        entry.detail = title
+        store.insert_unique(
+            "INSERT INTO supplier_corrective_actions (code, supplier_id, title, issue, "
+            "opened_on, due_on, owner, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code, supplier["id"], title, issue,
+                date_or_today(opened_on, "opened on"), due, owner.strip(),
+                entry.actor, utc_now(),
+            ),
+            "corrective action",
+            code,
+        )  # fmt: skip
+    return get_corrective_action(store, code)
+
+
+def get_corrective_action(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT c.*, s.code AS supplier_code FROM supplier_corrective_actions c "
+        "JOIN suppliers s ON s.id = c.supplier_id WHERE c.code = ?",
+        code,
+        "corrective action",
+        "corrective action code",
+    )
+    row["allowed_transitions"] = list(specs.CORRECTIVE_TRANSITIONS[row["status"]])
+    return row
+
+
+def advance_corrective_action(
+    store: Store,
+    actor: str | None,
+    code: str,
+    target: str,
+    note: str = "",
+    on: str | None = None,
+) -> dict[str, Any]:
+    """Walk the 8D spine. Each step records its evidence in its own
+    field: containment, root cause, action, verification. Closing
+    from open is the no-action-needed path and needs the note."""
+    target = specs.check_member(target, specs.CORRECTIVE_STATUSES, "status")
+    field = {
+        "containment": "containment",
+        "root_cause": "root_cause",
+        "action": "action",
+        "verification": "verification",
+    }.get(target)
+    with store.audited(actor, "corrective_advance", "corrective_action", code) as entry:
+        action = get_corrective_action(store, code)
+        specs.check_transition(
+            "corrective action", action["code"], action["status"], target,
+            specs.CORRECTIVE_TRANSITIONS,
+        )  # fmt: skip
+        if field and not note.strip():
+            raise ValidationError(f"moving to {target} needs its evidence recorded")
+        if target == "closed" and action["status"] == "open" and not note.strip():
+            raise ValidationError("closing without action needs the reason recorded")
+        entry.code = action["code"]
+        entry.detail = f"{action['status']} -> {target}"
+        day = date_or_today(on, "on")
+        if field:
+            store.conn.execute(
+                f"UPDATE supplier_corrective_actions SET status = ?, {field} = ? WHERE id = ?",
+                (target, note.strip(), action["id"]),
+            )
+        elif target == "closed":
+            store.conn.execute(
+                "UPDATE supplier_corrective_actions SET status = 'closed', closed_on = ?, "
+                "verification = CASE WHEN verification = '' THEN ? ELSE verification END "
+                "WHERE id = ?",
+                (day, note.strip(), action["id"]),
+            )
+    return get_corrective_action(store, code)
+
+
+def list_corrective_actions(
+    store: Store, supplier_code: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        "SELECT c.*, s.code AS supplier_code FROM supplier_corrective_actions c "
+        "JOIN suppliers s ON s.id = c.supplier_id",
+        [
+            ("s.code = ?", clean_code(supplier_code, "supplier code") if supplier_code else None),
+            specs.member_filter("c.status = ?", status, specs.CORRECTIVE_STATUSES, "status"),
+        ],
+        "c.opened_on, c.code",
+    )
+    for row in rows:
+        row["allowed_transitions"] = list(specs.CORRECTIVE_TRANSITIONS[row["status"]])
+    return rows
