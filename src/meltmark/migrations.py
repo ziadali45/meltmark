@@ -1314,4 +1314,37 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON supplier_corrective_actions (supplier_id, status);
         """,
     ),
+    (
+        33,
+        """
+        CREATE TABLE training_courses (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL, skill TEXT NOT NULL,
+            validity_days INTEGER NOT NULL,
+            provider TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'active',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE training_records (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            employee_id INTEGER NOT NULL REFERENCES employees(id),
+            course_id INTEGER NOT NULL REFERENCES training_courses(id),
+            completed_on TEXT NOT NULL, expires_on TEXT,
+            result TEXT NOT NULL DEFAULT 'pass',
+            score_bp INTEGER, trainer TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE competency_requirements (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            operation TEXT NOT NULL,
+            course_id INTEGER NOT NULL REFERENCES training_courses(id),
+            status TEXT NOT NULL DEFAULT 'active',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (operation, course_id));
+        CREATE INDEX idx_training_records_employee
+            ON training_records (employee_id, expires_on);
+        CREATE INDEX idx_training_records_course
+            ON training_records (course_id, completed_on);
+        CREATE INDEX idx_competency_operation
+            ON competency_requirements (operation, status);
+        """,
+    ),
 )
