@@ -322,6 +322,14 @@ CORRECTIVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "closed": (),
 }
 
+# Training and competency. A course certifies a skill for a validity
+# window; competency requirements name the courses an operation needs.
+# Expired or missing training blocks sign-off where a requirement
+# exists. Actor remains attribution, not authentication.
+COURSE_STATUSES = ("active", "retired")
+TRAINING_RESULTS = ("pass", "fail")
+OPERATIONS = (*ROUTE_STEPS, "melting", "pouring", "inspection", "maintenance", "molding")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
