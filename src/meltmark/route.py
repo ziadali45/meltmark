@@ -7,7 +7,7 @@ was done, by whom, and why it was redone is never overwritten."""
 
 from typing import Any
 
-from meltmark import lots, scrap_costs, specs
+from meltmark import lots, scrap_costs, specs, training
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import parse_moment, require_non_negative, require_positive
@@ -61,14 +61,18 @@ def complete_step(
     step: str,
     at: str | None = None,
     duration_minutes: int | None = None,
+    employee_code: str | None = None,
 ) -> dict[str, Any]:
     """Complete an in-progress step, recording operator and duration.
     Duration is derived from the timestamps unless given explicitly;
-    completing the final step completes the lot."""
+    completing the final step completes the lot. A named employee
+    must hold current competency for the step where required."""
     step = specs.check_member(step, specs.ROUTE_STEPS, "route step")
     if duration_minutes is not None:
         require_non_negative(duration_minutes, "duration")
     with store.audited(actor, "complete_step", "lot", lot_code) as entry:
+        if employee_code:
+            training.require_competency(store, employee_code, step)
         lot = lots.get_lot(store, lot_code)
         _require_in_route(lot)
         rows = _current_rows(store, lot["id"])

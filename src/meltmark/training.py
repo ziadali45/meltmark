@@ -9,16 +9,10 @@ in the audit trail, not authentication."""
 from datetime import timedelta
 from typing import Any
 
-from meltmark import crew, specs, transitions
+from meltmark import crew, specs, transitions, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import (
-    clean_code,
-    clean_text,
-    date_or_today,
-    parse_date,
-    require_positive,
-)
+from meltmark.units import clean_code, clean_text, require_positive
 
 
 def create_course(
@@ -91,7 +85,7 @@ def record_training(
     result = specs.check_member(result, specs.TRAINING_RESULTS, "result")
     if score_bp is not None and not 0 <= score_bp <= 10_000:
         raise ValidationError(f"score must be 0..10000 bp, got {score_bp}")
-    day = parse_date(date_or_today(completed_on, "completed on"), "completed on")
+    day = units.parse_date(units.date_or_today(completed_on, "completed on"), "completed on")
     with store.audited(actor, "record_training", "employee", employee_code) as entry:
         employee = crew.get_employee(store, employee_code)
         course = get_course(store, course_code)
@@ -126,3 +120,109 @@ def get_training_record(store: Store, code: str) -> dict[str, Any]:
         "training record",
         "training record code",
     )
+
+
+def require_course_for_operation(
+    store: Store, actor: str | None, code: str, operation: str, course_code: str
+) -> dict[str, Any]:
+    """State that an operation needs a course: from now on sign-off
+    for that operation checks training currency."""
+    code = clean_code(code, "requirement code")
+    operation = specs.check_member(operation, specs.OPERATIONS, "operation")
+    with store.audited(actor, "require_competency", "competency_requirement", code) as entry:
+        course = get_course(store, course_code)
+        entry.detail = f"{operation} needs {course['code']}"
+        store.insert_unique(
+            "INSERT INTO competency_requirements (code, operation, course_id, actor, "
+            "created_at) VALUES (?, ?, ?, ?, ?)",
+            (code, operation, course["id"], entry.actor, utc_now()),
+            "competency requirement",
+            code,
+        )
+    return get_requirement(store, code)
+
+
+def get_requirement(store: Store, code: str) -> dict[str, Any]:
+    return store.by_code(
+        "SELECT q.*, c.code AS course_code, c.title AS course_title "
+        "FROM competency_requirements q JOIN training_courses c ON c.id = q.course_id "
+        "WHERE q.code = ?",
+        code,
+        "competency requirement",
+        "requirement code",
+    )
+
+
+def list_requirements(store: Store, operation: str | None = None) -> list[dict[str, Any]]:
+    return store.filtered(
+        "SELECT q.*, c.code AS course_code, c.title AS course_title "
+        "FROM competency_requirements q JOIN training_courses c ON c.id = q.course_id",
+        [specs.member_filter("q.operation = ?", operation, specs.OPERATIONS, "operation")],
+        "q.operation, c.code",
+    )
+
+
+def _latest_pass(store: Store, employee_id: int, course_id: int) -> dict[str, Any] | None:
+    return store.one(
+        "SELECT * FROM training_records WHERE employee_id = ? AND course_id = ? "
+        "AND result = 'pass' ORDER BY completed_on DESC, id DESC LIMIT 1",
+        (employee_id, course_id),
+    )
+
+
+def competency_status(
+    store: Store, employee_code: str, operation: str, as_of: str | None = None
+) -> dict[str, Any]:
+    """One employee against one operation's requirements: each course
+    current, expiring within 30 days, expired, or never taken."""
+    operation = specs.check_member(operation, specs.OPERATIONS, "operation")
+    employee = crew.get_employee(store, employee_code)
+    day = units.as_of_date(as_of)
+    checks = []
+    for requirement in list_requirements(store, operation):
+        if requirement["status"] != "active":
+            continue
+        record = _latest_pass(store, int(employee["id"]), int(requirement["course_id"]))
+        if record is None:
+            state, expires = "never_taken", None
+        else:
+            expires = record["expires_on"]
+            expiry = units.parse_date(expires, "expires on") if expires else None
+            if expiry is not None and expiry < day:
+                state = "expired"
+            elif expiry is not None and (expiry - day).days <= 30:
+                state = "expiring_soon"
+            else:
+                state = "current"
+        checks.append(
+            {
+                "course_code": requirement["course_code"],
+                "state": state,
+                "expires_on": expires,
+            }
+        )
+    return {
+        "employee_code": employee["code"],
+        "operation": operation,
+        "as_of": day.isoformat(),
+        "competent": all(c["state"] in ("current", "expiring_soon") for c in checks),
+        "checks": checks,
+    }
+
+
+def require_competency(
+    store: Store, employee_code: str, operation: str, as_of: str | None = None
+) -> dict[str, Any]:
+    """The sign-off gate: with requirements stated for the operation,
+    expired or missing training blocks. No requirements, no block."""
+    status = competency_status(store, employee_code, operation, as_of)
+    if status["checks"] and not status["competent"]:
+        gaps = ", ".join(
+            f"{c['course_code']} {c['state']}"
+            for c in status["checks"]
+            if c["state"] not in ("current", "expiring_soon")
+        )
+        raise ConflictError(
+            f"employee {status['employee_code']} is not competent for {operation}: {gaps}"
+        )
+    return status
