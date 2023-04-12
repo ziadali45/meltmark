@@ -226,3 +226,85 @@ def require_competency(
             f"employee {status['employee_code']} is not competent for {operation}: {gaps}"
         )
     return status
+
+
+def competency_matrix(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Every active employee against every operation that has
+    requirements: competent, or the exact gaps. The matrix is the
+    answer to 'who can sign off grinding next week?'"""
+    day = units.as_of_date(as_of)
+    operations = sorted(
+        {r["operation"] for r in list_requirements(store) if r["status"] == "active"}
+    )
+    employees = crew.list_employees(store, status="active")
+    matrix = []
+    for employee in employees:
+        row: dict[str, Any] = {"employee_code": employee["code"], "operations": {}}
+        for operation in operations:
+            status = competency_status(store, employee["code"], operation, day.isoformat())
+            row["operations"][operation] = {
+                "competent": status["competent"],
+                "gaps": [
+                    f"{c['course_code']}:{c['state']}"
+                    for c in status["checks"]
+                    if c["state"] not in ("current", "expiring_soon")
+                ],
+            }
+        matrix.append(row)
+    coverage = {
+        operation: sum(1 for row in matrix if row["operations"][operation]["competent"])
+        for operation in operations
+    }
+    return {
+        "as_of": day.isoformat(),
+        "operations": operations,
+        "employees": matrix,
+        "competent_count_by_operation": coverage,
+        "operations_without_cover": [op for op, n in coverage.items() if n == 0],
+    }
+
+
+def training_plan(store: Store, as_of: str | None = None, horizon_days: int = 90) -> dict[str, Any]:
+    """Who needs training before the horizon: expired and expiring
+    records for required courses, plus required courses never taken
+    by active employees. Sorted by expiry so the plan is a queue."""
+    require_positive(horizon_days, "horizon days")
+    day = units.as_of_date(as_of)
+    horizon = day + timedelta(days=horizon_days)
+    required_courses = {
+        r["course_code"]: r for r in list_requirements(store) if r["status"] == "active"
+    }
+    due: list[dict[str, Any]] = []
+    for employee in crew.list_employees(store, status="active"):
+        for course_code, requirement in required_courses.items():
+            record = _latest_pass(store, int(employee["id"]), int(requirement["course_id"]))
+            if record is None:
+                due.append(
+                    {
+                        "employee_code": employee["code"],
+                        "course_code": course_code,
+                        "state": "never_taken",
+                        "expires_on": None,
+                    }
+                )
+            elif (
+                record["expires_on"]
+                and units.parse_date(record["expires_on"], "expires on") <= horizon
+            ):
+                expiry = units.parse_date(record["expires_on"], "expires on")
+                due.append(
+                    {
+                        "employee_code": employee["code"],
+                        "course_code": course_code,
+                        "state": "expired" if expiry < day else "expiring",
+                        "expires_on": record["expires_on"],
+                    }
+                )
+    due.sort(key=lambda row: (row["expires_on"] or "0001-01-01", row["employee_code"]))
+    return {
+        "as_of": day.isoformat(),
+        "horizon_days": horizon_days,
+        "horizon_on": horizon.isoformat(),
+        "due": due,
+        "due_count": len(due),
+    }
