@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (385)
+## Commands (394)
 
 | Command | Purpose |
 | --- | --- |
@@ -412,6 +412,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `supplier-quality corrective-show CODE` | Show one corrective action |
 | `supplier-quality scorecard SUPPLIER [--as-of]` | Delivery, quality and price scorecard |
 | `supplier-quality report [--as-of]` | Supplier quality report |
+| `training course-add --code --title --skill --validity-days [--provider]` | Create a training course |
+| `training course-list [--skill] [--status]` | List training courses |
+| `training course-set-status CODE STATUS` | Retire or reactivate a course |
+| `training record --code --employee --course [--completed-on] [--result] [--score] [--trainer]` | Record an employee completing a course |
+| `training require --code --operation --course` | Require a course for an operation |
+| `training requirements [--operation]` | List competency requirements |
+| `training status EMPLOYEE OPERATION [--as-of]` | One employee against an operation |
+| `training matrix [--as-of]` | Competency matrix for all employees |
+| `training plan [--as-of] [--horizon-days]` | Training due within the horizon |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
