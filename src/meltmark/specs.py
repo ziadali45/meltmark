@@ -330,6 +330,15 @@ COURSE_STATUSES = ("active", "retired")
 TRAINING_RESULTS = ("pass", "fail")
 OPERATIONS = (*ROUTE_STEPS, "melting", "pouring", "inspection", "maintenance", "molding")
 
+# Document control. One approved revision of a document number is
+# current; approving a new revision obsoletes the old, and obsolete
+# revisions cannot be recorded as used. Work instructions link to
+# route steps and parts so the floor can find the current revision.
+DOCUMENT_KINDS = ("work_instruction", "procedure", "specification", "form", "policy")
+DOCUMENT_STATUSES = ("draft", "approved", "obsolete")
+DOCUMENT_LINK_KINDS = ("route_step", "part", "operation")
+APPROVAL_DECISIONS = ("approved", "rejected")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
