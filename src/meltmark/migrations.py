@@ -1347,4 +1347,42 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON competency_requirements (operation, status);
         """,
     ),
+    (
+        34,
+        """
+        CREATE TABLE controlled_documents (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            document_number TEXT NOT NULL, revision TEXT NOT NULL,
+            title TEXT NOT NULL, kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            owner TEXT NOT NULL DEFAULT '',
+            effective_from TEXT, review_due_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (document_number, revision));
+        CREATE TABLE document_approvals (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            document_id INTEGER NOT NULL REFERENCES controlled_documents(id),
+            approver TEXT NOT NULL, decision TEXT NOT NULL,
+            decided_on TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE document_links (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            document_id INTEGER NOT NULL REFERENCES controlled_documents(id),
+            link_kind TEXT NOT NULL, link_ref TEXT NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (document_id, link_kind, link_ref));
+        CREATE TABLE document_usage (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            document_id INTEGER NOT NULL REFERENCES controlled_documents(id),
+            used_by TEXT NOT NULL, used_on TEXT NOT NULL,
+            context TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_documents_number
+            ON controlled_documents (document_number, status);
+        CREATE INDEX idx_document_links_ref
+            ON document_links (link_kind, link_ref);
+        CREATE INDEX idx_document_usage_document
+            ON document_usage (document_id, used_on);
+        """,
+    ),
 )
