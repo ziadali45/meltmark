@@ -56,3 +56,19 @@ def test_links_usage_and_withdrawal(foundry: Store) -> None:
     with pytest.raises(ConflictError, match="only the approved"):
         documents.record_usage(foundry, ACTOR, "USE-2", "WI-GRIND-A", "lee")
     assert documents.current_document(foundry, "WI-GRIND") is None
+
+
+def test_document_report_reviews(foundry: Store) -> None:
+    documents.create_document(
+        foundry, ACTOR, "WI-1", "WI-GRIND", "A", "Grinding", "work_instruction",
+        owner="sam", review_due_on="2026-12-01",
+    )  # fmt: skip
+    documents.approve_document(foundry, ACTOR, "WI-1", "lee", "APR-1")
+    documents.create_document(
+        foundry, ACTOR, "WI-2", "WI-COAT", "A", "Coating", "work_instruction", owner="sam"
+    )
+    report = documents.document_report(foundry, "2026-12-25")
+    assert report["review_overdue"] == ["WI-1"]
+    assert report["drafts_waiting"] == ["WI-2"]
+    assert report["numbers_without_current"] == ["WI-COAT"]
+    assert report["usage_by_document"][0]["uses"] == 0
