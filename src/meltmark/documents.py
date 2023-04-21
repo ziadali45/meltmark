@@ -234,3 +234,41 @@ def record_usage(
         "document usage",
         "usage code",
     )
+
+
+def document_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Review picture: approved documents past or near review date,
+    document numbers with no current revision, drafts waiting, and
+    usage counts per current document."""
+    from meltmark.units import as_of_date
+
+    day = as_of_date(as_of)
+    documents = list_documents(store)
+    review_overdue, review_due_soon = [], []
+    for document in documents:
+        if document["status"] != "approved" or not document["review_due_on"]:
+            continue
+        due = parse_date(document["review_due_on"], "review due on")
+        if due < day:
+            review_overdue.append(document["code"])
+        elif (due - day).days <= 30:
+            review_due_soon.append(document["code"])
+    numbers = {d["document_number"] for d in documents}
+    current_numbers = {d["document_number"] for d in documents if d["status"] == "approved"}
+    usage = store.rows(
+        "SELECT d.code AS document_code, COUNT(u.id) AS uses, "
+        "MAX(u.used_on) AS last_used_on FROM controlled_documents d "
+        "LEFT JOIN document_usage u ON u.document_id = d.id "
+        "WHERE d.status = 'approved' GROUP BY d.id ORDER BY d.code"
+    )
+    return {
+        "as_of": day.isoformat(),
+        "documents_total": len(documents),
+        "approved": [d["code"] for d in documents if d["status"] == "approved"],
+        "drafts_waiting": [d["code"] for d in documents if d["status"] == "draft"],
+        "obsolete": [d["code"] for d in documents if d["status"] == "obsolete"],
+        "review_overdue": review_overdue,
+        "review_due_soon": review_due_soon,
+        "numbers_without_current": sorted(numbers - current_numbers),
+        "usage_by_document": usage,
+    }
