@@ -34,3 +34,25 @@ def test_approval_obsoletes_previous_revision(foundry: Store) -> None:
     assert [d["code"] for d in documents.list_documents(foundry, status="approved")] == [
         "WI-GRIND-B"
     ]
+
+
+def test_links_usage_and_withdrawal(foundry: Store) -> None:
+    documents.create_document(
+        foundry, ACTOR, "WI-GRIND-A", "WI-GRIND", "A", "Grinding instruction",
+        "work_instruction", owner="sam",
+    )  # fmt: skip
+    documents.approve_document(foundry, ACTOR, "WI-GRIND-A", "lee", "APR-1")
+    documents.link_document(foundry, ACTOR, "LNK-1", "WI-GRIND-A", "route_step", "grinding")
+    documents.link_document(foundry, ACTOR, "LNK-2", "WI-GRIND-A", "part", "PH-100")
+    found = documents.documents_for(foundry, "route_step", "grinding")
+    assert [d["code"] for d in found] == ["WI-GRIND-A"]
+    usage = documents.record_usage(
+        foundry, ACTOR, "USE-1", "WI-GRIND-A", "lee", context="lot LOT-1 grinding"
+    )
+    assert usage["document_number"] == "WI-GRIND"
+    documents.withdraw_document(foundry, ACTOR, "WI-GRIND-A")
+    assert documents.documents_for(foundry, "route_step", "grinding") == []
+    assert len(documents.documents_for(foundry, "route_step", "grinding", False)) == 1
+    with pytest.raises(ConflictError, match="only the approved"):
+        documents.record_usage(foundry, ACTOR, "USE-2", "WI-GRIND-A", "lee")
+    assert documents.current_document(foundry, "WI-GRIND") is None

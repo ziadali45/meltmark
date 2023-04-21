@@ -133,3 +133,104 @@ def approve_document(
                 (day, review, document["id"]),
             )
     return get_document(store, code)
+
+
+def link_document(
+    store: Store, actor: str | None, code: str, document_code: str, link_kind: str, link_ref: str
+) -> dict[str, Any]:
+    """Link a document to a route step, part or operation so the
+    current instruction can be found from the work itself."""
+    code = clean_code(code, "link code")
+    link_kind = specs.check_member(link_kind, specs.DOCUMENT_LINK_KINDS, "link kind")
+    ref = clean_text(link_ref, "link reference")
+    if link_kind == "route_step":
+        ref = specs.check_member(ref, specs.ROUTE_STEPS, "route step")
+    elif link_kind == "operation":
+        ref = specs.check_member(ref, specs.OPERATIONS, "operation")
+    with store.audited(actor, "link_document", "controlled_document", document_code) as entry:
+        document = get_document(store, document_code)
+        entry.code = document["code"]
+        entry.detail = f"{link_kind}={ref}"
+        store.insert_unique(
+            "INSERT INTO document_links (code, document_id, link_kind, link_ref, actor, "
+            "created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (code, document["id"], link_kind, ref, entry.actor, utc_now()),
+            "document link",
+            code,
+        )
+    return get_document(store, document_code)
+
+
+def documents_for(
+    store: Store, link_kind: str, link_ref: str, current_only: bool = True
+) -> list[dict[str, Any]]:
+    """Documents linked to a step/part/operation; by default only
+    the approved current revisions the floor should be using."""
+    link_kind = specs.check_member(link_kind, specs.DOCUMENT_LINK_KINDS, "link kind")
+    rows = store.rows(
+        "SELECT d.code FROM controlled_documents d "
+        "JOIN document_links l ON l.document_id = d.id "
+        "WHERE l.link_kind = ? AND l.link_ref = ? "
+        "AND (? = 0 OR d.status = 'approved') ORDER BY d.document_number",
+        (link_kind, link_ref.strip(), 1 if current_only else 0),
+    )
+    return [get_document(store, row["code"]) for row in rows]
+
+
+def withdraw_document(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Withdraw a document revision: obsolete, unusable, kept for
+    history. Withdrawing the current revision leaves the number
+    with no current revision until a successor is approved."""
+    with store.audited(actor, "withdraw_document", "controlled_document", code) as entry:
+        document = get_document(store, code)
+        if document["status"] == "obsolete":
+            raise ConflictError(f"document {document['code']} is already obsolete")
+        entry.code = document["code"]
+        entry.detail = f"{document['document_number']} rev {document['revision']} withdrawn"
+        store.conn.execute(
+            "UPDATE controlled_documents SET status = 'obsolete' WHERE id = ?",
+            (document["id"],),
+        )
+    return get_document(store, code)
+
+
+def record_usage(
+    store: Store,
+    actor: str | None,
+    code: str,
+    document_code: str,
+    used_by: str,
+    context: str = "",
+    used_on: str | None = None,
+) -> dict[str, Any]:
+    """Record that a document revision was used. Only the approved
+    current revision may be used; obsolete and draft revisions are
+    refused so usage of a dead instruction is impossible to record
+    as legitimate."""
+    code = clean_code(code, "usage code")
+    used_by = clean_text(used_by, "used by")
+    day = date_or_today(used_on, "used on")
+    with store.audited(actor, "document_usage", "controlled_document", document_code) as entry:
+        document = get_document(store, document_code)
+        if document["status"] != "approved":
+            raise ConflictError(
+                f"document {document['code']} is {document['status']}; "
+                "only the approved current revision may be used"
+            )
+        entry.code = document["code"]
+        entry.detail = f"used by {used_by}"
+        store.insert_unique(
+            "INSERT INTO document_usage (code, document_id, used_by, used_on, context, "
+            "actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (code, document["id"], used_by, day, context.strip(), entry.actor, utc_now()),
+            "document usage",
+            code,
+        )
+    return store.by_code(
+        "SELECT u.*, d.code AS document_code, d.document_number, d.revision "
+        "FROM document_usage u JOIN controlled_documents d ON d.id = u.document_id "
+        "WHERE u.code = ?",
+        code,
+        "document usage",
+        "usage code",
+    )
