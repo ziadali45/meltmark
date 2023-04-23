@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (394)
+## Commands (404)
 
 | Command | Purpose |
 | --- | --- |
@@ -421,6 +421,16 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `training status EMPLOYEE OPERATION [--as-of]` | One employee against an operation |
 | `training matrix [--as-of]` | Competency matrix for all employees |
 | `training plan [--as-of] [--horizon-days]` | Training due within the horizon |
+| `document add --code --number --revision --title --kind [--owner] [--review-due-on]` | Draft a controlled document revision |
+| `document list [--kind] [--status]` | List controlled documents |
+| `document show CODE` | Show a document with approvals and links |
+| `document current NUMBER` | Current approved revision of a number |
+| `document approve CODE --approver --approval-code [--decision] [--decided-on] [--notes] [--review-due-on]` | Approve or reject a draft revision |
+| `document withdraw CODE` | Withdraw a document revision |
+| `document link --code --document --link-kind --link-ref` | Link a document to a step, part or operation |
+| `document for LINK_KIND LINK_REF [--all]` | Documents linked to a step, part or operation |
+| `document use --code --document --used-by [--context] [--used-on]` | Record usage of the current revision |
+| `document report [--as-of]` | Document review and usage report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
