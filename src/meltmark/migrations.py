@@ -1385,4 +1385,37 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON document_usage (document_id, used_on);
         """,
     ),
+    (
+        35,
+        """
+        CREATE TABLE waste_records (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            stream TEXT NOT NULL, quantity_g INTEGER NOT NULL,
+            disposal_method TEXT NOT NULL,
+            disposal_cost_cents INTEGER NOT NULL DEFAULT 0,
+            contractor TEXT NOT NULL DEFAULT '',
+            manifest_ref TEXT NOT NULL DEFAULT '',
+            recorded_on TEXT NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE utility_readings (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            utility TEXT NOT NULL, quantity_milli INTEGER NOT NULL,
+            unit TEXT NOT NULL, period_start TEXT NOT NULL,
+            period_end TEXT NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            meter TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE environmental_targets (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            metric TEXT NOT NULL, limit_milli INTEGER NOT NULL,
+            unit TEXT NOT NULL DEFAULT '',
+            period TEXT NOT NULL DEFAULT 'monthly',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (metric, period));
+        CREATE INDEX idx_waste_records_stream
+            ON waste_records (stream, recorded_on);
+        CREATE INDEX idx_utility_readings_period
+            ON utility_readings (utility, period_start, period_end);
+        """,
+    ),
 )
