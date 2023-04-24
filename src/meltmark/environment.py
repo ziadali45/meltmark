@@ -130,3 +130,111 @@ def get_utility(store: Store, code: str) -> dict[str, Any]:
         "utility reading",
         "utility reading code",
     )
+
+
+def list_utilities(
+    store: Store, utility: str | None = None, since: str | None = None
+) -> list[dict[str, Any]]:
+    return store.filtered(
+        "SELECT * FROM utility_readings",
+        [
+            specs.member_filter("utility = ?", utility, specs.UTILITIES, "utility"),
+            ("period_end >= ?", units.parse_date(since, "since").isoformat() if since else None),
+        ],
+        "period_start, utility, code",
+    )
+
+
+def set_target(
+    store: Store,
+    actor: str | None,
+    code: str,
+    metric: str,
+    limit_milli: int,
+    unit: str = "",
+    period: str = "monthly",
+) -> dict[str, Any]:
+    """State an environmental target: a monthly ceiling for a waste
+    stream (grams) or utility (milli-units), judged in the report."""
+    code = clean_code(code, "target code")
+    metric = clean_text(metric, "metric").lower()
+    if metric not in specs.WASTE_STREAMS and metric not in specs.UTILITIES:
+        raise ValidationError(f"metric must be a waste stream or utility, got {metric!r}")
+    require_positive(limit_milli, "target limit")
+    with store.audited(actor, "set_target", "environmental_target", code) as entry:
+        entry.detail = f"{metric} <= {limit_milli} per {period}"
+        store.insert_unique(
+            "INSERT INTO environmental_targets (code, metric, limit_milli, unit, period, "
+            "actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (code, metric, limit_milli, unit.strip(), period.strip(), entry.actor, utc_now()),
+            "environmental target",
+            code,
+        )
+    return store.by_code(
+        "SELECT * FROM environmental_targets WHERE code = ?",
+        code,
+        "environmental target",
+        "target code",
+    )
+
+
+def environmental_report(store: Store, since: str, until: str) -> dict[str, Any]:
+    """Waste by stream and disposal route, utilities, intensity per
+    tonne of good castings poured in the period, and monthly target
+    breaches judged on the period totals."""
+    start = units.parse_date(since, "since")
+    end = units.parse_date(until, "until")
+    if end < start:
+        raise ValidationError("report period ends before it starts")
+    waste = store.rows(
+        "SELECT stream, SUM(quantity_g) AS quantity_g, "
+        "SUM(disposal_cost_cents) AS disposal_cost_cents, COUNT(*) AS consignments "
+        "FROM waste_records WHERE recorded_on BETWEEN ? AND ? "
+        "GROUP BY stream ORDER BY stream",
+        (start.isoformat(), end.isoformat()),
+    )
+    routes = store.rows(
+        "SELECT disposal_method, SUM(quantity_g) AS quantity_g FROM waste_records "
+        "WHERE recorded_on BETWEEN ? AND ? GROUP BY disposal_method ORDER BY disposal_method",
+        (start.isoformat(), end.isoformat()),
+    )
+    utilities = store.rows(
+        "SELECT utility, unit, SUM(quantity_milli) AS quantity_milli, "
+        "SUM(cost_cents) AS cost_cents FROM utility_readings "
+        "WHERE period_start >= ? AND period_end <= ? "
+        "GROUP BY utility, unit ORDER BY utility",
+        (start.isoformat(), end.isoformat()),
+    )
+    poured = store.aggregate(
+        "SELECT COALESCE(SUM(good_g), 0) AS good_g FROM heats "
+        "WHERE status = 'poured' AND substr(created_at, 1, 10) BETWEEN ? AND ?",
+        (start.isoformat(), end.isoformat()),
+    )
+    good_g = int(poured["good_g"])
+    total_waste_g = sum(int(row["quantity_g"]) for row in waste)
+    targets = []
+    actuals = {row["stream"]: int(row["quantity_g"]) for row in waste}
+    actuals.update({row["utility"]: int(row["quantity_milli"]) for row in utilities})
+    for target in store.rows("SELECT * FROM environmental_targets ORDER BY metric"):
+        actual = actuals.get(target["metric"], 0)
+        targets.append(
+            {
+                "metric": target["metric"],
+                "limit_milli": target["limit_milli"],
+                "actual": actual,
+                "breached": actual > int(target["limit_milli"]),
+            }
+        )
+    return {
+        "since": start.isoformat(),
+        "until": end.isoformat(),
+        "waste_by_stream": waste,
+        "waste_by_route": routes,
+        "total_waste_g": total_waste_g,
+        "disposal_cost_cents": sum(int(r["disposal_cost_cents"]) for r in waste),
+        "utilities": utilities,
+        "good_castings_g": good_g,
+        "waste_g_per_tonne_good": total_waste_g * 1_000_000 // good_g if good_g else None,
+        "targets": targets,
+        "targets_breached": [t["metric"] for t in targets if t["breached"]],
+    }
