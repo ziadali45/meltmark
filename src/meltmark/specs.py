@@ -339,6 +339,14 @@ DOCUMENT_STATUSES = ("draft", "approved", "obsolete")
 DOCUMENT_LINK_KINDS = ("route_step", "part", "operation")
 APPROVAL_DECISIONS = ("approved", "rejected")
 
+# Waste and utilities. Waste mass is integer grams with disposal
+# route and cost; utility quantities are integer milli-units of the
+# stated unit over an explicit period, so intensity per tonne poured
+# is exact arithmetic over recorded heats.
+WASTE_STREAMS = ("slag", "dust", "sand_waste", "scrap_metal", "oil", "refractory", "other")
+DISPOSAL_METHODS = ("landfill", "recycle", "contractor", "reuse", "treatment")
+UTILITIES = ("water", "compressed_air", "electricity", "gas")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
