@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (404)
+## Commands (410)
 
 | Command | Purpose |
 | --- | --- |
@@ -431,6 +431,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `document for LINK_KIND LINK_REF [--all]` | Documents linked to a step, part or operation |
 | `document use --code --document --used-by [--context] [--used-on]` | Record usage of the current revision |
 | `document report [--as-of]` | Document review and usage report |
+| `environment waste-add --code --stream --quantity-kg --disposal-method [--disposal-cost-cents] [--contractor] [--manifest-ref] [--recorded-on]` | Record a waste consignment |
+| `environment waste-list [--stream] [--since] [--until]` | List waste consignments |
+| `environment utility-add --code --utility --quantity --unit --period-start --period-end [--cost-cents] [--meter]` | Record utility usage for a period |
+| `environment utility-list [--utility] [--since]` | List utility readings |
+| `environment target-set --code --metric --limit [--unit] [--period]` | State an environmental target |
+| `environment report --since --until` | Environmental report for a period |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
