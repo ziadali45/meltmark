@@ -36,3 +36,25 @@ def test_waste_and_utility_records(foundry: Store) -> None:
         foundry, ACTOR, "UTL-3", "water", 5000, "litre",
         "2026-12-01", "2026-12-31", meter="W-ANNEX",
     )  # fmt: skip
+
+
+def test_environmental_report_and_targets(foundry: Store) -> None:
+    environment.record_waste(
+        foundry, ACTOR, "WST-1", "slag", 2_500_000, "contractor",
+        disposal_cost_cents=12_500, recorded_on="2026-12-10",
+    )  # fmt: skip
+    environment.record_waste(
+        foundry, ACTOR, "WST-2", "dust", 100_000, "landfill", recorded_on="2026-12-11"
+    )
+    environment.record_utility(
+        foundry, ACTOR, "UTL-1", "compressed_air", 8_000_000, "m3",
+        "2026-12-01", "2026-12-31", cost_cents=4000,
+    )  # fmt: skip
+    environment.set_target(foundry, ACTOR, "TGT-SLAG", "slag", 2_000_000, unit="g")
+    environment.set_target(foundry, ACTOR, "TGT-DUST", "dust", 500_000, unit="g")
+    report = environment.environmental_report(foundry, "2026-12-01", "2026-12-31")
+    assert report["total_waste_g"] == 2_600_000
+    assert report["disposal_cost_cents"] == 12_500
+    assert report["utilities"][0]["utility"] == "compressed_air"
+    assert report["targets_breached"] == ["slag"]
+    assert len(environment.list_utilities(foundry, utility="compressed_air")) == 1
