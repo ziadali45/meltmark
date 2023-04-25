@@ -1,0 +1,57 @@
+"""Bundle export for the quality-system sections: engineering change
+control, warehouse, calibration, supplier quality, training, document
+control and environment. Business codes only, never row ids."""
+
+from typing import Any
+
+from meltmark.store import Store
+
+
+def engineering_sections(store: Store) -> dict[str, Any]:
+    return {
+        "part_revisions": store.rows(
+            "SELECT code, part_number, revision, description, status, effective_from, "
+            "effective_to, serial_cut_in, superseded_by, actor, created_at "
+            "FROM part_revisions ORDER BY code"
+        ),
+        "engineering_changes": store.rows(
+            "SELECT code, kind, title, part_number, from_revision, to_revision, reason, "
+            "status, requested_by, approved_by, decision_reason, effective_from, "
+            "serial_cut_in, decided_at, implemented_at, actor, created_at "
+            "FROM engineering_changes ORDER BY code"
+        ),
+        "change_impacts": store.rows(
+            "SELECT i.code, c.code AS change_code, i.area, i.detail, i.disposition, "
+            "i.owner, i.status, i.completed_by, i.completed_at, i.actor, i.created_at "
+            "FROM change_impacts i JOIN engineering_changes c ON c.id = i.change_id "
+            "ORDER BY i.code"
+        ),
+    }
+
+
+def warehouse_sections(store: Store) -> dict[str, Any]:
+    return {
+        "warehouse_bins": store.rows(
+            "SELECT code, zone, aisle, level, capacity_units, status, actor, created_at "
+            "FROM warehouse_bins ORDER BY code"
+        ),
+        "finished_stock": store.rows(
+            "SELECT s.code, l.code AS lot_code, s.part_number, s.revision, "
+            "b.code AS bin_code, s.quantity, s.unit_cost_cents, s.status, "
+            "s.received_on, s.actor, s.created_at FROM finished_stock s "
+            "LEFT JOIN lots l ON l.id = s.lot_id "
+            "JOIN warehouse_bins b ON b.id = s.bin_id ORDER BY s.code"
+        ),
+        "stock_movements": store.rows(
+            "SELECT m.code, s.code AS stock_code, m.kind, m.quantity, m.from_bin, "
+            "m.to_bin, m.shipment_code, m.notes, m.actor, m.created_at "
+            "FROM stock_movements m JOIN finished_stock s ON s.id = m.stock_id "
+            "ORDER BY m.id"
+        ),
+        "dispatch_staging": store.rows(
+            "SELECT d.code, sh.code AS shipment_code, s.code AS stock_code, "
+            "d.quantity, d.status, d.staged_on, d.dispatched_at, d.actor, d.created_at "
+            "FROM dispatch_staging d JOIN shipments sh ON sh.id = d.shipment_id "
+            "JOIN finished_stock s ON s.id = d.stock_id ORDER BY d.code"
+        ),
+    }
