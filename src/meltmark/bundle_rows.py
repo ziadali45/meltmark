@@ -111,6 +111,13 @@ TABLES = {
     "standard_cost": "standard_costs",
     "cost_rates": "cost_rates",
     "count_schedule": "count_schedules",
+    "part_revision": "part_revisions",
+    "engineering_change": "engineering_changes",
+    "change_impact": "change_impacts",
+    "warehouse_bin": "warehouse_bins",
+    "finished_stock": "finished_stock",
+    "stock_movement": "stock_movements",
+    "dispatch_staging": "dispatch_staging",
 }
 
 
