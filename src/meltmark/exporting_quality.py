@@ -55,3 +55,42 @@ def warehouse_sections(store: Store) -> dict[str, Any]:
             "JOIN finished_stock s ON s.id = d.stock_id ORDER BY d.code"
         ),
     }
+
+
+def calibration_sections(store: Store) -> dict[str, Any]:
+    return {
+        "instruments": store.rows(
+            "SELECT code, name, kind, serial, location, unit, tolerance_milli, "
+            "interval_days, status, last_calibrated_on, next_due_on, actor, created_at "
+            "FROM instruments ORDER BY code"
+        ),
+        "calibrations": store.rows(
+            "SELECT c.code, i.code AS instrument_code, c.calibrated_on, c.due_on, "
+            "c.reference_milli, c.as_found_milli, c.as_left_milli, c.verdict, "
+            "c.provider, c.certificate, c.notes, c.actor, c.created_at "
+            "FROM calibrations c JOIN instruments i ON i.id = c.instrument_id "
+            "ORDER BY c.code"
+        ),
+    }
+
+
+def supplier_quality_sections(store: Store) -> dict[str, Any]:
+    return {
+        "supplier_audits": store.rows(
+            "SELECT a.code, s.code AS supplier_code, a.audited_on, a.auditor, "
+            "a.score_bp, a.result, a.findings, a.next_due_on, a.actor, a.created_at "
+            "FROM supplier_audits a JOIN suppliers s ON s.id = a.supplier_id ORDER BY a.code"
+        ),
+        "supplier_approvals": store.rows(
+            "SELECT a.code, s.code AS supplier_code, a.scope, a.status, a.approved_on, "
+            "a.expires_on, a.approved_by, a.reason, a.actor, a.created_at "
+            "FROM supplier_approvals a JOIN suppliers s ON s.id = a.supplier_id ORDER BY a.code"
+        ),
+        "supplier_corrective_actions": store.rows(
+            "SELECT a.code, s.code AS supplier_code, a.title, a.issue, a.status, "
+            "a.opened_on, a.due_on, a.owner, a.containment, a.root_cause, a.action, "
+            "a.verification, a.closed_on, a.actor, a.created_at "
+            "FROM supplier_corrective_actions a JOIN suppliers s ON s.id = a.supplier_id "
+            "ORDER BY a.code"
+        ),
+    }
