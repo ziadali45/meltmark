@@ -126,3 +126,96 @@ WAREHOUSE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+CALIBRATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "instruments",
+        "instrument",
+        (
+            _CODE,
+            ("name", "text"),
+            ("kind", "member", specs.INSTRUMENT_KINDS, None),
+            ("serial", "text0"),
+            ("location", "text0"),
+            ("unit", "text0"),
+            ("tolerance_milli", "int"),
+            ("interval_days", "int"),
+            ("status", "member", specs.INSTRUMENT_STATUSES, "active"),
+            ("last_calibrated_on", "opt_text"),
+            ("next_due_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "calibrations",
+        "calibration",
+        (
+            _CODE,
+            ("instrument_id", "ref", "instrument", "instrument_code"),
+            ("calibrated_on", "text"),
+            ("due_on", "text"),
+            ("reference_milli", "int"),
+            ("as_found_milli", "int"),
+            ("as_left_milli", "int"),
+            ("verdict", "member", specs.CALIBRATION_VERDICTS, None),
+            ("provider", "text0"),
+            ("certificate", "text0"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
+SUPPLIER_QUALITY_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "supplier_audits",
+        "supplier_audit",
+        (
+            _CODE,
+            ("supplier_id", "ref", "supplier", "supplier_code"),
+            ("audited_on", "text"),
+            ("auditor", "text0"),
+            ("score_bp", "int"),
+            ("result", "member", specs.AUDIT_RESULTS, None),
+            ("findings", "text0"),
+            ("next_due_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "supplier_approvals",
+        "supplier_approval",
+        (
+            _CODE,
+            ("supplier_id", "ref", "supplier", "supplier_code"),
+            ("scope", "member", specs.APPROVAL_SCOPES, "all"),
+            ("status", "member", specs.APPROVAL_STATUSES, "approved"),
+            ("approved_on", "text"),
+            ("expires_on", "opt_text"),
+            ("approved_by", "text0"),
+            ("reason", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "supplier_corrective_actions",
+        "supplier_corrective_action",
+        (
+            _CODE,
+            ("supplier_id", "ref", "supplier", "supplier_code"),
+            ("title", "text"),
+            ("issue", "text"),
+            ("status", "member", specs.CORRECTIVE_STATUSES, "open"),
+            ("opened_on", "text"),
+            ("due_on", "opt_text"),
+            ("owner", "text0"),
+            ("containment", "text0"),
+            ("root_cause", "text0"),
+            ("action", "text0"),
+            ("verification", "text0"),
+            ("closed_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+)
