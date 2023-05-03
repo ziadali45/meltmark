@@ -118,6 +118,11 @@ TABLES = {
     "finished_stock": "finished_stock",
     "stock_movement": "stock_movements",
     "dispatch_staging": "dispatch_staging",
+    "instrument": "instruments",
+    "calibration": "calibrations",
+    "supplier_audit": "supplier_audits",
+    "supplier_approval": "supplier_approvals",
+    "supplier_corrective_action": "supplier_corrective_actions",
 }
 
 
