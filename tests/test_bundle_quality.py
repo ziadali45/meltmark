@@ -41,3 +41,35 @@ def test_engineering_warehouse_round_trip(foundry: Store, tmp_path: Path) -> Non
     assert restored["status"] == "active"
     stock = warehouse.get_stock(fresh, "STK-1")
     assert stock["quantity"] == 120 and stock["bin_code"] == "BIN-A1"
+
+
+def test_calibration_supplier_round_trip(foundry: Store, tmp_path: Path) -> None:
+    from meltmark import calibration, supplier_quality, suppliers
+
+    fresh = Store(tmp_path / "fresh.db")
+    calibration.register_instrument(
+        foundry, ACTOR, "PYR-1", "Pouring pyrometer", "pyrometer", 5000, 90, unit="C"
+    )
+    calibration.record_calibration(
+        foundry, ACTOR, "CAL-1", "PYR-1", 1_400_000, 1_402_000,
+        calibrated_on="2026-12-01", provider="CalLab", certificate="CERT-1",
+    )  # fmt: skip
+    suppliers.create_supplier(foundry, ACTOR, "SUP-1", "Scrap Co")
+    supplier_quality.record_audit(
+        foundry, ACTOR, "AUD-1", "SUP-1", 8800, "pass", audited_on="2026-11-15", auditor="lee"
+    )
+    supplier_quality.approve_supplier(
+        foundry, ACTOR, "APR-S1", "SUP-1", approved_on="2026-11-16", expires_on="2027-11-16"
+    )
+    supplier_quality.open_corrective_action(
+        foundry, ACTOR, "CAR-1", "SUP-1", "Wet scrap", "moisture over limit", owner="sam"
+    )
+    bundle = export_bundle(foundry)
+    result = import_bundle(fresh, ACTOR, bundle)
+    assert result["errors"] == [], result["errors"]
+    assert result["imported"]["calibrations"] == 1
+    assert result["imported"]["supplier_approvals"] == 1
+    instrument = calibration.get_instrument(fresh, "PYR-1")
+    assert instrument["status"] == "active" and instrument["next_due_on"] is not None
+    approval = supplier_quality.get_approval(fresh, "APR-S1")
+    assert approval["supplier_code"] == "SUP-1"
