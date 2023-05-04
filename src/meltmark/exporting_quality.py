@@ -94,3 +94,49 @@ def supplier_quality_sections(store: Store) -> dict[str, Any]:
             "ORDER BY a.code"
         ),
     }
+
+
+def training_sections(store: Store) -> dict[str, Any]:
+    return {
+        "training_courses": store.rows(
+            "SELECT code, title, skill, validity_days, provider, status, actor, created_at "
+            "FROM training_courses ORDER BY code"
+        ),
+        "training_records": store.rows(
+            "SELECT r.code, e.code AS employee_code, c.code AS course_code, "
+            "r.completed_on, r.expires_on, r.result, r.score_bp, r.trainer, "
+            "r.actor, r.created_at FROM training_records r "
+            "JOIN employees e ON e.id = r.employee_id "
+            "JOIN training_courses c ON c.id = r.course_id ORDER BY r.code"
+        ),
+        "competency_requirements": store.rows(
+            "SELECT r.code, r.operation, c.code AS course_code, r.status, "
+            "r.actor, r.created_at FROM competency_requirements r "
+            "JOIN training_courses c ON c.id = r.course_id ORDER BY r.code"
+        ),
+    }
+
+
+def document_sections(store: Store) -> dict[str, Any]:
+    return {
+        "controlled_documents": store.rows(
+            "SELECT code, document_number, revision, title, kind, status, owner, "
+            "effective_from, review_due_on, actor, created_at "
+            "FROM controlled_documents ORDER BY code"
+        ),
+        "document_approvals": store.rows(
+            "SELECT a.code, d.code AS document_code, a.approver, a.decision, "
+            "a.decided_on, a.notes, a.actor, a.created_at FROM document_approvals a "
+            "JOIN controlled_documents d ON d.id = a.document_id ORDER BY a.code"
+        ),
+        "document_links": store.rows(
+            "SELECT l.code, d.code AS document_code, l.link_kind, l.link_ref, "
+            "l.actor, l.created_at FROM document_links l "
+            "JOIN controlled_documents d ON d.id = l.document_id ORDER BY l.code"
+        ),
+        "document_usage": store.rows(
+            "SELECT u.code, d.code AS document_code, u.used_by, u.used_on, "
+            "u.context, u.actor, u.created_at FROM document_usage u "
+            "JOIN controlled_documents d ON d.id = u.document_id ORDER BY u.code"
+        ),
+    }
