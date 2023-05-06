@@ -16,8 +16,10 @@ from meltmark.exporting_operations import material_sections, operation_sections
 from meltmark.exporting_production import production_sections
 from meltmark.exporting_quality import (
     calibration_sections,
+    document_sections,
     engineering_sections,
     supplier_quality_sections,
+    training_sections,
     warehouse_sections,
 )
 from meltmark.exporting_shop import (
@@ -113,6 +115,8 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **warehouse_sections(store),
         **calibration_sections(store),
         **supplier_quality_sections(store),
+        **training_sections(store),
+        **document_sections(store),
     }
 
 

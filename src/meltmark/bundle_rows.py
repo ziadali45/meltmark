@@ -123,6 +123,13 @@ TABLES = {
     "supplier_audit": "supplier_audits",
     "supplier_approval": "supplier_approvals",
     "supplier_corrective_action": "supplier_corrective_actions",
+    "training_course": "training_courses",
+    "training_record": "training_records",
+    "competency_requirement": "competency_requirements",
+    "controlled_document": "controlled_documents",
+    "document_approval": "document_approvals",
+    "document_link": "document_links",
+    "document_usage": "document_usage",
 }
 
 
