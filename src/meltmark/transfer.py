@@ -27,8 +27,10 @@ from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTI
 from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.importing_quality import (
     CALIBRATION_SECTIONS,
+    DOCUMENT_SECTIONS,
     ENGINEERING_SECTIONS,
     SUPPLIER_QUALITY_SECTIONS,
+    TRAINING_SECTIONS,
     WAREHOUSE_SECTIONS,
 )
 from meltmark.importing_shop import (
@@ -301,6 +303,8 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *WAREHOUSE_SECTIONS,
     *CALIBRATION_SECTIONS,
     *SUPPLIER_QUALITY_SECTIONS,
+    *TRAINING_SECTIONS,
+    *DOCUMENT_SECTIONS,
 )
 
 
