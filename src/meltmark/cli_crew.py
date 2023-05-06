@@ -7,7 +7,9 @@ import argparse
 from typing import Any
 
 from meltmark import crew, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import REQUIRED as _REQ
+from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -29,126 +31,87 @@ def _minute_of_day(text: str) -> int:
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
     emp = group_subparsers(sub, "employee", "employees and certified skills", "employee_command")
-    add = emp.add_parser("add", help="add an employee (rate per minute)")
-    add.add_argument("--code", required=True)
-    add.add_argument("--name", required=True)
-    add.add_argument("--role", required=True, choices=specs.EMPLOYEE_ROLES)
-    add.add_argument("--rate-per-minute", required=True)
-    add.add_argument("--hired-on")
-    emp.add_parser("show", help="show one employee with skills").add_argument("code")
-    listing = emp.add_parser("list", help="list employees")
-    listing.add_argument("--role", choices=specs.EMPLOYEE_ROLES)
-    listing.add_argument("--status", choices=specs.EMPLOYEE_STATUSES)
-    status = emp.add_parser("set-status", help="activate or deactivate an employee")
-    status.add_argument("code")
-    status.add_argument("status", choices=specs.EMPLOYEE_STATUSES)
-    certify = emp.add_parser("certify", help="grant or renew a certified skill")
-    certify.add_argument("code")
-    certify.add_argument("--skill", required=True, choices=specs.SKILLS)
-    certify.add_argument("--level", type=int, default=1)
-    certify.add_argument("--until")
-
+    add_command(emp, "add", "add an employee (rate per minute)", ("--code", _REQ),
+                ("--name", _REQ),
+                ("--role", {"required": True, "choices": specs.EMPLOYEE_ROLES}),
+                ("--rate-per-minute", _REQ), "--hired-on")  # fmt: skip
+    add_command(emp, "show", "show one employee with skills", "code")
+    add_command(emp, "list", "list employees",
+                ("--role", {"choices": specs.EMPLOYEE_ROLES}),
+                ("--status", {"choices": specs.EMPLOYEE_STATUSES}))  # fmt: skip
+    add_command(emp, "set-status", "activate or deactivate an employee", "code",
+                ("status", {"choices": specs.EMPLOYEE_STATUSES}))  # fmt: skip
+    add_command(emp, "certify", "grant or renew a certified skill", "code",
+                ("--skill", {"required": True, "choices": specs.SKILLS}),
+                ("--level", {"type": int, "default": 1}), "--until")  # fmt: skip
     shift_sub = group_subparsers(sub, "shift", "shifts and rosters", "shift_command")
-    sadd = shift_sub.add_parser("add", help="add a shift (HH:MM, may wrap midnight)")
-    sadd.add_argument("--code", required=True)
-    sadd.add_argument("--name", required=True)
-    sadd.add_argument("--start", required=True)
-    sadd.add_argument("--end", required=True)
-    shift_sub.add_parser("list", help="list shifts")
-    roster = shift_sub.add_parser("roster", help="roster an employee on a shift for a date")
-    roster.add_argument("--code", required=True)
-    roster.add_argument("--employee", required=True)
-    roster.add_argument("--shift", required=True)
-    roster.add_argument("--date", required=True)
-    roster_list = shift_sub.add_parser("roster-list", help="list roster entries")
-    roster_list.add_argument("--date")
-    roster_list.add_argument("--employee")
-
+    add_command(shift_sub, "add", "add a shift (HH:MM, may wrap midnight)",
+                ("--code", _REQ), ("--name", _REQ), ("--start", _REQ), ("--end", _REQ))  # fmt: skip
+    add_command(shift_sub, "list", "list shifts")
+    add_command(shift_sub, "roster", "roster an employee on a shift for a date",
+                ("--code", _REQ), ("--employee", _REQ), ("--shift", _REQ),
+                ("--date", _REQ))  # fmt: skip
+    add_command(shift_sub, "roster-list", "list roster entries", "--date", "--employee")
     lab = group_subparsers(sub, "labour", "labour bookings and cost", "labour_command")
-    book = lab.add_parser("book", help="book minutes against a heat/order/work order/route step")
-    book.add_argument("--code", required=True)
-    book.add_argument("--employee", required=True)
-    book.add_argument("--target-kind", required=True, choices=specs.LABOUR_TARGETS)
-    book.add_argument("--target", required=True)
-    book.add_argument("--minutes", required=True, type=int)
-    book.add_argument("--date", required=True)
-    book.add_argument("--step", default="")
-    bookings = lab.add_parser("list", help="list labour bookings")
-    bookings.add_argument("--employee")
-    bookings.add_argument("--target-kind", choices=specs.LABOUR_TARGETS)
-    bookings.add_argument("--date")
-    lab.add_parser("order-cost", help="labour cost booked to an order").add_argument("order")
-    report = lab.add_parser("report", help="labour by employee and target over a range")
-    report.add_argument("--from", dest="start_date")
-    report.add_argument("--to", dest="end_date")
+    add_command(lab, "book", "book minutes against a heat/order/work order/route step",
+                ("--code", _REQ), ("--employee", _REQ),
+                ("--target-kind", {"required": True, "choices": specs.LABOUR_TARGETS}),
+                ("--target", _REQ), ("--minutes", {"required": True, "type": int}),
+                ("--date", _REQ), ("--step", _EMPTY))  # fmt: skip
+    add_command(lab, "list", "list labour bookings", "--employee",
+                ("--target-kind", {"choices": specs.LABOUR_TARGETS}), "--date")  # fmt: skip
+    add_command(lab, "order-cost", "labour cost booked to an order", "order")
+    add_command(lab, "report", "labour by employee and target over a range",
+                ("--from", {"dest": "start_date"}), ("--to", {"dest": "end_date"}))  # fmt: skip
     return {"employee": _employee, "shift": _shift, "labour": _labour}
 
 
 def _employee(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.employee_command == "add":
-        return ok(
-            crew.create_employee(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                args.role,
-                parse_cents(args.rate_per_minute),
-                hired_on=args.hired_on,
-            )
-        )
-    if args.employee_command == "show":
-        return ok(crew.get_employee(store, args.code))
-    if args.employee_command == "list":
-        return ok({"employees": crew.list_employees(store, args.role, args.status)})
-    if args.employee_command == "set-status":
-        return ok(crew.set_employee_status(store, config.actor, args.code, args.status))
-    return ok(
-        crew.certify_skill(store, config.actor, args.code, args.skill, args.level, args.until)
-    )
+    return _EMPLOYEE_ACTIONS[args.employee_command](store, config, args)
 
 
 def _shift(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.shift_command == "add":
-        return ok(
-            crew.create_shift(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                _minute_of_day(args.start),
-                _minute_of_day(args.end),
-            )
-        )
-    if args.shift_command == "list":
-        return ok({"shifts": crew.list_shifts(store)})
-    if args.shift_command == "roster":
-        return ok(
-            crew.roster_employee(
-                store, config.actor, args.code, args.employee, args.shift, args.date
-            )
-        )
-    return ok({"roster": crew.list_roster(store, args.date, args.employee)})
+    return _SHIFT_ACTIONS[args.shift_command](store, config, args)
 
 
 def _labour(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.labour_command == "book":
-        return ok(
-            crew.book_labour(
-                store,
-                config.actor,
-                args.code,
-                args.employee,
-                args.target_kind,
-                args.target,
-                args.minutes,
-                args.date,
-                step=args.step,
-            )
+    return _LABOUR_ACTIONS[args.labour_command](store, config, args)
+
+
+_EMPLOYEE_ACTIONS: dict[str, Action] = {
+    "add": lambda s, c, a: ok(
+        crew.create_employee(
+            s, c.actor, a.code, a.name, a.role, parse_cents(a.rate_per_minute), hired_on=a.hired_on
         )
-    if args.labour_command == "list":
-        bookings = crew.list_bookings(store, args.employee, args.target_kind, args.date)
-        return ok({"bookings": bookings})
-    if args.labour_command == "order-cost":
-        return ok(crew.labour_cost_for_order(store, args.order))
-    return ok(crew.labour_report(store, args.start_date, args.end_date))
+    ),
+    "show": lambda s, c, a: ok(crew.get_employee(s, a.code)),
+    "list": lambda s, c, a: ok({"employees": crew.list_employees(s, a.role, a.status)}),
+    "set-status": lambda s, c, a: ok(crew.set_employee_status(s, c.actor, a.code, a.status)),
+    "certify": lambda s, c, a: ok(
+        crew.certify_skill(s, c.actor, a.code, a.skill, a.level, a.until)
+    ),
+}
+_SHIFT_ACTIONS: dict[str, Action] = {
+    "add": lambda s, c, a: ok(
+        crew.create_shift(
+            s, c.actor, a.code, a.name, _minute_of_day(a.start), _minute_of_day(a.end)
+        )
+    ),
+    "list": lambda s, c, a: ok({"shifts": crew.list_shifts(s)}),
+    "roster": lambda s, c, a: ok(
+        crew.roster_employee(s, c.actor, a.code, a.employee, a.shift, a.date)
+    ),
+    "roster-list": lambda s, c, a: ok({"roster": crew.list_roster(s, a.date, a.employee)}),
+}
+_LABOUR_ACTIONS: dict[str, Action] = {
+    "book": lambda s, c, a: ok(
+        crew.book_labour(
+            s, c.actor, a.code, a.employee, a.target_kind, a.target, a.minutes, a.date, step=a.step
+        )
+    ),
+    "list": lambda s, c, a: ok(
+        {"bookings": crew.list_bookings(s, a.employee, a.target_kind, a.date)}
+    ),
+    "order-cost": lambda s, c, a: ok(crew.labour_cost_for_order(s, a.order)),
+    "report": lambda s, c, a: ok(crew.labour_report(s, a.start_date, a.end_date)),
+}
