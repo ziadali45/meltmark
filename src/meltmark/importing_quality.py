@@ -219,3 +219,101 @@ SUPPLIER_QUALITY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+TRAINING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "training_courses",
+        "training_course",
+        (
+            _CODE,
+            ("title", "text"),
+            ("skill", "member", specs.SKILLS, None),
+            ("validity_days", "int"),
+            ("provider", "text0"),
+            ("status", "member", specs.COURSE_STATUSES, "active"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "training_records",
+        "training_record",
+        (
+            _CODE,
+            ("employee_id", "ref", "employee", "employee_code"),
+            ("course_id", "ref", "training_course", "course_code"),
+            ("completed_on", "text"),
+            ("expires_on", "opt_text"),
+            ("result", "member", specs.TRAINING_RESULTS, "pass"),
+            ("score_bp", "opt_int"),
+            ("trainer", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "competency_requirements",
+        "competency_requirement",
+        (
+            _CODE,
+            ("operation", "member", specs.OPERATIONS, None),
+            ("course_id", "ref", "training_course", "course_code"),
+            ("status", "member", specs.COURSE_STATUSES, "active"),
+            _ACTOR,
+        ),
+    ),
+)
+
+DOCUMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "controlled_documents",
+        "controlled_document",
+        (
+            _CODE,
+            ("document_number", "text"),
+            ("revision", "text"),
+            ("title", "text"),
+            ("kind", "member", specs.DOCUMENT_KINDS, None),
+            ("status", "member", specs.DOCUMENT_STATUSES, "draft"),
+            ("owner", "text0"),
+            ("effective_from", "opt_text"),
+            ("review_due_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "document_approvals",
+        "document_approval",
+        (
+            _CODE,
+            ("document_id", "ref", "controlled_document", "document_code"),
+            ("approver", "text"),
+            ("decision", "member", specs.APPROVAL_DECISIONS, None),
+            ("decided_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "document_links",
+        "document_link",
+        (
+            _CODE,
+            ("document_id", "ref", "controlled_document", "document_code"),
+            ("link_kind", "member", specs.DOCUMENT_LINK_KINDS, None),
+            ("link_ref", "text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "document_usage",
+        "document_usage",
+        (
+            _CODE,
+            ("document_id", "ref", "controlled_document", "document_code"),
+            ("used_by", "text"),
+            ("used_on", "text"),
+            ("context", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
