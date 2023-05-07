@@ -5,8 +5,9 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import heats, orders, specs
-from meltmark.cli_common import Handler, group_subparsers, ok, parse_assignments
+from meltmark import cli_common, heats, orders, specs
+from meltmark.cli_common import REQUIRED as _REQ
+from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
@@ -14,111 +15,98 @@ from meltmark.units import parse_bp, parse_cents, parse_grams
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
     order_sub = group_subparsers(sub, "order", "casting orders", "order_command")
-    oadd = order_sub.add_parser("add", help="add an order (weight kg, price USD)")
-    oadd.add_argument("--code", required=True)
-    oadd.add_argument("--customer", required=True)
-    oadd.add_argument("--alloy", required=True)
-    oadd.add_argument("--tooling")
-    oadd.add_argument("--part", required=True)
-    oadd.add_argument("--revision", default="A")
-    oadd.add_argument("--quantity", required=True, type=int)
-    oadd.add_argument("--casting-weight-kg", required=True)
-    oadd.add_argument("--unit-price", required=True)
-    oadd.add_argument("--due-date")
-    order_sub.add_parser("show", help="show one order").add_argument("code")
-    olist = order_sub.add_parser("list", help="list orders")
-    olist.add_argument("--status", choices=specs.ORDER_STATUSES)
-    olist.add_argument("--search")
-    otrans = order_sub.add_parser("transition", help="move an order to a new status")
-    otrans.add_argument("code")
-    otrans.add_argument("status", choices=specs.ORDER_STATUSES)
-
+    add_command(order_sub, "add", "add an order (weight kg, price USD)", ("--code", _REQ),
+                ("--customer", _REQ), ("--alloy", _REQ), "--tooling", ("--part", _REQ),
+                ("--revision", {"default": "A"}),
+                ("--quantity", {"required": True, "type": int}),
+                ("--casting-weight-kg", _REQ), ("--unit-price", _REQ), "--due-date")  # fmt: skip
+    add_command(order_sub, "show", "show one order", "code")
+    add_command(order_sub, "list", "list orders",
+                ("--status", {"choices": specs.ORDER_STATUSES}), "--search")  # fmt: skip
+    add_command(order_sub, "transition", "move an order to a new status", "code",
+                ("status", {"choices": specs.ORDER_STATUSES}))  # fmt: skip
     heat_sub = group_subparsers(sub, "heat", "heats, charge, and pour outcomes", "heat_command")
-    hadd = heat_sub.add_parser("add", help="plan a heat on a furnace")
-    hadd.add_argument("--code", required=True)
-    hadd.add_argument("--furnace", required=True)
-    hadd.add_argument("--alloy", required=True)
-    heat_sub.add_parser("show", help="show one heat").add_argument("code")
-    hlist = heat_sub.add_parser("list", help="list heats")
-    hlist.add_argument("--status", choices=specs.HEAT_STATUSES)
-    hlist.add_argument("--alloy")
-    charge = heat_sub.add_parser("charge-add", help="add charge material (kg, USD per kg)")
-    charge.add_argument("code")
-    charge.add_argument("--kind", required=True, choices=specs.CHARGE_KINDS)
-    charge.add_argument("--description", required=True)
-    charge.add_argument("--mass-kg", required=True)
-    charge.add_argument("--cost-per-kg", default="0")
-    htrans = heat_sub.add_parser("transition", help="melt or cancel a heat")
-    htrans.add_argument("code")
-    htrans.add_argument("status", choices=specs.HEAT_STATUSES)
-    outcome = heat_sub.add_parser("outcome", help="record a pour (kg)")
-    outcome.add_argument("code")
-    outcome.add_argument("--poured-kg", required=True)
-    outcome.add_argument("--good-kg", required=True)
-    outcome.add_argument("--returns-kg", required=True)
-    plan = heat_sub.add_parser("plan-charge", help="split a target mass by recipe percents")
-    plan.add_argument("--total-kg", required=True)
-    plan.add_argument("recipe", nargs="+", metavar="KIND=PCT")
-
+    add_command(heat_sub, "add", "plan a heat on a furnace", ("--code", _REQ),
+                ("--furnace", _REQ), ("--alloy", _REQ))  # fmt: skip
+    add_command(heat_sub, "show", "show one heat", "code")
+    add_command(heat_sub, "list", "list heats",
+                ("--status", {"choices": specs.HEAT_STATUSES}), "--alloy")  # fmt: skip
+    add_command(heat_sub, "charge-add", "add charge material (kg, USD per kg)", "code",
+                ("--kind", {"required": True, "choices": specs.CHARGE_KINDS}),
+                ("--description", _REQ), ("--mass-kg", _REQ),
+                ("--cost-per-kg", {"default": "0"}))  # fmt: skip
+    add_command(heat_sub, "transition", "melt or cancel a heat", "code",
+                ("status", {"choices": specs.HEAT_STATUSES}))  # fmt: skip
+    add_command(heat_sub, "outcome", "record a pour (kg)", "code",
+                ("--poured-kg", _REQ), ("--good-kg", _REQ), ("--returns-kg", _REQ))  # fmt: skip
+    add_command(heat_sub, "plan-charge", "split a target mass by recipe percents",
+                ("--total-kg", _REQ),
+                ("recipe", {"nargs": "+", "metavar": "KIND=PCT"}))  # fmt: skip
     return {"order": _order, "heat": _heat}
 
 
 def _order(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.order_command == "add":
-        return ok(
-            orders.create_order(
-                store,
-                config.actor,
-                args.code,
-                args.customer,
-                args.alloy,
-                args.part,
-                args.quantity,
-                parse_grams(args.casting_weight_kg),
-                parse_cents(args.unit_price),
-                tooling_code=args.tooling,
-                revision=args.revision,
-                due_date=args.due_date,
-            )
-        )
-    if args.order_command == "show":
-        return ok(orders.get_order(store, args.code))
-    if args.order_command == "list":
-        return ok({"orders": orders.list_orders(store, args.status, args.search)})
-    return ok(orders.transition(store, config.actor, args.code, args.status))
+    return _ORDER_ACTIONS[args.order_command](store, config, args)
 
 
 def _heat(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.heat_command == "add":
-        return ok(heats.create_heat(store, config.actor, args.code, args.furnace, args.alloy))
-    if args.heat_command == "show":
-        return ok(heats.get_heat(store, args.code))
-    if args.heat_command == "list":
-        return ok({"heats": heats.list_heats(store, args.status, args.alloy)})
-    if args.heat_command == "charge-add":
-        return ok(
-            heats.add_charge(
-                store,
-                config.actor,
-                args.code,
-                args.kind,
-                args.description,
-                parse_grams(args.mass_kg),
-                parse_cents(args.cost_per_kg),
-            )
-        )
-    if args.heat_command == "transition":
-        return ok(heats.transition(store, config.actor, args.code, args.status))
-    if args.heat_command == "outcome":
-        return ok(
-            heats.record_outcome(
-                store,
-                config.actor,
-                args.code,
-                parse_grams(args.poured_kg),
-                parse_grams(args.good_kg),
-                parse_grams(args.returns_kg),
-            )
-        )
-    recipe = {kind: parse_bp(pct) for kind, pct in parse_assignments(args.recipe, "recipe").items()}
+    return _HEAT_ACTIONS[args.heat_command](store, config, args)
+
+
+def _plan_charge(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    recipe = {
+        kind: parse_bp(pct)
+        for kind, pct in cli_common.parse_assignments(args.recipe, "recipe").items()
+    }
     return ok({"plan": heats.plan_charge(parse_grams(args.total_kg), recipe)})
+
+
+_ORDER_ACTIONS: dict[str, Action] = {
+    "add": lambda s, c, a: ok(
+        orders.create_order(
+            s,
+            c.actor,
+            a.code,
+            a.customer,
+            a.alloy,
+            a.part,
+            a.quantity,
+            parse_grams(a.casting_weight_kg),
+            parse_cents(a.unit_price),
+            tooling_code=a.tooling,
+            revision=a.revision,
+            due_date=a.due_date,
+        )
+    ),
+    "show": lambda s, c, a: ok(orders.get_order(s, a.code)),
+    "list": lambda s, c, a: ok({"orders": orders.list_orders(s, a.status, a.search)}),
+    "transition": lambda s, c, a: ok(orders.transition(s, c.actor, a.code, a.status)),
+}
+_HEAT_ACTIONS: dict[str, Action] = {
+    "add": lambda s, c, a: ok(heats.create_heat(s, c.actor, a.code, a.furnace, a.alloy)),
+    "show": lambda s, c, a: ok(heats.get_heat(s, a.code)),
+    "list": lambda s, c, a: ok({"heats": heats.list_heats(s, a.status, a.alloy)}),
+    "charge-add": lambda s, c, a: ok(
+        heats.add_charge(
+            s,
+            c.actor,
+            a.code,
+            a.kind,
+            a.description,
+            parse_grams(a.mass_kg),
+            parse_cents(a.cost_per_kg),
+        )
+    ),
+    "transition": lambda s, c, a: ok(heats.transition(s, c.actor, a.code, a.status)),
+    "outcome": lambda s, c, a: ok(
+        heats.record_outcome(
+            s,
+            c.actor,
+            a.code,
+            parse_grams(a.poured_kg),
+            parse_grams(a.good_kg),
+            parse_grams(a.returns_kg),
+        )
+    ),
+    "plan-charge": _plan_charge,
+}
