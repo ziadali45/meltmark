@@ -6,127 +6,67 @@ import argparse
 from typing import Any
 
 from meltmark import goods_receipts, purchasing, specs, supplier_reports, suppliers
-from meltmark.cli_common import Handler, group_subparsers, ok, parse_assignments
+from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import REQUIRED as _REQ
+from meltmark.cli_common import (
+    Action,
+    Handler,
+    add_command,
+    group_subparsers,
+    ok,
+    parse_assignments,
+)
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    supplier_sub = group_subparsers(
-        sub, "supplier", "charge-material suppliers", "supplier_command"
-    )
-    sadd = supplier_sub.add_parser("add", help="add a supplier")
-    sadd.add_argument("--code", required=True)
-    sadd.add_argument("--name", required=True)
-    sadd.add_argument("--contact", default="")
-    sadd.add_argument("--lead-time-days", type=int, default=0)
-    sadd.add_argument("--payment-terms-days", type=int, default=0)
-    supplier_sub.add_parser("show", help="show one supplier").add_argument("code")
-    slist = supplier_sub.add_parser("list", help="list suppliers")
-    slist.add_argument("--status", choices=specs.SUPPLIER_STATUSES)
-    slist.add_argument("--search")
-    sstatus = supplier_sub.add_parser("set-status", help="activate or deactivate a supplier")
-    sstatus.add_argument("code")
-    sstatus.add_argument("status", choices=specs.SUPPLIER_STATUSES)
-    performance = supplier_sub.add_parser("performance", help="spend and lead-time report")
-    performance.add_argument("--since")
-    performance.add_argument("--until")
-
-    purchase_sub = group_subparsers(
-        sub, "purchase", "purchase orders and goods receipt", "purchase_command"
-    )
-    padd = purchase_sub.add_parser("add", help="draft a purchase order")
-    padd.add_argument("--code", required=True)
-    padd.add_argument("--supplier", required=True)
-    padd.add_argument("--expected-date")
-    padd.add_argument("--notes", default="")
-    line = purchase_sub.add_parser("line-add", help="add an order line (kg, USD per kg)")
-    line.add_argument("code")
-    line.add_argument("--kind", required=True, choices=specs.MATERIAL_KINDS)
-    line.add_argument("--mass-kg", required=True)
-    line.add_argument("--cost-per-kg", default="0")
-    line.add_argument("--grade", default="")
-    line.add_argument("--alloy")
-    line.add_argument("--delivery-date")
-    purchase_sub.add_parser("show", help="show one purchase order").add_argument("code")
-    plist = purchase_sub.add_parser("list", help="list purchase orders")
-    plist.add_argument("--status", choices=specs.PURCHASE_ORDER_STATUSES)
-    plist.add_argument("--supplier")
-    send = purchase_sub.add_parser("send", help="send a draft purchase order")
-    send.add_argument("code")
-    send.add_argument("--at")
-    purchase_sub.add_parser("cancel", help="cancel before any receipt").add_argument("code")
-    receive = purchase_sub.add_parser("receive", help="receive goods into a material lot (kg)")
-    receive.add_argument("code", help="purchase order code")
-    receive.add_argument("--line", required=True, type=int)
-    receive.add_argument("--receipt-code", required=True)
-    receive.add_argument("--lot-code", required=True)
-    receive.add_argument("--mass-kg", required=True)
-    receive.add_argument("--cert-ref", default="")
-    receive.add_argument("--chemistry", nargs="*", metavar="ELEMENT=PCT", default=[])
-    receive.add_argument("--reorder-kg", default="0")
-    receive.add_argument("--at")
-    receipts = purchase_sub.add_parser("receipts", help="list goods receipts")
-    receipts.add_argument("--purchase-order")
+    supplier_sub = group_subparsers(sub, "supplier", "charge-material suppliers",
+                                    "supplier_command")  # fmt: skip
+    add_command(supplier_sub, "add", "add a supplier", ("--code", _REQ), ("--name", _REQ),
+                ("--contact", _EMPTY), ("--lead-time-days", {"type": int, "default": 0}),
+                ("--payment-terms-days", {"type": int, "default": 0}))  # fmt: skip
+    add_command(supplier_sub, "show", "show one supplier", "code")
+    add_command(supplier_sub, "list", "list suppliers",
+                ("--status", {"choices": specs.SUPPLIER_STATUSES}), "--search")  # fmt: skip
+    add_command(supplier_sub, "set-status", "activate or deactivate a supplier", "code",
+                ("status", {"choices": specs.SUPPLIER_STATUSES}))  # fmt: skip
+    add_command(supplier_sub, "performance", "spend and lead-time report",
+                "--since", "--until")  # fmt: skip
+    purchase_sub = group_subparsers(sub, "purchase", "purchase orders and goods receipt",
+                                    "purchase_command")  # fmt: skip
+    add_command(purchase_sub, "add", "draft a purchase order", ("--code", _REQ),
+                ("--supplier", _REQ), "--expected-date", ("--notes", _EMPTY))  # fmt: skip
+    add_command(purchase_sub, "line-add", "add an order line (kg, USD per kg)", "code",
+                ("--kind", {"required": True, "choices": specs.MATERIAL_KINDS}),
+                ("--mass-kg", _REQ), ("--cost-per-kg", {"default": "0"}),
+                ("--grade", _EMPTY), "--alloy", "--delivery-date")  # fmt: skip
+    add_command(purchase_sub, "show", "show one purchase order", "code")
+    add_command(purchase_sub, "list", "list purchase orders",
+                ("--status", {"choices": specs.PURCHASE_ORDER_STATUSES}),
+                "--supplier")  # fmt: skip
+    add_command(purchase_sub, "send", "send a draft purchase order", "code", "--at")
+    add_command(purchase_sub, "cancel", "cancel before any receipt", "code")
+    add_command(purchase_sub, "receive", "receive goods into a material lot (kg)",
+                ("code", {"help": "purchase order code"}),
+                ("--line", {"required": True, "type": int}), ("--receipt-code", _REQ),
+                ("--lot-code", _REQ), ("--mass-kg", _REQ), ("--cert-ref", _EMPTY),
+                ("--chemistry", {"nargs": "*", "metavar": "ELEMENT=PCT", "default": []}),
+                ("--reorder-kg", {"default": "0"}), "--at")  # fmt: skip
+    add_command(purchase_sub, "receipts", "list goods receipts", "--purchase-order")
     return {"supplier": _supplier, "purchase": _purchase}
 
 
 def _supplier(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.supplier_command == "add":
-        return ok(
-            suppliers.create_supplier(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                args.contact,
-                args.lead_time_days,
-                args.payment_terms_days,
-            )
-        )
-    if args.supplier_command == "show":
-        return ok(suppliers.get_supplier(store, args.code))
-    if args.supplier_command == "list":
-        return ok({"suppliers": suppliers.list_suppliers(store, args.status, args.search)})
-    if args.supplier_command == "performance":
-        return ok(supplier_reports.supplier_performance(store, args.since, args.until))
-    return ok(suppliers.set_supplier_status(store, config.actor, args.code, args.status))
+    return _SUPPLIER_ACTIONS[args.supplier_command](store, config, args)
 
 
 def _purchase(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    command = args.purchase_command
-    if command == "add":
-        return ok(
-            purchasing.create_purchase_order(
-                store, config.actor, args.code, args.supplier, args.expected_date, args.notes
-            )
-        )
-    if command == "line-add":
-        return ok(
-            purchasing.add_po_line(
-                store,
-                config.actor,
-                args.code,
-                args.kind,
-                parse_grams(args.mass_kg),
-                parse_cents(args.cost_per_kg),
-                grade=args.grade,
-                alloy_code=args.alloy,
-                delivery_date=args.delivery_date,
-            )
-        )
-    if command == "show":
-        return ok(purchasing.get_purchase_order(store, args.code))
-    if command == "list":
-        orders = purchasing.list_purchase_orders(store, args.status, args.supplier)
-        return ok({"purchase_orders": orders})
-    if command == "send":
-        return ok(purchasing.send_purchase_order(store, config.actor, args.code, args.at))
-    if command == "cancel":
-        return ok(purchasing.cancel_purchase_order(store, config.actor, args.code))
-    if command == "receipts":
-        return ok({"receipts": goods_receipts.list_receipts(store, args.purchase_order)})
+    return _PURCHASE_ACTIONS[args.purchase_command](store, config, args)
+
+
+def _receive(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
     chemistry = {
         element: parse_bp(pct)
         for element, pct in parse_assignments(args.chemistry, "chemistry").items()
@@ -146,3 +86,42 @@ def _purchase(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
             at=args.at,
         )
     )
+
+
+_SUPPLIER_ACTIONS: dict[str, Action] = {
+    "add": lambda s, c, a: ok(
+        suppliers.create_supplier(
+            s, c.actor, a.code, a.name, a.contact, a.lead_time_days, a.payment_terms_days
+        )
+    ),
+    "show": lambda s, c, a: ok(suppliers.get_supplier(s, a.code)),
+    "list": lambda s, c, a: ok({"suppliers": suppliers.list_suppliers(s, a.status, a.search)}),
+    "performance": lambda s, c, a: ok(supplier_reports.supplier_performance(s, a.since, a.until)),
+    "set-status": lambda s, c, a: ok(suppliers.set_supplier_status(s, c.actor, a.code, a.status)),
+}
+_PURCHASE_ACTIONS: dict[str, Action] = {
+    "add": lambda s, c, a: ok(
+        purchasing.create_purchase_order(s, c.actor, a.code, a.supplier, a.expected_date, a.notes)
+    ),
+    "line-add": lambda s, c, a: ok(
+        purchasing.add_po_line(
+            s,
+            c.actor,
+            a.code,
+            a.kind,
+            parse_grams(a.mass_kg),
+            parse_cents(a.cost_per_kg),
+            grade=a.grade,
+            alloy_code=a.alloy,
+            delivery_date=a.delivery_date,
+        )
+    ),
+    "show": lambda s, c, a: ok(purchasing.get_purchase_order(s, a.code)),
+    "list": lambda s, c, a: ok(
+        {"purchase_orders": purchasing.list_purchase_orders(s, a.status, a.supplier)}
+    ),
+    "send": lambda s, c, a: ok(purchasing.send_purchase_order(s, c.actor, a.code, a.at)),
+    "cancel": lambda s, c, a: ok(purchasing.cancel_purchase_order(s, c.actor, a.code)),
+    "receipts": lambda s, c, a: ok({"receipts": goods_receipts.list_receipts(s, a.purchase_order)}),
+    "receive": _receive,
+}
