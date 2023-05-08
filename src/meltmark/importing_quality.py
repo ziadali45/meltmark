@@ -317,3 +317,49 @@ DOCUMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+ENVIRONMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "waste_records",
+        "waste_record",
+        (
+            _CODE,
+            ("stream", "member", specs.WASTE_STREAMS, None),
+            ("quantity_g", "int"),
+            ("disposal_method", "member", specs.DISPOSAL_METHODS, None),
+            ("disposal_cost_cents", "int0"),
+            ("contractor", "text0"),
+            ("manifest_ref", "text0"),
+            ("recorded_on", "text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "utility_readings",
+        "utility_reading",
+        (
+            _CODE,
+            ("utility", "member", specs.UTILITIES, None),
+            ("quantity_milli", "int"),
+            ("unit", "text"),
+            ("period_start", "text"),
+            ("period_end", "text"),
+            ("cost_cents", "int0"),
+            ("meter", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "environmental_targets",
+        "environmental_target",
+        (
+            _CODE,
+            ("metric", "text"),
+            ("limit_milli", "int"),
+            ("unit", "text0"),
+            ("period", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
