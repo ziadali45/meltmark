@@ -140,3 +140,21 @@ def document_sections(store: Store) -> dict[str, Any]:
             "JOIN controlled_documents d ON d.id = u.document_id ORDER BY u.code"
         ),
     }
+
+
+def environment_sections(store: Store) -> dict[str, Any]:
+    return {
+        "waste_records": store.rows(
+            "SELECT code, stream, quantity_g, disposal_method, disposal_cost_cents, "
+            "contractor, manifest_ref, recorded_on, actor, created_at "
+            "FROM waste_records ORDER BY code"
+        ),
+        "utility_readings": store.rows(
+            "SELECT code, utility, quantity_milli, unit, period_start, period_end, "
+            "cost_cents, meter, actor, created_at FROM utility_readings ORDER BY code"
+        ),
+        "environmental_targets": store.rows(
+            "SELECT code, metric, limit_milli, unit, period, actor, created_at "
+            "FROM environmental_targets ORDER BY code"
+        ),
+    }
