@@ -11,8 +11,20 @@ from meltmark.transfer import import_bundle
 from seed import ACTOR
 
 
+def _fresh(tmp_path: Path) -> Store:
+    """A clean database to restore the bundle into."""
+    return Store(tmp_path / "fresh.db")
+
+
+def _round_trip(foundry: Store, fresh: Store) -> dict:
+    """Export and re-import, asserting a clean partial-free result."""
+    result = import_bundle(fresh, ACTOR, export_bundle(foundry))
+    assert result["errors"] == [], result["errors"]
+    return result
+
+
 def test_engineering_warehouse_round_trip(foundry: Store, tmp_path: Path) -> None:
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = _fresh(tmp_path)
     engineering.register_revision(foundry, ACTOR, "REV-PH100-A", "PH-100", "A")
     engineering.activate_revision(foundry, ACTOR, "REV-PH100-A", effective_from="2026-11-01")
     change = engineering.create_change(
@@ -46,7 +58,7 @@ def test_engineering_warehouse_round_trip(foundry: Store, tmp_path: Path) -> Non
 def test_calibration_supplier_round_trip(foundry: Store, tmp_path: Path) -> None:
     from meltmark import calibration, supplier_quality, suppliers
 
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = _fresh(tmp_path)
     calibration.register_instrument(
         foundry, ACTOR, "PYR-1", "Pouring pyrometer", "pyrometer", 5000, 90, unit="C"
     )
@@ -64,12 +76,36 @@ def test_calibration_supplier_round_trip(foundry: Store, tmp_path: Path) -> None
     supplier_quality.open_corrective_action(
         foundry, ACTOR, "CAR-1", "SUP-1", "Wet scrap", "moisture over limit", owner="sam"
     )
-    bundle = export_bundle(foundry)
-    result = import_bundle(fresh, ACTOR, bundle)
-    assert result["errors"] == [], result["errors"]
+    result = _round_trip(foundry, fresh)
     assert result["imported"]["calibrations"] == 1
     assert result["imported"]["supplier_approvals"] == 1
     instrument = calibration.get_instrument(fresh, "PYR-1")
     assert instrument["status"] == "active" and instrument["next_due_on"] is not None
     approval = supplier_quality.get_approval(fresh, "APR-S1")
     assert approval["supplier_code"] == "SUP-1"
+
+
+def test_training_document_round_trip(foundry: Store, tmp_path: Path) -> None:
+    from meltmark import crew, documents, training
+
+    fresh = _fresh(tmp_path)
+    crew.create_employee(foundry, ACTOR, "EMP-1", "Lee", "fettler", 120)
+    training.create_course(foundry, ACTOR, "CRS-GRIND", "Grinding safety", "inspection", 365)
+    training.record_training(
+        foundry, ACTOR, "TRN-1", "EMP-1", "CRS-GRIND", completed_on="2026-12-01"
+    )
+    training.require_course_for_operation(foundry, ACTOR, "REQ-1", "grinding", "CRS-GRIND")
+    documents.create_document(
+        foundry, ACTOR, "WI-1", "WI-GRIND", "A", "Grinding instruction",
+        "work_instruction", owner="sam",
+    )  # fmt: skip
+    documents.approve_document(foundry, ACTOR, "WI-1", "lee", "APR-1")
+    documents.link_document(foundry, ACTOR, "LNK-1", "WI-1", "route_step", "grinding")
+    documents.record_usage(foundry, ACTOR, "USE-1", "WI-1", "lee")
+    result = _round_trip(foundry, fresh)
+    assert result["imported"]["training_records"] == 1
+    assert result["imported"]["document_usage"] == 1
+    record = training.get_training_record(fresh, "TRN-1")
+    assert record["employee_code"] == "EMP-1" and record["expires_on"] is not None
+    current = documents.current_document(fresh, "WI-GRIND")
+    assert current is not None and current["code"] == "WI-1"
