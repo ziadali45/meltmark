@@ -130,6 +130,9 @@ TABLES = {
     "document_approval": "document_approvals",
     "document_link": "document_links",
     "document_usage": "document_usage",
+    "waste_record": "waste_records",
+    "utility_reading": "utility_readings",
+    "environmental_target": "environmental_targets",
 }
 
 

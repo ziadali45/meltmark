@@ -18,6 +18,7 @@ from meltmark.exporting_quality import (
     calibration_sections,
     document_sections,
     engineering_sections,
+    environment_sections,
     supplier_quality_sections,
     training_sections,
     warehouse_sections,
@@ -117,6 +118,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **supplier_quality_sections(store),
         **training_sections(store),
         **document_sections(store),
+        **environment_sections(store),
     }
 
 
