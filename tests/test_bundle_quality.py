@@ -109,3 +109,24 @@ def test_training_document_round_trip(foundry: Store, tmp_path: Path) -> None:
     assert record["employee_code"] == "EMP-1" and record["expires_on"] is not None
     current = documents.current_document(fresh, "WI-GRIND")
     assert current is not None and current["code"] == "WI-1"
+
+
+def test_environment_round_trip(foundry: Store, tmp_path: Path) -> None:
+    from meltmark import environment
+
+    fresh = _fresh(tmp_path)
+    environment.record_waste(
+        foundry, ACTOR, "WST-1", "slag", 2_500_000, "contractor",
+        disposal_cost_cents=12_500, recorded_on="2026-12-10",
+    )  # fmt: skip
+    environment.record_utility(
+        foundry, ACTOR, "UTL-1", "water", 45_000_000, "litre",
+        "2026-12-01", "2026-12-31", meter="W-MAIN",
+    )  # fmt: skip
+    environment.set_target(foundry, ACTOR, "TGT-1", "slag", 2_000_000, unit="g")
+    result = _round_trip(foundry, fresh)
+    assert result["imported"]["waste_records"] == 1
+    assert result["imported"]["environmental_targets"] == 1
+    report = environment.environmental_report(fresh, "2026-12-01", "2026-12-31")
+    assert report["total_waste_g"] == 2_500_000
+    assert report["targets_breached"] == ["slag"]
