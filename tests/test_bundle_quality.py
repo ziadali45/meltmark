@@ -130,3 +130,12 @@ def test_environment_round_trip(foundry: Store, tmp_path: Path) -> None:
     report = environment.environmental_report(fresh, "2026-12-01", "2026-12-31")
     assert report["total_waste_g"] == 2_500_000
     assert report["targets_breached"] == ["slag"]
+
+
+def test_older_bundle_imports_with_empty_quality_sections(tmp_path: Path) -> None:
+    fresh = _fresh(tmp_path)
+    result = import_bundle(fresh, ACTOR, {"version": 5, "audit": []})
+    assert result["errors"] == [] and result["imported"]["part_revisions"] == 0
+    assert result["imported"]["waste_records"] == 0
+    bundle = export_bundle(fresh)
+    assert bundle["version"] == 6 and bundle["controlled_documents"] == []
