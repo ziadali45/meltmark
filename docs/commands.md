@@ -486,7 +486,7 @@ completion and summarised by `work overdue`.
 
 ## Bundles
 
-`export` writes a version 5 JSON bundle covering reference data, orders,
+`export` writes a version 6 JSON bundle covering reference data, orders,
 heats, production (molds, cores, ladles, pours, lots and route steps),
 treatment, inspection and nonconformances, charge-material inventory,
 energy, maintenance, rate cards, quotations, suppliers, purchase orders
@@ -498,8 +498,14 @@ repairs, dimensions and usage, core machines, recipes, production,
 issues and assembly checks, refractory materials, furnace campaigns,
 consumption, lining and power readings, SPC series and points, count
 sessions, lines, schedules and inventory adjustments, standard costs
-and cost rates, and the audit trail — all by business
-code, never row ids. `import` also accepts version 1, 2, 3 and 4 bundles;
+and cost rates, part revisions and engineering changes, warehouse bins,
+finished stock, movements and dispatch staging, instruments and
+calibrations, supplier audits, approvals and corrective actions,
+training courses, records and competency requirements, controlled
+documents with approvals, links and usage, waste records, utility
+readings and environmental targets, and the audit trail — all by
+business code, never row ids. `import` also accepts version 1, 2, 3, 4
+and 5 bundles;
 sections they do not carry import as empty. Import runs in one
 transaction with a savepoint per row: good rows land, bad rows are
 reported by section and index, and any rejection makes the import partial
