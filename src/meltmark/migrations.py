@@ -1418,4 +1418,22 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON utility_readings (utility, period_start, period_end);
         """,
     ),
+    (
+        36,
+        """
+        CREATE TABLE recall_drills (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            scope_kind TEXT NOT NULL, scope_ref TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            started_at TEXT NOT NULL, completed_at TEXT,
+            affected_customers INTEGER NOT NULL DEFAULT 0,
+            quantity_shipped INTEGER NOT NULL DEFAULT 0,
+            quantity_stocked INTEGER NOT NULL DEFAULT 0,
+            quantity_unaccounted INTEGER NOT NULL DEFAULT 0,
+            findings TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_recall_drills_scope
+            ON recall_drills (scope_kind, scope_ref);
+        """,
+    ),
 )

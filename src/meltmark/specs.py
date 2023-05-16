@@ -347,6 +347,12 @@ WASTE_STREAMS = ("slag", "dust", "sand_waste", "scrap_metal", "oil", "refractory
 DISPOSAL_METHODS = ("landfill", "recycle", "contractor", "reuse", "treatment")
 UTILITIES = ("water", "compressed_air", "electricity", "gas")
 
+# Traceability and recall drills: a drill traces one lot, heat or
+# material lot forward to customers and reconciles shipped, stocked
+# and scrapped quantities against what was made.
+RECALL_SCOPES = ("lot", "heat", "material_lot")
+RECALL_STATUSES = ("open", "completed", "failed")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
