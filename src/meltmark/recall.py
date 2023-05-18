@@ -9,8 +9,8 @@ be accounted for is reported as unaccounted, never assumed scrapped."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import NotFoundError
-from meltmark.store import Store
+from meltmark.errors import ConflictError, NotFoundError
+from meltmark.store import Store, utc_now
 
 
 def _lots_where(store: Store, clause: str, params: tuple[Any, ...]) -> list[dict[str, Any]]:
@@ -112,4 +112,112 @@ def recall_scope(store: Store, scope_kind: str, scope_ref: str) -> dict[str, Any
         "finished_stock": stock,
         "returns": returns,
         "reconciliation": _reconcile(lots, shipments, stock),
+    }
+
+
+def start_drill(
+    store: Store,
+    actor: str | None,
+    code: str,
+    scope_kind: str,
+    scope_ref: str,
+    started_at: str | None = None,
+) -> dict[str, Any]:
+    """Open a mock-recall drill against a scope that must resolve to
+    real lots; the clock starts at the recorded start time."""
+    from meltmark.units import clean_code, parse_moment
+
+    code = clean_code(code, "drill code")
+    kind = specs.check_member(scope_kind, specs.RECALL_SCOPES, "recall scope")
+    recall_scope(store, kind, scope_ref)
+    started = parse_moment(started_at, "started at") if started_at else None
+    with store.audited(actor, "recall_drill_start", "recall_drill", code) as entry:
+        entry.detail = f"{kind} {scope_ref.strip()}"
+        store.insert_unique(
+            "INSERT INTO recall_drills (code, scope_kind, scope_ref, started_at, "
+            "actor, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                code, kind, scope_ref.strip(),
+                started.isoformat() if started else utc_now(), entry.actor, utc_now(),
+            ),
+            "recall drill",
+            code,
+        )  # fmt: skip
+    return get_drill(store, code)
+
+
+def get_drill(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT * FROM recall_drills WHERE code = ?", code, "recall drill", "drill code"
+    )
+    if row["completed_at"]:
+        from meltmark.units import parse_moment
+
+        started = parse_moment(row["started_at"], "started at")
+        completed = parse_moment(row["completed_at"], "completed at")
+        row["elapsed_minutes"] = int((completed - started).total_seconds() // 60)
+    else:
+        row["elapsed_minutes"] = None
+    return row
+
+
+def list_drills(store: Store, status: str | None = None) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        "SELECT code FROM recall_drills",
+        [specs.member_filter("status = ?", status, specs.RECALL_STATUSES, "status")],
+        "started_at, code",
+    )
+    return [get_drill(store, row["code"]) for row in rows]
+
+
+def complete_drill(
+    store: Store,
+    actor: str | None,
+    code: str,
+    findings: str = "",
+    completed_at: str | None = None,
+) -> dict[str, Any]:
+    """Close a drill with the reconciliation counted at completion.
+    Any unaccounted quantity fails the drill: a mock recall that
+    cannot find every casting has found a real gap."""
+    from meltmark.units import parse_moment
+
+    with store.audited(actor, "recall_drill_complete", "recall_drill", code) as entry:
+        drill = get_drill(store, code)
+        if drill["status"] != "open":
+            raise ConflictError(f"drill {drill['code']} is {drill['status']}, not open")
+        scope = recall_scope(store, drill["scope_kind"], drill["scope_ref"])
+        recon = scope["reconciliation"]
+        status = "failed" if recon["quantity_unaccounted"] else "completed"
+        completed = parse_moment(completed_at, "completed at") if completed_at else None
+        entry.code = drill["code"]
+        entry.detail = f"{status} unaccounted={recon['quantity_unaccounted']}"
+        store.conn.execute(
+            "UPDATE recall_drills SET status = ?, completed_at = ?, "
+            "affected_customers = ?, quantity_shipped = ?, quantity_stocked = ?, "
+            "quantity_unaccounted = ?, findings = ? WHERE id = ?",
+            (
+                status, completed.isoformat() if completed else utc_now(),
+                len(recon["affected_customers"]), recon["quantity_shipped"],
+                recon["quantity_stocked"] + recon["quantity_quarantined"],
+                recon["quantity_unaccounted"], findings.strip(), drill["id"],
+            ),
+        )  # fmt: skip
+    return get_drill(store, code)
+
+
+def recall_report(store: Store) -> dict[str, Any]:
+    """Drill history: pass rate, slowest completion, open drills."""
+    drills = list_drills(store)
+    completed = [d for d in drills if d["status"] in ("completed", "failed")]
+    passed = [d for d in drills if d["status"] == "completed"]
+    elapsed = [d["elapsed_minutes"] for d in completed if d["elapsed_minutes"] is not None]
+    return {
+        "drills_total": len(drills),
+        "open": [d["code"] for d in drills if d["status"] == "open"],
+        "completed": len(passed),
+        "failed": [d["code"] for d in drills if d["status"] == "failed"],
+        "pass_rate_bp": len(passed) * 10_000 // len(completed) if completed else None,
+        "slowest_minutes": max(elapsed) if elapsed else None,
+        "last_drill_on": drills[-1]["started_at"] if drills else None,
     }
