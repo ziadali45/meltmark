@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (410)
+## Commands (415)
 
 | Command | Purpose |
 | --- | --- |
@@ -437,6 +437,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `environment utility-list [--utility] [--since]` | List utility readings |
 | `environment target-set --code --metric --limit [--unit] [--period]` | State an environmental target |
 | `environment report --since --until` | Environmental report for a period |
+| `recall scope SCOPE_KIND SCOPE_REF` | Forward trace and reconciliation for a scope |
+| `recall drill-start --code --scope-kind --scope-ref [--started-at]` | Open a mock-recall drill |
+| `recall drill-complete CODE [--findings] [--completed-at]` | Close a drill with reconciliation |
+| `recall drill-list [--status]` | List recall drills |
+| `recall report` | Recall drill history and pass rate |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
