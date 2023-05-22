@@ -133,6 +133,7 @@ TABLES = {
     "waste_record": "waste_records",
     "utility_reading": "utility_readings",
     "environmental_target": "environmental_targets",
+    "recall_drill": "recall_drills",
 }
 
 

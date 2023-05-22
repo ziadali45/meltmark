@@ -363,3 +363,25 @@ ENVIRONMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+RECALL_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "recall_drills",
+        "recall_drill",
+        (
+            _CODE,
+            ("scope_kind", "member", specs.RECALL_SCOPES, None),
+            ("scope_ref", "text"),
+            ("status", "member", specs.RECALL_STATUSES, "open"),
+            ("started_at", "text"),
+            ("completed_at", "opt_text"),
+            ("affected_customers", "int0"),
+            ("quantity_shipped", "int0"),
+            ("quantity_stocked", "int0"),
+            ("quantity_unaccounted", "int0"),
+            ("findings", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
