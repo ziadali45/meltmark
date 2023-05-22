@@ -158,3 +158,14 @@ def environment_sections(store: Store) -> dict[str, Any]:
             "FROM environmental_targets ORDER BY code"
         ),
     }
+
+
+def recall_sections(store: Store) -> dict[str, Any]:
+    return {
+        "recall_drills": store.rows(
+            "SELECT code, scope_kind, scope_ref, status, started_at, completed_at, "
+            "affected_customers, quantity_shipped, quantity_stocked, "
+            "quantity_unaccounted, findings, actor, created_at "
+            "FROM recall_drills ORDER BY code"
+        ),
+    }
