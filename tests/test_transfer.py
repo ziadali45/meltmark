@@ -150,6 +150,7 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "waste_records": 0,
             "utility_readings": 0,
             "environmental_targets": 0,
+            "recall_drills": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
