@@ -353,6 +353,14 @@ UTILITIES = ("water", "compressed_air", "electricity", "gas")
 RECALL_SCOPES = ("lot", "heat", "material_lot")
 RECALL_STATUSES = ("open", "completed", "failed")
 
+# Process FMEA and control plans. Severity, occurrence and detection
+# are 1..10 scales; risk priority is their product and action priority
+# follows the severity-first rule stated in fmea.py.
+FMEA_STATUSES = ("draft", "approved", "superseded")
+CONTROL_PLAN_STATUSES = ("draft", "approved", "superseded")
+CONTROL_METHODS = ("measurement", "visual", "attribute", "spc", "record_review")
+REACTION_PLANS = ("stop_and_contain", "sort_and_rework", "adjust_process", "escalate")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
