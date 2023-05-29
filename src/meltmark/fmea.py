@@ -147,3 +147,130 @@ def get_item(store: Store, code: str) -> dict[str, Any]:
         "item code",
     )
     return _decorate(row)
+
+
+def list_studies(
+    store: Store, part_number: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
+    from meltmark import specs
+
+    return store.filtered(
+        "SELECT * FROM fmea_studies",
+        [
+            ("part_number = ?", part_number.strip() if part_number else None),
+            specs.member_filter("status = ?", status, specs.FMEA_STATUSES, "status"),
+        ],
+        "part_number, code",
+    )
+
+
+def close_action(
+    store: Store,
+    actor: str | None,
+    item_code: str,
+    revised_severity: int,
+    revised_occurrence: int,
+    revised_detection: int,
+) -> dict[str, Any]:
+    """Close an item's recommended action with revised scores. The
+    original scores stay on record; improvement is the difference."""
+    revised = (
+        _score(revised_severity, "revised severity"),
+        _score(revised_occurrence, "revised occurrence"),
+        _score(revised_detection, "revised detection"),
+    )
+    with store.audited(actor, "fmea_action_close", "fmea_item", item_code) as entry:
+        item = get_item(store, item_code)
+        if item["action_status"] == "done":
+            raise ConflictError(f"action for {item['code']} is already done")
+        entry.code = item["code"]
+        entry.detail = f"revised rpn {revised[0] * revised[1] * revised[2]}"
+        store.conn.execute(
+            "UPDATE fmea_items SET action_status = 'done', revised_severity = ?, "
+            "revised_occurrence = ?, revised_detection = ? WHERE id = ?",
+            (*revised, item["id"]),
+        )
+    return get_item(store, item_code)
+
+
+def approve_study(
+    store: Store,
+    actor: str | None,
+    code: str,
+    approved_by: str,
+    approved_on: str | None = None,
+) -> dict[str, Any]:
+    """Approve a study. Every high-priority item must have its action
+    closed or still owned with a future due date; approving over an
+    overdue high-risk action is refused."""
+    from meltmark.units import date_or_today
+
+    approver = clean_text(approved_by, "approved by")
+    day = date_or_today(approved_on, "approved on")
+    with store.audited(actor, "approve", "fmea_study", code) as entry:
+        study = get_study(store, code)
+        if study["status"] != "draft":
+            raise ConflictError(f"study {study['code']} is {study['status']}, not draft")
+        if not study["items"]:
+            raise ConflictError("an empty FMEA study cannot be approved")
+        if study["owner"] and approver.lower() == study["owner"].lower():
+            raise ConflictError("the study owner cannot approve their own study")
+        overdue = [
+            item["code"]
+            for item in study["items"]
+            if item["action_priority"] == "high"
+            and item["action_status"] != "done"
+            and item["action_due_on"]
+            and item["action_due_on"] < day
+        ]
+        if overdue:
+            raise ConflictError(f"overdue high-priority actions block approval: {overdue}")
+        entry.code = study["code"]
+        entry.detail = f"approved by {approver}"
+        store.conn.execute(
+            "UPDATE fmea_studies SET status = 'approved', approved_by = ?, "
+            "approved_on = ? WHERE id = ?",
+            (approver, day, study["id"]),
+        )
+        store.conn.execute(
+            "UPDATE fmea_studies SET status = 'superseded' WHERE part_number = ? "
+            "AND status = 'approved' AND id != ?",
+            (study["part_number"], study["id"]),
+        )
+    return get_study(store, code)
+
+
+def fmea_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Open high-priority actions, overdue actions and RPN movement
+    across approved and draft studies."""
+    from meltmark.units import date_or_today
+
+    day = date_or_today(as_of, "as of")
+    items = [
+        _decorate(row)
+        for row in store.rows(
+            "SELECT i.*, s.code AS study_code, s.part_number FROM fmea_items i "
+            "JOIN fmea_studies s ON s.id = i.study_id ORDER BY i.code"
+        )
+    ]
+    open_high = [
+        item["code"]
+        for item in items
+        if item["action_priority"] == "high" and item["action_status"] != "done"
+    ]
+    overdue = [
+        item["code"]
+        for item in items
+        if item["action_status"] != "done" and item["action_due_on"] and item["action_due_on"] < day
+    ]
+    return {
+        "as_of": day,
+        "studies": len(list_studies(store)),
+        "items": len(items),
+        "open_high_priority": open_high,
+        "overdue_actions": overdue,
+        "max_rpn": max((item["rpn"] for item in items), default=None),
+        "rpn_reduction": sum(
+            item["rpn"] - item["revised_rpn"] for item in items if item["revised_rpn"] is not None
+        ),
+    }
