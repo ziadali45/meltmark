@@ -402,3 +402,32 @@ def approve_control_plan(
         _mark_approved(store, "control_plans", plan, approver, day)
     return get_control_plan(store, code)
 
+
+def control_coverage(store: Store, part_number: str) -> dict[str, Any]:
+    """High-priority FMEA items for a part with no control-plan line
+    citing them: the gap between analysis and shop-floor control."""
+    items = [
+        _decorate(row)
+        for row in store.rows(
+            "SELECT i.* FROM fmea_items i JOIN fmea_studies s ON s.id = i.study_id "
+            "WHERE s.part_number = ? AND s.status = 'approved' ORDER BY i.code",
+            (part_number.strip(),),
+        )
+    ]
+    covered = {
+        int(row["fmea_item_id"])
+        for row in store.rows(
+            "SELECT l.fmea_item_id FROM control_plan_lines l "
+            "JOIN control_plans p ON p.id = l.plan_id "
+            "WHERE p.part_number = ? AND p.status = 'approved' "
+            "AND l.fmea_item_id IS NOT NULL",
+            (part_number.strip(),),
+        )
+    }
+    high = [item for item in items if item["action_priority"] == "high"]
+    return {
+        "part_number": part_number.strip(),
+        "high_priority_items": [item["code"] for item in high],
+        "covered": [item["code"] for item in high if int(item["id"]) in covered],
+        "uncovered": [item["code"] for item in high if int(item["id"]) not in covered],
+    }
