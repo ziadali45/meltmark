@@ -193,6 +193,33 @@ def close_action(
     return get_item(store, item_code)
 
 
+def _check_approvable(record: dict[str, Any], label: str, approver: str, has_content: bool) -> None:
+    """Shared approval gate for studies and control plans: draft only,
+    non-empty, and never approved by its own owner."""
+    if record["status"] != "draft":
+        raise ConflictError(f"{label} {record['code']} is {record['status']}, not draft")
+    if not has_content:
+        raise ConflictError(f"an empty {label} cannot be approved")
+    if record["owner"] and approver.lower() == record["owner"].lower():
+        raise ConflictError(f"the {label} owner cannot approve their own {label}")
+
+
+def _mark_approved(
+    store: Store, table: str, record: dict[str, Any], approver: str, day: str
+) -> None:
+    """Approve one record and supersede the part's previous approved
+    record in the same table. Table names are fixed by callers."""
+    store.conn.execute(
+        f"UPDATE {table} SET status = 'approved', approved_by = ?, approved_on = ? WHERE id = ?",
+        (approver, day, record["id"]),
+    )
+    store.conn.execute(
+        f"UPDATE {table} SET status = 'superseded' WHERE part_number = ? "
+        "AND status = 'approved' AND id != ?",
+        (record["part_number"], record["id"]),
+    )
+
+
 def approve_study(
     store: Store,
     actor: str | None,
@@ -209,12 +236,7 @@ def approve_study(
     day = date_or_today(approved_on, "approved on")
     with store.audited(actor, "approve", "fmea_study", code) as entry:
         study = get_study(store, code)
-        if study["status"] != "draft":
-            raise ConflictError(f"study {study['code']} is {study['status']}, not draft")
-        if not study["items"]:
-            raise ConflictError("an empty FMEA study cannot be approved")
-        if study["owner"] and approver.lower() == study["owner"].lower():
-            raise ConflictError("the study owner cannot approve their own study")
+        _check_approvable(study, "study", approver, bool(study["items"]))
         overdue = [
             item["code"]
             for item in study["items"]
@@ -227,16 +249,7 @@ def approve_study(
             raise ConflictError(f"overdue high-priority actions block approval: {overdue}")
         entry.code = study["code"]
         entry.detail = f"approved by {approver}"
-        store.conn.execute(
-            "UPDATE fmea_studies SET status = 'approved', approved_by = ?, "
-            "approved_on = ? WHERE id = ?",
-            (approver, day, study["id"]),
-        )
-        store.conn.execute(
-            "UPDATE fmea_studies SET status = 'superseded' WHERE part_number = ? "
-            "AND status = 'approved' AND id != ?",
-            (study["part_number"], study["id"]),
-        )
+        _mark_approved(store, "fmea_studies", study, approver, day)
     return get_study(store, code)
 
 
@@ -274,3 +287,118 @@ def fmea_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
             item["rpn"] - item["revised_rpn"] for item in items if item["revised_rpn"] is not None
         ),
     }
+
+
+def create_control_plan(
+    store: Store, actor: str | None, code: str, part_number: str,
+    title: str, revision: str = "", owner: str = "",
+) -> dict[str, Any]:  # fmt: skip
+    code = clean_code(code, "control plan code")
+    part = clean_text(part_number, "part number")
+    with store.audited(actor, "create", "control_plan", code) as entry:
+        entry.detail = f"{part} {title.strip()}"
+        store.insert_unique(
+            "INSERT INTO control_plans (code, part_number, revision, title, owner, "
+            "actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                code, part, revision.strip().upper(), clean_text(title, "plan title"),
+                owner.strip(), entry.actor, utc_now(),
+            ),
+            "control plan",
+            code,
+        )  # fmt: skip
+    return get_control_plan(store, code)
+
+
+def get_control_plan(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT * FROM control_plans WHERE code = ?", code, "control plan", "control plan code"
+    )
+    row["lines"] = store.rows(
+        "SELECT l.*, i.code AS fmea_item_code FROM control_plan_lines l "
+        "LEFT JOIN fmea_items i ON i.id = l.fmea_item_id "
+        "WHERE l.plan_id = ? ORDER BY l.process_step, l.code",
+        (row["id"],),
+    )
+    return row
+
+
+def list_control_plans(
+    store: Store, part_number: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
+    from meltmark import specs
+
+    return store.filtered(
+        "SELECT * FROM control_plans",
+        [
+            ("part_number = ?", part_number.strip() if part_number else None),
+            specs.member_filter("status = ?", status, specs.CONTROL_PLAN_STATUSES, "status"),
+        ],
+        "part_number, code",
+    )
+
+
+def add_control_line(
+    store: Store,
+    actor: str | None,
+    code: str,
+    plan_code: str,
+    process_step: str,
+    characteristic: str,
+    specification: str,
+    method: str,
+    sample_size: int = 1,
+    frequency: str = "",
+    reaction_plan: str = "stop_and_contain",
+    fmea_item_code: str | None = None,
+) -> dict[str, Any]:
+    """Add one control line. A line may cite the FMEA item it controls,
+    so coverage of high-priority failure modes can be audited."""
+    from meltmark import specs
+    from meltmark.units import require_positive
+
+    code = clean_code(code, "control line code")
+    method = specs.check_member(method, specs.CONTROL_METHODS, "control method")
+    reaction = specs.check_member(reaction_plan, specs.REACTION_PLANS, "reaction plan")
+    require_positive(sample_size, "sample size")
+    with store.audited(actor, "control_line", "control_plan", plan_code) as entry:
+        plan = get_control_plan(store, plan_code)
+        if plan["status"] != "draft":
+            raise ConflictError(f"control plan {plan['code']} is {plan['status']}, not draft")
+        item_id = get_item(store, fmea_item_code)["id"] if fmea_item_code else None
+        entry.code = plan["code"]
+        entry.detail = f"{process_step}: {characteristic}"
+        store.insert_unique(
+            "INSERT INTO control_plan_lines (code, plan_id, process_step, characteristic, "
+            "specification, method, sample_size, frequency, reaction_plan, fmea_item_id, "
+            "actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code, plan["id"], clean_text(process_step, "process step"),
+                clean_text(characteristic, "characteristic"),
+                clean_text(specification, "specification"), method, sample_size,
+                frequency.strip(), reaction, item_id, entry.actor, utc_now(),
+            ),
+            "control plan line",
+            code,
+        )  # fmt: skip
+    return get_control_plan(store, plan_code)
+
+
+def approve_control_plan(
+    store: Store, actor: str | None, code: str,
+    approved_by: str, approved_on: str | None = None,
+) -> dict[str, Any]:  # fmt: skip
+    """Approve a control plan, superseding the part's previous plan.
+    An empty plan, or approval by its owner, is refused."""
+    from meltmark.units import date_or_today
+
+    approver = clean_text(approved_by, "approved by")
+    day = date_or_today(approved_on, "approved on")
+    with store.audited(actor, "approve", "control_plan", code) as entry:
+        plan = get_control_plan(store, code)
+        _check_approvable(plan, "control plan", approver, bool(plan["lines"]))
+        entry.code = plan["code"]
+        entry.detail = f"approved by {approver}"
+        _mark_approved(store, "control_plans", plan, approver, day)
+    return get_control_plan(store, code)
+
