@@ -33,3 +33,26 @@ def test_pack_with_lot(store: Store) -> None:
     packaging.create_pack_spec(store, ACTOR, "PK-1", "PH-100", "box", 4)
     unit = packaging.pack_unit(store, ACTOR, "PU-1", "PK-1", 4, "LBL-1", lot_code="LOT-1")
     assert unit["lot_code"] == "LOT-1"
+
+
+def test_label_check_gates_sealing(foundry: Store) -> None:
+    packaging.create_pack_spec(foundry, ACTOR, "PK-1", "PH-100", "crate", 4)
+    packaging.pack_unit(foundry, ACTOR, "PU-1", "PK-1", 4, "LBL-001")
+    with pytest.raises(ConflictError, match="no matching label check"):
+        packaging.seal_unit(foundry, ACTOR, "PU-1")
+    bad = packaging.check_label(foundry, ACTOR, "LC-1", "PU-1", scanned_serial="LBL-999")
+    assert bad["result"] == "mismatch"
+    with pytest.raises(ConflictError, match="no matching label check"):
+        packaging.seal_unit(foundry, ACTOR, "PU-1")
+    good = packaging.check_label(
+        foundry, ACTOR, "LC-2", "PU-1", scanned_serial="lbl-001", checked_by="lee"
+    )
+    assert good["result"] == "match"
+    sealed = packaging.seal_unit(foundry, ACTOR, "PU-1")
+    assert sealed["status"] == "sealed"
+    dispatched = packaging.dispatch_unit(foundry, ACTOR, "PU-1", "SH-1")
+    assert dispatched["status"] == "dispatched"
+    report = packaging.packaging_report(foundry)
+    assert report["by_status"] == {"dispatched": 1}
+    assert report["label_checks"] == {"match": 1, "mismatch": 1}
+    assert packaging.list_packed_units(foundry, status="dispatched")[0]["code"] == "PU-1"
