@@ -144,3 +144,130 @@ def get_packed_unit(store: Store, code: str) -> dict[str, Any]:
         (row["id"],),
     )
     return row
+
+
+def list_packed_units(
+    store: Store, status: str | None = None, lot_code: str | None = None
+) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        "SELECT u.code FROM packed_units u LEFT JOIN lots l ON l.id = u.lot_id",
+        [
+            specs.member_filter("u.status = ?", status, specs.PACK_STATUSES, "status"),
+            ("l.code = ?", lot_code.strip() if lot_code else None),
+        ],
+        "u.packed_on, u.code",
+    )
+    return [get_packed_unit(store, row["code"]) for row in rows]
+
+
+def _label_verdict(unit: dict[str, Any], scanned: str, result: str | None) -> str:
+    """Judge a scan: an explicit result wins, otherwise the scanned
+    serial must equal the recorded label serial to match."""
+    verdict = result or ("match" if scanned == unit["label_serial"] else "mismatch")
+    return specs.check_member(verdict, specs.LABEL_RESULTS, "label result")
+
+
+def check_label(
+    store: Store,
+    actor: str | None,
+    code: str,
+    packed_unit_code: str,
+    scanned_serial: str = "",
+    result: str | None = None,
+    checked_by: str = "",
+    checked_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record a label verification scan. Without an explicit result
+    the scan is judged against the recorded serial: equal is a match,
+    anything else a mismatch that must be resolved before sealing."""
+    code = clean_code(code, "label check code")
+    scanned = scanned_serial.strip().upper()
+    day = date_or_today(checked_on, "checked on")
+    with store.audited(actor, "label_check", "packed_unit", packed_unit_code) as entry:
+        unit = get_packed_unit(store, packed_unit_code)
+        verdict = _label_verdict(unit, scanned, result)
+        entry.code = unit["code"]
+        entry.detail = f"label {verdict}"
+        store.insert_unique(
+            "INSERT INTO label_checks (code, packed_unit_id, result, scanned_serial, "
+            "checked_by, checked_on, notes, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code, unit["id"], verdict, scanned, checked_by.strip(), day,
+                notes.strip(), entry.actor, utc_now(),
+            ),
+            "label check",
+            code,
+        )  # fmt: skip
+    return store.by_code(
+        "SELECT c.*, u.code AS packed_unit_code FROM label_checks c "
+        "JOIN packed_units u ON u.id = c.packed_unit_id WHERE c.code = ?",
+        code,
+        "label check",
+        "label check code",
+    )
+
+
+def _require_status(unit: dict[str, Any], expected: str) -> None:
+    if unit["status"] != expected:
+        raise ConflictError(f"packed unit {unit['code']} is {unit['status']}, not {expected}")
+
+
+def seal_unit(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Seal a packed unit for dispatch. The latest label check must
+    be a match; an unchecked or mismatched label cannot seal."""
+    with store.audited(actor, "seal", "packed_unit", code) as entry:
+        unit = get_packed_unit(store, code)
+        _require_status(unit, "open")
+        checks = unit["label_checks"]
+        if not checks or checks[-1]["result"] != "match":
+            raise ConflictError(
+                f"packed unit {unit['code']} has no matching label check; cannot seal"
+            )
+        entry.code = unit["code"]
+        entry.detail = f"sealed serial {unit['label_serial']}"
+        store.conn.execute("UPDATE packed_units SET status = 'sealed' WHERE id = ?", (unit["id"],))
+    return get_packed_unit(store, code)
+
+
+def dispatch_unit(store: Store, actor: str | None, code: str, shipment_code: str) -> dict[str, Any]:
+    """Dispatch a sealed unit against a shipment code."""
+    shipment = clean_text(shipment_code, "shipment code").upper()
+    with store.audited(actor, "dispatch_pack", "packed_unit", code) as entry:
+        unit = get_packed_unit(store, code)
+        _require_status(unit, "sealed")
+        entry.code = unit["code"]
+        entry.detail = f"dispatched on {shipment}"
+        store.conn.execute(
+            "UPDATE packed_units SET status = 'dispatched', shipment_code = ? WHERE id = ?",
+            (shipment, unit["id"]),
+        )
+    return get_packed_unit(store, code)
+
+
+def packaging_report(store: Store) -> dict[str, Any]:
+    """Packed units by status, label-check outcomes and units packed
+    but not yet sealed or dispatched."""
+    units = list_packed_units(store)
+    checks = store.rows(
+        "SELECT result, COUNT(*) AS checks FROM label_checks GROUP BY result ORDER BY result"
+    )
+    by_status: dict[str, int] = {}
+    for unit in units:
+        status = str(unit["status"])
+        by_status[status] = by_status.get(status, 0) + 1
+    mismatched = [
+        unit["code"]
+        for unit in units
+        if unit["label_checks"] and unit["label_checks"][-1]["result"] != "match"
+    ]
+    return {
+        "units_total": len(units),
+        "by_status": by_status,
+        "units_packed": sum(int(unit["quantity"]) for unit in units),
+        "label_checks": {row["result"]: int(row["checks"]) for row in checks},
+        "unsealed": [unit["code"] for unit in units if unit["status"] == "open"],
+        "awaiting_dispatch": [unit["code"] for unit in units if unit["status"] == "sealed"],
+        "label_mismatched": mismatched,
+    }
