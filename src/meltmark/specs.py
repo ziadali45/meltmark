@@ -361,6 +361,12 @@ CONTROL_PLAN_STATUSES = ("draft", "approved", "superseded")
 CONTROL_METHODS = ("measurement", "visual", "attribute", "spc", "record_review")
 REACTION_PLANS = ("stop_and_contain", "sort_and_rework", "adjust_process", "escalate")
 
+# Packaging and labelling: pack specifications per part/customer,
+# packed units with label serials, and label verification scans.
+PACKAGE_KINDS = ("crate", "pallet", "box", "stillage", "bag")
+PACK_STATUSES = ("open", "sealed", "dispatched", "returned")
+LABEL_RESULTS = ("match", "mismatch", "damaged", "missing")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",

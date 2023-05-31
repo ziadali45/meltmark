@@ -1479,4 +1479,32 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_control_lines_plan ON control_plan_lines (plan_id);
         """,
     ),
+    (
+        38,
+        """
+        CREATE TABLE pack_specs (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, part_number TEXT NOT NULL,
+            customer_code TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL,
+            units_per_pack INTEGER NOT NULL, tare_g INTEGER NOT NULL DEFAULT 0,
+            max_gross_g INTEGER NOT NULL DEFAULT 0, label_template TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'active', actor TEXT NOT NULL,
+            created_at TEXT NOT NULL);
+        CREATE TABLE packed_units (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, spec_id INTEGER NOT NULL
+                REFERENCES pack_specs(id), lot_id INTEGER REFERENCES lots(id),
+            quantity INTEGER NOT NULL, gross_g INTEGER NOT NULL DEFAULT 0,
+            label_serial TEXT NOT NULL UNIQUE, status TEXT NOT NULL DEFAULT 'open',
+            packed_on TEXT NOT NULL, shipment_code TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE label_checks (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, packed_unit_id INTEGER
+                NOT NULL REFERENCES packed_units(id), result TEXT NOT NULL,
+            scanned_serial TEXT NOT NULL DEFAULT '', checked_by TEXT NOT NULL DEFAULT '',
+            checked_on TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_packed_units_lot ON packed_units (lot_id, status);
+        CREATE INDEX idx_label_checks_unit ON label_checks (packed_unit_id, result);
+        """,
+    ),
 )
