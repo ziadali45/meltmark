@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (415)
+## Commands (428)
 
 | Command | Purpose |
 | --- | --- |
@@ -442,6 +442,19 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `recall drill-complete CODE [--findings] [--completed-at]` | Close a drill with reconciliation |
 | `recall drill-list [--status]` | List recall drills |
 | `recall report` | Recall drill history and pass rate |
+| `fmea study-add --code --part --title [--revision] [--owner]` | Draft an FMEA study |
+| `fmea study-list [--part] [--status]` | List FMEA studies |
+| `fmea study-show CODE` | Show a study with scored items |
+| `fmea item-add --code --study --step --failure-mode --effect --cause --severity --occurrence --detection [--prevention-control] [--detection-control] [--action] [--action-owner] [--action-due-on]` | Add a scored failure mode |
+| `fmea action-close CODE --severity --occurrence --detection` | Close an action with revised scores |
+| `fmea study-approve CODE --approved-by [--approved-on]` | Approve an FMEA study |
+| `fmea report [--as-of]` | Open and overdue FMEA actions |
+| `fmea plan-add --code --part --title [--revision] [--owner]` | Draft a control plan |
+| `fmea plan-list [--part] [--status]` | List control plans |
+| `fmea plan-show CODE` | Show a control plan with lines |
+| `fmea line-add --code --plan --step --characteristic --specification --method [--sample-size] [--frequency] [--reaction-plan] [--fmea-item]` | Add a control-plan line |
+| `fmea plan-approve CODE --approved-by [--approved-on]` | Approve a control plan |
+| `fmea coverage PART` | High-priority items without control lines |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
