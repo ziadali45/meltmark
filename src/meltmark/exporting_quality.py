@@ -169,3 +169,32 @@ def recall_sections(store: Store) -> dict[str, Any]:
             "FROM recall_drills ORDER BY code"
         ),
     }
+
+
+def fmea_sections(store: Store) -> dict[str, Any]:
+    return {
+        "fmea_studies": store.rows(
+            "SELECT code, part_number, revision, title, status, owner, approved_by, "
+            "approved_on, actor, created_at FROM fmea_studies ORDER BY code"
+        ),
+        "fmea_items": store.rows(
+            "SELECT i.code, s.code AS study_code, i.process_step, i.failure_mode, "
+            "i.effect, i.cause, i.prevention_control, i.detection_control, "
+            "i.severity, i.occurrence, i.detection, i.recommended_action, "
+            "i.action_owner, i.action_due_on, i.action_status, "
+            "i.revised_severity, i.revised_occurrence, i.revised_detection, "
+            "i.actor, i.created_at FROM fmea_items i "
+            "JOIN fmea_studies s ON s.id = i.study_id ORDER BY i.code"
+        ),
+        "control_plans": store.rows(
+            "SELECT code, part_number, revision, title, status, owner, approved_by, "
+            "approved_on, actor, created_at FROM control_plans ORDER BY code"
+        ),
+        "control_plan_lines": store.rows(
+            "SELECT l.code, p.code AS plan_code, l.process_step, l.characteristic, "
+            "l.specification, l.method, l.sample_size, l.frequency, l.reaction_plan, "
+            "i.code AS fmea_item_code, l.actor, l.created_at "
+            "FROM control_plan_lines l JOIN control_plans p ON p.id = l.plan_id "
+            "LEFT JOIN fmea_items i ON i.id = l.fmea_item_id ORDER BY l.code"
+        ),
+    }
