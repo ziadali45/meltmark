@@ -7,7 +7,15 @@ from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
-from meltmark.bundle_rows import Handler, recorded_section
+from meltmark.bundle_rows import Field, Handler, recorded_section
+
+# Approval tail shared by FMEA studies and control plans.
+_APPROVAL_FIELDS: tuple[Field, ...] = (
+    ("owner", "text0"),
+    ("approved_by", "text0"),
+    ("approved_on", "opt_text"),
+    _ACTOR,
+)
 
 ENGINEERING_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
@@ -381,6 +389,76 @@ RECALL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("quantity_stocked", "int0"),
             ("quantity_unaccounted", "int0"),
             ("findings", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
+FMEA_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "fmea_studies",
+        "fmea_study",
+        (
+            _CODE,
+            ("part_number", "text"),
+            ("revision", "text0"),
+            ("title", "text"),
+            ("status", "member", specs.FMEA_STATUSES, "draft"),
+            *_APPROVAL_FIELDS,
+        ),
+    ),
+    recorded_section(
+        "fmea_items",
+        "fmea_item",
+        (
+            _CODE,
+            ("study_id", "ref", "fmea_study", "study_code"),
+            ("process_step", "text"),
+            ("failure_mode", "text"),
+            ("effect", "text"),
+            ("cause", "text"),
+            ("prevention_control", "text0"),
+            ("detection_control", "text0"),
+            ("severity", "int"),
+            ("occurrence", "int"),
+            ("detection", "int"),
+            ("recommended_action", "text0"),
+            ("action_owner", "text0"),
+            ("action_due_on", "opt_text"),
+            ("action_status", "text0"),
+            ("revised_severity", "opt_int"),
+            ("revised_occurrence", "opt_int"),
+            ("revised_detection", "opt_int"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "control_plans",
+        "control_plan",
+        (
+            _CODE,
+            ("part_number", "text"),
+            ("revision", "text0"),
+            ("title", "text"),
+            ("status", "member", specs.CONTROL_PLAN_STATUSES, "draft"),
+            *_APPROVAL_FIELDS,
+        ),
+    ),
+    recorded_section(
+        "control_plan_lines",
+        "control_plan_line",
+        (
+            _CODE,
+            ("plan_id", "ref", "control_plan", "plan_code"),
+            ("process_step", "text"),
+            ("characteristic", "text"),
+            ("specification", "text"),
+            ("method", "member", specs.CONTROL_METHODS, None),
+            ("sample_size", "int"),
+            ("frequency", "text0"),
+            ("reaction_plan", "member", specs.REACTION_PLANS, "stop_and_contain"),
+            ("fmea_item_id", "opt_ref", "fmea_item", "fmea_item_code"),
             _ACTOR,
         ),
     ),
