@@ -134,6 +134,10 @@ TABLES = {
     "utility_reading": "utility_readings",
     "environmental_target": "environmental_targets",
     "recall_drill": "recall_drills",
+    "fmea_study": "fmea_studies",
+    "fmea_item": "fmea_items",
+    "control_plan": "control_plans",
+    "control_plan_line": "control_plan_lines",
 }
 
 
