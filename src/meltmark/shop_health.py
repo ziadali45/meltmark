@@ -17,7 +17,26 @@ from meltmark import (
     tooling_forecast,
 )
 from meltmark.store import Store
-from meltmark.units import parse_date
+from meltmark.units import as_of_date
+
+
+def _campaign_rows(store: Store, stamp: str) -> list[dict[str, Any]]:
+    """Active campaigns with their binding projection, soonest first;
+    campaigns without a projection sort last, stated by the null."""
+    rows = []
+    for campaign in campaigns.list_campaigns(store, status="active"):
+        forecast = campaign_forecast.forecast(store, str(campaign["code"]), stamp)
+        rows.append(
+            {
+                "campaign_code": forecast["campaign_code"],
+                "furnace_code": forecast["furnace_code"],
+                "binding_projection_on": forecast["binding_projection_on"],
+            }
+        )
+    rows.sort(
+        key=lambda row: (row["binding_projection_on"] is None, row["binding_projection_on"] or "")
+    )
+    return rows
 
 
 def health(store: Store, as_of: str) -> dict[str, Any]:
@@ -25,7 +44,7 @@ def health(store: Store, as_of: str) -> dict[str, Any]:
     near exhaustion, low core cover, sand needing attention, active
     campaign binding projections, repeat count offenders, largest SPC
     drift, and data-quality error/warning counts."""
-    day = parse_date(as_of, "as of")
+    day = as_of_date(as_of)
     stamp = day.isoformat()
     overdue = tooling_forecast.overdue_inspections(store, stamp)
     fleet = tooling_forecast.fleet_forecast(store, stamp)
@@ -35,19 +54,7 @@ def health(store: Store, as_of: str) -> dict[str, Any]:
     offenders = count_trend.repeat_offenders(store)
     drift = spc_trend.drift_report(store)
     audit = data_quality.audit(store, as_of=stamp)
-    campaign_rows = []
-    for campaign in campaigns.list_campaigns(store, status="active"):
-        forecast = campaign_forecast.forecast(store, str(campaign["code"]), stamp)
-        campaign_rows.append(
-            {
-                "campaign_code": forecast["campaign_code"],
-                "furnace_code": forecast["furnace_code"],
-                "binding_projection_on": forecast["binding_projection_on"],
-            }
-        )
-    campaign_rows.sort(
-        key=lambda row: (row["binding_projection_on"] is None, row["binding_projection_on"] or "")
-    )
+    campaign_rows = _campaign_rows(store, stamp)
     top_drift = drift["series"][0] if drift["series"] else None
     signals = {
         "overdue_inspections": overdue["overdue_count"],
