@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (428)
+## Commands (438)
 
 | Command | Purpose |
 | --- | --- |
@@ -455,6 +455,16 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `fmea line-add --code --plan --step --characteristic --specification --method [--sample-size] [--frequency] [--reaction-plan] [--fmea-item]` | Add a control-plan line |
 | `fmea plan-approve CODE --approved-by [--approved-on]` | Approve a control plan |
 | `fmea coverage PART` | High-priority items without control lines |
+| `packaging spec-add --code --part --kind --units-per-pack [--customer] [--tare-kg] [--max-gross-kg] [--label-template]` | Add a pack specification |
+| `packaging spec-list [--part] [--status]` | List pack specifications |
+| `packaging spec-status CODE STATUS` | Activate or retire a pack spec |
+| `packaging pack --code --spec --quantity --label-serial [--lot] [--gross-kg] [--packed-on]` | Pack castings into a labelled unit |
+| `packaging unit-list [--status] [--lot]` | List packed units |
+| `packaging unit-show CODE` | Show a packed unit with label checks |
+| `packaging label-check --code --unit [--scanned-serial] [--result] [--checked-by] [--checked-on] [--notes]` | Record a label verification scan |
+| `packaging seal CODE` | Seal a packed unit |
+| `packaging dispatch CODE --shipment` | Dispatch a sealed unit |
+| `packaging report` | Packaging and label report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
