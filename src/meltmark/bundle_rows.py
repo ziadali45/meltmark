@@ -138,6 +138,9 @@ TABLES = {
     "fmea_item": "fmea_items",
     "control_plan": "control_plans",
     "control_plan_line": "control_plan_lines",
+    "pack_spec": "pack_specs",
+    "packed_unit": "packed_units",
+    "label_check": "label_checks",
 }
 
 

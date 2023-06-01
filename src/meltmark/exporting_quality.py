@@ -198,3 +198,26 @@ def fmea_sections(store: Store) -> dict[str, Any]:
             "LEFT JOIN fmea_items i ON i.id = l.fmea_item_id ORDER BY l.code"
         ),
     }
+
+
+def packaging_sections(store: Store) -> dict[str, Any]:
+    return {
+        "pack_specs": store.rows(
+            "SELECT code, part_number, customer_code, kind, units_per_pack, tare_g, "
+            "max_gross_g, label_template, status, actor, created_at "
+            "FROM pack_specs ORDER BY code"
+        ),
+        "packed_units": store.rows(
+            "SELECT u.code, s.code AS spec_code, l.code AS lot_code, u.quantity, "
+            "u.gross_g, u.label_serial, u.status, u.packed_on, u.shipment_code, "
+            "u.actor, u.created_at FROM packed_units u "
+            "JOIN pack_specs s ON s.id = u.spec_id "
+            "LEFT JOIN lots l ON l.id = u.lot_id ORDER BY u.code"
+        ),
+        "label_checks": store.rows(
+            "SELECT c.code, u.code AS packed_unit_code, c.result, c.scanned_serial, "
+            "c.checked_by, c.checked_on, c.notes, c.actor, c.created_at "
+            "FROM label_checks c JOIN packed_units u ON u.id = c.packed_unit_id "
+            "ORDER BY c.code"
+        ),
+    }
