@@ -463,3 +463,53 @@ FMEA_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+PACKAGING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "pack_specs",
+        "pack_spec",
+        (
+            _CODE,
+            ("part_number", "text"),
+            ("customer_code", "text0"),
+            ("kind", "member", specs.PACKAGE_KINDS, None),
+            ("units_per_pack", "int"),
+            ("tare_g", "int0"),
+            ("max_gross_g", "int0"),
+            ("label_template", "text0"),
+            ("status", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "packed_units",
+        "packed_unit",
+        (
+            _CODE,
+            ("spec_id", "ref", "pack_spec", "spec_code"),
+            ("lot_id", "opt_ref", "lot", "lot_code"),
+            ("quantity", "int"),
+            ("gross_g", "int0"),
+            ("label_serial", "text"),
+            ("status", "member", specs.PACK_STATUSES, "open"),
+            ("packed_on", "text"),
+            ("shipment_code", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "label_checks",
+        "label_check",
+        (
+            _CODE,
+            ("packed_unit_id", "ref", "packed_unit", "packed_unit_code"),
+            ("result", "member", specs.LABEL_RESULTS, None),
+            ("scanned_serial", "text0"),
+            ("checked_by", "text0"),
+            ("checked_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
