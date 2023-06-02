@@ -20,6 +20,7 @@ from meltmark.exporting_quality import (
     engineering_sections,
     environment_sections,
     fmea_sections,
+    packaging_sections,
     recall_sections,
     supplier_quality_sections,
     training_sections,
@@ -126,6 +127,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **environment_sections(store),
         **recall_sections(store),
         **fmea_sections(store),
+        **packaging_sections(store),
     }
 
 
