@@ -367,6 +367,23 @@ PACKAGE_KINDS = ("crate", "pallet", "box", "stillage", "bag")
 PACK_STATUSES = ("open", "sealed", "dispatched", "returned")
 LABEL_RESULTS = ("match", "mismatch", "damaged", "missing")
 
+# Internal audit programme: scheduled audits by area/process,
+# findings graded major/minor/observation, and follow-up verification.
+AUDIT_AREAS = (
+    "melting",
+    "molding",
+    "finishing",
+    "inspection",
+    "warehouse",
+    "purchasing",
+    "engineering",
+    "maintenance",
+    "quality_system",
+)
+AUDIT_STATUSES = ("scheduled", "in_progress", "completed", "cancelled")
+FINDING_GRADES = ("major", "minor", "observation", "positive")
+FINDING_STATUSES = ("open", "action_agreed", "verified_closed")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",

@@ -1507,4 +1507,26 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_label_checks_unit ON label_checks (packed_unit_id, result);
         """,
     ),
+    (
+        39,
+        """
+        CREATE TABLE internal_audits (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, area TEXT NOT NULL,
+            title TEXT NOT NULL, auditor TEXT NOT NULL, auditee TEXT NOT NULL DEFAULT '',
+            scheduled_on TEXT NOT NULL, completed_on TEXT,
+            status TEXT NOT NULL DEFAULT 'scheduled', scope TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE audit_findings (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            audit_id INTEGER NOT NULL REFERENCES internal_audits(id),
+            grade TEXT NOT NULL, clause TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL, evidence TEXT NOT NULL DEFAULT '',
+            action TEXT NOT NULL DEFAULT '', owner TEXT NOT NULL DEFAULT '',
+            due_on TEXT, status TEXT NOT NULL DEFAULT 'open',
+            verified_by TEXT NOT NULL DEFAULT '', verified_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_internal_audits_area ON internal_audits (area, scheduled_on);
+        CREATE INDEX idx_audit_findings_audit ON audit_findings (audit_id, status);
+        """,
+    ),
 )
