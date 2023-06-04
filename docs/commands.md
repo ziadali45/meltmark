@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (438)
+## Commands (439)
 
 | Command | Purpose |
 | --- | --- |
@@ -465,6 +465,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `packaging seal CODE` | Seal a packed unit |
 | `packaging dispatch CODE --shipment` | Dispatch a sealed unit |
 | `packaging report` | Packaging and label report |
+| `review management [--as-of]` | Management review signal roll-up |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with

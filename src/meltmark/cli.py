@@ -37,6 +37,7 @@ from meltmark import (
     cli_pattern,
     cli_pouring,
     cli_purchasing,
+    cli_quality,
     cli_recall,
     cli_reference,
     cli_rma,
@@ -96,6 +97,7 @@ _GROUPS = (
     cli_documents,
     cli_environment,
     cli_recall,
+    cli_quality,
     cli_audit,
 )
 _HANDLERS: dict[str, Handler] = {}
