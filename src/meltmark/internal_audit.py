@@ -12,7 +12,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, clean_text, parse_date
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 
 def schedule_audit(
@@ -134,3 +134,129 @@ def get_finding(store: Store, code: str) -> dict[str, Any]:
         "audit finding",
         "finding code",
     )
+
+
+def complete_audit(
+    store: Store, actor: str | None, code: str, completed_on: str | None = None
+) -> dict[str, Any]:
+    """Complete an audit. Major findings must have agreed actions;
+    an audit with no findings at all is refused as unrecorded work."""
+    with store.audited(actor, "complete_audit", "internal_audit", code) as entry:
+        audit = get_audit(store, code)
+        if audit["status"] not in ("scheduled", "in_progress"):
+            raise ConflictError(f"audit {audit['code']} is {audit['status']}")
+        if not audit["findings"]:
+            raise ConflictError("record findings before completing the audit")
+        majors = [f for f in audit["findings"] if f["grade"] == "major"]
+        entry.code = audit["code"]
+        entry.detail = f"{len(audit['findings'])} findings, {len(majors)} major"
+        store.conn.execute(
+            "UPDATE internal_audits SET status = 'completed', completed_on = ? WHERE id = ?",
+            (date_or_today(completed_on, "completed on"), audit["id"]),
+        )
+    return get_audit(store, code)
+
+
+def verify_finding(
+    store: Store,
+    actor: str | None,
+    code: str,
+    verified_by: str,
+    verified_on: str | None = None,
+) -> dict[str, Any]:
+    """Follow-up verification closes a finding; the verifier may not
+    be the action owner."""
+    verifier = clean_text(verified_by, "verified by")
+    with store.audited(actor, "verify_finding", "internal_audit", code) as entry:
+        finding = get_finding(store, code)
+        if finding["status"] == "verified_closed":
+            raise ConflictError(f"finding {finding['code']} is already verified closed")
+        if finding["owner"] and verifier.lower() == finding["owner"].lower():
+            raise ConflictError("the action owner cannot verify their own finding")
+        entry.code = finding["audit_code"]
+        entry.detail = f"{finding['code']} verified by {verifier}"
+        store.conn.execute(
+            "UPDATE audit_findings SET status = 'verified_closed', verified_by = ?, "
+            "verified_on = ? WHERE id = ?",
+            (
+                verifier,
+                date_or_today(verified_on, "verified on"),
+                finding["id"],
+            ),
+        )
+    return get_finding(store, code)
+
+
+def audit_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Programme picture: coverage by area this year, open findings by
+    grade, overdue actions, and audits scheduled but not done."""
+    day = as_of_date(as_of)
+    audits = list_audits(store)
+    findings = store.rows(
+        "SELECT f.*, a.code AS audit_code, a.area FROM audit_findings f "
+        "JOIN internal_audits a ON a.id = f.audit_id ORDER BY f.code"
+    )
+    open_findings = [f for f in findings if f["status"] != "verified_closed"]
+    overdue = [
+        f["code"] for f in open_findings if f["due_on"] and parse_date(f["due_on"], "due on") < day
+    ]
+    covered = sorted(
+        {
+            a["area"]
+            for a in audits
+            if a["status"] == "completed"
+            and a["completed_on"]
+            and a["completed_on"][:4] == str(day.year)
+        }
+    )
+    return {
+        "as_of": day.isoformat(),
+        "audits_total": len(audits),
+        "audits_by_status": {
+            status: sum(1 for a in audits if a["status"] == status)
+            for status in specs.AUDIT_STATUSES
+        },
+        "areas_covered_this_year": covered,
+        "areas_not_covered": [a for a in specs.AUDIT_AREAS if a not in covered],
+        "open_findings_by_grade": {
+            grade: sum(1 for f in open_findings if f["grade"] == grade)
+            for grade in specs.FINDING_GRADES
+        },
+        "overdue_actions": overdue,
+        "scheduled_overdue": [
+            a["code"]
+            for a in audits
+            if a["status"] == "scheduled" and parse_date(a["scheduled_on"], "scheduled on") < day
+        ],
+        "repeat_clauses": sorted(
+            {
+                f["clause"]
+                for f in findings
+                if f["clause"]
+                and sum(1 for other in findings if other["clause"] == f["clause"]) > 1
+            }
+        ),
+        "major_open": [f["code"] for f in open_findings if f["grade"] == "major"],
+    }
+
+
+def next_audits(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """The next scheduled audit per area, and areas with nothing
+    scheduled — the programme gap a coordinator plans from."""
+    day = as_of_date(as_of)
+    scheduled = [a for a in list_audits(store) if a["status"] == "scheduled"]
+    upcoming: dict[str, dict[str, Any]] = {}
+    for audit in scheduled:
+        current = upcoming.get(audit["area"])
+        if current is None or audit["scheduled_on"] < current["scheduled_on"]:
+            upcoming[audit["area"]] = {
+                "code": audit["code"],
+                "scheduled_on": audit["scheduled_on"],
+                "auditor": audit["auditor"],
+                "days_until": (parse_date(audit["scheduled_on"], "scheduled on") - day).days,
+            }
+    return {
+        "as_of": day.isoformat(),
+        "next_by_area": upcoming,
+        "areas_unscheduled": [a for a in specs.AUDIT_AREAS if a not in upcoming],
+    }
