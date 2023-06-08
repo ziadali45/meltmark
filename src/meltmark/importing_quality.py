@@ -513,3 +513,42 @@ PACKAGING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+INTERNAL_AUDIT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "internal_audits",
+        "internal_audit",
+        (
+            _CODE,
+            ("area", "member", specs.AUDIT_AREAS, None),
+            ("title", "text"),
+            ("auditor", "text"),
+            ("auditee", "text0"),
+            ("scheduled_on", "text"),
+            ("completed_on", "text0"),
+            ("status", "member", specs.AUDIT_STATUSES, "scheduled"),
+            ("scope", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "audit_findings",
+        "audit_finding",
+        (
+            _CODE,
+            ("audit_id", "ref", "internal_audit", "audit_code"),
+            ("grade", "member", specs.FINDING_GRADES, None),
+            ("clause", "text0"),
+            ("description", "text"),
+            ("evidence", "text0"),
+            ("action", "text0"),
+            ("owner", "text0"),
+            ("due_on", "text0"),
+            ("status", "member", specs.FINDING_STATUSES, "open"),
+            ("verified_by", "text0"),
+            ("verified_on", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
