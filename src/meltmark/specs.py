@@ -384,6 +384,11 @@ AUDIT_STATUSES = ("scheduled", "in_progress", "completed", "cancelled")
 FINDING_GRADES = ("major", "minor", "observation", "positive")
 FINDING_STATUSES = ("open", "action_agreed", "verified_closed")
 
+# Measurement system analysis: gage studies with repeated readings by
+# several operators on several parts; verdict from %GRR of tolerance.
+MSA_STUDY_KINDS = ("gage_rr", "bias", "linearity", "attribute_agreement")
+MSA_VERDICTS = ("acceptable", "conditional", "unacceptable")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
