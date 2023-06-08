@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (439)
+## Commands (448)
 
 | Command | Purpose |
 | --- | --- |
@@ -466,6 +466,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `packaging dispatch CODE --shipment` | Dispatch a sealed unit |
 | `packaging report` | Packaging and label report |
 | `review management [--as-of]` | Management review signal roll-up |
+| `internal-audit schedule --code --area --title --auditor --scheduled-on [--auditee] [--scope]` | Schedule an internal audit |
+| `internal-audit list [--area] [--status]` | List internal audits |
+| `internal-audit show CODE` | Show an audit with findings |
+| `internal-audit start CODE` | Start a scheduled audit |
+| `internal-audit finding --code --audit --grade --description [--clause] [--evidence] [--action] [--owner] [--due-on]` | Record an audit finding |
+| `internal-audit complete CODE [--completed-on]` | Complete an audit |
+| `internal-audit verify CODE --verified-by [--verified-on]` | Verify a finding closed |
+| `internal-audit report [--as-of]` | Audit programme report |
+| `internal-audit next [--as-of]` | Next scheduled audit per area |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
