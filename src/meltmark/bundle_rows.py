@@ -141,6 +141,8 @@ TABLES = {
     "pack_spec": "pack_specs",
     "packed_unit": "packed_units",
     "label_check": "label_checks",
+    "internal_audit": "internal_audits",
+    "audit_finding": "audit_findings",
 }
 
 

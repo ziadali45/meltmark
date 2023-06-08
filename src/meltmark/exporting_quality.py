@@ -221,3 +221,20 @@ def packaging_sections(store: Store) -> dict[str, Any]:
             "ORDER BY c.code"
         ),
     }
+
+
+def internal_audit_sections(store: Store) -> dict[str, Any]:
+    return {
+        "internal_audits": store.rows(
+            "SELECT code, area, title, auditor, auditee, scheduled_on, "
+            "completed_on, status, scope, actor, created_at "
+            "FROM internal_audits ORDER BY code"
+        ),
+        "audit_findings": store.rows(
+            "SELECT f.code, a.code AS audit_code, f.grade, f.clause, "
+            "f.description, f.evidence, f.action, f.owner, f.due_on, f.status, "
+            "f.verified_by, f.verified_on, f.actor, f.created_at "
+            "FROM audit_findings f JOIN internal_audits a ON a.id = f.audit_id "
+            "ORDER BY f.code"
+        ),
+    }
