@@ -1529,4 +1529,24 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_audit_findings_audit ON audit_findings (audit_id, status);
         """,
     ),
+    (
+        40,
+        """
+        CREATE TABLE msa_studies (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            instrument_code TEXT NOT NULL, characteristic TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'gage_rr',
+            tolerance_milli INTEGER NOT NULL, unit TEXT NOT NULL DEFAULT '',
+            studied_on TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
+            verdict TEXT, grr_bp INTEGER,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE msa_readings (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            study_id INTEGER NOT NULL REFERENCES msa_studies(id),
+            part_ref TEXT NOT NULL, operator TEXT NOT NULL,
+            trial INTEGER NOT NULL, reading_milli INTEGER NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_msa_readings_study ON msa_readings (study_id, part_ref);
+        """,
+    ),
 )
