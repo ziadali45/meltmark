@@ -7,10 +7,11 @@ appraiser variation from operator means, and %GRR against the stated
 tolerance: under 10% acceptable, 10-30% conditional, over 30%
 unacceptable. Distinct categories (ndc) come from part variation."""
 
+import math
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
@@ -104,3 +105,98 @@ def record_reading(
     return store.by_code(
         "SELECT * FROM msa_readings WHERE code = ?", code, "msa reading", "reading code"
     )
+
+
+def analyse_study(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Close a study with its %GRR verdict. Needs at least two
+    operators, two parts and two trials in every cell."""
+    with store.audited(actor, "analyse_msa_study", "msa_study", code) as entry:
+        study = get_study(store, code)
+        if study["status"] != "open":
+            raise ConflictError(f"study {study['code']} is {study['status']}")
+        cells: dict[tuple[str, str], list[int]] = {}
+        for reading in study["readings"]:
+            key = (reading["operator"], reading["part_ref"])
+            cells.setdefault(key, []).append(int(reading["reading_milli"]))
+        operators = sorted({op for op, _ in cells})
+        parts = sorted({part for _, part in cells})
+        if len(operators) < 2 or len(parts) < 2:
+            raise ValidationError("a gage study needs two operators and two parts")
+        trials = {len(values) for values in cells.values()}
+        if len(cells) != len(operators) * len(parts) or len(trials) != 1:
+            raise ValidationError("every operator must measure every part equally")
+        trial_count = trials.pop()
+        if trial_count not in _D2:
+            raise ValidationError("trials per cell must be between 2 and 5")
+        ranges = [max(values) - min(values) for values in cells.values()]
+        ev = (sum(ranges) / len(ranges)) / _D2[trial_count]
+        operator_means = []
+        for operator in operators:
+            values = [
+                reading["reading_milli"]
+                for reading in study["readings"]
+                if reading["operator"] == operator
+            ]
+            operator_means.append(sum(values) / len(values))
+        xdiff = max(operator_means) - min(operator_means)
+        av_sq = max(
+            (xdiff / _D2[len(operators)]) ** 2 - ev**2 / (len(parts) * trial_count),
+            0.0,
+        )
+        grr = math.sqrt(ev**2 + av_sq)
+        part_means = []
+        for part in parts:
+            values = [
+                reading["reading_milli"]
+                for reading in study["readings"]
+                if reading["part_ref"] == part
+            ]
+            part_means.append(sum(values) / len(values))
+        pv = (max(part_means) - min(part_means)) / _D2[len(parts)] if len(parts) in _D2 else 0.0
+        grr_bp = round(6 * grr * 10_000 / int(study["tolerance_milli"]))
+        verdict = (
+            "acceptable" if grr_bp < 1000
+            else "conditional" if grr_bp <= 3000
+            else "unacceptable"
+        )  # fmt: skip
+        entry.code = study["code"]
+        entry.detail = f"%GRR {grr_bp / 100:.1f} {verdict}"
+        store.conn.execute(
+            "UPDATE msa_studies SET status = 'closed', verdict = ?, grr_bp = ? WHERE id = ?",
+            (verdict, grr_bp, study["id"]),
+        )
+    result = get_study(store, code)
+    result["analysis"] = {
+        "operators": operators,
+        "parts": parts,
+        "trials": trial_count,
+        "equipment_variation_milli": round(ev, 3),
+        "appraiser_variation_milli": round(math.sqrt(av_sq), 3),
+        "grr_milli": round(grr, 3),
+        "part_variation_milli": round(pv, 3),
+        "ndc": int(1.41 * pv / grr) if grr else None,
+        "grr_percent": grr_bp / 100,
+    }
+    return result
+
+
+def msa_report(store: Store) -> dict[str, Any]:
+    """Studies by verdict and instruments whose latest study failed."""
+    studies = list_studies(store)
+    latest: dict[str, dict[str, Any]] = {}
+    for study in studies:
+        latest[study["instrument_code"]] = study
+    return {
+        "studies_total": len(studies),
+        "by_verdict": {
+            verdict: sum(1 for s in studies if s["verdict"] == verdict)
+            for verdict in specs.MSA_VERDICTS
+        },
+        "open_studies": [s["code"] for s in studies if s["status"] == "open"],
+        "instruments_unacceptable": sorted(
+            code for code, s in latest.items() if s["verdict"] == "unacceptable"
+        ),
+        "instruments_conditional": sorted(
+            code for code, s in latest.items() if s["verdict"] == "conditional"
+        ),
+    }
