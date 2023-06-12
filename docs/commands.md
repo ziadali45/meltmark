@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (448)
+## Commands (454)
 
 | Command | Purpose |
 | --- | --- |
@@ -475,6 +475,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `internal-audit verify CODE --verified-by [--verified-on]` | Verify a finding closed |
 | `internal-audit report [--as-of]` | Audit programme report |
 | `internal-audit next [--as-of]` | Next scheduled audit per area |
+| `msa study --code --instrument --characteristic --tolerance [--kind] [--unit] [--studied-on]` | Open a measurement study |
+| `msa list [--instrument] [--verdict]` | List measurement studies |
+| `msa show CODE` | Show a study with readings |
+| `msa reading --code --study --part --operator --trial --reading` | Record one study reading |
+| `msa analyse CODE` | Close a study with its verdict |
+| `msa report` | Measurement system report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
