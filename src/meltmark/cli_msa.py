@@ -5,15 +5,15 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
+from meltmark import cli_common as cc
 from meltmark import msa, specs
-from meltmark.cli_common import EMPTY_DEFAULT, REQUIRED, Action, Handler
-from meltmark.cli_common import add_command, group_subparsers, ok
+from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_milli
 
-_R = REQUIRED
-_E = EMPTY_DEFAULT
+_R = cc.REQUIRED
+_E = cc.EMPTY_DEFAULT
 _GROUP = "msa"
 
 
