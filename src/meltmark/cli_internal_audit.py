@@ -6,15 +6,8 @@ import argparse
 from typing import Any
 
 from meltmark import internal_audit, specs
-from meltmark.cli_common import (
-    EMPTY_DEFAULT,
-    REQUIRED,
-    Action,
-    Handler,
-    add_command,
-    group_subparsers,
-    ok,
-)
+from meltmark.cli_common import EMPTY_DEFAULT, REQUIRED, Action, Handler, ok
+from meltmark.cli_common import add_command, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 
