@@ -143,6 +143,8 @@ TABLES = {
     "label_check": "label_checks",
     "internal_audit": "internal_audits",
     "audit_finding": "audit_findings",
+    "msa_study": "msa_studies",
+    "msa_reading": "msa_readings",
 }
 
 

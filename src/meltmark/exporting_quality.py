@@ -238,3 +238,19 @@ def internal_audit_sections(store: Store) -> dict[str, Any]:
             "ORDER BY f.code"
         ),
     }
+
+
+def msa_sections(store: Store) -> dict[str, Any]:
+    return {
+        "msa_studies": store.rows(
+            "SELECT code, instrument_code, characteristic, kind, "
+            "tolerance_milli, unit, studied_on, status, verdict, grr_bp, "
+            "actor, created_at FROM msa_studies ORDER BY code"
+        ),
+        "msa_readings": store.rows(
+            "SELECT r.code, s.code AS study_code, r.part_ref, r.operator, "
+            "r.trial, r.reading_milli, r.actor, r.created_at "
+            "FROM msa_readings r JOIN msa_studies s ON s.id = r.study_id "
+            "ORDER BY r.code"
+        ),
+    }
