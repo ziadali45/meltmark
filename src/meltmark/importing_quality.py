@@ -552,3 +552,37 @@ INTERNAL_AUDIT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+MSA_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "msa_studies",
+        "msa_study",
+        (
+            _CODE,
+            ("instrument_code", "text"),
+            ("characteristic", "text"),
+            ("kind", "member", specs.MSA_STUDY_KINDS, "gage_rr"),
+            ("tolerance_milli", "int"),
+            ("unit", "text0"),
+            ("studied_on", "text"),
+            ("status", "text0"),
+            ("verdict", "text0"),
+            ("grr_bp", "int0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "msa_readings",
+        "msa_reading",
+        (
+            _CODE,
+            ("study_id", "ref", "msa_study", "study_code"),
+            ("part_ref", "text"),
+            ("operator", "text"),
+            ("trial", "int"),
+            ("reading_milli", "int"),
+            _ACTOR,
+        ),
+    ),
+)
