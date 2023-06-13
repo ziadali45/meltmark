@@ -1549,4 +1549,26 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_msa_readings_study ON msa_readings (study_id, part_ref);
         """,
     ),
+    (
+        41,
+        """
+        CREATE TABLE ppap_submissions (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
+            customer_code TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 3,
+            reason TEXT NOT NULL DEFAULT '', submitted_on TEXT,
+            disposition TEXT NOT NULL DEFAULT 'draft',
+            disposition_by TEXT NOT NULL DEFAULT '', disposition_on TEXT,
+            interim_until TEXT, notes TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE ppap_elements (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            submission_id INTEGER NOT NULL REFERENCES ppap_submissions(id),
+            element TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+            reference TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_ppap_elements_sub ON ppap_elements (submission_id, element);
+        CREATE INDEX idx_ppap_part ON ppap_submissions (part_number, customer_code);
+        """,
+    ),
 )
