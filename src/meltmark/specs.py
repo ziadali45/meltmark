@@ -389,6 +389,31 @@ FINDING_STATUSES = ("open", "action_agreed", "verified_closed")
 MSA_STUDY_KINDS = ("gage_rr", "bias", "linearity", "attribute_agreement")
 MSA_VERDICTS = ("acceptable", "conditional", "unacceptable")
 
+# PPAP submissions: element checklist per part/customer, warrant
+# disposition, and interim approval expiry.
+PPAP_ELEMENTS = (
+    "design_records",
+    "engineering_change",
+    "customer_approval",
+    "dfmea",
+    "process_flow",
+    "pfmea",
+    "control_plan",
+    "msa",
+    "dimensional_results",
+    "material_results",
+    "capability_studies",
+    "qualified_lab",
+    "appearance_approval",
+    "sample_parts",
+    "master_sample",
+    "checking_aids",
+    "customer_requirements",
+    "part_submission_warrant",
+)
+PPAP_STATUSES = ("draft", "submitted", "approved", "interim", "rejected")
+PPAP_LEVELS = (1, 2, 3, 4, 5)
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
