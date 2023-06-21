@@ -12,7 +12,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, clean_text
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 ELEMENT_STATUSES = ("pending", "present", "not_applicable")
 
@@ -123,3 +123,93 @@ def record_element(
             code,
         )  # fmt: skip
     return get_submission(store, submission_code)
+
+
+def submit(
+    store: Store, actor: str | None, code: str, submitted_on: str | None = None
+) -> dict[str, Any]:
+    """Submit to the customer: every required element must be present
+    or not applicable first."""
+    with store.audited(actor, "submit_ppap", "ppap_submission", code) as entry:
+        submission = get_submission(store, code)
+        if submission["disposition"] not in ("draft", "rejected"):
+            raise ConflictError(f"submission is {submission['disposition']}")
+        if submission["missing_elements"]:
+            missing = ", ".join(submission["missing_elements"])
+            raise ConflictError(f"missing ppap elements: {missing}")
+        entry.code = submission["code"]
+        entry.detail = f"level {submission['level']}"
+        store.conn.execute(
+            "UPDATE ppap_submissions SET disposition = 'submitted', submitted_on = ? WHERE id = ?",
+            (date_or_today(submitted_on, "submitted on"), submission["id"]),
+        )
+    return get_submission(store, code)
+
+
+def disposition(
+    store: Store,
+    actor: str | None,
+    code: str,
+    verdict: str,
+    disposition_by: str,
+    disposition_on: str | None = None,
+    interim_until: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record the customer warrant disposition. Interim approval must
+    carry its expiry date; full approval clears it."""
+    verdict = specs.check_member(verdict, ("approved", "interim", "rejected"), "ppap disposition")
+    if verdict == "interim" and not interim_until:
+        raise ValidationError("interim approval needs its expiry date")
+    until = parse_date(interim_until, "interim until").isoformat() if interim_until else None
+    with store.audited(actor, "ppap_disposition", "ppap_submission", code) as entry:
+        submission = get_submission(store, code)
+        if submission["disposition"] != "submitted":
+            raise ConflictError(f"submission is {submission['disposition']}, not submitted")
+        entry.code = submission["code"]
+        entry.detail = f"{verdict} by {disposition_by.strip()}"
+        store.conn.execute(
+            "UPDATE ppap_submissions SET disposition = ?, disposition_by = ?, "
+            "disposition_on = ?, interim_until = ?, notes = ? WHERE id = ?",
+            (
+                verdict, clean_text(disposition_by, "disposition by"),
+                date_or_today(disposition_on, "disposition on"),
+                until if verdict == "interim" else None,
+                notes.strip(), submission["id"],
+            ),
+        )  # fmt: skip
+    return get_submission(store, code)
+
+
+def ppap_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Submissions by disposition, interim approvals expiring within
+    30 days or already expired, and drafts with missing elements."""
+    day = as_of_date(as_of)
+    submissions = [get_submission(store, s["code"]) for s in list_submissions(store)]
+    interim = [s for s in submissions if s["disposition"] == "interim"]
+    return {
+        "as_of": day.isoformat(),
+        "submissions_total": len(submissions),
+        "by_disposition": {
+            status: sum(1 for s in submissions if s["disposition"] == status)
+            for status in specs.PPAP_STATUSES
+        },
+        "interim_expired": [
+            s["code"]
+            for s in interim
+            if s["interim_until"] and parse_date(s["interim_until"], "interim until") < day
+        ],
+        "interim_expiring_soon": [
+            s["code"]
+            for s in interim
+            if s["interim_until"]
+            and day
+            <= parse_date(s["interim_until"], "interim until")
+            <= day.fromordinal(day.toordinal() + 30)
+        ],
+        "drafts_missing_elements": {
+            s["code"]: s["missing_elements"]
+            for s in submissions
+            if s["disposition"] == "draft" and s["missing_elements"]
+        },
+    }
