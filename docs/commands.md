@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (454)
+## Commands (461)
 
 | Command | Purpose |
 | --- | --- |
@@ -481,6 +481,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `msa reading --code --study --part --operator --trial --reading` | Record one study reading |
 | `msa analyse CODE` | Close a study with its verdict |
 | `msa report` | Measurement system report |
+| `ppap create --code --part --customer [--level] [--revision] [--reason]` | Open a PPAP submission |
+| `ppap list [--part] [--customer] [--disposition]` | List PPAP submissions |
+| `ppap show CODE` | Show a submission with elements |
+| `ppap element --code --submission --element [--status] [--reference] [--notes]` | Record one PPAP element |
+| `ppap submit CODE [--submitted-on]` | Submit to the customer |
+| `ppap disposition CODE --verdict --by [--on] [--interim-until] [--notes]` | Record the customer disposition |
+| `ppap report [--as-of]` | PPAP report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
