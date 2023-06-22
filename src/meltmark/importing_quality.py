@@ -586,3 +586,39 @@ MSA_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+PPAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "ppap_submissions",
+        "ppap_submission",
+        (
+            _CODE,
+            ("part_number", "text"),
+            ("revision", "text0"),
+            ("customer_code", "text"),
+            ("level", "int"),
+            ("reason", "text0"),
+            ("submitted_on", "text0"),
+            ("disposition", "member", specs.PPAP_STATUSES, "draft"),
+            ("disposition_by", "text0"),
+            ("disposition_on", "text0"),
+            ("interim_until", "text0"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "ppap_elements",
+        "ppap_element",
+        (
+            _CODE,
+            ("submission_id", "ref", "ppap_submission", "submission_code"),
+            ("element", "member", specs.PPAP_ELEMENTS, None),
+            ("status", "text0"),
+            ("reference", "text0"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)

@@ -145,6 +145,8 @@ TABLES = {
     "audit_finding": "audit_findings",
     "msa_study": "msa_studies",
     "msa_reading": "msa_readings",
+    "ppap_submission": "ppap_submissions",
+    "ppap_element": "ppap_elements",
 }
 
 
