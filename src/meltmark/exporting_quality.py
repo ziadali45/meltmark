@@ -254,3 +254,20 @@ def msa_sections(store: Store) -> dict[str, Any]:
             "ORDER BY r.code"
         ),
     }
+
+
+def ppap_sections(store: Store) -> dict[str, Any]:
+    return {
+        "ppap_submissions": store.rows(
+            "SELECT code, part_number, revision, customer_code, level, reason, "
+            "submitted_on, disposition, disposition_by, disposition_on, "
+            "interim_until, notes, actor, created_at "
+            "FROM ppap_submissions ORDER BY code"
+        ),
+        "ppap_elements": store.rows(
+            "SELECT e.code, s.code AS submission_code, e.element, e.status, "
+            "e.reference, e.notes, e.actor, e.created_at "
+            "FROM ppap_elements e "
+            "JOIN ppap_submissions s ON s.id = e.submission_id ORDER BY e.code"
+        ),
+    }
