@@ -8,7 +8,6 @@ from typing import Any
 from meltmark import cli_common as cc
 from meltmark import credit_notes, invoices, payments, receivables, specs
 from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
-from meltmark.cli_common import parse_int_assignments
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents
@@ -77,7 +76,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
 def _quantities(items: list[str]) -> dict[str, int] | None:
     if not items:
         return None
-    parsed = parse_int_assignments(items, "quantity", "an integer")
+    parsed = cc.parse_int_assignments(items, "quantity", "an integer")
     return {lot.upper(): qty for lot, qty in parsed.items()}
 
 
