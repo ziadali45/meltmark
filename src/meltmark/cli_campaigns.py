@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import campaign_forecast, campaign_life, campaigns, cli_common, specs
-from meltmark.cli_common import Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_grams, parse_micrometres, parse_tenths
@@ -78,111 +78,104 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     return {"campaign": _campaign}
 
 
-def _refractory(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int] | None:
-    """Refractory material commands (add, list, retire, by-kind);
-    None when the command drives campaign life instead. Keeping the
-    material catalogue apart from lining life mirrors the domain split
-    between campaigns.py and campaign_life.py."""
-    command = args.campaign_command
-    if command == "refractory-add":
-        return ok(
-            campaigns.create_refractory(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                args.kind,
-                cost_cents_per_kg=parse_cents(args.cost_per_kg),
-            )
-        )
-    if command == "refractory-list":
-        return ok({"materials": campaigns.list_refractory(store, args.status)})
-    if command == "refractory-retire":
-        return ok(campaigns.retire_refractory(store, config.actor, args.code))
-    if command == "refractory-by-kind":
-        return ok({"by_kind": campaigns.refractory_by_kind(store)})
-    return None
-
-
 def _campaign(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    command = args.campaign_command
-    refractory = _refractory(store, config, args)
-    if refractory is not None:
-        return refractory
-    if command == "start":
-        min_tenth = None
-        if args.min_thickness_mm:
-            min_tenth = parse_micrometres(args.min_thickness_mm) // 100
-        return ok(
-            campaigns.start_campaign(
-                store,
-                config.actor,
-                args.code,
-                args.furnace,
-                args.started_on,
-                heat_limit=args.heat_limit,
-                min_thickness_tenth_mm=min_tenth,
-                max_days=args.max_days,
-                notes=args.notes,
-            )
-        )
-    if command == "show":
-        return ok(campaigns.get_campaign(store, args.code))
-    if command == "list":
-        return ok({"campaigns": campaigns.list_campaigns(store, args.furnace, args.status)})
-    if command == "use":
-        return ok(
-            campaign_life.record_consumption(
-                store,
-                config.actor,
-                args.code,
-                args.campaign,
-                args.material,
-                args.kind,
-                parse_grams(args.mass_kg),
-                args.used_on,
-                cost_cents=parse_cents(args.cost) if args.cost else None,
-            )
-        )
-    if command == "lining":
-        return ok(
-            campaign_life.record_lining_reading(
-                store,
-                config.actor,
-                args.code,
-                args.campaign,
-                args.location,
-                parse_tenths(args.thickness_mm, "thickness (mm)"),
-                args.measured_on,
-            )
-        )
-    if command == "lining-status":
-        return ok(campaign_life.lining_status(store, args.code))
-    if command == "criteria":
-        judged = campaign_life.end_criteria(store, args.code, as_of=args.as_of)
-        return judged, 1 if judged["should_end"] else 0
-    if command == "end":
-        return ok(
-            campaign_life.end_campaign(
-                store, config.actor, args.code, args.ended_on, args.reason, notes=args.notes
-            )
-        )
-    if command == "forecast":
-        return ok(campaign_forecast.forecast(store, args.code, args.as_of))
+    return _ACTIONS[args.campaign_command](store, config, args)
+
+
+def _start(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    min_tenth = parse_micrometres(a.min_thickness_mm) // 100 if a.min_thickness_mm else None
     return ok(
-        campaign_life.record_power_reading(
-            store,
-            config.actor,
-            args.code,
-            args.furnace,
-            args.kind,
-            args.recorded_at,
-            heat_code=args.heat,
-            voltage_v=args.voltage_v,
-            current_tenth_a=(
-                parse_tenths(args.current_a, "current (A)") if args.current_a else None
-            ),
-            power_tenth_kw=(parse_tenths(args.power_kw, "power (kW)") if args.power_kw else None),
-            frequency_hz=args.frequency_hz,
+        campaigns.start_campaign(
+            s,
+            c.actor,
+            a.code,
+            a.furnace,
+            a.started_on,
+            heat_limit=a.heat_limit,
+            min_thickness_tenth_mm=min_tenth,
+            max_days=a.max_days,
+            notes=a.notes,
         )
     )
+
+
+def _criteria(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    judged = campaign_life.end_criteria(s, a.code, as_of=a.as_of)
+    return judged, 1 if judged["should_end"] else 0
+
+
+def _use(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    return ok(
+        campaign_life.record_consumption(
+            s,
+            c.actor,
+            a.code,
+            a.campaign,
+            a.material,
+            a.kind,
+            parse_grams(a.mass_kg),
+            a.used_on,
+            cost_cents=parse_cents(a.cost) if a.cost else None,
+        )
+    )
+
+
+def _lining(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    return ok(
+        campaign_life.record_lining_reading(
+            s,
+            c.actor,
+            a.code,
+            a.campaign,
+            a.location,
+            parse_tenths(a.thickness_mm, "thickness (mm)"),
+            a.measured_on,
+        )
+    )
+
+
+def _power(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    return ok(
+        campaign_life.record_power_reading(
+            s,
+            c.actor,
+            a.code,
+            a.furnace,
+            a.kind,
+            a.recorded_at,
+            heat_code=a.heat,
+            voltage_v=a.voltage_v,
+            current_tenth_a=parse_tenths(a.current_a, "current (A)") if a.current_a else None,
+            power_tenth_kw=parse_tenths(a.power_kw, "power (kW)") if a.power_kw else None,
+            frequency_hz=a.frequency_hz,
+        )
+    )
+
+
+_ACTIONS: dict[str, Action] = {
+    "refractory-add": lambda s, c, a: ok(
+        campaigns.create_refractory(
+            s,
+            c.actor,
+            a.code,
+            a.name,
+            a.kind,
+            cost_cents_per_kg=parse_cents(a.cost_per_kg),
+        )
+    ),
+    "refractory-list": lambda s, c, a: ok({"materials": campaigns.list_refractory(s, a.status)}),
+    "refractory-retire": lambda s, c, a: ok(campaigns.retire_refractory(s, c.actor, a.code)),
+    "refractory-by-kind": lambda s, c, a: ok({"by_kind": campaigns.refractory_by_kind(s)}),
+    "start": _start,
+    "show": lambda s, c, a: ok(campaigns.get_campaign(s, a.code)),
+    "list": lambda s, c, a: ok({"campaigns": campaigns.list_campaigns(s, a.furnace, a.status)}),
+    "use": _use,
+    "lining": _lining,
+    "lining-status": lambda s, c, a: ok(campaign_life.lining_status(s, a.code)),
+    "criteria": _criteria,
+    "end": lambda s, c, a: ok(
+        campaign_life.end_campaign(s, c.actor, a.code, a.ended_on, a.reason, notes=a.notes)
+    ),
+    "forecast": lambda s, c, a: ok(campaign_forecast.forecast(s, a.code, a.as_of)),
+    "power": _power,
+}
