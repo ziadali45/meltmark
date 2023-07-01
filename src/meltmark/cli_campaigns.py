@@ -5,74 +5,76 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import campaign_forecast, campaign_life, campaigns, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark import campaign_forecast, campaign_life, campaigns, cli_common, specs
+from meltmark.cli_common import Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_grams, parse_micrometres, parse_tenths
 
+_R = cli_common.REQUIRED
+_E = cli_common.EMPTY_DEFAULT
+_INT = {"type": int}
+
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    gsub = group_subparsers(sub, "campaign", "furnace campaigns and refractory", "campaign_command")
-    material = gsub.add_parser("refractory-add", help="add a refractory material")
-    material.add_argument("--code", required=True)
-    material.add_argument("--name", required=True)
-    material.add_argument("--kind", required=True, choices=specs.REFRACTORY_KINDS)
-    material.add_argument("--cost-per-kg", default="0")
-    materials = gsub.add_parser("refractory-list", help="list refractory materials")
-    materials.add_argument("--status", choices=specs.REFRACTORY_STATUSES)
-    gsub.add_parser("refractory-retire", help="retire a refractory material").add_argument("code")
-    gsub.add_parser("refractory-by-kind", help="refractory use by material kind")
-    start = gsub.add_parser("start", help="start a furnace lining campaign")
-    start.add_argument("--code", required=True)
-    start.add_argument("--furnace", required=True)
-    start.add_argument("--started-on", required=True)
-    start.add_argument("--heat-limit", type=int)
-    start.add_argument("--min-thickness-mm")
-    start.add_argument("--max-days", type=int)
-    start.add_argument("--notes", default="")
-    gsub.add_parser("show", help="show one campaign").add_argument("code")
-    listing = gsub.add_parser("list", help="list campaigns")
-    listing.add_argument("--furnace")
-    listing.add_argument("--status", choices=specs.CAMPAIGN_STATUSES)
-    use = gsub.add_parser("use", help="record refractory used on a campaign")
-    use.add_argument("--code", required=True)
-    use.add_argument("--campaign", required=True)
-    use.add_argument("--material", required=True)
-    use.add_argument("--kind", required=True, choices=specs.REFRACTORY_USE_KINDS)
-    use.add_argument("--mass-kg", required=True)
-    use.add_argument("--on", required=True, dest="used_on")
-    use.add_argument("--cost")
-    lining = gsub.add_parser("lining", help="record a lining thickness reading (mm)")
-    lining.add_argument("--code", required=True)
-    lining.add_argument("--campaign", required=True)
-    lining.add_argument("--location", required=True, choices=specs.LINING_LOCATIONS)
-    lining.add_argument("--thickness-mm", required=True)
-    lining.add_argument("--on", required=True, dest="measured_on")
-    gsub.add_parser("lining-status", help="latest lining thickness by location").add_argument(
-        "code"
-    )
-    criteria = gsub.add_parser("criteria", help="judge end-of-campaign criteria")
-    criteria.add_argument("code")
-    criteria.add_argument("--as-of")
-    end = gsub.add_parser("end", help="end a campaign with a reason")
-    end.add_argument("code")
-    end.add_argument("--ended-on", required=True)
-    end.add_argument("--reason", required=True, choices=specs.CAMPAIGN_END_REASONS)
-    end.add_argument("--notes", default="")
-    power = gsub.add_parser("power", help="record a coil/power-supply reading")
-    power.add_argument("--code", required=True)
-    power.add_argument("--furnace", required=True)
-    power.add_argument("--kind", required=True, choices=specs.POWER_READING_KINDS)
-    power.add_argument("--at", required=True, dest="recorded_at")
-    power.add_argument("--heat")
-    power.add_argument("--voltage-v", type=int)
-    power.add_argument("--current-a")
-    power.add_argument("--power-kw")
-    power.add_argument("--frequency-hz", type=int)
-    forecast = gsub.add_parser("forecast", help="project lining and heat limit dates")
-    forecast.add_argument("code")
-    forecast.add_argument("--as-of", required=True)
+    grp = group_subparsers(sub, "campaign", "furnace campaigns and refractory", "campaign_command")
+    add_command(
+        grp, "refractory-add", "add a refractory material",
+        ("--code", _R), ("--name", _R),
+        ("--kind", {"required": True, "choices": specs.REFRACTORY_KINDS}),
+        ("--cost-per-kg", {"default": "0"}),
+    )  # fmt: skip
+    add_command(
+        grp, "refractory-list", "list refractory materials",
+        ("--status", {"choices": specs.REFRACTORY_STATUSES}),
+    )  # fmt: skip
+    add_command(grp, "refractory-retire", "retire a refractory material", "code")
+    add_command(grp, "refractory-by-kind", "refractory use by material kind")
+    add_command(
+        grp, "start", "start a furnace lining campaign",
+        ("--code", _R), ("--furnace", _R), ("--started-on", _R),
+        ("--heat-limit", _INT), "--min-thickness-mm", ("--max-days", _INT),
+        ("--notes", _E),
+    )  # fmt: skip
+    add_command(grp, "show", "show one campaign", "code")
+    add_command(
+        grp, "list", "list campaigns", "--furnace",
+        ("--status", {"choices": specs.CAMPAIGN_STATUSES}),
+    )  # fmt: skip
+    add_command(
+        grp, "use", "record refractory used on a campaign",
+        ("--code", _R), ("--campaign", _R), ("--material", _R),
+        ("--kind", {"required": True, "choices": specs.REFRACTORY_USE_KINDS}),
+        ("--mass-kg", _R), ("--on", {"required": True, "dest": "used_on"}),
+        "--cost",
+    )  # fmt: skip
+    add_command(
+        grp, "lining", "record a lining thickness reading (mm)",
+        ("--code", _R), ("--campaign", _R),
+        ("--location", {"required": True, "choices": specs.LINING_LOCATIONS}),
+        ("--thickness-mm", _R),
+        ("--on", {"required": True, "dest": "measured_on"}),
+    )  # fmt: skip
+    add_command(grp, "lining-status", "latest lining thickness by location", "code")
+    add_command(grp, "criteria", "judge end-of-campaign criteria", "code", "--as-of")
+    add_command(
+        grp, "end", "end a campaign with a reason", "code",
+        ("--ended-on", _R),
+        ("--reason", {"required": True, "choices": specs.CAMPAIGN_END_REASONS}),
+        ("--notes", _E),
+    )  # fmt: skip
+    add_command(
+        grp, "power", "record a coil/power-supply reading",
+        ("--code", _R), ("--furnace", _R),
+        ("--kind", {"required": True, "choices": specs.POWER_READING_KINDS}),
+        ("--at", {"required": True, "dest": "recorded_at"}), "--heat",
+        ("--voltage-v", _INT), "--current-a", "--power-kw",
+        ("--frequency-hz", _INT),
+    )  # fmt: skip
+    add_command(
+        grp, "forecast", "project lining and heat limit dates", "code",
+        ("--as-of", _R),
+    )  # fmt: skip
     return {"campaign": _campaign}
 
 
