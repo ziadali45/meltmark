@@ -15,7 +15,10 @@ from meltmark import (
     engineering,
     environment,
     fmea,
+    internal_audit,
+    msa,
     packaging,
+    ppap,
     recall,
     supplier_quality,
     training,
@@ -45,6 +48,9 @@ def management_review(store: Store, as_of: str | None = None) -> dict[str, Any]:
     pack = packaging.packaging_report(store)
     month_start = day.replace(day=1).isoformat()
     env = environment.environmental_report(store, month_start, stamp)
+    audits = internal_audit.audit_report(store, stamp)
+    studies = msa.msa_report(store)
+    submissions = ppap.ppap_report(store, stamp)
     signals = [
         _signal("calibration", "overdue_instruments", cal["overdue"]),
         _signal("calibration", "never_calibrated", cal["never_calibrated"]),
@@ -78,6 +84,11 @@ def management_review(store: Store, as_of: str | None = None) -> dict[str, Any]:
         _signal("recall", "open_drills", drills["open"]),
         _signal("packaging", "label_mismatched", pack["label_mismatched"]),
         _signal("environment", "targets_breached", env["targets_breached"]),
+        _signal("internal_audit", "overdue_actions", audits["overdue_actions"]),
+        _signal("internal_audit", "areas_not_covered", audits["areas_not_covered"]),
+        _signal("msa", "instruments_unacceptable", studies["instruments_unacceptable"]),
+        _signal("ppap", "interim_expired", submissions["interim_expired"]),
+        _signal("ppap", "interim_expiring_soon", submissions["interim_expiring_soon"]),
     ]
     active = [signal for signal in signals if signal["count"]]
     return {
@@ -97,5 +108,8 @@ def management_review(store: Store, as_of: str | None = None) -> dict[str, Any]:
             "recall report",
             "packaging report",
             "environment report",
+            "internal audit report",
+            "msa report",
+            "ppap report",
         ],
     }
