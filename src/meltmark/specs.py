@@ -414,6 +414,19 @@ PPAP_ELEMENTS = (
 PPAP_STATUSES = ("draft", "submitted", "approved", "interim", "rejected")
 PPAP_LEVELS = (1, 2, 3, 4, 5)
 
+# Customer complaints: intake, containment, root cause and corrective
+# action tracked to customer-confirmed closure.
+COMPLAINT_SOURCES = ("customer", "warranty", "field", "audit", "internal")
+COMPLAINT_STATUSES = (
+    "open",
+    "containment",
+    "root_cause",
+    "corrective_action",
+    "verification",
+    "closed",
+)
+COMPLAINT_SEVERITIES = ("critical", "major", "minor")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",

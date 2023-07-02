@@ -1571,4 +1571,23 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_ppap_part ON ppap_submissions (part_number, customer_code);
         """,
     ),
+    (
+        42,
+        """
+        CREATE TABLE customer_complaints (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            customer_code TEXT NOT NULL, part_number TEXT NOT NULL DEFAULT '',
+            lot_code TEXT NOT NULL DEFAULT '', source TEXT NOT NULL,
+            severity TEXT NOT NULL, title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '', quantity INTEGER NOT NULL DEFAULT 0,
+            received_on TEXT NOT NULL, response_due_on TEXT,
+            status TEXT NOT NULL DEFAULT 'open', owner TEXT NOT NULL DEFAULT '',
+            containment TEXT NOT NULL DEFAULT '', root_cause TEXT NOT NULL DEFAULT '',
+            corrective_action TEXT NOT NULL DEFAULT '',
+            verification TEXT NOT NULL DEFAULT '', closed_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_complaints_customer
+            ON customer_complaints (customer_code, status);
+        """,
+    ),
 )
