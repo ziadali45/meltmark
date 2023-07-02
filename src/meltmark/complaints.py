@@ -8,8 +8,14 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, clean_text, date_or_today, parse_date
-from meltmark.units import require_non_negative
+from meltmark.units import (
+    as_of_date,
+    clean_code,
+    clean_text,
+    date_or_today,
+    parse_date,
+    require_non_negative,
+)
 
 _STEP_FIELDS = {
     "containment": "containment",
@@ -126,3 +132,45 @@ def advance_complaint(
                 (step, evidence.strip(), complaint["id"]),
             )
     return get_complaint(store, code)
+
+
+def complaint_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Open complaints by status and severity, response overdue,
+    repeat parts, and average days to close."""
+    day = as_of_date(as_of)
+    complaints = list_complaints(store)
+    open_rows = [c for c in complaints if c["status"] != "closed"]
+    closed = [c for c in complaints if c["status"] == "closed" and c["closed_on"]]
+    close_days = [
+        (parse_date(c["closed_on"], "closed on") - parse_date(c["received_on"], "received on")).days
+        for c in closed
+    ]
+    part_counts: dict[str, int] = {}
+    for complaint in complaints:
+        if complaint["part_number"]:
+            part_counts[complaint["part_number"]] = part_counts.get(complaint["part_number"], 0) + 1
+    return {
+        "as_of": day.isoformat(),
+        "complaints_total": len(complaints),
+        "open_by_status": {
+            status: sum(1 for c in open_rows if c["status"] == status)
+            for status in specs.COMPLAINT_STATUSES
+            if status != "closed"
+        },
+        "open_by_severity": {
+            severity: sum(1 for c in open_rows if c["severity"] == severity)
+            for severity in specs.COMPLAINT_SEVERITIES
+        },
+        "response_overdue": [
+            c["code"]
+            for c in open_rows
+            if c["response_due_on"]
+            and parse_date(c["response_due_on"], "response due on") < day
+            and c["status"] == "open"
+        ],
+        "critical_open": [c["code"] for c in open_rows if c["severity"] == "critical"],
+        "repeat_parts": sorted(part for part, count in part_counts.items() if count > 1),
+        "average_days_to_close": (
+            round(sum(close_days) / len(close_days), 1) if close_days else None
+        ),
+    }
