@@ -37,3 +37,20 @@ def test_complaint_path(foundry: Store) -> None:
     )  # fmt: skip
     assert closed["status"] == "closed"
     assert closed["closed_on"] == "2026-12-25"
+
+
+def test_complaint_report(foundry: Store) -> None:
+    complaints.raise_complaint(
+        foundry, ACTOR, "CC-1", "ACME", "porosity", severity="critical",
+        part_number="PH-100", received_on="2026-12-20",
+        response_due_on="2026-12-22",
+    )  # fmt: skip
+    complaints.raise_complaint(
+        foundry, ACTOR, "CC-2", "ACME", "porosity again", severity="major",
+        part_number="PH-100", received_on="2026-12-24",
+    )  # fmt: skip
+    report = complaints.complaint_report(foundry, "2026-12-25")
+    assert report["response_overdue"] == ["CC-1"]
+    assert report["critical_open"] == ["CC-1"]
+    assert report["repeat_parts"] == ["PH-100"]
+    assert report["open_by_severity"]["major"] == 1
