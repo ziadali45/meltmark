@@ -622,3 +622,32 @@ PPAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+COMPLAINT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "customer_complaints",
+        "customer_complaint",
+        (
+            _CODE,
+            ("customer_code", "text"),
+            ("part_number", "text0"),
+            ("lot_code", "text0"),
+            ("source", "member", specs.COMPLAINT_SOURCES, "customer"),
+            ("severity", "member", specs.COMPLAINT_SEVERITIES, "major"),
+            ("title", "text"),
+            ("description", "text0"),
+            ("quantity", "int"),
+            ("received_on", "text"),
+            ("response_due_on", "text0"),
+            ("status", "member", specs.COMPLAINT_STATUSES, "open"),
+            ("owner", "text0"),
+            ("containment", "text0"),
+            ("root_cause", "text0"),
+            ("corrective_action", "text0"),
+            ("verification", "text0"),
+            ("closed_on", "text0"),
+            _ACTOR,
+        ),
+    ),
+)

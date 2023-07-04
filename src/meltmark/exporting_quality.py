@@ -271,3 +271,15 @@ def ppap_sections(store: Store) -> dict[str, Any]:
             "JOIN ppap_submissions s ON s.id = e.submission_id ORDER BY e.code"
         ),
     }
+
+
+def complaint_sections(store: Store) -> dict[str, Any]:
+    return {
+        "customer_complaints": store.rows(
+            "SELECT code, customer_code, part_number, lot_code, source, "
+            "severity, title, description, quantity, received_on, "
+            "response_due_on, status, owner, containment, root_cause, "
+            "corrective_action, verification, closed_on, actor, created_at "
+            "FROM customer_complaints ORDER BY code"
+        ),
+    }
