@@ -147,6 +147,7 @@ TABLES = {
     "msa_reading": "msa_readings",
     "ppap_submission": "ppap_submissions",
     "ppap_element": "ppap_elements",
+    "customer_complaint": "customer_complaints",
 }
 
 
