@@ -5,11 +5,14 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import spc, spc_import, spc_stats, spc_trend, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark import cli_common, spc, spc_import, spc_stats, spc_trend, specs
+from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_milli
+
+_R = cli_common.REQUIRED
+_E = cli_common.EMPTY_DEFAULT
 
 
 def _milli(text: str | None) -> int | None:
@@ -20,96 +23,96 @@ def _milli(text: str | None) -> int | None:
 
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    gsub = group_subparsers(sub, "spc", "statistical process control", "spc_command")
-    series = gsub.add_parser("series-add", help="declare a control-chart series")
-    series.add_argument("--code", required=True)
-    series.add_argument("--name", required=True)
-    series.add_argument("--kind", required=True, choices=specs.SPC_KINDS)
-    series.add_argument("--unit", default="")
-    series.add_argument("--alloy")
-    series.add_argument("--part", default="")
-    series.add_argument("--lsl")
-    series.add_argument("--usl")
-    series.add_argument("--target")
-    listing = gsub.add_parser("series-list", help="list SPC series")
-    listing.add_argument("--kind", choices=specs.SPC_KINDS)
-    listing.add_argument("--alloy")
-    listing.add_argument("--part")
-    gsub.add_parser("series-retire", help="retire an SPC series").add_argument("code")
-    point = gsub.add_parser("point", help="record one SPC point (value in series unit)")
-    point.add_argument("--code", required=True)
-    point.add_argument("--series", required=True)
-    point.add_argument("--value", required=True)
-    point.add_argument("--at", required=True, dest="measured_at")
-    point.add_argument("--source", default="")
-    gsub.add_parser("points", help="list points in measured order").add_argument("code")
-    gsub.add_parser("stats", help="mean, sigma and capability for a series").add_argument("code")
-    gsub.add_parser("chart", help="control limits and rule violations").add_argument("code")
-    capability = gsub.add_parser("capability", help="capability report by alloy/part")
-    capability.add_argument("--alloy")
-    capability.add_argument("--part")
-    chemistry = gsub.add_parser("import-chemistry", help="import spectrometer points")
-    chemistry.add_argument("code")
-    chemistry.add_argument("--element", required=True)
-    inspection = gsub.add_parser("import-inspection", help="import inspection points")
-    inspection.add_argument("code")
-    inspection.add_argument("--check", required=True)
-    drift = gsub.add_parser("drift", help="series drift halves and slope")
-    drift.add_argument("code")
-    drift.add_argument("--recent", type=int, default=5)
-    report = gsub.add_parser("drift-report", help="drift by series, largest shift first")
-    report.add_argument("--kind", choices=specs.SPC_KINDS)
+    grp = group_subparsers(sub, "spc", "statistical process control", "spc_command")
+    add_command(
+        grp, "series-add", "declare a control-chart series",
+        ("--code", _R), ("--name", _R),
+        ("--kind", {"required": True, "choices": specs.SPC_KINDS}),
+        ("--unit", _E), "--alloy", ("--part", _E),
+        "--lsl", "--usl", "--target",
+    )  # fmt: skip
+    add_command(
+        grp, "series-list", "list SPC series",
+        ("--kind", {"choices": specs.SPC_KINDS}), "--alloy", "--part",
+    )  # fmt: skip
+    add_command(grp, "series-retire", "retire an SPC series", "code")
+    add_command(
+        grp, "point", "record one SPC point (value in series unit)",
+        ("--code", _R), ("--series", _R), ("--value", _R),
+        ("--at", {"required": True, "dest": "measured_at"}), ("--source", _E),
+    )  # fmt: skip
+    add_command(grp, "points", "list points in measured order", "code")
+    add_command(grp, "stats", "mean, sigma and capability for a series", "code")
+    add_command(grp, "chart", "control limits and rule violations", "code")
+    add_command(
+        grp, "capability", "capability report by alloy/part", "--alloy", "--part"
+    )  # fmt: skip
+    add_command(
+        grp, "import-chemistry", "import spectrometer points", "code",
+        ("--element", _R),
+    )  # fmt: skip
+    add_command(
+        grp, "import-inspection", "import inspection points", "code", ("--check", _R)
+    )  # fmt: skip
+    add_command(
+        grp, "drift", "series drift halves and slope", "code",
+        ("--recent", {"type": int, "default": 5}),
+    )  # fmt: skip
+    add_command(
+        grp, "drift-report", "drift by series, largest shift first",
+        ("--kind", {"choices": specs.SPC_KINDS}),
+    )  # fmt: skip
     return {"spc": _spc}
 
 
 def _spc(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    command = args.spc_command
-    if command == "series-add":
-        return ok(
-            spc.create_series(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                args.kind,
-                unit=args.unit,
-                alloy_code=args.alloy,
-                part_number=args.part,
-                lsl_milli=_milli(args.lsl),
-                usl_milli=_milli(args.usl),
-                target_milli=_milli(args.target),
-            )
+    return _ACTIONS[args.spc_command](store, config, args)
+
+
+def _chart(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    chart = spc_stats.control_chart(s, a.code)
+    return chart, 0 if chart["in_control"] else 1
+
+
+_ACTIONS: dict[str, Action] = {
+    "series-add": lambda s, c, a: ok(
+        spc.create_series(
+            s,
+            c.actor,
+            a.code,
+            a.name,
+            a.kind,
+            unit=a.unit,
+            alloy_code=a.alloy,
+            part_number=a.part,
+            lsl_milli=_milli(a.lsl),
+            usl_milli=_milli(a.usl),
+            target_milli=_milli(a.target),
         )
-    if command == "series-list":
-        return ok({"series": spc.list_series(store, args.kind, args.alloy, args.part)})
-    if command == "series-retire":
-        return ok(spc.retire_series(store, config.actor, args.code))
-    if command == "point":
-        value = _milli(args.value)
-        return ok(
-            spc_stats.record_point(
-                store,
-                config.actor,
-                args.code,
-                args.series,
-                value or 0,
-                args.measured_at,
-                source_ref=args.source,
-            )
+    ),
+    "series-list": lambda s, c, a: ok({"series": spc.list_series(s, a.kind, a.alloy, a.part)}),
+    "series-retire": lambda s, c, a: ok(spc.retire_series(s, c.actor, a.code)),
+    "point": lambda s, c, a: ok(
+        spc_stats.record_point(
+            s,
+            c.actor,
+            a.code,
+            a.series,
+            _milli(a.value) or 0,
+            a.measured_at,
+            source_ref=a.source,
         )
-    if command == "points":
-        return ok({"points": spc_stats.list_points(store, args.code)})
-    if command == "stats":
-        return ok(spc_stats.series_statistics(store, args.code))
-    if command == "chart":
-        chart = spc_stats.control_chart(store, args.code)
-        return chart, 0 if chart["in_control"] else 1
-    if command == "capability":
-        return ok(spc_stats.capability_report(store, args.alloy, args.part))
-    if command == "import-chemistry":
-        return ok(spc_import.import_chemistry_points(store, config.actor, args.code, args.element))
-    if command == "import-inspection":
-        return ok(spc_import.import_inspection_points(store, config.actor, args.code, args.check))
-    if command == "drift":
-        return ok(spc_trend.drift(store, args.code, args.recent))
-    return ok(spc_trend.drift_report(store, args.kind))
+    ),
+    "points": lambda s, c, a: ok({"points": spc_stats.list_points(s, a.code)}),
+    "stats": lambda s, c, a: ok(spc_stats.series_statistics(s, a.code)),
+    "chart": _chart,
+    "capability": lambda s, c, a: ok(spc_stats.capability_report(s, a.alloy, a.part)),
+    "import-chemistry": lambda s, c, a: ok(
+        spc_import.import_chemistry_points(s, c.actor, a.code, a.element)
+    ),
+    "import-inspection": lambda s, c, a: ok(
+        spc_import.import_inspection_points(s, c.actor, a.code, a.check)
+    ),
+    "drift": lambda s, c, a: ok(spc_trend.drift(s, a.code, a.recent)),
+    "drift-report": lambda s, c, a: ok(spc_trend.drift_report(s, a.kind)),
+}
