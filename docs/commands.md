@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (461)
+## Commands (466)
 
 | Command | Purpose |
 | --- | --- |
@@ -488,6 +488,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `ppap submit CODE [--submitted-on]` | Submit to the customer |
 | `ppap disposition CODE --verdict --by [--on] [--interim-until] [--notes]` | Record the customer disposition |
 | `ppap report [--as-of]` | PPAP report |
+| `complaint raise --code --customer --title [--source] [--severity] [--part] [--lot] [--description] [--quantity] [--received-on] [--response-due-on] [--owner]` | Raise a customer complaint |
+| `complaint list [--customer] [--status] [--severity]` | List customer complaints |
+| `complaint show CODE` | Show one complaint |
+| `complaint advance CODE --step --evidence [--closed-on]` | Advance one complaint step |
+| `complaint report [--as-of]` | Complaint report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
