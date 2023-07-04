@@ -22,6 +22,7 @@ from meltmark.exporting_quality import (
     fmea_sections,
     internal_audit_sections,
     msa_sections,
+    complaint_sections,
     packaging_sections,
     ppap_sections,
     recall_sections,
@@ -134,6 +135,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **internal_audit_sections(store),
         **msa_sections(store),
         **ppap_sections(store),
+        **complaint_sections(store),
     }
 
 
