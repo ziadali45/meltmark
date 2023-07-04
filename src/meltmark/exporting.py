@@ -16,13 +16,13 @@ from meltmark.exporting_operations import material_sections, operation_sections
 from meltmark.exporting_production import production_sections
 from meltmark.exporting_quality import (
     calibration_sections,
+    complaint_sections,
     document_sections,
     engineering_sections,
     environment_sections,
     fmea_sections,
     internal_audit_sections,
     msa_sections,
-    complaint_sections,
     packaging_sections,
     ppap_sections,
     recall_sections,
