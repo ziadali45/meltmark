@@ -568,7 +568,7 @@ MSA_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("studied_on", "text"),
             ("status", "text0"),
             ("verdict", "text0"),
-            ("grr_bp", "int0"),
+            ("grr_bp", "opt_int"),
             _ACTOR,
         ),
     ),
