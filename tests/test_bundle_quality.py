@@ -139,3 +139,39 @@ def test_older_bundle_imports_with_empty_quality_sections(tmp_path: Path) -> Non
     assert result["imported"]["waste_records"] == 0
     bundle = export_bundle(fresh)
     assert bundle["version"] == 6 and bundle["controlled_documents"] == []
+
+
+def test_audit_msa_ppap_complaint_round_trip(foundry: Store, tmp_path: Path) -> None:
+    from meltmark import complaints, internal_audit, msa, packaging, ppap
+
+    fresh = _fresh(tmp_path)
+    internal_audit.schedule_audit(
+        foundry, ACTOR, "IA-1", "melting", "Melt shop", "lee", "2026-12-20",
+        auditee="sam",
+    )  # fmt: skip
+    internal_audit.add_finding(
+        foundry, ACTOR, "F-1", "IA-1", "minor", "charge sheets unsigned",
+        action="sign-off stamp", owner="sam", due_on="2027-01-15",
+    )  # fmt: skip
+    msa.create_study(foundry, ACTOR, "MSA-1", "CAL-1", "bore", 200, unit="mm")
+    msa.record_reading(foundry, ACTOR, "R-1", "MSA-1", "P1", "sam", 1, 50_010)
+    ppap.create_submission(foundry, ACTOR, "PPAP-1", "PH-100", "ACME", level=1)
+    ppap.record_element(
+        foundry, ACTOR, "E-1", "PPAP-1", "part_submission_warrant",
+        reference="PSW-1",
+    )  # fmt: skip
+    packaging.create_pack_spec(foundry, ACTOR, "PS-1", "PH-100", "crate", 20, customer_code="ACME")
+    packaging.pack_unit(foundry, ACTOR, "PU-1", "PS-1", 20, "LBL-001")
+    complaints.raise_complaint(
+        foundry, ACTOR, "CC-1", "ACME", "porosity", severity="major",
+        part_number="PH-100", received_on="2026-12-20",
+    )  # fmt: skip
+    result = _round_trip(foundry, fresh)
+    assert result["imported"]["audit_findings"] == 1
+    assert result["imported"]["msa_readings"] == 1
+    assert result["imported"]["ppap_elements"] == 1
+    assert result["imported"]["packed_units"] == 1
+    assert result["imported"]["customer_complaints"] == 1
+    assert internal_audit.get_audit(fresh, "IA-1")["findings"][0]["code"] == "F-1"
+    assert complaints.get_complaint(fresh, "CC-1")["severity"] == "major"
+    assert packaging.get_packed_unit(fresh, "PU-1")["label_serial"] == "LBL-001"
