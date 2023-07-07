@@ -59,6 +59,11 @@ def _label_check(store: Store, config: Config, args: argparse.Namespace) -> tupl
     return check, 0 if check["result"] == "match" else 1
 
 
+def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    report = packaging.packaging_report(store)
+    return report, 1 if report["label_mismatched"] else 0
+
+
 _ACTIONS: dict[str, Action] = {
     "spec-add": lambda s, c, a: ok(
         packaging.create_pack_spec(
@@ -94,5 +99,5 @@ _ACTIONS: dict[str, Action] = {
     "label-check": _label_check,
     "seal": lambda s, c, a: ok(packaging.seal_unit(s, c.actor, a.code)),
     "dispatch": lambda s, c, a: ok(packaging.dispatch_unit(s, c.actor, a.code, a.shipment)),
-    "report": lambda s, c, a: ok(packaging.packaging_report(s)),
+    "report": _report,
 }
