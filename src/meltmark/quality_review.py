@@ -11,6 +11,7 @@ from typing import Any
 
 from meltmark import (
     calibration,
+    complaints,
     documents,
     engineering,
     environment,
@@ -51,6 +52,7 @@ def management_review(store: Store, as_of: str | None = None) -> dict[str, Any]:
     audits = internal_audit.audit_report(store, stamp)
     studies = msa.msa_report(store)
     submissions = ppap.ppap_report(store, stamp)
+    complaint_rep = complaints.complaint_report(store, stamp)
     signals = [
         _signal("calibration", "overdue_instruments", cal["overdue"]),
         _signal("calibration", "never_calibrated", cal["never_calibrated"]),
@@ -89,6 +91,8 @@ def management_review(store: Store, as_of: str | None = None) -> dict[str, Any]:
         _signal("msa", "instruments_unacceptable", studies["instruments_unacceptable"]),
         _signal("ppap", "interim_expired", submissions["interim_expired"]),
         _signal("ppap", "interim_expiring_soon", submissions["interim_expiring_soon"]),
+        _signal("complaints", "critical_open", complaint_rep["critical_open"]),
+        _signal("complaints", "response_overdue", complaint_rep["response_overdue"]),
     ]
     active = [signal for signal in signals if signal["count"]]
     return {
@@ -111,5 +115,6 @@ def management_review(store: Store, as_of: str | None = None) -> dict[str, Any]:
             "internal audit report",
             "msa report",
             "ppap report",
+            "complaint report",
         ],
     }
