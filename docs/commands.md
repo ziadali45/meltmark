@@ -559,7 +559,10 @@ finished stock, movements and dispatch staging, instruments and
 calibrations, supplier audits, approvals and corrective actions,
 training courses, records and competency requirements, controlled
 documents with approvals, links and usage, waste records, utility
-readings and environmental targets, and the audit trail — all by
+readings and environmental targets, recall drills, FMEA studies and
+control plans, pack specifications, packed units and label checks,
+internal audits and findings, measurement studies and readings, PPAP
+submissions and elements, customer complaints, and the audit trail — all by
 business code, never row ids. `import` also accepts version 1, 2, 3, 4
 and 5 bundles;
 sections they do not carry import as empty. Import runs in one
