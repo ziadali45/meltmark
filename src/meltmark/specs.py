@@ -427,6 +427,11 @@ COMPLAINT_STATUSES = (
 )
 COMPLAINT_SEVERITIES = ("critical", "major", "minor")
 
+# Layered process audits: short frequent checks by layer, each item
+# judged conforming or not with immediate correction noted.
+LPA_LAYERS = ("operator", "supervisor", "manager", "executive")
+LPA_RESULTS = ("conforming", "nonconforming", "not_applicable")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
