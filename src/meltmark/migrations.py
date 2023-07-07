@@ -1590,4 +1590,21 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON customer_complaints (customer_code, status);
         """,
     ),
+    (
+        43,
+        """
+        CREATE TABLE lpa_checks (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            layer TEXT NOT NULL, area TEXT NOT NULL, auditor TEXT NOT NULL,
+            checked_on TEXT NOT NULL, actor TEXT NOT NULL,
+            created_at TEXT NOT NULL);
+        CREATE TABLE lpa_items (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            check_id INTEGER NOT NULL REFERENCES lpa_checks(id),
+            question TEXT NOT NULL, result TEXT NOT NULL,
+            correction TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_lpa_items_check ON lpa_items (check_id, result);
+        """,
+    ),
 )
