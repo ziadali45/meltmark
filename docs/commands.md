@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (466)
+## Commands (471)
 
 | Command | Purpose |
 | --- | --- |
@@ -493,6 +493,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `complaint show CODE` | Show one complaint |
 | `complaint advance CODE --step --evidence [--closed-on]` | Advance one complaint step |
 | `complaint report [--as-of]` | Complaint report |
+| `lpa check --code --layer --area --auditor [--checked-on]` | Record a layered audit check |
+| `lpa list [--layer] [--area]` | List layered audit checks |
+| `lpa show CODE` | Show a check with items |
+| `lpa item --code --check --question --result [--correction]` | Judge one layered audit item |
+| `lpa report [--as-of]` | Layered audit report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
