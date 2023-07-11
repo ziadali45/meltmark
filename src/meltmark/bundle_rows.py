@@ -148,6 +148,8 @@ TABLES = {
     "ppap_submission": "ppap_submissions",
     "ppap_element": "ppap_elements",
     "customer_complaint": "customer_complaints",
+    "lpa_check": "lpa_checks",
+    "lpa_item": "lpa_items",
 }
 
 
