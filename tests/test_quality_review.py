@@ -21,5 +21,5 @@ def test_management_review_signals(foundry: Store) -> None:
     assert by_signal[("documents", "review_overdue")]["items"] == ["WI-1"]
     assert "calibration" in review["areas_needing_action"]
     assert review["signal_total"] >= 2
-    assert len(review["sources"]) == 14
+    assert len(review["sources"]) == 15
     assert by_signal[("internal_audit", "areas_not_covered")]["count"] == 9

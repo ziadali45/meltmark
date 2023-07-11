@@ -17,6 +17,7 @@ from meltmark import (
     environment,
     fmea,
     internal_audit,
+    lpa,
     msa,
     packaging,
     ppap,
@@ -53,6 +54,7 @@ def management_review(store: Store, as_of: str | None = None) -> dict[str, Any]:
     studies = msa.msa_report(store)
     submissions = ppap.ppap_report(store, stamp)
     complaint_rep = complaints.complaint_report(store, stamp)
+    layered = lpa.lpa_report(store, stamp)
     signals = [
         _signal("calibration", "overdue_instruments", cal["overdue"]),
         _signal("calibration", "never_calibrated", cal["never_calibrated"]),
@@ -93,6 +95,8 @@ def management_review(store: Store, as_of: str | None = None) -> dict[str, Any]:
         _signal("ppap", "interim_expiring_soon", submissions["interim_expiring_soon"]),
         _signal("complaints", "critical_open", complaint_rep["critical_open"]),
         _signal("complaints", "response_overdue", complaint_rep["response_overdue"]),
+        _signal("lpa", "layers_without_recent_check", layered["layers_without_recent_check"]),
+        _signal("lpa", "repeat_failures", layered["repeat_failures"]),
     ]
     active = [signal for signal in signals if signal["count"]]
     return {
@@ -116,5 +120,6 @@ def management_review(store: Store, as_of: str | None = None) -> dict[str, Any]:
             "msa report",
             "ppap report",
             "complaint report",
+            "layered audit report",
         ],
     }
