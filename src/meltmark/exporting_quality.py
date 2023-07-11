@@ -283,3 +283,17 @@ def complaint_sections(store: Store) -> dict[str, Any]:
             "FROM customer_complaints ORDER BY code"
         ),
     }
+
+
+def lpa_sections(store: Store) -> dict[str, Any]:
+    return {
+        "lpa_checks": store.rows(
+            "SELECT code, layer, area, auditor, checked_on, actor, created_at "
+            "FROM lpa_checks ORDER BY code"
+        ),
+        "lpa_items": store.rows(
+            "SELECT i.code, c.code AS check_code, i.question, i.result, "
+            "i.correction, i.actor, i.created_at FROM lpa_items i "
+            "JOIN lpa_checks c ON c.id = i.check_id ORDER BY i.code"
+        ),
+    }
