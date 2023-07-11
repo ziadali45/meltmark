@@ -651,3 +651,31 @@ COMPLAINT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+LPA_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "lpa_checks",
+        "lpa_check",
+        (
+            _CODE,
+            ("layer", "member", specs.LPA_LAYERS, None),
+            ("area", "member", specs.AUDIT_AREAS, None),
+            ("auditor", "text"),
+            ("checked_on", "text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "lpa_items",
+        "lpa_item",
+        (
+            _CODE,
+            ("check_id", "ref", "lpa_check", "check_code"),
+            ("question", "text"),
+            ("result", "member", specs.LPA_RESULTS, None),
+            ("correction", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
