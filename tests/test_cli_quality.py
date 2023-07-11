@@ -93,3 +93,21 @@ def test_review_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     code, payload = actor_command(db, capsys, "review management --as-of 2026-12-25")
     assert code == 1
     assert "internal_audit" in payload["areas_needing_action"]
+
+
+def test_lpa_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, _ = actor_command(
+        db, capsys,
+        "lpa check --code LPA-1 --layer supervisor --area melting "
+        "--auditor lee --checked-on 2026-12-24",
+    )  # fmt: skip
+    assert code == 0
+    code, payload = actor_command(
+        db, capsys,
+        "lpa item --code I-1 --check LPA-1 "
+        "--question 'charge dried?' --result conforming",
+    )  # fmt: skip
+    assert code == 0 and payload["conformance_bp"] == 10000
+    code, payload = actor_command(db, capsys, "lpa report --as-of 2026-12-25")
+    assert code == 1
+    assert "executive" in payload["layers_without_recent_check"]
