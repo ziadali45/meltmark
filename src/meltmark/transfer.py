@@ -33,6 +33,7 @@ from meltmark.importing_quality import (
     ENVIRONMENT_SECTIONS,
     FMEA_SECTIONS,
     INTERNAL_AUDIT_SECTIONS,
+    LPA_SECTIONS,
     MSA_SECTIONS,
     PACKAGING_SECTIONS,
     PPAP_SECTIONS,
@@ -321,6 +322,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *MSA_SECTIONS,
     *PPAP_SECTIONS,
     *COMPLAINT_SECTIONS,
+    *LPA_SECTIONS,
 )
 
 
