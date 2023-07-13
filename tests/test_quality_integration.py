@@ -21,7 +21,7 @@ from meltmark import (
 )
 from meltmark.errors import ConflictError
 from meltmark.store import Store
-from seed import ACTOR, seed_accepted_lot
+from seed import ACTOR
 
 
 def test_superseded_revision_blocks_order(foundry: Store) -> None:
@@ -31,13 +31,12 @@ def test_superseded_revision_blocks_order(foundry: Store) -> None:
     engineering.activate_revision(foundry, ACTOR, "REV-B")
     with pytest.raises(ConflictError):
         orders.create_order(
-            foundry, ACTOR, "ORD-2", "ACME", "PH-100", "A", "GJL250", 10,
-            due_date="2027-01-15",
+            foundry, ACTOR, "ORD-2", "ACME", "GJL250", "PH-100", 10,
+            5000, 12000, revision="A", due_date="2027-01-15",
         )  # fmt: skip
 
 
 def test_uncalibrated_instrument_blocks_signoff(foundry: Store) -> None:
-    seed_accepted_lot(foundry)
     calibration.register_instrument(
         foundry, ACTOR, "HB-1", "Hardness tester", "hardness_tester",
         5000, 90, unit="HB",
