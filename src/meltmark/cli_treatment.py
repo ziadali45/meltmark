@@ -5,100 +5,95 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import specs, treatment, treatment_cycles
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark import cli_common, specs, treatment, treatment_cycles
+from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
 
+_R = cli_common.REQUIRED
+_AT = {"help": "ISO timestamp with offset"}
+_AT_R = {"required": True, "help": "ISO timestamp with offset"}
+_INT_R = {"required": True, "type": int}
+
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    unit_sub = group_subparsers(sub, "treatment-unit", "heat treatment units", "unit_command")
-    uadd = unit_sub.add_parser("add", help="register a furnace, oven or quench tank")
-    uadd.add_argument("--code", required=True)
-    uadd.add_argument("--name", required=True)
-    uadd.add_argument("--kind", required=True, choices=specs.TREATMENT_UNIT_KINDS)
-    uadd.add_argument("--capacity-kg", required=True)
-    unit_sub.add_parser("list", help="list treatment units with cycle counts")
-    ustatus = unit_sub.add_parser("set-status", help="set a unit available/maintenance/retired")
-    ustatus.add_argument("code")
-    ustatus.add_argument("status", choices=specs.TREATMENT_UNIT_STATUSES)
-
-    cycle_sub = group_subparsers(sub, "treatment", "heat treatment cycles", "cycle_command")
-    schedule = cycle_sub.add_parser("schedule", help="book a cycle on a unit for a lot")
-    schedule.add_argument("--code", required=True)
-    schedule.add_argument("--unit", required=True)
-    schedule.add_argument("--lot", required=True)
-    schedule.add_argument("--kind", required=True, choices=specs.TREATMENT_KINDS)
-    schedule.add_argument("--start", required=True, help="ISO timestamp with offset")
-    schedule.add_argument("--end", required=True, help="ISO timestamp with offset")
-    schedule.add_argument("--peak-temp-c", required=True, type=int)
-    schedule.add_argument("--soak-minutes", required=True, type=int)
-    schedule.add_argument("--load-kg", required=True)
-    cycle_sub.add_parser("show", help="show one cycle").add_argument("code")
-    listing = cycle_sub.add_parser("list", help="list cycles")
-    listing.add_argument("--status", choices=specs.CYCLE_STATUSES)
-    listing.add_argument("--unit")
-    start = cycle_sub.add_parser("start", help="start a planned cycle")
-    start.add_argument("code")
-    start.add_argument("--at", help="ISO timestamp with offset")
-    complete = cycle_sub.add_parser("complete", help="complete a running cycle")
-    complete.add_argument("code")
-    complete.add_argument("--hardness-hb", type=int)
-    complete.add_argument("--at", help="ISO timestamp with offset")
-    cycle_sub.add_parser("cancel", help="cancel a planned cycle").add_argument("code")
-    cycle_sub.add_parser("certificate", help="certificate data for a completed cycle").add_argument(
-        "code"
-    )
+    unit = group_subparsers(sub, "treatment-unit", "heat treatment units", "unit_command")
+    add_command(
+        unit, "add", "register a furnace, oven or quench tank",
+        ("--code", _R), ("--name", _R),
+        ("--kind", {"required": True, "choices": specs.TREATMENT_UNIT_KINDS}),
+        ("--capacity-kg", _R),
+    )  # fmt: skip
+    add_command(unit, "list", "list treatment units with cycle counts")
+    add_command(
+        unit, "set-status", "set a unit available/maintenance/retired", "code",
+        ("status", {"choices": specs.TREATMENT_UNIT_STATUSES}),
+    )  # fmt: skip
+    cycle = group_subparsers(sub, "treatment", "heat treatment cycles", "cycle_command")
+    add_command(
+        cycle, "schedule", "book a cycle on a unit for a lot",
+        ("--code", _R), ("--unit", _R), ("--lot", _R),
+        ("--kind", {"required": True, "choices": specs.TREATMENT_KINDS}),
+        ("--start", _AT_R), ("--end", _AT_R),
+        ("--peak-temp-c", _INT_R), ("--soak-minutes", _INT_R),
+        ("--load-kg", _R),
+    )  # fmt: skip
+    add_command(cycle, "show", "show one cycle", "code")
+    add_command(
+        cycle, "list", "list cycles",
+        ("--status", {"choices": specs.CYCLE_STATUSES}), "--unit",
+    )  # fmt: skip
+    add_command(cycle, "start", "start a planned cycle", "code", ("--at", _AT))
+    add_command(
+        cycle, "complete", "complete a running cycle", "code",
+        ("--hardness-hb", {"type": int}), ("--at", _AT),
+    )  # fmt: skip
+    add_command(cycle, "cancel", "cancel a planned cycle", "code")
+    add_command(
+        cycle, "certificate", "certificate data for a completed cycle", "code"
+    )  # fmt: skip
     return {"treatment-unit": _unit, "treatment": _cycle}
 
 
 def _unit(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.unit_command == "add":
-        return ok(
-            treatment.create_unit(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                args.kind,
-                parse_grams(args.capacity_kg),
-            )
-        )
-    if args.unit_command == "list":
-        return ok({"treatment_units": treatment.list_units(store)})
-    return ok(treatment.set_unit_status(store, config.actor, args.code, args.status))
+    return _UNIT[args.unit_command](store, config, args)
 
 
 def _cycle(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.cycle_command == "schedule":
-        return ok(
-            treatment.schedule_cycle(
-                store,
-                config.actor,
-                args.code,
-                args.unit,
-                args.lot,
-                args.kind,
-                args.start,
-                args.end,
-                args.peak_temp_c,
-                args.soak_minutes,
-                parse_grams(args.load_kg),
-            )
+    return _CYCLE[args.cycle_command](store, config, args)
+
+
+_UNIT: dict[str, Action] = {
+    "add": lambda s, c, a: ok(
+        treatment.create_unit(s, c.actor, a.code, a.name, a.kind, parse_grams(a.capacity_kg))
+    ),
+    "list": lambda s, c, a: ok({"treatment_units": treatment.list_units(s)}),
+    "set-status": lambda s, c, a: ok(treatment.set_unit_status(s, c.actor, a.code, a.status)),
+}
+
+_CYCLE: dict[str, Action] = {
+    "schedule": lambda s, c, a: ok(
+        treatment.schedule_cycle(
+            s,
+            c.actor,
+            a.code,
+            a.unit,
+            a.lot,
+            a.kind,
+            a.start,
+            a.end,
+            a.peak_temp_c,
+            a.soak_minutes,
+            parse_grams(a.load_kg),
         )
-    if args.cycle_command == "show":
-        return ok(treatment.get_cycle(store, args.code))
-    if args.cycle_command == "list":
-        return ok({"cycles": treatment.list_cycles(store, args.status, args.unit)})
-    if args.cycle_command == "start":
-        return ok(treatment_cycles.start_cycle(store, config.actor, args.code, at=args.at))
-    if args.cycle_command == "complete":
-        return ok(
-            treatment_cycles.complete_cycle(
-                store, config.actor, args.code, hardness_hb=args.hardness_hb, at=args.at
-            )
-        )
-    if args.cycle_command == "cancel":
-        return ok(treatment_cycles.cancel_cycle(store, config.actor, args.code))
-    return ok(treatment_cycles.certificate(store, args.code))
+    ),
+    "show": lambda s, c, a: ok(treatment.get_cycle(s, a.code)),
+    "list": lambda s, c, a: ok({"cycles": treatment.list_cycles(s, a.status, a.unit)}),
+    "start": lambda s, c, a: ok(treatment_cycles.start_cycle(s, c.actor, a.code, at=a.at)),
+    "complete": lambda s, c, a: ok(
+        treatment_cycles.complete_cycle(s, c.actor, a.code, hardness_hb=a.hardness_hb, at=a.at)
+    ),
+    "cancel": lambda s, c, a: ok(treatment_cycles.cancel_cycle(s, c.actor, a.code)),
+    "certificate": lambda s, c, a: ok(treatment_cycles.certificate(s, a.code)),
+}
