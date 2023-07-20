@@ -60,5 +60,5 @@ def test_seeded_buckets(foundry: Store) -> None:
     packaging.create_pack_spec(foundry, ACTOR, "PS-1", "PH-100", "crate", 10)
     packaging.pack_unit(foundry, ACTOR, "PU-1", "PS-1", 10, "LBL-1")
     pack = packaging.packaging_report(foundry)
-    assert pack["units_by_status"]["open"] == 1
+    assert pack["by_status"]["open"] == 1
     assert pack["unsealed"] == ["PU-1"]
