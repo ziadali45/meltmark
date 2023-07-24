@@ -11,8 +11,15 @@ from typing import Any
 from meltmark import lots, shipments, specs, transitions
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
-from meltmark.units import as_of_date, clean_code, clean_text, date_or_today
-from meltmark.units import parse_date, require_non_negative, require_positive
+from meltmark.units import (
+    as_of_date,
+    clean_code,
+    clean_text,
+    date_or_today,
+    parse_date,
+    require_non_negative,
+    require_positive,
+)
 
 _STOCK_SELECT = (
     "SELECT f.*, b.code AS bin_code, l.code AS lot_code FROM finished_stock f "
