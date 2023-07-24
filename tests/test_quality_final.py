@@ -53,8 +53,9 @@ def test_review_sources_match_signals(foundry: Store) -> None:
     assert len(review["sources"]) == len(areas)
 
 
-def test_audit_trail_present(foundry: Store) -> None:
+def test_audit_trail_stays_local(foundry: Store) -> None:
     bundle = export_bundle(foundry)
-    assert "audit_log" in bundle
-    assert isinstance(bundle["audit_log"], list)
-    assert bundle["generated_at"]
+    assert "audit_log" not in bundle
+    assert "audit_entries" not in bundle
+    assert bundle["alloys"]
+    assert bundle["orders"]
