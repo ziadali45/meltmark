@@ -11,7 +11,7 @@ from typing import Any
 from meltmark import heats, orders, specs, tooling
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, code_filter, require_non_negative, require_positive
+from meltmark.units import clean_code, order_heat_filters, require_non_negative, require_positive
 
 _SELECT = (
     "SELECT m.*, o.code AS order_code, o.part_number, a.code AS alloy_code, "
@@ -108,16 +108,12 @@ def list_molds(
     order_code: str | None = None,
     heat_code: str | None = None,
 ) -> list[dict[str, Any]]:
-    rows = store.filtered(
+    return store.decorated_filtered(
         _SELECT,
-        [
-            specs.member_filter("m.status = ?", status, specs.MOLD_STATUSES, "status"),
-            code_filter("o.code = ?", order_code, "order code"),
-            code_filter("h.code = ?", heat_code, "heat code"),
-        ],
+        order_heat_filters("m", status, specs.MOLD_STATUSES, order_code, heat_code),
         "m.code",
+        _with_mold_yield,
     )
-    return [_with_mold_yield(r) for r in rows]
 
 
 def allocated_g(store: Store, heat_id: int) -> int:

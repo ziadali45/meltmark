@@ -11,14 +11,14 @@ from typing import Any
 from meltmark import pattern_shop, tooling_life
 from meltmark.errors import ValidationError
 from meltmark.store import Store
-from meltmark.units import parse_date
+from meltmark.units import as_of_date, parse_date
 
 
 def forecast(store: Store, tooling_code: str, as_of: str) -> dict[str, Any]:
     """Project when a tool reaches its expected castings at its recorded
     usage rate: castings per day over the span from first recorded usage
     to the as-of date, exact in milli-castings with ceiling days."""
-    day = parse_date(as_of, "as of")
+    day = as_of_date(as_of)
     profiled = pattern_shop.tool_profile(store, tooling_code)
     profile = profiled["profile"] or {}
     expected = profile.get("expected_castings")
@@ -76,7 +76,7 @@ def fleet_forecast(store: Store, as_of: str, within_days: int = 180) -> dict[str
     The horizon flags which tools need a replacement decision soon."""
     if within_days < 0:
         raise ValidationError(f"within days must not be negative, got {within_days}")
-    day = parse_date(as_of, "as of")
+    day = as_of_date(as_of)
     rows = store.rows(
         "SELECT t.code FROM tooling t JOIN tooling_profiles p "
         "ON p.tooling_id = t.id WHERE t.status != 'retired' "
@@ -104,7 +104,7 @@ def fleet_forecast(store: Store, as_of: str, within_days: int = 180) -> dict[str
 def overdue_inspections(store: Store, as_of: str) -> dict[str, Any]:
     """Tools whose latest inspection promised a next date now past, plus
     tools never inspected. A retired tool owes no inspection."""
-    day = parse_date(as_of, "as of")
+    day = as_of_date(as_of)
     rows = store.rows(
         "SELECT t.code AS tooling_code, t.status, "
         "(SELECT MAX(i.inspected_on) FROM tooling_inspections i "

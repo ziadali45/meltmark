@@ -7,76 +7,78 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
+from meltmark import cli_common as cc
 from meltmark import inspection_plans, inspections, nonconformances, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
 from meltmark.units import parse_micrometres
 
+_R = cc.REQUIRED
+
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    plan_sub = group_subparsers(sub, "plan", "inspection plans", "plan_command")
-    padd = plan_sub.add_parser("add", help="add an inspection plan for a part and alloy")
-    padd.add_argument("--code", required=True)
-    padd.add_argument("--part", required=True)
-    padd.add_argument("--alloy", required=True)
-    padd.add_argument("--revision", type=int, default=1)
-    padd.add_argument("--sample-size", type=int, default=1)
-    check = plan_sub.add_parser(
-        "check-add", help="add a check; dimensional limits in mm, hardness in HB"
-    )
-    check.add_argument("code")
-    check.add_argument("--name", required=True)
-    check.add_argument("--kind", required=True, choices=specs.CHECK_KINDS)
-    check.add_argument("--min")
-    check.add_argument("--max")
-    check.add_argument("--nominal")
-    plan_sub.add_parser("show", help="show one plan with its checks").add_argument("code")
-    plist = plan_sub.add_parser("list", help="list inspection plans")
-    plist.add_argument("--status", choices=specs.PLAN_STATUSES)
-    plist.add_argument("--part")
-    pstatus = plan_sub.add_parser("set-status", help="activate or retire a plan")
-    pstatus.add_argument("code")
-    pstatus.add_argument("status", choices=specs.PLAN_STATUSES)
-
-    insp_sub = group_subparsers(sub, "inspection", "lot inspections", "inspection_command")
-    iopen = insp_sub.add_parser("open", help="open an inspection of a lot against a plan")
-    iopen.add_argument("--code", required=True)
-    iopen.add_argument("--lot", required=True)
-    iopen.add_argument("--plan", required=True)
-    record = insp_sub.add_parser("record", help="record one check result")
-    record.add_argument("code")
-    record.add_argument("--check", required=True)
-    record.add_argument("--measured-mm")
-    record.add_argument("--measured-hb", type=int)
-    record.add_argument("--verdict", choices=specs.RESULT_VERDICTS)
-    record.add_argument("--note")
-    decide = insp_sub.add_parser("decide", help="accept or reject an inspection")
-    decide.add_argument("code")
-    decide.add_argument("decision", choices=("accepted", "rejected"))
-    decide.add_argument("--reason")
-    insp_sub.add_parser("show", help="show one inspection with results").add_argument("code")
-    ilist = insp_sub.add_parser("list", help="list inspections")
-    ilist.add_argument("--status", choices=specs.INSPECTION_STATUSES)
-    ilist.add_argument("--lot")
-
-    ncr_sub = group_subparsers(sub, "ncr", "nonconformance records", "ncr_command")
-    raise_ = ncr_sub.add_parser("raise", help="raise a nonconformance against a lot")
-    raise_.add_argument("--code", required=True)
-    raise_.add_argument("--lot", required=True)
-    raise_.add_argument("--reason", required=True, choices=specs.REASON_CODES)
-    raise_.add_argument("--severity", required=True, choices=specs.NCR_SEVERITIES)
-    raise_.add_argument("--description", required=True)
-    raise_.add_argument("--inspection")
-    ncr_sub.add_parser("show", help="show one nonconformance").add_argument("code")
-    nlist = ncr_sub.add_parser("list", help="list nonconformances")
-    nlist.add_argument("--status", choices=specs.NCR_STATUSES)
-    nlist.add_argument("--lot")
-    close = ncr_sub.add_parser("close", help="close with a disposition")
-    close.add_argument("code")
-    close.add_argument("--disposition", required=True, choices=specs.NCR_DISPOSITIONS)
-    close.add_argument("--note")
+    plan = group_subparsers(sub, "plan", "inspection plans", "plan_command")
+    add_command(
+        plan, "add", "add an inspection plan for a part and alloy",
+        ("--code", _R), ("--part", _R), ("--alloy", _R),
+        ("--revision", {"type": int, "default": 1}),
+        ("--sample-size", {"type": int, "default": 1}),
+    )  # fmt: skip
+    add_command(
+        plan, "check-add", "add a check; dimensional limits in mm, hardness in HB",
+        "code", ("--name", _R),
+        ("--kind", {"required": True, "choices": specs.CHECK_KINDS}),
+        "--min", "--max", "--nominal",
+    )  # fmt: skip
+    add_command(plan, "show", "show one plan with its checks", "code")
+    add_command(
+        plan, "list", "list inspection plans",
+        ("--status", {"choices": specs.PLAN_STATUSES}), "--part",
+    )  # fmt: skip
+    add_command(
+        plan, "set-status", "activate or retire a plan", "code",
+        ("status", {"choices": specs.PLAN_STATUSES}),
+    )  # fmt: skip
+    insp = group_subparsers(sub, "inspection", "lot inspections", "inspection_command")
+    add_command(
+        insp, "open", "open an inspection of a lot against a plan",
+        ("--code", _R), ("--lot", _R), ("--plan", _R),
+    )  # fmt: skip
+    add_command(
+        insp, "record", "record one check result", "code",
+        ("--check", _R), "--measured-mm",
+        ("--measured-hb", {"type": int}),
+        ("--verdict", {"choices": specs.RESULT_VERDICTS}), "--note",
+    )  # fmt: skip
+    add_command(
+        insp, "decide", "accept or reject an inspection", "code",
+        ("decision", {"choices": ("accepted", "rejected")}), "--reason",
+    )  # fmt: skip
+    add_command(insp, "show", "show one inspection with results", "code")
+    add_command(
+        insp, "list", "list inspections",
+        ("--status", {"choices": specs.INSPECTION_STATUSES}), "--lot",
+    )  # fmt: skip
+    ncr = group_subparsers(sub, "ncr", "nonconformance records", "ncr_command")
+    add_command(
+        ncr, "raise", "raise a nonconformance against a lot",
+        ("--code", _R), ("--lot", _R),
+        ("--reason", {"required": True, "choices": specs.REASON_CODES}),
+        ("--severity", {"required": True, "choices": specs.NCR_SEVERITIES}),
+        ("--description", _R), "--inspection",
+    )  # fmt: skip
+    add_command(ncr, "show", "show one nonconformance", "code")
+    add_command(
+        ncr, "list", "list nonconformances",
+        ("--status", {"choices": specs.NCR_STATUSES}), "--lot",
+    )  # fmt: skip
+    add_command(
+        ncr, "close", "close with a disposition", "code",
+        ("--disposition", {"required": True, "choices": specs.NCR_DISPOSITIONS}),
+        "--note",
+    )  # fmt: skip
     return {"plan": _plan, "inspection": _inspection, "ncr": _ncr}
 
 
@@ -94,90 +96,93 @@ def _limit(kind: str, text: str | None) -> int | None:
 
 
 def _plan(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.plan_command == "add":
-        return ok(
-            inspection_plans.create_plan(
-                store,
-                config.actor,
-                args.code,
-                args.part,
-                args.alloy,
-                revision=args.revision,
-                sample_size=args.sample_size,
-            )
-        )
-    if args.plan_command == "check-add":
-        return ok(
-            inspection_plans.add_check(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                args.kind,
-                min_value=_limit(args.kind, args.min),
-                max_value=_limit(args.kind, args.max),
-                nominal_value=_limit(args.kind, args.nominal),
-            )
-        )
-    if args.plan_command == "show":
-        return ok(inspection_plans.get_plan(store, args.code))
-    if args.plan_command == "list":
-        return ok({"plans": inspection_plans.list_plans(store, args.status, args.part)})
-    return ok(inspection_plans.set_plan_status(store, config.actor, args.code, args.status))
+    return _PLAN[args.plan_command](store, config, args)
 
 
 def _inspection(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.inspection_command == "open":
-        return ok(inspections.open_inspection(store, config.actor, args.code, args.lot, args.plan))
-    if args.inspection_command == "record":
-        if args.measured_mm is not None and args.measured_hb is not None:
-            raise ValidationError("give one measured value, in mm or HB, not both")
-        measured = (
-            parse_micrometres(args.measured_mm)
-            if args.measured_mm is not None
-            else args.measured_hb
-        )
-        return ok(
-            inspections.record_result(
-                store,
-                config.actor,
-                args.code,
-                args.check,
-                measured_value=measured,
-                verdict=args.verdict,
-                note=args.note,
-            )
-        )
-    if args.inspection_command == "decide":
-        return ok(
-            inspections.decide(store, config.actor, args.code, args.decision, reason=args.reason)
-        )
-    if args.inspection_command == "show":
-        return ok(inspections.get_inspection(store, args.code))
-    listed = inspections.list_inspections(store, status=args.status, lot_code=args.lot)
-    return ok({"inspections": listed})
+    return _INSPECTION[args.inspection_command](store, config, args)
 
 
 def _ncr(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.ncr_command == "raise":
-        return ok(
-            nonconformances.raise_ncr(
-                store,
-                config.actor,
-                args.code,
-                args.lot,
-                args.reason,
-                args.severity,
-                args.description,
-                inspection_code=args.inspection,
-            )
-        )
-    if args.ncr_command == "show":
-        return ok(nonconformances.get_ncr(store, args.code))
-    if args.ncr_command == "list":
-        return ok({"nonconformances": nonconformances.list_ncrs(store, args.status, args.lot)})
+    return _NCR[args.ncr_command](store, config, args)
+
+
+def _record(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    if a.measured_mm is not None and a.measured_hb is not None:
+        raise ValidationError("give one measured value, in mm or HB, not both")
+    measured = parse_micrometres(a.measured_mm) if a.measured_mm is not None else a.measured_hb
     return ok(
-        nonconformances.close_ncr(
-            store, config.actor, args.code, args.disposition, closure_note=args.note
+        inspections.record_result(
+            s,
+            c.actor,
+            a.code,
+            a.check,
+            measured_value=measured,
+            verdict=a.verdict,
+            note=a.note,
         )
     )
+
+
+_PLAN: dict[str, Action] = {
+    "add": lambda s, c, a: ok(
+        inspection_plans.create_plan(
+            s,
+            c.actor,
+            a.code,
+            a.part,
+            a.alloy,
+            revision=a.revision,
+            sample_size=a.sample_size,
+        )
+    ),
+    "check-add": lambda s, c, a: ok(
+        inspection_plans.add_check(
+            s,
+            c.actor,
+            a.code,
+            a.name,
+            a.kind,
+            min_value=_limit(a.kind, a.min),
+            max_value=_limit(a.kind, a.max),
+            nominal_value=_limit(a.kind, a.nominal),
+        )
+    ),
+    "show": lambda s, c, a: ok(inspection_plans.get_plan(s, a.code)),
+    "list": lambda s, c, a: ok({"plans": inspection_plans.list_plans(s, a.status, a.part)}),
+    "set-status": lambda s, c, a: ok(
+        inspection_plans.set_plan_status(s, c.actor, a.code, a.status)
+    ),
+}
+
+_INSPECTION: dict[str, Action] = {
+    "open": lambda s, c, a: ok(inspections.open_inspection(s, c.actor, a.code, a.lot, a.plan)),
+    "record": _record,
+    "decide": lambda s, c, a: ok(
+        inspections.decide(s, c.actor, a.code, a.decision, reason=a.reason)
+    ),
+    "show": lambda s, c, a: ok(inspections.get_inspection(s, a.code)),
+    "list": lambda s, c, a: ok(
+        {"inspections": inspections.list_inspections(s, status=a.status, lot_code=a.lot)}
+    ),
+}
+
+_NCR: dict[str, Action] = {
+    "raise": lambda s, c, a: ok(
+        nonconformances.raise_ncr(
+            s,
+            c.actor,
+            a.code,
+            a.lot,
+            a.reason,
+            a.severity,
+            a.description,
+            inspection_code=a.inspection,
+        )
+    ),
+    "show": lambda s, c, a: ok(nonconformances.get_ncr(s, a.code)),
+    "list": lambda s, c, a: ok({"nonconformances": nonconformances.list_ncrs(s, a.status, a.lot)}),
+    "close": lambda s, c, a: ok(
+        nonconformances.close_ncr(s, c.actor, a.code, a.disposition, closure_note=a.note)
+    ),
+}

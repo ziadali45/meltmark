@@ -6,128 +6,127 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
+from meltmark import cli_common as cc
 from meltmark import sand, sand_forecast, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_deci_kpa, parse_grams
 
+_R = cc.REQUIRED
+_E = cc.EMPTY_DEFAULT
+_PCT = {**_R, "help": "percent"}
+_KPA = {**_R, "help": "kPa"}
+_INT_R = {"required": True, "type": int}
+
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    sand_sub = group_subparsers(
-        sub, "sand", "molding sand batches, tests and stock", "sand_command"
-    )
-    add = sand_sub.add_parser("add", help="register a batch with its test ranges")
-    add.add_argument("--code", required=True)
-    add.add_argument("--name", required=True)
-    add.add_argument("--kind", required=True, choices=specs.SAND_KINDS)
-    add.add_argument("--moisture-min", required=True, help="percent")
-    add.add_argument("--moisture-max", required=True, help="percent")
-    add.add_argument("--permeability-min", required=True, type=int)
-    add.add_argument("--permeability-max", required=True, type=int)
-    add.add_argument("--green-strength-min", required=True, help="kPa")
-    add.add_argument("--green-strength-max", required=True, help="kPa")
-    add.add_argument("--clay-min", required=True, help="percent")
-    add.add_argument("--clay-max", required=True, help="percent")
-    add.add_argument("--cost-per-kg", default="0")
-    sand_sub.add_parser("show", help="show one batch and its latest test").add_argument("code")
-    listing = sand_sub.add_parser("list", help="list sand batches")
-    listing.add_argument("--kind", choices=specs.SAND_KINDS)
-    listing.add_argument("--status", choices=specs.SAND_BATCH_STATUSES)
-    listing.add_argument("--search")
-    status = sand_sub.add_parser("set-status", help="activate, quarantine or retire a batch")
-    status.add_argument("code")
-    status.add_argument("status", choices=specs.SAND_BATCH_STATUSES)
-    test = sand_sub.add_parser("test-add", help="record a lab test for a batch")
-    test.add_argument("--code", required=True)
-    test.add_argument("--batch", required=True)
-    test.add_argument("--moisture", required=True, help="percent")
-    test.add_argument("--permeability", required=True, type=int)
-    test.add_argument("--green-strength", required=True, help="kPa")
-    test.add_argument("--clay", required=True, help="percent")
-    test.add_argument("--tested-at")
-    test.add_argument("--notes", default="")
-    tests = sand_sub.add_parser("test-list", help="list sand lab tests")
-    tests.add_argument("--batch")
-    tests.add_argument("--verdict", choices=specs.SAND_VERDICTS)
-    event = sand_sub.add_parser("event", help="prepare, reclaim, discard or adjust stock (kg)")
-    event.add_argument("--code", required=True)
-    event.add_argument("--batch", required=True)
-    event.add_argument("--kind", required=True, choices=specs.SAND_EVENT_KINDS)
-    event.add_argument("--mass-kg", required=True)
-    event.add_argument("--notes", default="")
-    consume = sand_sub.add_parser("consume", help="consume sand into a prepared mold (kg)")
-    consume.add_argument("--mold", required=True)
-    consume.add_argument("--batch", required=True)
-    consume.add_argument("--mass-kg", required=True)
-    sand_sub.add_parser("mold-cost", help="sand cost recorded for a mold").add_argument("mold")
-    cover = sand_sub.add_parser("cover", help="sand stock cover at consumption rate")
-    cover.add_argument("--as-of", required=True)
-    cover.add_argument("--warn-days", type=int, default=14)
-    health = sand_sub.add_parser("test-health", help="test freshness and in-spec rate")
-    health.add_argument("--as-of", required=True)
-    health.add_argument("--stale-days", type=int, default=7)
-    return {"sand": _sand}
+    grp = group_subparsers(sub, "sand", "molding sand batches, tests and stock", "sand_command")
+    add_command(
+        grp, "add", "register a batch with its test ranges",
+        ("--code", _R), ("--name", _R),
+        ("--kind", {"required": True, "choices": specs.SAND_KINDS}),
+        ("--moisture-min", _PCT), ("--moisture-max", _PCT),
+        ("--permeability-min", _INT_R), ("--permeability-max", _INT_R),
+        ("--green-strength-min", _KPA), ("--green-strength-max", _KPA),
+        ("--clay-min", _PCT), ("--clay-max", _PCT),
+        ("--cost-per-kg", {"default": "0"}),
+    )  # fmt: skip
+    add_command(grp, "show", "show one batch and its latest test", "code")
+    add_command(
+        grp, "list", "list sand batches",
+        ("--kind", {"choices": specs.SAND_KINDS}),
+        ("--status", {"choices": specs.SAND_BATCH_STATUSES}), "--search",
+    )  # fmt: skip
+    add_command(
+        grp, "set-status", "activate, quarantine or retire a batch", "code",
+        ("status", {"choices": specs.SAND_BATCH_STATUSES}),
+    )  # fmt: skip
+    add_command(
+        grp, "test-add", "record a lab test for a batch",
+        ("--code", _R), ("--batch", _R), ("--moisture", _PCT),
+        ("--permeability", _INT_R), ("--green-strength", _KPA),
+        ("--clay", _PCT), "--tested-at", ("--notes", _E),
+    )  # fmt: skip
+    add_command(
+        grp, "test-list", "list sand lab tests", "--batch",
+        ("--verdict", {"choices": specs.SAND_VERDICTS}),
+    )  # fmt: skip
+    add_command(
+        grp, "event", "prepare, reclaim, discard or adjust stock (kg)",
+        ("--code", _R), ("--batch", _R),
+        ("--kind", {"required": True, "choices": specs.SAND_EVENT_KINDS}),
+        ("--mass-kg", _R), ("--notes", _E),
+    )  # fmt: skip
+    add_command(
+        grp, "consume", "consume sand into a prepared mold (kg)",
+        ("--mold", _R), ("--batch", _R), ("--mass-kg", _R),
+    )  # fmt: skip
+    add_command(grp, "mold-cost", "sand cost recorded for a mold", "mold")
+    add_command(
+        grp, "cover", "sand stock cover at consumption rate",
+        ("--as-of", _R), ("--warn-days", {"type": int, "default": 14}),
+    )  # fmt: skip
+    add_command(
+        grp, "test-health", "test freshness and in-spec rate",
+        ("--as-of", _R), ("--stale-days", {"type": int, "default": 7}),
+    )  # fmt: skip
+    return {"sand": _dispatch}
 
 
-def _sand(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.sand_command == "add":
-        return ok(
-            sand.create_batch(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                args.kind,
-                moisture_bp=(parse_bp(args.moisture_min), parse_bp(args.moisture_max)),
-                permeability=(args.permeability_min, args.permeability_max),
-                green_strength_dkpa=(
-                    parse_deci_kpa(args.green_strength_min),
-                    parse_deci_kpa(args.green_strength_max),
-                ),
-                clay_bp=(parse_bp(args.clay_min), parse_bp(args.clay_max)),
-                cost_cents_per_kg=parse_cents(args.cost_per_kg),
-            )
-        )
-    if args.sand_command == "show":
-        return ok(sand.get_batch(store, args.code))
-    if args.sand_command == "list":
-        return ok({"sand_batches": sand.list_batches(store, args.kind, args.status, args.search)})
-    if args.sand_command == "set-status":
-        return ok(sand.set_batch_status(store, config.actor, args.code, args.status))
-    if args.sand_command == "test-add":
-        result = sand.record_test(
-            store,
-            config.actor,
-            args.code,
-            args.batch,
-            parse_bp(args.moisture),
-            args.permeability,
-            parse_deci_kpa(args.green_strength),
-            parse_bp(args.clay),
-            tested_at=args.tested_at,
-            notes=args.notes,
-        )
-        return result, 0 if result["verdict"] == "in_spec" else 1
-    if args.sand_command == "test-list":
-        return ok({"sand_tests": sand.list_tests(store, args.batch, args.verdict)})
-    if args.sand_command == "event":
-        mass = parse_grams(args.mass_kg)
-        return ok(
-            sand.record_event(
-                store, config.actor, args.code, args.batch, args.kind, mass, notes=args.notes
-            )
-        )
-    if args.sand_command == "consume":
-        return ok(
-            sand.consume_for_mold(
-                store, config.actor, args.mold, args.batch, parse_grams(args.mass_kg)
-            )
-        )
-    if args.sand_command == "mold-cost":
-        return ok(sand.mold_sand_cost(store, args.mold))
-    if args.sand_command == "cover":
-        cover = sand_forecast.stock_cover(store, args.as_of, args.warn_days)
-        return cover, 1 if cover["low_cover_count"] else 0
-    health = sand_forecast.test_health(store, args.as_of, args.stale_days)
+def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+    return _ACTIONS[args.sand_command](store, config, args)
+
+
+def _add(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    return ok(sand.create_batch(
+        s, c.actor, a.code, a.name, a.kind,
+        moisture_bp=(parse_bp(a.moisture_min), parse_bp(a.moisture_max)),
+        permeability=(a.permeability_min, a.permeability_max),
+        green_strength_dkpa=(
+            parse_deci_kpa(a.green_strength_min),
+            parse_deci_kpa(a.green_strength_max),
+        ),
+        clay_bp=(parse_bp(a.clay_min), parse_bp(a.clay_max)),
+        cost_cents_per_kg=parse_cents(a.cost_per_kg),
+    ))  # fmt: skip
+
+
+def _test_add(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    result = sand.record_test(
+        s, c.actor, a.code, a.batch, parse_bp(a.moisture), a.permeability,
+        parse_deci_kpa(a.green_strength), parse_bp(a.clay),
+        tested_at=a.tested_at, notes=a.notes,
+    )  # fmt: skip
+    return result, 0 if result["verdict"] == "in_spec" else 1
+
+
+def _cover(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    cover = sand_forecast.stock_cover(s, a.as_of, a.warn_days)
+    return cover, 1 if cover["low_cover_count"] else 0
+
+
+def _health(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    health = sand_forecast.test_health(s, a.as_of, a.stale_days)
     return health, 1 if health["attention_count"] else 0
+
+
+_ACTIONS: dict[str, Action] = {
+    "add": _add,
+    "show": lambda s, c, a: ok(sand.get_batch(s, a.code)),
+    "list": lambda s, c, a: ok({"sand_batches": sand.list_batches(s, a.kind, a.status, a.search)}),
+    "set-status": lambda s, c, a: ok(sand.set_batch_status(s, c.actor, a.code, a.status)),
+    "test-add": _test_add,
+    "test-list": lambda s, c, a: ok({"sand_tests": sand.list_tests(s, a.batch, a.verdict)}),
+    "event": lambda s, c, a: ok(
+        sand.record_event(
+            s, c.actor, a.code, a.batch, a.kind, parse_grams(a.mass_kg), notes=a.notes
+        )
+    ),
+    "consume": lambda s, c, a: ok(
+        sand.consume_for_mold(s, c.actor, a.mold, a.batch, parse_grams(a.mass_kg))
+    ),
+    "mold-cost": lambda s, c, a: ok(sand.mold_sand_cost(s, a.mold)),
+    "cover": _cover,
+    "test-health": _health,
+}

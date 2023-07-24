@@ -53,7 +53,7 @@ def seed_depth(store: Store) -> None:
 def test_depth_bundle_round_trip(store: Store, tmp_path: Path) -> None:
     seed_depth(store)
     bundle = exporting.export_bundle(store)
-    assert bundle["version"] == 4
+    assert bundle["version"] == 6
     fresh = Store(tmp_path / "fresh.db")
     try:
         result = transfer.import_bundle(fresh, "sam", bundle)

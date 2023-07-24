@@ -5,128 +5,119 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
+from meltmark import cli_common as cc
 from meltmark import ladles, pouring, returns, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
 
+_R = cc.REQUIRED
+_AT = {"help": "ISO timestamp with offset"}
+_TEMP_R = {"required": True, "type": int}
+_TEMP = {"type": int}
+
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    ladle_sub = group_subparsers(sub, "ladle", "ladles, lining life, and preheat", "ladle_command")
-    ladd = ladle_sub.add_parser("add", help="add a ladle (capacity in kg)")
-    ladd.add_argument("--code", required=True)
-    ladd.add_argument("--name", required=True)
-    ladd.add_argument("--capacity-kg", required=True)
-    ladd.add_argument("--lining-limit", type=int)
-    ladle_sub.add_parser("list", help="list ladles").add_argument(
-        "--status", choices=specs.LADLE_STATUSES
-    )
-    lstatus = ladle_sub.add_parser("set-status", help="set ladle status")
-    lstatus.add_argument("code")
-    lstatus.add_argument("status", choices=specs.LADLE_STATUSES)
-    preheat = ladle_sub.add_parser("preheat", help="record a ladle preheat")
-    preheat.add_argument("code")
-    preheat.add_argument("--temp-c", required=True, type=int)
-    preheat.add_argument("--at", help="ISO timestamp with offset")
-
-    pour_sub = group_subparsers(
+    ladle = group_subparsers(sub, "ladle", "ladles, lining life, and preheat", "ladle_command")
+    add_command(
+        ladle, "add", "add a ladle (capacity in kg)",
+        ("--code", _R), ("--name", _R), ("--capacity-kg", _R),
+        ("--lining-limit", _TEMP),
+    )  # fmt: skip
+    add_command(
+        ladle, "list", "list ladles", ("--status", {"choices": specs.LADLE_STATUSES})
+    )  # fmt: skip
+    add_command(
+        ladle, "set-status", "set ladle status", "code",
+        ("status", {"choices": specs.LADLE_STATUSES}),
+    )  # fmt: skip
+    add_command(
+        ladle, "preheat", "record a ladle preheat", "code",
+        ("--temp-c", _TEMP_R), ("--at", _AT),
+    )  # fmt: skip
+    pour = group_subparsers(
         sub, "pour", "pour events linking heat, ladle, and molds", "pour_command"
     )
-    pstart = pour_sub.add_parser("start", help="open a pour from a melted heat")
-    pstart.add_argument("--code", required=True)
-    pstart.add_argument("--heat", required=True)
-    pstart.add_argument("--ladle", required=True)
-    pstart.add_argument("--temp-c", type=int)
-    pstart.add_argument("--at", help="ISO timestamp with offset")
-    pour_sub.add_parser("show", help="show one pour with molds and readings").add_argument("code")
-    plist = pour_sub.add_parser("list", help="list pours")
-    plist.add_argument("--status", choices=specs.POUR_STATUSES)
-    plist.add_argument("--heat")
-    pmold = pour_sub.add_parser("mold", help="pour the next mold in sequence")
-    pmold.add_argument("code")
-    pmold.add_argument("--mold", required=True)
-    pmold.add_argument("--poured-kg", help="defaults to the mold requirement")
-    pmold.add_argument("--temp-c", type=int)
-    pmold.add_argument("--at", help="ISO timestamp with offset")
-    reading = pour_sub.add_parser("reading", help="record a temperature reading")
-    reading.add_argument("code")
-    reading.add_argument("--temp-c", required=True, type=int)
-    reading.add_argument("--mold")
-    reading.add_argument("--at", help="ISO timestamp with offset")
-    complete = pour_sub.add_parser("complete", help="finish a pour with leftover metal (kg)")
-    complete.add_argument("code")
-    complete.add_argument("--leftover-kg", default="0")
-    complete.add_argument("--at", help="ISO timestamp with offset")
-    pour_sub.add_parser("cancel", help="cancel a pour that poured no molds").add_argument("code")
-
-    ret_sub = group_subparsers(
-        sub, "returns", "leftover metal available as charge", "returns_command"
-    )
-    ret_sub.add_parser("list", help="list returns stock by pour").add_argument("--alloy")
-    use = ret_sub.add_parser("use", help="charge returns from a pour into a planned heat (kg)")
-    use.add_argument("--pour", required=True)
-    use.add_argument("--heat", required=True)
-    use.add_argument("--mass-kg", required=True)
-
+    add_command(
+        pour, "start", "open a pour from a melted heat",
+        ("--code", _R), ("--heat", _R), ("--ladle", _R),
+        ("--temp-c", _TEMP), ("--at", _AT),
+    )  # fmt: skip
+    add_command(pour, "show", "show one pour with molds and readings", "code")
+    add_command(
+        pour, "list", "list pours",
+        ("--status", {"choices": specs.POUR_STATUSES}), "--heat",
+    )  # fmt: skip
+    add_command(
+        pour, "mold", "pour the next mold in sequence", "code",
+        ("--mold", _R),
+        ("--poured-kg", {"help": "defaults to the mold requirement"}),
+        ("--temp-c", _TEMP), ("--at", _AT),
+    )  # fmt: skip
+    add_command(
+        pour, "reading", "record a temperature reading", "code",
+        ("--temp-c", _TEMP_R), "--mold", ("--at", _AT),
+    )  # fmt: skip
+    add_command(
+        pour, "complete", "finish a pour with leftover metal (kg)", "code",
+        ("--leftover-kg", {"default": "0"}), ("--at", _AT),
+    )  # fmt: skip
+    add_command(pour, "cancel", "cancel a pour that poured no molds", "code")
+    ret = group_subparsers(sub, "returns", "leftover metal available as charge", "returns_command")
+    add_command(ret, "list", "list returns stock by pour", "--alloy")
+    add_command(
+        ret, "use", "charge returns from a pour into a planned heat (kg)",
+        ("--pour", _R), ("--heat", _R), ("--mass-kg", _R),
+    )  # fmt: skip
     return {"ladle": _ladle, "pour": _pour, "returns": _returns}
 
 
 def _ladle(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.ladle_command == "add":
-        return ok(
-            ladles.create_ladle(
-                store,
-                config.actor,
-                args.code,
-                args.name,
-                parse_grams(args.capacity_kg),
-                args.lining_limit,
-            )
-        )
-    if args.ladle_command == "list":
-        return ok({"ladles": ladles.list_ladles(store, args.status)})
-    if args.ladle_command == "set-status":
-        return ok(ladles.set_ladle_status(store, config.actor, args.code, args.status))
-    return ok(ladles.record_preheat(store, config.actor, args.code, args.temp_c, at=args.at))
+    return _LADLE[args.ladle_command](store, config, args)
 
 
 def _pour(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.pour_command == "start":
-        return ok(
-            pouring.start_pour(
-                store, config.actor, args.code, args.heat, args.ladle, args.temp_c, at=args.at
-            )
-        )
-    if args.pour_command == "show":
-        return ok(pouring.get_pour(store, args.code))
-    if args.pour_command == "list":
-        return ok({"pours": pouring.list_pours(store, args.status, args.heat)})
-    if args.pour_command == "mold":
-        poured = parse_grams(args.poured_kg) if args.poured_kg else None
-        return ok(
-            pouring.pour_mold(
-                store, config.actor, args.code, args.mold, poured, args.temp_c, at=args.at
-            )
-        )
-    if args.pour_command == "reading":
-        return ok(
-            pouring.add_reading(
-                store, config.actor, args.code, args.temp_c, mold_code=args.mold, at=args.at
-            )
-        )
-    if args.pour_command == "complete":
-        return ok(
-            pouring.complete_pour(
-                store, config.actor, args.code, parse_grams(args.leftover_kg), at=args.at
-            )
-        )
-    return ok(pouring.cancel_pour(store, config.actor, args.code))
+    return _POUR[args.pour_command](store, config, args)
 
 
 def _returns(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.returns_command == "list":
-        return ok({"returns": returns.list_returns(store, args.alloy)})
-    return ok(
-        returns.use_returns(store, config.actor, args.pour, args.heat, parse_grams(args.mass_kg))
-    )
+    return _RETURNS[args.returns_command](store, config, args)
+
+
+def _pour_mold(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    poured = parse_grams(a.poured_kg) if a.poured_kg else None
+    return ok(pouring.pour_mold(s, c.actor, a.code, a.mold, poured, a.temp_c, at=a.at))
+
+
+_LADLE: dict[str, Action] = {
+    "add": lambda s, c, a: ok(
+        ladles.create_ladle(s, c.actor, a.code, a.name, parse_grams(a.capacity_kg), a.lining_limit)
+    ),
+    "list": lambda s, c, a: ok({"ladles": ladles.list_ladles(s, a.status)}),
+    "set-status": lambda s, c, a: ok(ladles.set_ladle_status(s, c.actor, a.code, a.status)),
+    "preheat": lambda s, c, a: ok(ladles.record_preheat(s, c.actor, a.code, a.temp_c, at=a.at)),
+}
+
+_POUR: dict[str, Action] = {
+    "start": lambda s, c, a: ok(
+        pouring.start_pour(s, c.actor, a.code, a.heat, a.ladle, a.temp_c, at=a.at)
+    ),
+    "show": lambda s, c, a: ok(pouring.get_pour(s, a.code)),
+    "list": lambda s, c, a: ok({"pours": pouring.list_pours(s, a.status, a.heat)}),
+    "mold": _pour_mold,
+    "reading": lambda s, c, a: ok(
+        pouring.add_reading(s, c.actor, a.code, a.temp_c, mold_code=a.mold, at=a.at)
+    ),
+    "complete": lambda s, c, a: ok(
+        pouring.complete_pour(s, c.actor, a.code, parse_grams(a.leftover_kg), at=a.at)
+    ),
+    "cancel": lambda s, c, a: ok(pouring.cancel_pour(s, c.actor, a.code)),
+}
+
+_RETURNS: dict[str, Action] = {
+    "list": lambda s, c, a: ok({"returns": returns.list_returns(s, a.alloy)}),
+    "use": lambda s, c, a: ok(
+        returns.use_returns(s, c.actor, a.pour, a.heat, parse_grams(a.mass_kg))
+    ),
+}
