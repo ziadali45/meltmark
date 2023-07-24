@@ -5,102 +5,108 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import cores, molds, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark import cli_common, cores, molds, specs
+from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
 
+_R = cli_common.REQUIRED
+_ZERO = {"default": "0"}
+
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    mold_sub = group_subparsers(sub, "mold", "molds and heat allocation", "mold_command")
-    madd = mold_sub.add_parser("add", help="prepare a mold for an order (allowances in kg)")
-    madd.add_argument("--code", required=True)
-    madd.add_argument("--order", required=True)
-    madd.add_argument("--pattern")
-    madd.add_argument("--cavities", type=int)
-    madd.add_argument("--gating-kg", default="0")
-    madd.add_argument("--riser-kg", default="0")
-    mold_sub.add_parser("show", help="show one mold").add_argument("code")
-    mlist = mold_sub.add_parser("list", help="list molds")
-    mlist.add_argument("--status", choices=specs.MOLD_STATUSES)
-    mlist.add_argument("--order")
-    mlist.add_argument("--heat")
-    alloc = mold_sub.add_parser("allocate", help="promise a mold's metal from a heat")
-    alloc.add_argument("code")
-    alloc.add_argument("--heat", required=True)
-    mold_sub.add_parser("deallocate", help="release a mold's heat allocation").add_argument("code")
-    mtrans = mold_sub.add_parser("transition", help="pour, shake out, close, or scrap a mold")
-    mtrans.add_argument("code")
-    mtrans.add_argument("status", choices=specs.MOLD_STATUSES)
-    mtrans.add_argument("--poured-kg")
-
-    core_sub = group_subparsers(sub, "core", "core batches", "core_command")
-    cadd = core_sub.add_parser("add", help="make a core batch for a mold (sand/binder kg)")
-    cadd.add_argument("--code", required=True)
-    cadd.add_argument("--mold", required=True)
-    cadd.add_argument("--core-box")
-    cadd.add_argument("--quantity", required=True, type=int)
-    cadd.add_argument("--sand-kg", required=True)
-    cadd.add_argument("--binder-kg", required=True)
-    cadd.add_argument("--binder-kind", required=True, choices=specs.BINDER_KINDS)
-    core_sub.add_parser("show", help="show one core batch").add_argument("code")
-    clist = core_sub.add_parser("list", help="list core batches")
-    clist.add_argument("--mold")
-    clist.add_argument("--status", choices=specs.CORE_STATUSES)
-    cstatus = core_sub.add_parser("set-status", help="install or scrap a core batch")
-    cstatus.add_argument("code")
-    cstatus.add_argument("status", choices=specs.CORE_STATUSES)
-    core_sub.add_parser("totals", help="sand/binder totals for a mold").add_argument("mold")
-
+    mold = group_subparsers(sub, "mold", "molds and heat allocation", "mold_command")
+    add_command(
+        mold, "add", "prepare a mold for an order (allowances in kg)",
+        ("--code", _R), ("--order", _R), "--pattern",
+        ("--cavities", {"type": int}),
+        ("--gating-kg", _ZERO), ("--riser-kg", _ZERO),
+    )  # fmt: skip
+    add_command(mold, "show", "show one mold", "code")
+    add_command(
+        mold, "list", "list molds",
+        ("--status", {"choices": specs.MOLD_STATUSES}), "--order", "--heat",
+    )  # fmt: skip
+    add_command(
+        mold, "allocate", "promise a mold's metal from a heat", "code",
+        ("--heat", _R),
+    )  # fmt: skip
+    add_command(mold, "deallocate", "release a mold's heat allocation", "code")
+    add_command(
+        mold, "transition", "pour, shake out, close, or scrap a mold", "code",
+        ("status", {"choices": specs.MOLD_STATUSES}), "--poured-kg",
+    )  # fmt: skip
+    core = group_subparsers(sub, "core", "core batches", "core_command")
+    add_command(
+        core, "add", "make a core batch for a mold (sand/binder kg)",
+        ("--code", _R), ("--mold", _R), "--core-box",
+        ("--quantity", {"required": True, "type": int}),
+        ("--sand-kg", _R), ("--binder-kg", _R),
+        ("--binder-kind", {"required": True, "choices": specs.BINDER_KINDS}),
+    )  # fmt: skip
+    add_command(core, "show", "show one core batch", "code")
+    add_command(
+        core, "list", "list core batches", "--mold",
+        ("--status", {"choices": specs.CORE_STATUSES}),
+    )  # fmt: skip
+    add_command(
+        core, "set-status", "install or scrap a core batch", "code",
+        ("status", {"choices": specs.CORE_STATUSES}),
+    )  # fmt: skip
+    add_command(core, "totals", "sand/binder totals for a mold", "mold")
     return {"mold": _mold, "core": _core}
 
 
 def _mold(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.mold_command == "add":
-        return ok(
-            molds.create_mold(
-                store,
-                config.actor,
-                args.code,
-                args.order,
-                pattern_code=args.pattern,
-                cavities=args.cavities,
-                gating_g=parse_grams(args.gating_kg),
-                riser_g=parse_grams(args.riser_kg),
-            )
-        )
-    if args.mold_command == "show":
-        return ok(molds.get_mold(store, args.code))
-    if args.mold_command == "list":
-        return ok({"molds": molds.list_molds(store, args.status, args.order, args.heat)})
-    if args.mold_command == "allocate":
-        return ok(molds.allocate_mold(store, config.actor, args.code, args.heat))
-    if args.mold_command == "deallocate":
-        return ok(molds.deallocate_mold(store, config.actor, args.code))
-    poured = parse_grams(args.poured_kg) if args.poured_kg else None
-    return ok(molds.transition_mold(store, config.actor, args.code, args.status, poured))
+    return _MOLD[args.mold_command](store, config, args)
 
 
 def _core(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    if args.core_command == "add":
-        return ok(
-            cores.create_cores(
-                store,
-                config.actor,
-                args.code,
-                args.mold,
-                args.quantity,
-                parse_grams(args.sand_kg),
-                parse_grams(args.binder_kg),
-                args.binder_kind,
-                core_box_code=args.core_box,
-            )
+    return _CORE[args.core_command](store, config, args)
+
+
+def _transition(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    poured = parse_grams(a.poured_kg) if a.poured_kg else None
+    return ok(molds.transition_mold(s, c.actor, a.code, a.status, poured))
+
+
+_MOLD: dict[str, Action] = {
+    "add": lambda s, c, a: ok(
+        molds.create_mold(
+            s,
+            c.actor,
+            a.code,
+            a.order,
+            pattern_code=a.pattern,
+            cavities=a.cavities,
+            gating_g=parse_grams(a.gating_kg),
+            riser_g=parse_grams(a.riser_kg),
         )
-    if args.core_command == "show":
-        return ok(cores.get_cores(store, args.code))
-    if args.core_command == "list":
-        return ok({"cores": cores.list_cores(store, args.mold, args.status)})
-    if args.core_command == "set-status":
-        return ok(cores.set_core_status(store, config.actor, args.code, args.status))
-    return ok(cores.mold_core_totals(store, args.mold))
+    ),
+    "show": lambda s, c, a: ok(molds.get_mold(s, a.code)),
+    "list": lambda s, c, a: ok({"molds": molds.list_molds(s, a.status, a.order, a.heat)}),
+    "allocate": lambda s, c, a: ok(molds.allocate_mold(s, c.actor, a.code, a.heat)),
+    "deallocate": lambda s, c, a: ok(molds.deallocate_mold(s, c.actor, a.code)),
+    "transition": _transition,
+}
+
+_CORE: dict[str, Action] = {
+    "add": lambda s, c, a: ok(
+        cores.create_cores(
+            s,
+            c.actor,
+            a.code,
+            a.mold,
+            a.quantity,
+            parse_grams(a.sand_kg),
+            parse_grams(a.binder_kg),
+            a.binder_kind,
+            core_box_code=a.core_box,
+        )
+    ),
+    "show": lambda s, c, a: ok(cores.get_cores(s, a.code)),
+    "list": lambda s, c, a: ok({"cores": cores.list_cores(s, a.mold, a.status)}),
+    "set-status": lambda s, c, a: ok(cores.set_core_status(s, c.actor, a.code, a.status)),
+    "totals": lambda s, c, a: ok(cores.mold_core_totals(s, a.mold)),
+}

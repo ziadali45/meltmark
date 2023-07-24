@@ -8,7 +8,7 @@ shortfall stays visible as partially_received."""
 
 from typing import Any
 
-from meltmark import alloys, specs, suppliers
+from meltmark import alloys, specs, supplier_quality, suppliers
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
@@ -154,6 +154,9 @@ def send_purchase_order(
         if not order["lines"]:
             raise ConflictError(f"purchase order {order['code']} has no lines to send")
         suppliers.require_active_supplier(store, order["supplier_code"])
+        supplier_quality.require_approved_supplier(
+            store, order["supplier_code"], [line["kind"] for line in order["lines"]]
+        )
         store.conn.execute(
             "UPDATE purchase_orders SET status = 'sent', ordered_at = ? WHERE id = ?",
             (stamp, order["id"]),

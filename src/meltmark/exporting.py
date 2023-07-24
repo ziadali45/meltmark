@@ -14,6 +14,23 @@ from meltmark.exporting_commercial import (
 from meltmark.exporting_depth import crew_sections, safety_rma_sections, sand_lab_sections
 from meltmark.exporting_operations import material_sections, operation_sections
 from meltmark.exporting_production import production_sections
+from meltmark.exporting_quality import (
+    calibration_sections,
+    complaint_sections,
+    document_sections,
+    engineering_sections,
+    environment_sections,
+    fmea_sections,
+    internal_audit_sections,
+    lpa_sections,
+    msa_sections,
+    packaging_sections,
+    ppap_sections,
+    recall_sections,
+    supplier_quality_sections,
+    training_sections,
+    warehouse_sections,
+)
 from meltmark.exporting_shop import (
     campaign_sections,
     core_sections,
@@ -22,12 +39,15 @@ from meltmark.exporting_shop import (
 )
 from meltmark.store import Store
 
-BUNDLE_VERSION = 5
+BUNDLE_VERSION = 6
 # Version 1 bundles (reference data, orders, heats), version 2 bundles
-# (production, inventory, operations), version 3 bundles (commercial)
-# and version 4 bundles (sand, lab, crew, safety, returns) still import;
-# sections they do not carry simply import as empty.
-SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3, 4, 5)
+# (production, inventory, operations), version 3 bundles (commercial),
+# version 4 bundles (sand, lab, crew, safety, returns) and version 5
+# bundles (shop depth) still import; sections they do not carry simply
+# import as empty. Version 6 adds the quality-system sections:
+# engineering, warehouse, calibration, supplier quality, training,
+# document control and environment.
+SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3, 4, 5, 6)
 
 
 def export_bundle(store: Store) -> dict[str, Any]:
@@ -103,6 +123,21 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **core_sections(store),
         **campaign_sections(store),
         **spc_count_cost_sections(store),
+        **engineering_sections(store),
+        **warehouse_sections(store),
+        **calibration_sections(store),
+        **supplier_quality_sections(store),
+        **training_sections(store),
+        **document_sections(store),
+        **environment_sections(store),
+        **recall_sections(store),
+        **fmea_sections(store),
+        **packaging_sections(store),
+        **internal_audit_sections(store),
+        **msa_sections(store),
+        **ppap_sections(store),
+        **complaint_sections(store),
+        **lpa_sections(store),
     }
 
 

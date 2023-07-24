@@ -100,7 +100,7 @@ def _seed_shop(store: Store) -> None:
 def test_shop_sections_round_trip(store: Store, tmp_path: Path) -> None:
     _seed_shop(store)
     bundle = exporting.export_bundle(store)
-    assert bundle["version"] == 5
+    assert bundle["version"] == 6
     fresh = Store(tmp_path / "fresh.db")
     try:
         result = transfer.import_bundle(fresh, ACTOR, bundle)
