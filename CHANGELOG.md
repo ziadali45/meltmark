@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.7.0
+
+- Quality system: engineering change control with revision
+  supersession blocking new orders, finished-goods warehouse with
+  bins/putaway/dispatch staging, instrument calibration with
+  out-of-tolerance impact, supplier quality with audits, scorecards,
+  8D corrective actions and an approved-supplier gate, training and
+  competency matrix, document control, waste and utilities.
+- Recall scope and mock-recall drills, FMEA and control plans,
+  packaging and label checks, internal audit programme, measurement
+  system analysis, PPAP submissions, customer complaints and layered
+  process audits, all feeding one management-review report.
+- Bundle version 6 carries every quality-system section; older
+  bundles still import with missing sections empty.
+
 ## 0.6.1
 
 - Rework of a lot whose route step row is missing (for example in
