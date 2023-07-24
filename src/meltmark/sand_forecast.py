@@ -9,7 +9,7 @@ from typing import Any
 
 from meltmark.errors import ValidationError
 from meltmark.store import Store
-from meltmark.units import parse_date
+from meltmark.units import as_of_date, parse_date
 
 
 def stock_cover(store: Store, as_of: str, warn_days: int = 14) -> dict[str, Any]:
@@ -18,7 +18,7 @@ def stock_cover(store: Store, as_of: str, warn_days: int = 14) -> dict[str, Any]
     separately by status, not forecast as usable stock."""
     if warn_days < 0:
         raise ValidationError(f"warn days must not be negative, got {warn_days}")
-    day = parse_date(as_of, "as of")
+    day = as_of_date(as_of)
     rows = store.rows(
         "SELECT b.code AS batch_code, b.kind, b.status, b.stock_g, "
         "COALESCE(SUM(c.mass_g), 0) AS consumed_g, "
@@ -77,7 +77,7 @@ def test_health(store: Store, as_of: str, stale_days: int = 7) -> dict[str, Any]
     out-of-spec verdict needs attention before the next mold."""
     if stale_days < 0:
         raise ValidationError(f"stale days must not be negative, got {stale_days}")
-    day = parse_date(as_of, "as of")
+    day = as_of_date(as_of)
     rows = store.rows(
         "SELECT b.code AS batch_code, b.status, COUNT(t.id) AS tests, "
         "SUM(CASE WHEN t.verdict = 'in_spec' THEN 1 ELSE 0 END) AS in_spec, "

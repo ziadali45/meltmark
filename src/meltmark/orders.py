@@ -5,7 +5,7 @@ an order requires an active alloy and available, alloy-matching tooling."""
 from datetime import date
 from typing import Any
 
-from meltmark import alloys, customers, specs, tooling
+from meltmark import alloys, customers, engineering, specs, tooling
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
@@ -59,6 +59,7 @@ def create_order(
         entry.detail = f"qty={quantity} part={part_number}"
         customer = customers.get_customer(store, customer_code)
         alloy = alloys.require_alloy(store, alloy_code)
+        engineering.require_orderable_revision(store, part_number, revision)
         tooling_id: int | None = None
         if tooling_code:
             tool = tooling.get_tooling(store, tooling_code)

@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (335)
+## Commands (471)
 
 | Command | Purpose |
 | --- | --- |
@@ -362,6 +362,142 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `export [--out PATH]` | Export a JSON bundle |
 | `import PATH` | Import a JSON bundle; partial import exits 1 |
 | `backup PATH` | Back up the database to a new `0600` file |
+| `engineering revision-add --code --part --revision [--description] [--serial-cut-in]` | Register a draft part revision |
+| `engineering revision-list [--part] [--status]` | List part revisions |
+| `engineering revision-show CODE` | Show one part revision |
+| `engineering revision-activate CODE [--effective-from] [--serial-cut-in]` | Activate a draft revision, superseding the previous |
+| `engineering revision-obsolete CODE` | Withdraw a revision |
+| `engineering revision-current PART [--as-of]` | Revision in force for a part |
+| `engineering change-add --code --title --part --to-revision --reason [--kind] [--from-revision] [--requested-by]` | Open a change request or order |
+| `engineering change-list [--status] [--part]` | List engineering changes |
+| `engineering change-show CODE` | Show a change with its impacts |
+| `engineering change-transition CODE STATUS [--approved-by] [--decision-reason] [--effective-from] [--serial-cut-in]` | Submit, approve, reject or cancel a change |
+| `engineering change-implement CODE [--effective-from] [--serial-cut-in]` | Implement an approved change |
+| `engineering impact-add --code --change --area --detail [--disposition] [--owner]` | Record a change impact |
+| `engineering impact-complete CODE [--completed-by]` | Close a change impact |
+| `engineering impact-report CODE` | Impact picture for one change |
+| `engineering report [--as-of]` | Engineering change report |
+| `warehouse bin-add --code --capacity [--zone] [--aisle] [--level]` | Create a warehouse bin |
+| `warehouse bin-list [--status] [--zone]` | List bins with utilisation |
+| `warehouse bin-set-status CODE STATUS` | Block, reactivate or retire a bin |
+| `warehouse putaway --code --part --quantity --bin [--revision] [--lot] [--unit-cost] [--received-on]` | Put finished castings into a bin |
+| `warehouse stock-list [--part] [--revision] [--status] [--bin]` | List finished stock |
+| `warehouse stock-show CODE` | Show a stock line and its movements |
+| `warehouse move CODE --to-bin --movement` | Move a stock line to another bin |
+| `warehouse pick CODE --quantity --movement [--notes]` | Pick castings off the shelf |
+| `warehouse quarantine CODE --movement` | Quarantine a stock line |
+| `warehouse release CODE --movement` | Release a quarantined stock line |
+| `warehouse stage --code --shipment --stock --quantity [--staged-on]` | Stage stock for a draft shipment |
+| `warehouse staging-list [--shipment] [--status]` | List dispatch staging |
+| `warehouse staging-cancel CODE` | Release a staging reservation |
+| `warehouse staging-dispatch CODE` | Dispatch staged castings off the shelf |
+| `warehouse ageing [--as-of]` | Finished stock ageing buckets |
+| `warehouse report [--as-of]` | Warehouse capacity and stock report |
+| `calibration instrument-add --code --name --kind --tolerance --interval-days [--unit] [--serial] [--location] [--last-calibrated-on]` | Register an instrument |
+| `calibration instrument-list [--kind] [--status] [--as-of]` | List instruments with due states |
+| `calibration instrument-show CODE [--as-of]` | Show one instrument |
+| `calibration instrument-set-status CODE STATUS` | Quarantine, reactivate or retire an instrument |
+| `calibration record --code --instrument --reference --as-found [--as-left] [--calibrated-on] [--provider] [--certificate] [--notes]` | Record a calibration; exit 1 on fail |
+| `calibration history CODE` | Calibration history for an instrument |
+| `calibration impact CODE` | Records suspect since last good calibration |
+| `calibration report [--as-of]` | Calibration due report |
+| `supplier-quality audit-add --code --supplier --score --result [--audited-on] [--auditor] [--findings] [--next-due-on]` | Record a supplier audit |
+| `supplier-quality audit-list [--supplier] [--result]` | List supplier audits |
+| `supplier-quality approve --code --supplier [--scope] [--status] [--approved-on] [--expires-on] [--approved-by] [--reason]` | Add a supplier to the approved list |
+| `supplier-quality approval-set-status CODE STATUS [--reason]` | Change an approval standing |
+| `supplier-quality approved-list [--as-of]` | The approved supplier list |
+| `supplier-quality corrective-open --code --supplier --title --issue [--owner] [--due-on] [--opened-on]` | Open an 8D corrective action |
+| `supplier-quality corrective-advance CODE STATUS [--note] [--on]` | Advance a corrective action |
+| `supplier-quality corrective-list [--supplier] [--status]` | List corrective actions |
+| `supplier-quality corrective-show CODE` | Show one corrective action |
+| `supplier-quality scorecard SUPPLIER [--as-of]` | Delivery, quality and price scorecard |
+| `supplier-quality report [--as-of]` | Supplier quality report |
+| `training course-add --code --title --skill --validity-days [--provider]` | Create a training course |
+| `training course-list [--skill] [--status]` | List training courses |
+| `training course-set-status CODE STATUS` | Retire or reactivate a course |
+| `training record --code --employee --course [--completed-on] [--result] [--score] [--trainer]` | Record an employee completing a course |
+| `training require --code --operation --course` | Require a course for an operation |
+| `training requirements [--operation]` | List competency requirements |
+| `training status EMPLOYEE OPERATION [--as-of]` | One employee against an operation |
+| `training matrix [--as-of]` | Competency matrix for all employees |
+| `training plan [--as-of] [--horizon-days]` | Training due within the horizon |
+| `document add --code --number --revision --title --kind [--owner] [--review-due-on]` | Draft a controlled document revision |
+| `document list [--kind] [--status]` | List controlled documents |
+| `document show CODE` | Show a document with approvals and links |
+| `document current NUMBER` | Current approved revision of a number |
+| `document approve CODE --approver --approval-code [--decision] [--decided-on] [--notes] [--review-due-on]` | Approve or reject a draft revision |
+| `document withdraw CODE` | Withdraw a document revision |
+| `document link --code --document --link-kind --link-ref` | Link a document to a step, part or operation |
+| `document for LINK_KIND LINK_REF [--all]` | Documents linked to a step, part or operation |
+| `document use --code --document --used-by [--context] [--used-on]` | Record usage of the current revision |
+| `document report [--as-of]` | Document review and usage report |
+| `environment waste-add --code --stream --quantity-kg --disposal-method [--disposal-cost-cents] [--contractor] [--manifest-ref] [--recorded-on]` | Record a waste consignment |
+| `environment waste-list [--stream] [--since] [--until]` | List waste consignments |
+| `environment utility-add --code --utility --quantity --unit --period-start --period-end [--cost-cents] [--meter]` | Record utility usage for a period |
+| `environment utility-list [--utility] [--since]` | List utility readings |
+| `environment target-set --code --metric --limit [--unit] [--period]` | State an environmental target |
+| `environment report --since --until` | Environmental report for a period |
+| `recall scope SCOPE_KIND SCOPE_REF` | Forward trace and reconciliation for a scope |
+| `recall drill-start --code --scope-kind --scope-ref [--started-at]` | Open a mock-recall drill |
+| `recall drill-complete CODE [--findings] [--completed-at]` | Close a drill with reconciliation |
+| `recall drill-list [--status]` | List recall drills |
+| `recall report` | Recall drill history and pass rate |
+| `fmea study-add --code --part --title [--revision] [--owner]` | Draft an FMEA study |
+| `fmea study-list [--part] [--status]` | List FMEA studies |
+| `fmea study-show CODE` | Show a study with scored items |
+| `fmea item-add --code --study --step --failure-mode --effect --cause --severity --occurrence --detection [--prevention-control] [--detection-control] [--action] [--action-owner] [--action-due-on]` | Add a scored failure mode |
+| `fmea action-close CODE --severity --occurrence --detection` | Close an action with revised scores |
+| `fmea study-approve CODE --approved-by [--approved-on]` | Approve an FMEA study |
+| `fmea report [--as-of]` | Open and overdue FMEA actions |
+| `fmea plan-add --code --part --title [--revision] [--owner]` | Draft a control plan |
+| `fmea plan-list [--part] [--status]` | List control plans |
+| `fmea plan-show CODE` | Show a control plan with lines |
+| `fmea line-add --code --plan --step --characteristic --specification --method [--sample-size] [--frequency] [--reaction-plan] [--fmea-item]` | Add a control-plan line |
+| `fmea plan-approve CODE --approved-by [--approved-on]` | Approve a control plan |
+| `fmea coverage PART` | High-priority items without control lines |
+| `packaging spec-add --code --part --kind --units-per-pack [--customer] [--tare-kg] [--max-gross-kg] [--label-template]` | Add a pack specification |
+| `packaging spec-list [--part] [--status]` | List pack specifications |
+| `packaging spec-status CODE STATUS` | Activate or retire a pack spec |
+| `packaging pack --code --spec --quantity --label-serial [--lot] [--gross-kg] [--packed-on]` | Pack castings into a labelled unit |
+| `packaging unit-list [--status] [--lot]` | List packed units |
+| `packaging unit-show CODE` | Show a packed unit with label checks |
+| `packaging label-check --code --unit [--scanned-serial] [--result] [--checked-by] [--checked-on] [--notes]` | Record a label verification scan |
+| `packaging seal CODE` | Seal a packed unit |
+| `packaging dispatch CODE --shipment` | Dispatch a sealed unit |
+| `packaging report` | Packaging and label report |
+| `review management [--as-of]` | Management review signal roll-up |
+| `internal-audit schedule --code --area --title --auditor --scheduled-on [--auditee] [--scope]` | Schedule an internal audit |
+| `internal-audit list [--area] [--status]` | List internal audits |
+| `internal-audit show CODE` | Show an audit with findings |
+| `internal-audit start CODE` | Start a scheduled audit |
+| `internal-audit finding --code --audit --grade --description [--clause] [--evidence] [--action] [--owner] [--due-on]` | Record an audit finding |
+| `internal-audit complete CODE [--completed-on]` | Complete an audit |
+| `internal-audit verify CODE --verified-by [--verified-on]` | Verify a finding closed |
+| `internal-audit report [--as-of]` | Audit programme report |
+| `internal-audit next [--as-of]` | Next scheduled audit per area |
+| `msa study --code --instrument --characteristic --tolerance [--kind] [--unit] [--studied-on]` | Open a measurement study |
+| `msa list [--instrument] [--verdict]` | List measurement studies |
+| `msa show CODE` | Show a study with readings |
+| `msa reading --code --study --part --operator --trial --reading` | Record one study reading |
+| `msa analyse CODE` | Close a study with its verdict |
+| `msa report` | Measurement system report |
+| `ppap create --code --part --customer [--level] [--revision] [--reason]` | Open a PPAP submission |
+| `ppap list [--part] [--customer] [--disposition]` | List PPAP submissions |
+| `ppap show CODE` | Show a submission with elements |
+| `ppap element --code --submission --element [--status] [--reference] [--notes]` | Record one PPAP element |
+| `ppap submit CODE [--submitted-on]` | Submit to the customer |
+| `ppap disposition CODE --verdict --by [--on] [--interim-until] [--notes]` | Record the customer disposition |
+| `ppap report [--as-of]` | PPAP report |
+| `complaint raise --code --customer --title [--source] [--severity] [--part] [--lot] [--description] [--quantity] [--received-on] [--response-due-on] [--owner]` | Raise a customer complaint |
+| `complaint list [--customer] [--status] [--severity]` | List customer complaints |
+| `complaint show CODE` | Show one complaint |
+| `complaint advance CODE --step --evidence [--closed-on]` | Advance one complaint step |
+| `complaint report [--as-of]` | Complaint report |
+| `lpa check --code --layer --area --auditor [--checked-on]` | Record a layered audit check |
+| `lpa list [--layer] [--area]` | List layered audit checks |
+| `lpa show CODE` | Show a check with items |
+| `lpa item --code --check --question --result [--correction]` | Judge one layered audit item |
+| `lpa report [--as-of]` | Layered audit report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
@@ -411,7 +547,7 @@ completion and summarised by `work overdue`.
 
 ## Bundles
 
-`export` writes a version 5 JSON bundle covering reference data, orders,
+`export` writes a version 6 JSON bundle covering reference data, orders,
 heats, production (molds, cores, ladles, pours, lots and route steps),
 treatment, inspection and nonconformances, charge-material inventory,
 energy, maintenance, rate cards, quotations, suppliers, purchase orders
@@ -423,8 +559,17 @@ repairs, dimensions and usage, core machines, recipes, production,
 issues and assembly checks, refractory materials, furnace campaigns,
 consumption, lining and power readings, SPC series and points, count
 sessions, lines, schedules and inventory adjustments, standard costs
-and cost rates, and the audit trail — all by business
-code, never row ids. `import` also accepts version 1, 2, 3 and 4 bundles;
+and cost rates, part revisions and engineering changes, warehouse bins,
+finished stock, movements and dispatch staging, instruments and
+calibrations, supplier audits, approvals and corrective actions,
+training courses, records and competency requirements, controlled
+documents with approvals, links and usage, waste records, utility
+readings and environmental targets, recall drills, FMEA studies and
+control plans, pack specifications, packed units and label checks,
+internal audits and findings, measurement studies and readings, PPAP
+submissions and elements, customer complaints, and the audit trail — all by
+business code, never row ids. `import` also accepts version 1, 2, 3, 4
+and 5 bundles;
 sections they do not carry import as empty. Import runs in one
 transaction with a savepoint per row: good rows land, bad rows are
 reported by section and index, and any rejection makes the import partial
