@@ -9,25 +9,23 @@ review lists them by area so actions can be assigned from it."""
 
 from typing import Any
 
-from meltmark import (
-    calibration,
-    complaints,
-    documents,
-    engineering,
-    environment,
-    fmea,
-    internal_audit,
-    lpa,
-    msa,
-    packaging,
-    ppap,
-    recall,
-    supplier_quality,
-    training,
-    warehouse,
-)
+from meltmark.calibration import calibration_report
+from meltmark.complaints import complaint_report
+from meltmark.documents import document_report
+from meltmark.engineering import engineering_report
+from meltmark.environment import environmental_report
+from meltmark.fmea import fmea_report
+from meltmark.internal_audit import audit_report
+from meltmark.lpa import lpa_report
+from meltmark.msa import msa_report
+from meltmark.packaging import packaging_report
+from meltmark.ppap import ppap_report
+from meltmark.recall import recall_report
 from meltmark.store import Store
+from meltmark.supplier_quality import supplier_quality_report
+from meltmark.training import competency_matrix, training_plan
 from meltmark.units import as_of_date
+from meltmark.warehouse import warehouse_report
 
 
 def _signal(area: str, name: str, items: list[Any]) -> dict[str, Any]:
@@ -38,23 +36,23 @@ def management_review(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """The quality-system decision list for one date."""
     day = as_of_date(as_of)
     stamp = day.isoformat()
-    cal = calibration.calibration_report(store, stamp)
-    matrix = training.competency_matrix(store, stamp)
-    plan = training.training_plan(store, stamp)
-    docs = documents.document_report(store, stamp)
-    supplier = supplier_quality.supplier_quality_report(store, stamp)
-    eng = engineering.engineering_report(store, stamp)
-    wh = warehouse.warehouse_report(store, stamp)
-    fmea_rep = fmea.fmea_report(store, stamp)
-    drills = recall.recall_report(store)
-    pack = packaging.packaging_report(store)
+    cal = calibration_report(store, stamp)
+    matrix = competency_matrix(store, stamp)
+    plan = training_plan(store, stamp)
+    docs = document_report(store, stamp)
+    supplier = supplier_quality_report(store, stamp)
+    eng = engineering_report(store, stamp)
+    wh = warehouse_report(store, stamp)
+    fmea_rep = fmea_report(store, stamp)
+    drills = recall_report(store)
+    pack = packaging_report(store)
     month_start = day.replace(day=1).isoformat()
-    env = environment.environmental_report(store, month_start, stamp)
-    audits = internal_audit.audit_report(store, stamp)
-    studies = msa.msa_report(store)
-    submissions = ppap.ppap_report(store, stamp)
-    complaint_rep = complaints.complaint_report(store, stamp)
-    layered = lpa.lpa_report(store, stamp)
+    env = environmental_report(store, month_start, stamp)
+    audits = audit_report(store, stamp)
+    studies = msa_report(store)
+    submissions = ppap_report(store, stamp)
+    complaint_rep = complaint_report(store, stamp)
+    layered = lpa_report(store, stamp)
     signals = [
         _signal("calibration", "overdue_instruments", cal["overdue"]),
         _signal("calibration", "never_calibrated", cal["never_calibrated"]),
