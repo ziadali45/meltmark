@@ -6,7 +6,9 @@ import argparse
 from typing import Any
 
 from meltmark import pattern_dimensions, pattern_shop, specs, tooling_forecast, tooling_life
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import REQUIRED as _REQ
+from meltmark.cli_common import Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -15,82 +17,56 @@ from meltmark.units import parse_cents, parse_micrometres
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
     psub = group_subparsers(sub, "pattern", "pattern shop: tooling lifecycle", "pattern_command")
-    profile = psub.add_parser("profile-set", help="set storage location and tooling cost")
-    profile.add_argument("code")
-    profile.add_argument("--location", default="")
-    profile.add_argument("--purchase-cost", default="0")
-    profile.add_argument("--expected-castings", type=int)
-    profile.add_argument("--acquired-on")
-    profile.add_argument("--notes", default="")
-    psub.add_parser("profile", help="show a tool with its profile").add_argument("code")
-    locations = psub.add_parser("locations", help="list tooling by storage location")
-    locations.add_argument("--location")
-    inspect = psub.add_parser("inspect", help="record a tooling inspection")
-    inspect.add_argument("--code", required=True)
-    inspect.add_argument("--tooling", required=True)
-    inspect.add_argument("--kind", required=True, choices=specs.TOOLING_INSPECTION_KINDS)
-    inspect.add_argument("--result", required=True, choices=specs.TOOLING_INSPECTION_RESULTS)
-    inspect.add_argument("--on", required=True, dest="inspected_on")
-    inspect.add_argument("--next-due-on")
-    inspect.add_argument("--inspector", default="")
-    inspect.add_argument("--notes", default="")
-    inspections = psub.add_parser("inspections", help="list tooling inspections")
-    inspections.add_argument("--tooling")
-    inspections.add_argument("--result", choices=specs.TOOLING_INSPECTION_RESULTS)
-    due = psub.add_parser("due", help="tooling inspections due or never done")
-    due.add_argument("--as-of")
-    repair = psub.add_parser("repair-open", help="open a tooling repair")
-    repair.add_argument("--code", required=True)
-    repair.add_argument("--tooling", required=True)
-    repair.add_argument("--description", required=True)
-    repair.add_argument("--started-on", required=True)
-    repair.add_argument("--cost", default="0")
-    repair.add_argument("--vendor", default="")
-    finish = psub.add_parser("repair-finish", help="complete a tooling repair")
-    finish.add_argument("code")
-    finish.add_argument("--completed-on", required=True)
-    finish.add_argument("--final-cost")
-    finish.add_argument("--hold", action="store_true", help="keep tool in maintenance")
-    cancel = psub.add_parser("repair-cancel", help="cancel an open tooling repair")
-    cancel.add_argument("code")
-    cancel.add_argument("--reason", required=True)
-    repairs = psub.add_parser("repairs", help="list tooling repairs")
-    repairs.add_argument("--tooling")
-    repairs.add_argument("--status", choices=specs.TOOLING_REPAIR_STATUSES)
-    dimension = psub.add_parser("dimension-define", help="declare a checked dimension (mm)")
-    dimension.add_argument("code")
-    dimension.add_argument("--name", required=True)
-    dimension.add_argument("--nominal-mm", required=True)
-    dimension.add_argument("--tolerance-mm", required=True)
-    measure = psub.add_parser("dimension-measure", help="measure a declared dimension (mm)")
-    measure.add_argument("--code", required=True)
-    measure.add_argument("--tooling", required=True)
-    measure.add_argument("--name", required=True)
-    measure.add_argument("--measured-mm", required=True)
-    measure.add_argument("--on", required=True, dest="measured_on")
-    psub.add_parser("dimensions", help="list dimensions with latest readings").add_argument("code")
-    usage = psub.add_parser("usage-record", help="record castings made with a tool")
-    usage.add_argument("--code", required=True)
-    usage.add_argument("--tooling", required=True)
-    usage.add_argument("--castings", required=True, type=int)
-    usage.add_argument("--on", required=True, dest="used_on")
-    usage.add_argument("--mold")
-    usage.add_argument("--notes", default="")
-    psub.add_parser("usage", help="castings credited to a tool").add_argument("code")
-    psub.add_parser("amortisation", help="tooling cost per casting").add_argument("code")
-    retire = psub.add_parser("retire", help="retire a tool with a reason")
-    retire.add_argument("code")
-    retire.add_argument("--reason", required=True, choices=specs.TOOLING_RETIREMENT_REASONS)
-    retire.add_argument("--notes", default="")
-    forecast = psub.add_parser("forecast", help="project tooling life exhaustion")
-    forecast.add_argument("code")
-    forecast.add_argument("--as-of", required=True)
-    fleet = psub.add_parser("fleet-forecast", help="all tools by projected exhaustion")
-    fleet.add_argument("--as-of", required=True)
-    fleet.add_argument("--within-days", type=int, default=180)
-    overdue = psub.add_parser("overdue-inspections", help="tools owing an inspection")
-    overdue.add_argument("--as-of", required=True)
-    psub.add_parser("repair-burden", help="repair spend against purchase price")
+    add_command(psub, "profile-set", "set storage location and tooling cost", "code",
+                ("--location", _EMPTY), ("--purchase-cost", {"default": "0"}),
+                ("--expected-castings", {"type": int}), "--acquired-on",
+                ("--notes", _EMPTY))  # fmt: skip
+    add_command(psub, "profile", "show a tool with its profile", "code")
+    add_command(psub, "locations", "list tooling by storage location", "--location")
+    add_command(psub, "inspect", "record a tooling inspection", ("--code", _REQ),
+                ("--tooling", _REQ),
+                ("--kind", {"required": True, "choices": specs.TOOLING_INSPECTION_KINDS}),
+                ("--result", {"required": True, "choices": specs.TOOLING_INSPECTION_RESULTS}),
+                ("--on", {"required": True, "dest": "inspected_on"}), "--next-due-on",
+                ("--inspector", _EMPTY), ("--notes", _EMPTY))  # fmt: skip
+    add_command(psub, "inspections", "list tooling inspections", "--tooling",
+                ("--result", {"choices": specs.TOOLING_INSPECTION_RESULTS}))  # fmt: skip
+    add_command(psub, "due", "tooling inspections due or never done", "--as-of")
+    add_command(psub, "repair-open", "open a tooling repair", ("--code", _REQ),
+                ("--tooling", _REQ), ("--description", _REQ), ("--started-on", _REQ),
+                ("--cost", {"default": "0"}), ("--vendor", _EMPTY))  # fmt: skip
+    add_command(psub, "repair-finish", "complete a tooling repair", "code",
+                ("--completed-on", _REQ), "--final-cost",
+                ("--hold", {"action": "store_true",
+                            "help": "keep tool in maintenance"}))  # fmt: skip
+    add_command(psub, "repair-cancel", "cancel an open tooling repair", "code",
+                ("--reason", _REQ))  # fmt: skip
+    add_command(psub, "repairs", "list tooling repairs", "--tooling",
+                ("--status", {"choices": specs.TOOLING_REPAIR_STATUSES}))  # fmt: skip
+    add_command(psub, "dimension-define", "declare a checked dimension (mm)", "code",
+                ("--name", _REQ), ("--nominal-mm", _REQ),
+                ("--tolerance-mm", _REQ))  # fmt: skip
+    add_command(psub, "dimension-measure", "measure a declared dimension (mm)",
+                ("--code", _REQ), ("--tooling", _REQ), ("--name", _REQ),
+                ("--measured-mm", _REQ),
+                ("--on", {"required": True, "dest": "measured_on"}))  # fmt: skip
+    add_command(psub, "dimensions", "list dimensions with latest readings", "code")
+    add_command(psub, "usage-record", "record castings made with a tool", ("--code", _REQ),
+                ("--tooling", _REQ), ("--castings", {"required": True, "type": int}),
+                ("--on", {"required": True, "dest": "used_on"}), "--mold",
+                ("--notes", _EMPTY))  # fmt: skip
+    add_command(psub, "usage", "castings credited to a tool", "code")
+    add_command(psub, "amortisation", "tooling cost per casting", "code")
+    add_command(psub, "retire", "retire a tool with a reason", "code",
+                ("--reason", {"required": True, "choices": specs.TOOLING_RETIREMENT_REASONS}),
+                ("--notes", _EMPTY))  # fmt: skip
+    add_command(psub, "forecast", "project tooling life exhaustion", "code",
+                ("--as-of", _REQ))  # fmt: skip
+    add_command(psub, "fleet-forecast", "all tools by projected exhaustion",
+                ("--as-of", _REQ),
+                ("--within-days", {"type": int, "default": 180}))  # fmt: skip
+    add_command(psub, "overdue-inspections", "tools owing an inspection", ("--as-of", _REQ))
+    add_command(psub, "repair-burden", "repair spend against purchase price")
     return {"pattern": _pattern}
 
 
