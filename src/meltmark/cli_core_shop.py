@@ -6,7 +6,9 @@ import argparse
 from typing import Any
 
 from meltmark import core_forecast, core_inventory, core_shop, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import REQUIRED as _REQ
+from meltmark.cli_common import Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_grams
@@ -16,73 +18,54 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     ssub = group_subparsers(
         sub, "core-shop", "core machines, recipes, production", "core_shop_command"
     )
-    machine = ssub.add_parser("machine-add", help="add a core machine")
-    machine.add_argument("--code", required=True)
-    machine.add_argument("--name", required=True)
-    machine.add_argument("--kind", required=True, choices=specs.CORE_MACHINE_KINDS)
-    machine.add_argument("--capacity-per-hour", type=int, default=0)
-    machines = ssub.add_parser("machines", help="list core machines")
-    machines.add_argument("--status", choices=specs.CORE_MACHINE_STATUSES)
-    mstatus = ssub.add_parser("machine-set-status", help="set core machine status")
-    mstatus.add_argument("code")
-    mstatus.add_argument("status", choices=specs.CORE_MACHINE_STATUSES)
-    recipe = ssub.add_parser("recipe-add", help="add a core sand recipe (shares in %)")
-    recipe.add_argument("--code", required=True)
-    recipe.add_argument("--name", required=True)
-    recipe.add_argument("--binder-kind", required=True, choices=specs.BINDER_KINDS)
-    recipe.add_argument("--binder-pct", required=True)
-    recipe.add_argument("--moisture-pct", default="0")
-    recipe.add_argument("--cure-temp-c", type=int)
-    recipe.add_argument("--cure-minutes", type=int)
-    recipes = ssub.add_parser("recipes", help="list core recipes")
-    recipes.add_argument("--status", choices=specs.CORE_RECIPE_STATUSES)
-    ssub.add_parser("recipe-retire", help="retire a core recipe").add_argument("code")
-    produce = ssub.add_parser("produce", help="record a core production batch")
-    produce.add_argument("--code", required=True)
-    produce.add_argument("--part", required=True)
-    produce.add_argument("--good", required=True, type=int)
-    produce.add_argument("--scrap", type=int, default=0)
-    produce.add_argument("--on", required=True, dest="produced_on")
-    produce.add_argument("--machine")
-    produce.add_argument("--recipe")
-    produce.add_argument("--core-box")
-    produce.add_argument("--sand-kg", default="0")
-    ssub.add_parser("production", help="show one production batch").add_argument("code")
-    batches = ssub.add_parser("production-list", help="list production batches")
-    batches.add_argument("--part")
-    batches.add_argument("--machine")
-    defect = ssub.add_parser("defect", help="classify scrap cores by reason")
-    defect.add_argument("--code", required=True)
-    defect.add_argument("--production", required=True)
-    defect.add_argument("--reason", required=True, choices=specs.CORE_DEFECT_REASONS)
-    defect.add_argument("--quantity", required=True, type=int)
-    defect.add_argument("--notes", default="")
-    defects = ssub.add_parser("defects", help="core defect report by reason")
-    defects.add_argument("--part")
-    inventory = ssub.add_parser("inventory", help="cores on hand by part")
-    inventory.add_argument("--part")
-    issue = ssub.add_parser("issue", help="issue cores into a prepared mold")
-    issue.add_argument("--code", required=True)
-    issue.add_argument("--part", required=True)
-    issue.add_argument("--mold", required=True)
-    issue.add_argument("--quantity", required=True, type=int)
-    issue.add_argument("--on", required=True, dest="issued_on")
-    check = ssub.add_parser("check", help="core-to-mold assembly check")
-    check.add_argument("--code", required=True)
-    check.add_argument("--mold", required=True)
-    check.add_argument("--required", required=True, type=int)
-    check.add_argument("--found", required=True, type=int)
-    check.add_argument("--on", required=True, dest="checked_on")
-    check.add_argument("--part", default="")
-    checks = ssub.add_parser("checks", help="list assembly checks")
-    checks.add_argument("--mold")
-    checks.add_argument("--verdict", choices=("pass", "fail"))
-    cover = ssub.add_parser("cover", help="core stock cover at issue rate")
-    cover.add_argument("--as-of", required=True)
-    cover.add_argument("--warn-days", type=int, default=7)
-    yields = ssub.add_parser("yield-by", help="core yield by machine or recipe")
-    yields.add_argument("--by", required=True, choices=("machine", "recipe"), dest="dimension")
-    ssub.add_parser("pass-rate", help="assembly check pass rate by part")
+    add_command(ssub, "machine-add", "add a core machine", ("--code", _REQ), ("--name", _REQ),
+                ("--kind", {"required": True, "choices": specs.CORE_MACHINE_KINDS}),
+                ("--capacity-per-hour", {"type": int, "default": 0}))  # fmt: skip
+    add_command(ssub, "machines", "list core machines",
+                ("--status", {"choices": specs.CORE_MACHINE_STATUSES}))  # fmt: skip
+    add_command(ssub, "machine-set-status", "set core machine status", "code",
+                ("status", {"choices": specs.CORE_MACHINE_STATUSES}))  # fmt: skip
+    add_command(ssub, "recipe-add", "add a core sand recipe (shares in %)", ("--code", _REQ),
+                ("--name", _REQ),
+                ("--binder-kind", {"required": True, "choices": specs.BINDER_KINDS}),
+                ("--binder-pct", _REQ), ("--moisture-pct", {"default": "0"}),
+                ("--cure-temp-c", {"type": int}),
+                ("--cure-minutes", {"type": int}))  # fmt: skip
+    add_command(ssub, "recipes", "list core recipes",
+                ("--status", {"choices": specs.CORE_RECIPE_STATUSES}))  # fmt: skip
+    add_command(ssub, "recipe-retire", "retire a core recipe", "code")
+    add_command(ssub, "produce", "record a core production batch", ("--code", _REQ),
+                ("--part", _REQ), ("--good", {"required": True, "type": int}),
+                ("--scrap", {"type": int, "default": 0}),
+                ("--on", {"required": True, "dest": "produced_on"}),
+                "--machine", "--recipe", "--core-box",
+                ("--sand-kg", {"default": "0"}))  # fmt: skip
+    add_command(ssub, "production", "show one production batch", "code")
+    add_command(ssub, "production-list", "list production batches", "--part", "--machine")
+    add_command(ssub, "defect", "classify scrap cores by reason", ("--code", _REQ),
+                ("--production", _REQ),
+                ("--reason", {"required": True, "choices": specs.CORE_DEFECT_REASONS}),
+                ("--quantity", {"required": True, "type": int}),
+                ("--notes", _EMPTY))  # fmt: skip
+    add_command(ssub, "defects", "core defect report by reason", "--part")
+    add_command(ssub, "inventory", "cores on hand by part", "--part")
+    add_command(ssub, "issue", "issue cores into a prepared mold", ("--code", _REQ),
+                ("--part", _REQ), ("--mold", _REQ),
+                ("--quantity", {"required": True, "type": int}),
+                ("--on", {"required": True, "dest": "issued_on"}))  # fmt: skip
+    add_command(ssub, "check", "core-to-mold assembly check", ("--code", _REQ),
+                ("--mold", _REQ), ("--required", {"required": True, "type": int}),
+                ("--found", {"required": True, "type": int}),
+                ("--on", {"required": True, "dest": "checked_on"}),
+                ("--part", _EMPTY))  # fmt: skip
+    add_command(ssub, "checks", "list assembly checks", "--mold",
+                ("--verdict", {"choices": ("pass", "fail")}))  # fmt: skip
+    add_command(ssub, "cover", "core stock cover at issue rate", ("--as-of", _REQ),
+                ("--warn-days", {"type": int, "default": 7}))  # fmt: skip
+    add_command(ssub, "yield-by", "core yield by machine or recipe",
+                ("--by", {"required": True, "choices": ("machine", "recipe"),
+                          "dest": "dimension"}))  # fmt: skip
+    add_command(ssub, "pass-rate", "assembly check pass rate by part")
     return {"core-shop": _core_shop}
 
 
