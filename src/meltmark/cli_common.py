@@ -54,6 +54,17 @@ def add_command(
     return parser
 
 
+def dispatcher(actions: dict[str, Action], dest: str) -> Handler:
+    """The handler for one declarative group: look the leaf command up in
+    the group's action table by its argparse dest and run it. Groups
+    declare commands and actions; this owns the repeated lookup."""
+
+    def dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+        return actions[getattr(args, dest)](store, config, args)
+
+    return dispatch
+
+
 def parse_assignments(items: list[str], what: str) -> dict[str, str]:
     """Parse KEY=VALUE arguments, refusing malformed entries and duplicates
     instead of silently letting a later value overwrite an earlier one."""
