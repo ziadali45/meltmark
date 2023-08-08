@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from meltmark import engineering, specs
-from meltmark.cli_common import Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -60,11 +60,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 ("--completed-by", {"default": ""}))  # fmt: skip
     add_command(eng, "impact-report", "impact picture for one change", "code")
     add_command(eng, "report", "engineering change report", "--as-of")
-    return {"engineering": _dispatch}
-
-
-def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return _ACTIONS[args.engineering_command](store, config, args)
+    return {"engineering": dispatcher(_ACTIONS, "engineering_command")}
 
 
 _ACTIONS: dict[str, _Action] = {

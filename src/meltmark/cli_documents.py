@@ -4,14 +4,11 @@ links to steps and parts, usage audit and the review report."""
 from __future__ import annotations
 
 import argparse
-from typing import Any
 
 from meltmark import documents, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
 
 _GROUP = "document"
 
@@ -43,11 +40,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 ("--document", _REQ), ("--used-by", _REQ),
                 ("--context", _EMPTY), "--used-on")  # fmt: skip
     add_command(doc, "report", "document review and usage report", "--as-of")
-    return {_GROUP: _dispatch}
-
-
-def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return _ACTIONS[args.document_command](store, config, args)
+    return {_GROUP: dispatcher(_ACTIONS, "document_command")}
 
 
 _ACTIONS: dict[str, Action] = {
