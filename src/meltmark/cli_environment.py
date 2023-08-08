@@ -9,8 +9,7 @@ from typing import Any
 from meltmark import environment, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
-from meltmark.config import Config
+from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.store import Store
 from meltmark.units import parse_grams, parse_milli
 
@@ -40,11 +39,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 ("--period", {"default": "monthly"}))  # fmt: skip
     add_command(env, "report", "environmental report for a period",
                 ("--since", _REQ), ("--until", _REQ))  # fmt: skip
-    return {_GROUP: _dispatch}
-
-
-def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return _ACTIONS[args.environment_command](store, config, args)
+    return {_GROUP: dispatcher(_ACTIONS, "environment_command")}
 
 
 _ACTIONS: dict[str, Action] = {
