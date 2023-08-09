@@ -7,7 +7,7 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import msa, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_milli
@@ -38,11 +38,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     )  # fmt: skip
     add_command(grp, "analyse", "close a study with its verdict", "code")
     add_command(grp, "report", "measurement system report")
-    return {_GROUP: _dispatch}
-
-
-def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return _ACTIONS[args.msa_command](store, config, args)
+    return {_GROUP: dispatcher(_ACTIONS, "msa_command")}
 
 
 def _study(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
