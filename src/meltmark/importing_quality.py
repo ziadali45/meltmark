@@ -7,6 +7,7 @@ from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
+from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Field, Handler, recorded_section
 
 # Approval tail shared by FMEA studies and control plans.
@@ -23,7 +24,7 @@ ENGINEERING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "part_revision",
         (
             _CODE,
-            ("part_number", "text"),
+            _PART,
             ("revision", "text"),
             ("description", "text0"),
             ("status", "member", specs.REVISION_STATUSES, "draft"),
@@ -41,7 +42,7 @@ ENGINEERING_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _CODE,
             ("kind", "member", specs.CHANGE_KINDS, "request"),
             ("title", "text"),
-            ("part_number", "text"),
+            _PART,
             ("from_revision", "text0"),
             ("to_revision", "text"),
             ("reason", "text"),
@@ -94,7 +95,7 @@ WAREHOUSE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             _CODE,
             ("lot_id", "opt_ref", "lot", "lot_code"),
-            ("part_number", "text"),
+            _PART,
             ("revision", "text0"),
             ("bin_id", "ref", "warehouse_bin", "bin_code"),
             ("quantity", "int"),
@@ -401,7 +402,7 @@ FMEA_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "fmea_study",
         (
             _CODE,
-            ("part_number", "text"),
+            _PART,
             ("revision", "text0"),
             ("title", "text"),
             ("status", "member", specs.FMEA_STATUSES, "draft"),
@@ -438,7 +439,7 @@ FMEA_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "control_plan",
         (
             _CODE,
-            ("part_number", "text"),
+            _PART,
             ("revision", "text0"),
             ("title", "text"),
             ("status", "member", specs.CONTROL_PLAN_STATUSES, "draft"),
@@ -471,7 +472,7 @@ PACKAGING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "pack_spec",
         (
             _CODE,
-            ("part_number", "text"),
+            _PART,
             ("customer_code", "text0"),
             ("kind", "member", specs.PACKAGE_KINDS, None),
             ("units_per_pack", "int"),
@@ -594,7 +595,7 @@ PPAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "ppap_submission",
         (
             _CODE,
-            ("part_number", "text"),
+            _PART,
             ("revision", "text0"),
             ("customer_code", "text"),
             ("level", "int"),
