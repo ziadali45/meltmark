@@ -228,6 +228,10 @@ NOTES_FIELD: Field = ("notes", "text0")
 # The customer reference every commercial section carries.
 CUSTOMER_FIELD: Field = ("customer_id", "ref", "customer", "customer_code")
 LOT_FIELD: Field = ("lot_id", "ref", "lot", "lot_code")
+# The part number and heat reference production/quality sections carry.
+PART_FIELD: Field = ("part_number", "text")
+HEAT_FIELD: Field = ("heat_id", "ref", "heat", "heat_code")
+OPT_HEAT_FIELD: Field = ("heat_id", "opt_ref", "heat", "heat_code")
 # (bundle field, table key, foreign-key column, fields)
 Nested = tuple[str, str, str, tuple[Field, ...]]
 # Nested tables that carry their own created_at column.
