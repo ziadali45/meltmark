@@ -10,7 +10,9 @@ from meltmark.bundle_rows import (
     ACTOR_FIELD,
     ASSET_FIELDS,
     CODE_FIELD,
+    HEAT_FIELD,
     NOTES_FIELD,
+    OPT_HEAT_FIELD,
     Handler,
     recorded_handler,
 )
@@ -55,7 +57,7 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "material_consumption",
             (
                 ("lot_id", "ref", "material_lot", "lot_code"),
-                ("heat_id", "ref", "heat", "heat_code"),
+                HEAT_FIELD,
                 ("mass_g", "int"),
                 ("mode", "member", specs.CONSUMPTION_MODES, "fifo"),
             ),
@@ -97,7 +99,7 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "energy_entry",
             (
                 ("source_kind", "member", specs.ENERGY_SOURCES, None),
-                ("heat_id", "opt_ref", "heat", "heat_code"),
+                OPT_HEAT_FIELD,
                 ("cycle_id", "opt_ref", "treatment_cycle", "cycle_code"),
                 *ASSET_FIELDS,
                 ("milli_kwh", "int"),
