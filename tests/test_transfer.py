@@ -293,12 +293,12 @@ def test_bundle_v2_production_round_trip(store: Store, tmp_path: Path) -> None:
     maintenance.create_plan(
         store,
         "sam",
-        "PM-1",
+        "PM-FURNACE-WEEKLY",
         "furnace",
         "F1",
-        "Inspect",
-        interval_days=30,
-        at="2026-12-01T08:00:00+00:00",
+        "Inspect lining and coils",
+        interval_days=7,
+        at="2026-11-15T06:30:00+00:00",
     )
     maintenance.create_work_order(store, "sam", "WO-1", "ladle", "L-1", "preventive", "Ladle check")
     bundle = exporting.export_bundle(store)
