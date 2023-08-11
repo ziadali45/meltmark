@@ -8,15 +8,13 @@ shelf can always be reconciled against its history."""
 
 from typing import Any
 
-from meltmark import lots, shipments, specs
+from meltmark import lots, shipments, specs, units
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
-    as_of_date,
     clean_code,
     clean_text,
     date_or_today,
-    parse_date,
     require_non_negative,
     require_positive,
 )
@@ -367,13 +365,13 @@ def stock_ageing(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """Finished stock by age bucket since receipt, units and value.
     Old castings are working capital sitting still; the over-90
     bucket is the one management should be asking about."""
-    day = as_of_date(as_of)
+    day = units.as_of_date(as_of)
     buckets: dict[str, dict[str, int]] = {
         label: {"units": 0, "value_cents": 0, "lines": 0} for _, label in specs.AGEING_BUCKETS
     }
     oldest: list[dict[str, Any]] = []
     for stock in list_stock(store, status="available"):
-        age = (day - parse_date(stock["received_on"], "received on")).days
+        age = (day - units.parse_date(stock["received_on"], "received on")).days
         label = next(name for limit, name in specs.AGEING_BUCKETS if limit is None or age <= limit)
         bucket = buckets[label]
         bucket["units"] += int(stock["quantity"])
