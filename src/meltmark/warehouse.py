@@ -8,7 +8,7 @@ shelf can always be reconciled against its history."""
 
 from typing import Any
 
-from meltmark import lots, shipments, specs, transitions
+from meltmark import lots, shipments, specs
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
@@ -20,90 +20,32 @@ from meltmark.units import (
     require_non_negative,
     require_positive,
 )
+from meltmark.warehouse_bins import create_bin, get_bin, list_bins, set_bin_status
+
+__all__ = [
+    "cancel_staging",
+    "create_bin",
+    "dispatch_staging",
+    "get_bin",
+    "get_staging",
+    "get_stock",
+    "list_bins",
+    "list_staging",
+    "list_stock",
+    "move_stock",
+    "pick_stock",
+    "putaway",
+    "set_bin_status",
+    "set_stock_quarantine",
+    "stage_for_shipment",
+    "stock_ageing",
+    "warehouse_report",
+]
 
 _STOCK_SELECT = (
     "SELECT f.*, b.code AS bin_code, l.code AS lot_code FROM finished_stock f "
     "JOIN warehouse_bins b ON b.id = f.bin_id LEFT JOIN lots l ON l.id = f.lot_id "
 )
-
-
-def create_bin(
-    store: Store,
-    actor: str | None,
-    code: str,
-    capacity_units: int,
-    zone: str = "",
-    aisle: str = "",
-    level: int = 0,
-) -> dict[str, Any]:
-    code = clean_code(code, "bin code")
-    require_positive(capacity_units, "bin capacity")
-    require_non_negative(level, "bin level")
-    with store.audited(actor, "create", "warehouse_bin", code) as entry:
-        entry.detail = f"capacity={capacity_units} zone={zone.strip() or '-'}"
-        store.insert_unique(
-            "INSERT INTO warehouse_bins (code, zone, aisle, level, capacity_units, "
-            "actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (code, zone.strip(), aisle.strip(), level, capacity_units, entry.actor, utc_now()),
-            "warehouse bin",
-            code,
-        )
-    return get_bin(store, code)
-
-
-def bin_load(store: Store, bin_id: int) -> int:
-    row = store.aggregate(
-        "SELECT COALESCE(SUM(quantity), 0) AS units FROM finished_stock WHERE bin_id = ?",
-        (bin_id,),
-    )
-    return int(row["units"])
-
-
-def get_bin(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM warehouse_bins WHERE code = ?", code, "warehouse bin", "bin code"
-    )
-    row["used_units"] = bin_load(store, int(row["id"]))
-    row["free_units"] = int(row["capacity_units"]) - row["used_units"]
-    row["utilisation_bp"] = row["used_units"] * 10_000 // int(row["capacity_units"])
-    return row
-
-
-def list_bins(
-    store: Store, status: str | None = None, zone: str | None = None
-) -> list[dict[str, Any]]:
-    rows = store.filtered(
-        "SELECT * FROM warehouse_bins",
-        [
-            specs.member_filter("status = ?", status, specs.BIN_STATUSES, "status"),
-            ("zone = ?", zone.strip() if zone else None),
-        ],
-        "zone, aisle, level, code",
-    )
-    loads = {
-        int(row["bin_id"]): int(row["units"])
-        for row in store.rows(
-            "SELECT bin_id, SUM(quantity) AS units FROM finished_stock GROUP BY bin_id"
-        )
-    }
-    for row in rows:
-        row["used_units"] = loads.get(int(row["id"]), 0)
-        row["free_units"] = int(row["capacity_units"]) - row["used_units"]
-        row["utilisation_bp"] = row["used_units"] * 10_000 // int(row["capacity_units"])
-    return rows
-
-
-def set_bin_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.BIN_STATUSES, "status")
-    if status == "retired":
-        with store.transaction():
-            row = get_bin(store, code)
-            if row["used_units"]:
-                raise ConflictError(f"bin {row['code']} still holds {row['used_units']} castings")
-    return transitions.change_status(
-        store, actor, "warehouse_bin", code, "warehouse_bins", "bin", get_bin, status,
-        final=("retired",),
-    )  # fmt: skip
 
 
 def _require_bin_room(store: Store, bin_row: dict[str, Any], quantity: int) -> None:
