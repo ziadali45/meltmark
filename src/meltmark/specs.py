@@ -432,6 +432,23 @@ COMPLAINT_SEVERITIES = ("critical", "major", "minor")
 LPA_LAYERS = ("operator", "supervisor", "manager", "executive")
 LPA_RESULTS = ("conforming", "nonconforming", "not_applicable")
 
+# Advanced product quality planning: a programme walks five phases,
+# each closed by a gate review. A gate approves only when every
+# deliverable of the phase is complete or formally waived; launch
+# readiness items gate the move from validation into production.
+APQP_PHASES = ("planning", "product_design", "process_design", "validation", "launch")
+APQP_STATUSES = ("active", "on_hold", "completed", "cancelled")
+APQP_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "active": ("on_hold", "completed", "cancelled"),
+    "on_hold": ("active", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
+DELIVERABLE_STATUSES = ("pending", "in_progress", "complete", "waived")
+GATE_DECISIONS = ("approved", "conditional", "rejected")
+READINESS_AREAS = ("tooling", "process", "quality", "supply", "training", "documentation")
+READINESS_STATUSES = ("open", "ready", "waived")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
