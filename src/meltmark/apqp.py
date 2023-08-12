@@ -1,0 +1,146 @@
+"""Advanced product quality planning: one programme per new part or
+major revision, walking planning, product design, process design,
+validation and launch. Each phase carries deliverables with owners
+and due dates; a gate review closes a phase only when its
+deliverables are complete or formally waived, and the launch phase
+additionally needs every readiness item closed. Timing milestones
+track planned against forecast and actual dates so slippage is a
+number, not an impression."""
+
+from typing import Any
+
+from meltmark import specs
+from meltmark.errors import ConflictError
+from meltmark.store import Store, utc_now
+from meltmark.units import clean_code, clean_text, parse_date
+
+
+def create_programme(
+    store: Store,
+    actor: str | None,
+    code: str,
+    part_number: str,
+    customer_code: str,
+    title: str,
+    revision: str = "",
+    owner: str = "",
+    sop_on: str | None = None,
+) -> dict[str, Any]:
+    code = clean_code(code, "programme code")
+    part = clean_text(part_number, "part number")
+    customer = clean_code(customer_code, "customer code")
+    heading = clean_text(title, "programme title")
+    sop = parse_date(sop_on, "start of production").isoformat() if sop_on else None
+    with store.audited(actor, "create", "apqp_programme", code) as entry:
+        entry.detail = f"part={part} customer={customer} sop={sop or '-'}"
+        store.insert_unique(
+            "INSERT INTO apqp_programmes (code, part_number, revision, customer_code, "
+            "title, owner, sop_on, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (code, part, revision.strip(), customer, heading, owner.strip(), sop,
+             entry.actor, utc_now()),
+            "apqp programme",
+            code,
+        )  # fmt: skip
+    return get_programme(store, code)
+
+
+def get_programme(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT * FROM apqp_programmes WHERE code = ?", code, "apqp programme", "programme code"
+    )
+    counts = store.aggregate(
+        "SELECT COUNT(*) AS total, "
+        "SUM(status IN ('complete', 'waived')) AS closed FROM apqp_deliverables "
+        "WHERE programme_id = ?",
+        (row["id"],),
+    )
+    row["deliverables_total"] = int(counts["total"])
+    row["deliverables_closed"] = int(counts["closed"] or 0)
+    row["phase_index"] = specs.APQP_PHASES.index(row["phase"]) + 1
+    return row
+
+
+def list_programmes(
+    store: Store,
+    status: str | None = None,
+    phase: str | None = None,
+    customer_code: str | None = None,
+) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        "SELECT * FROM apqp_programmes",
+        [
+            specs.member_filter("status = ?", status, specs.APQP_STATUSES, "status"),
+            specs.member_filter("phase = ?", phase, specs.APQP_PHASES, "phase"),
+            ("customer_code = ?", clean_code(customer_code, "customer code")
+             if customer_code else None),
+        ],
+        "sop_on IS NULL, sop_on, code",
+    )  # fmt: skip
+    return [get_programme(store, row["code"]) for row in rows]
+
+
+def set_programme_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    wanted = specs.check_member(status, specs.APQP_STATUSES, "programme status")
+    with store.audited(actor, "set_status", "apqp_programme", code) as entry:
+        row = get_programme(store, code)
+        entry.code = row["code"]
+        entry.detail = f"status={wanted}"
+        specs.check_transition(
+            "apqp programme", row["code"], row["status"], wanted, specs.APQP_TRANSITIONS
+        )
+        if wanted == "completed" and row["phase"] != "launch":
+            raise ConflictError(
+                f"programme {row['code']} is in {row['phase']}; only a launched programme completes"
+            )
+        store.conn.execute(
+            "UPDATE apqp_programmes SET status = ? WHERE id = ?", (wanted, row["id"])
+        )
+    return get_programme(store, code)
+
+
+def _programme_row(store: Store, code: str) -> dict[str, Any]:
+    return store.by_code(
+        "SELECT * FROM apqp_programmes WHERE code = ?", code, "apqp programme", "programme code"
+    )
+
+
+def add_deliverable(
+    store: Store,
+    actor: str | None,
+    code: str,
+    programme_code: str,
+    phase: str,
+    title: str,
+    owner: str = "",
+    due_on: str | None = None,
+) -> dict[str, Any]:
+    code = clean_code(code, "deliverable code")
+    wanted_phase = specs.check_member(phase, specs.APQP_PHASES, "phase")
+    heading = clean_text(title, "deliverable title")
+    due = parse_date(due_on, "due date").isoformat() if due_on else None
+    with store.audited(actor, "create", "apqp_deliverable", code) as entry:
+        programme = _programme_row(store, programme_code)
+        if programme["status"] in ("completed", "cancelled"):
+            raise ConflictError(
+                f"programme {programme['code']} is {programme['status']}; deliverables are closed"
+            )
+        entry.detail = f"programme={programme['code']} phase={wanted_phase}"
+        store.insert_unique(
+            "INSERT INTO apqp_deliverables (code, programme_id, phase, title, owner, "
+            "due_on, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (code, programme["id"], wanted_phase, heading, owner.strip(), due,
+             entry.actor, utc_now()),
+            "apqp deliverable",
+            code,
+        )  # fmt: skip
+    return get_deliverable(store, code)
+
+
+def get_deliverable(store: Store, code: str) -> dict[str, Any]:
+    return store.by_code(
+        "SELECT d.*, p.code AS programme_code FROM apqp_deliverables d "
+        "JOIN apqp_programmes p ON p.id = d.programme_id WHERE d.code = ?",
+        code,
+        "apqp deliverable",
+        "deliverable code",
+    )
