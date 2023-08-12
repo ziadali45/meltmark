@@ -284,3 +284,129 @@ def get_gate(store: Store, code: str) -> dict[str, Any]:
         "gate code",
     )
     return row
+
+
+def add_milestone(
+    store: Store,
+    actor: str | None,
+    code: str,
+    programme_code: str,
+    title: str,
+    planned_on: str,
+    forecast_on: str | None = None,
+) -> dict[str, Any]:
+    code = clean_code(code, "milestone code")
+    heading = clean_text(title, "milestone title")
+    planned = parse_date(planned_on, "planned date").isoformat()
+    forecast = parse_date(forecast_on, "forecast date").isoformat() if forecast_on else None
+    with store.audited(actor, "create", "apqp_milestone", code) as entry:
+        programme = _programme_row(store, programme_code)
+        entry.detail = f"programme={programme['code']} planned={planned}"
+        store.insert_unique(
+            "INSERT INTO apqp_milestones (code, programme_id, title, planned_on, "
+            "forecast_on, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (code, programme["id"], heading, planned, forecast, entry.actor, utc_now()),
+            "apqp milestone",
+            code,
+        )
+    return get_milestone(store, code)
+
+
+def _slippage(row: dict[str, Any]) -> dict[str, Any]:
+    planned = parse_date(row["planned_on"], "planned date")
+    judged = row["actual_on"] or row["forecast_on"]
+    row["slippage_days"] = (parse_date(judged, "milestone date") - planned).days if judged else None
+    return row
+
+
+def get_milestone(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT m.*, p.code AS programme_code FROM apqp_milestones m "
+        "JOIN apqp_programmes p ON p.id = m.programme_id WHERE m.code = ?",
+        code,
+        "apqp milestone",
+        "milestone code",
+    )
+    return _slippage(row)
+
+
+def reforecast_milestone(
+    store: Store, actor: str | None, code: str, forecast_on: str
+) -> dict[str, Any]:
+    forecast = parse_date(forecast_on, "forecast date").isoformat()
+    with store.audited(actor, "reforecast", "apqp_milestone", code) as entry:
+        row = get_milestone(store, code)
+        entry.code = row["code"]
+        entry.detail = f"forecast={forecast} planned={row['planned_on']}"
+        if row["actual_on"]:
+            raise ConflictError(f"milestone {row['code']} already landed {row['actual_on']}")
+        store.conn.execute(
+            "UPDATE apqp_milestones SET forecast_on = ? WHERE id = ?", (forecast, row["id"])
+        )
+    return get_milestone(store, code)
+
+
+def complete_milestone(
+    store: Store, actor: str | None, code: str, actual_on: str | None = None
+) -> dict[str, Any]:
+    actual = parse_date(actual_on, "actual date").isoformat() if actual_on else None
+    with store.audited(actor, "complete", "apqp_milestone", code) as entry:
+        row = get_milestone(store, code)
+        entry.code = row["code"]
+        if row["actual_on"]:
+            raise ConflictError(f"milestone {row['code']} already landed {row['actual_on']}")
+        store.conn.execute(
+            "UPDATE apqp_milestones SET actual_on = COALESCE(?, date('now')) WHERE id = ?",
+            (actual, row["id"]),
+        )
+        entry.detail = f"planned={row['planned_on']}"
+    return get_milestone(store, code)
+
+
+def list_milestones(store: Store, programme_code: str | None = None) -> list[dict[str, Any]]:
+    programme_id = _programme_row(store, programme_code)["id"] if programme_code else None
+    rows = store.filtered(
+        "SELECT m.*, p.code AS programme_code FROM apqp_milestones m "
+        "JOIN apqp_programmes p ON p.id = m.programme_id",
+        [("m.programme_id = ?", programme_id)],
+        "m.planned_on, m.code",
+    )
+    return [_slippage(row) for row in rows]
+
+
+def add_readiness_item(
+    store: Store,
+    actor: str | None,
+    code: str,
+    programme_code: str,
+    area: str,
+    title: str,
+    owner: str = "",
+    due_on: str | None = None,
+) -> dict[str, Any]:
+    code = clean_code(code, "readiness code")
+    wanted_area = specs.check_member(area, specs.READINESS_AREAS, "readiness area")
+    heading = clean_text(title, "readiness title")
+    due = parse_date(due_on, "due date").isoformat() if due_on else None
+    with store.audited(actor, "create", "launch_readiness_item", code) as entry:
+        programme = _programme_row(store, programme_code)
+        entry.detail = f"programme={programme['code']} area={wanted_area}"
+        store.insert_unique(
+            "INSERT INTO launch_readiness_items (code, programme_id, area, title, "
+            "owner, due_on, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (code, programme["id"], wanted_area, heading, owner.strip(), due,
+             entry.actor, utc_now()),
+            "launch readiness item",
+            code,
+        )  # fmt: skip
+    return get_readiness_item(store, code)
+
+
+def get_readiness_item(store: Store, code: str) -> dict[str, Any]:
+    return store.by_code(
+        "SELECT r.*, p.code AS programme_code FROM launch_readiness_items r "
+        "JOIN apqp_programmes p ON p.id = r.programme_id WHERE r.code = ?",
+        code,
+        "launch readiness item",
+        "readiness code",
+    )
