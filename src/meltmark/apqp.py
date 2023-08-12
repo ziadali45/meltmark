@@ -144,3 +144,143 @@ def get_deliverable(store: Store, code: str) -> dict[str, Any]:
         "apqp deliverable",
         "deliverable code",
     )
+
+
+def list_deliverables(
+    store: Store,
+    programme_code: str | None = None,
+    phase: str | None = None,
+    status: str | None = None,
+) -> list[dict[str, Any]]:
+    programme_id = _programme_row(store, programme_code)["id"] if programme_code else None
+    return store.filtered(
+        "SELECT d.*, p.code AS programme_code FROM apqp_deliverables d "
+        "JOIN apqp_programmes p ON p.id = d.programme_id",
+        [
+            ("d.programme_id = ?", programme_id),
+            specs.member_filter("d.phase = ?", phase, specs.APQP_PHASES, "phase"),
+            specs.member_filter("d.status = ?", status, specs.DELIVERABLE_STATUSES, "status"),
+        ],
+        "d.due_on IS NULL, d.due_on, d.code",
+    )
+
+
+def close_deliverable(
+    store: Store,
+    actor: str | None,
+    code: str,
+    outcome: str,
+    evidence: str,
+    completed_on: str | None = None,
+) -> dict[str, Any]:
+    """Complete or waive one deliverable; both need the evidence or the
+    waiver reason on record, and a closed deliverable stays closed."""
+    wanted = specs.check_member(outcome, ("complete", "waived"), "deliverable outcome")
+    proof = clean_text(evidence, "deliverable evidence")
+    day = parse_date(completed_on, "completed date").isoformat() if completed_on else None
+    with store.audited(actor, "close", "apqp_deliverable", code) as entry:
+        row = get_deliverable(store, code)
+        entry.code = row["code"]
+        entry.detail = f"outcome={wanted} programme={row['programme_code']}"
+        if row["status"] in ("complete", "waived"):
+            raise ConflictError(f"deliverable {row['code']} is already {row['status']}")
+        store.conn.execute(
+            "UPDATE apqp_deliverables SET status = ?, evidence = ?, "
+            "completed_on = COALESCE(?, date('now')) WHERE id = ?",
+            (wanted, proof, day, row["id"]),
+        )
+    return get_deliverable(store, code)
+
+
+def start_deliverable(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    with store.audited(actor, "start", "apqp_deliverable", code) as entry:
+        row = get_deliverable(store, code)
+        entry.code = row["code"]
+        if row["status"] != "pending":
+            raise ConflictError(f"deliverable {row['code']} is {row['status']}; cannot start")
+        store.conn.execute(
+            "UPDATE apqp_deliverables SET status = 'in_progress' WHERE id = ?", (row["id"],)
+        )
+    return get_deliverable(store, code)
+
+
+def _open_deliverables(store: Store, programme_id: int, phase: str) -> list[dict[str, Any]]:
+    return store.rows(
+        "SELECT code, title, owner, due_on FROM apqp_deliverables "
+        "WHERE programme_id = ? AND phase = ? AND status NOT IN ('complete', 'waived') "
+        "ORDER BY code",
+        (programme_id, phase),
+    )
+
+
+def record_gate(
+    store: Store,
+    actor: str | None,
+    code: str,
+    programme_code: str,
+    decision: str,
+    reviewer: str,
+    reviewed_on: str | None = None,
+    conditions: str = "",
+) -> dict[str, Any]:
+    """Gate-review the programme's current phase. Approval advances to
+    the next phase and is refused while phase deliverables are open;
+    a conditional approval advances only with conditions recorded; a
+    rejection leaves the phase where it is. Approving launch needs
+    every readiness item ready or waived as well."""
+    code = clean_code(code, "gate code")
+    wanted = specs.check_member(decision, specs.GATE_DECISIONS, "gate decision")
+    judge = clean_text(reviewer, "gate reviewer")
+    day = parse_date(reviewed_on, "review date").isoformat() if reviewed_on else None
+    with store.audited(actor, "gate", "apqp_gate", code) as entry:
+        programme = _programme_row(store, programme_code)
+        if programme["status"] != "active":
+            raise ConflictError(
+                f"programme {programme['code']} is {programme['status']}; gates need active"
+            )
+        phase = programme["phase"]
+        entry.detail = f"programme={programme['code']} phase={phase} decision={wanted}"
+        if wanted in ("approved", "conditional"):
+            open_items = _open_deliverables(store, int(programme["id"]), phase)
+            if open_items:
+                names = ", ".join(item["code"] for item in open_items)
+                raise ConflictError(f"{phase} deliverables still open: {names}")
+            if wanted == "conditional" and not conditions.strip():
+                raise ConflictError("a conditional gate approval must record its conditions")
+            if phase == "launch":
+                open_ready = store.aggregate(
+                    "SELECT COUNT(*) AS n FROM launch_readiness_items "
+                    "WHERE programme_id = ? AND status = 'open'",
+                    (programme["id"],),
+                )
+                if int(open_ready["n"]):
+                    raise ConflictError(f"{open_ready['n']} launch readiness items still open")
+        store.insert_unique(
+            "INSERT INTO apqp_gates (code, programme_id, phase, decision, reviewer, "
+            "reviewed_on, conditions, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, COALESCE(?, date('now')), ?, ?, ?)",
+            (code, programme["id"], phase, wanted, judge, day, conditions.strip(),
+             entry.actor, utc_now()),
+            "apqp gate",
+            code,
+        )  # fmt: skip
+        if wanted in ("approved", "conditional"):
+            index = specs.APQP_PHASES.index(phase)
+            if index + 1 < len(specs.APQP_PHASES):
+                store.conn.execute(
+                    "UPDATE apqp_programmes SET phase = ? WHERE id = ?",
+                    (specs.APQP_PHASES[index + 1], programme["id"]),
+                )
+    return get_gate(store, code)
+
+
+def get_gate(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT g.*, p.code AS programme_code, p.phase AS programme_phase "
+        "FROM apqp_gates g JOIN apqp_programmes p ON p.id = g.programme_id "
+        "WHERE g.code = ?",
+        code,
+        "apqp gate",
+        "gate code",
+    )
+    return row
