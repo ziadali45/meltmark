@@ -410,3 +410,112 @@ def get_readiness_item(store: Store, code: str) -> dict[str, Any]:
         "launch readiness item",
         "readiness code",
     )
+
+
+def close_readiness_item(
+    store: Store,
+    actor: str | None,
+    code: str,
+    outcome: str,
+    evidence: str,
+    closed_on: str | None = None,
+) -> dict[str, Any]:
+    wanted = specs.check_member(outcome, ("ready", "waived"), "readiness outcome")
+    proof = clean_text(evidence, "readiness evidence")
+    day = parse_date(closed_on, "closed date").isoformat() if closed_on else None
+    with store.audited(actor, "close", "launch_readiness_item", code) as entry:
+        row = get_readiness_item(store, code)
+        entry.code = row["code"]
+        entry.detail = f"outcome={wanted} area={row['area']}"
+        if row["status"] != "open":
+            raise ConflictError(f"readiness item {row['code']} is already {row['status']}")
+        store.conn.execute(
+            "UPDATE launch_readiness_items SET status = ?, evidence = ?, "
+            "closed_on = COALESCE(?, date('now')) WHERE id = ?",
+            (wanted, proof, day, row["id"]),
+        )
+    return get_readiness_item(store, code)
+
+
+def list_readiness(
+    store: Store, programme_code: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
+    programme_id = _programme_row(store, programme_code)["id"] if programme_code else None
+    return store.filtered(
+        "SELECT r.*, p.code AS programme_code FROM launch_readiness_items r "
+        "JOIN apqp_programmes p ON p.id = r.programme_id",
+        [
+            ("r.programme_id = ?", programme_id),
+            specs.member_filter("r.status = ?", status, specs.READINESS_STATUSES, "status"),
+        ],
+        "r.area, r.due_on IS NULL, r.due_on, r.code",
+    )
+
+
+def programme_detail(store: Store, code: str) -> dict[str, Any]:
+    programme = get_programme(store, code)
+    phases: list[dict[str, Any]] = []
+    for phase in specs.APQP_PHASES:
+        counts = store.aggregate(
+            "SELECT COUNT(*) AS total, SUM(status IN ('complete', 'waived')) AS closed "
+            "FROM apqp_deliverables WHERE programme_id = ? AND phase = ?",
+            (programme["id"], phase),
+        )
+        gate = store.one(
+            "SELECT decision, reviewer, reviewed_on FROM apqp_gates "
+            "WHERE programme_id = ? AND phase = ? ORDER BY id DESC LIMIT 1",
+            (programme["id"], phase),
+        )
+        phases.append(
+            {
+                "phase": phase,
+                "deliverables_total": int(counts["total"]),
+                "deliverables_closed": int(counts["closed"] or 0),
+                "latest_gate": gate,
+                "current": phase == programme["phase"],
+            }
+        )
+    programme["phases"] = phases
+    programme["milestones"] = list_milestones(store, code)
+    programme["readiness_open"] = [
+        item["code"] for item in list_readiness(store, code, status="open")
+    ]
+    return programme
+
+
+def apqp_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    day = parse_date(as_of, "as of").isoformat() if as_of else None
+    today = day or store.aggregate("SELECT date('now') AS today")["today"]
+    overdue = store.rows(
+        "SELECT d.code, p.code AS programme_code, d.phase, d.title, d.owner, d.due_on "
+        "FROM apqp_deliverables d JOIN apqp_programmes p ON p.id = d.programme_id "
+        "WHERE d.status NOT IN ('complete', 'waived') AND d.due_on IS NOT NULL "
+        "AND d.due_on < ? AND p.status = 'active' ORDER BY d.due_on, d.code",
+        (today,),
+    )
+    slipping = [m for m in list_milestones(store) if (m["slippage_days"] or 0) > 0]
+    by_phase = {
+        row["phase"]: int(row["n"])
+        for row in store.rows(
+            "SELECT phase, COUNT(*) AS n FROM apqp_programmes "
+            "WHERE status = 'active' GROUP BY phase"
+        )
+    }
+    readiness_open = store.aggregate(
+        "SELECT COUNT(*) AS n FROM launch_readiness_items WHERE status = 'open'"
+    )
+    return {
+        "as_of": today,
+        "active_by_phase": {phase: by_phase.get(phase, 0) for phase in specs.APQP_PHASES},
+        "overdue_deliverables": overdue,
+        "slipping_milestones": [
+            {
+                "code": m["code"],
+                "programme_code": m["programme_code"],
+                "slippage_days": m["slippage_days"],
+            }
+            for m in slipping
+        ],
+        "readiness_open": int(readiness_open["n"]),
+        "programmes": list_programmes(store, status="active"),
+    }
