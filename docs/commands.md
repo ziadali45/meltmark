@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (471)
+## Commands (488)
 
 | Command | Purpose |
 | --- | --- |
@@ -498,6 +498,23 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lpa show CODE` | Show a check with items |
 | `lpa item --code --check --question --result [--correction]` | Judge one layered audit item |
 | `lpa report [--as-of]` | Layered audit report |
+| `apqp programme-add --code --part --customer --title [--revision] [--owner] [--sop-on]` | Open an APQP programme |
+| `apqp programme-list [--status] [--phase] [--customer]` | List APQP programmes |
+| `apqp programme-show CODE` | Show a programme with phase progress |
+| `apqp programme-set-status CODE STATUS` | Hold, resume, complete or cancel a programme |
+| `apqp deliverable-add --code --programme --phase --title [--owner] [--due-on]` | Add a phase deliverable |
+| `apqp deliverable-list [--programme] [--phase] [--status]` | List deliverables |
+| `apqp deliverable-start CODE` | Start a pending deliverable |
+| `apqp deliverable-close CODE --outcome --evidence [--completed-on]` | Complete or waive a deliverable |
+| `apqp gate --code --programme --decision --reviewer [--reviewed-on] [--conditions]` | Gate-review the current phase |
+| `apqp milestone-add --code --programme --title --planned-on [--forecast-on]` | Add a timing-plan milestone |
+| `apqp milestone-list [--programme]` | List milestones with slippage |
+| `apqp milestone-reforecast CODE --forecast-on` | Move a milestone forecast |
+| `apqp milestone-complete CODE [--actual-on]` | Land a milestone |
+| `apqp readiness-add --code --programme --area --title [--owner] [--due-on]` | Add a launch readiness item |
+| `apqp readiness-list [--programme] [--status]` | List launch readiness items |
+| `apqp readiness-close CODE --outcome --evidence [--closed-on]` | Mark a readiness item ready or waived |
+| `apqp report [--as-of]` | APQP overdue and slippage report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
