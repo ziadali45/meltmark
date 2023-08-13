@@ -150,6 +150,11 @@ TABLES = {
     "customer_complaint": "customer_complaints",
     "lpa_check": "lpa_checks",
     "lpa_item": "lpa_items",
+    "apqp_programme": "apqp_programmes",
+    "apqp_deliverable": "apqp_deliverables",
+    "apqp_gate": "apqp_gates",
+    "apqp_milestone": "apqp_milestones",
+    "launch_readiness_item": "launch_readiness_items",
 }
 
 
