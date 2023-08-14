@@ -23,6 +23,7 @@ from meltmark.importing_depth import (
     RETURN_SECTIONS,
     SAFETY_RMA_SECTIONS,
 )
+from meltmark.importing_launch import APQP_SECTIONS
 from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
 from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.importing_quality import (
@@ -323,6 +324,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *PPAP_SECTIONS,
     *COMPLAINT_SECTIONS,
     *LPA_SECTIONS,
+    *APQP_SECTIONS,
 )
 
 
