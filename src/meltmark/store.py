@@ -146,6 +146,31 @@ class Store:
             raise ConflictError(f"{what} code already exists: {code}") from exc
         return int(cursor.lastrowid or 0)
 
+    def insert_audited(
+        self,
+        actor: str | None,
+        entity: str,
+        code: str,
+        detail: str,
+        table: str,
+        values: dict[str, Any],
+        what: str,
+    ) -> int:
+        """Create one coded row under audit: the actor and timestamp are
+        stamped here, column names are the caller's internal constants,
+        and values stay bound parameters. Returns the new row id."""
+        with self.audited(actor, "create", entity, code) as entry:
+            entry.detail = detail
+            stamped = {**values, "actor": entry.actor, "created_at": utc_now()}
+            columns = ", ".join(stamped)
+            marks = ", ".join("?" for _ in stamped)
+            return self.insert_unique(
+                f"INSERT INTO {table} ({columns}) VALUES ({marks})",
+                tuple(stamped.values()),
+                what,
+                code,
+            )
+
     def audit(self, actor: str, action: str, entity: str, code: str, detail: str = "") -> None:
         # Join the caller's transaction when there is one; standalone audit
         # writes still commit atomically instead of leaking an implicit
