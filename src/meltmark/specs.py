@@ -449,6 +449,32 @@ GATE_DECISIONS = ("approved", "conditional", "rejected")
 READINESS_AREAS = ("tooling", "process", "quality", "supply", "training", "documentation")
 READINESS_STATUSES = ("open", "ready", "waived")
 
+# Cost of quality: every quality pound lands in one of four buckets.
+# Prevention and appraisal are the cost of conformance; internal and
+# external failure are the cost of nonconformance. Entries are exact
+# cents, voided with a reason rather than deleted, and monthly
+# targets judge each bucket on its own.
+COQ_CATEGORIES = ("prevention", "appraisal", "internal_failure", "external_failure")
+COQ_CONFORMANCE = ("prevention", "appraisal")
+COQ_SUBCATEGORIES = (
+    "training",
+    "process_design",
+    "supplier_assurance",
+    "inspection",
+    "calibration",
+    "lab_testing",
+    "scrap",
+    "rework",
+    "sorting",
+    "downtime",
+    "warranty",
+    "returns",
+    "complaints",
+    "recall",
+    "other",
+)
+COQ_ENTRY_STATUSES = ("recorded", "voided")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
