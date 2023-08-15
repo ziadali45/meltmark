@@ -1654,4 +1654,29 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_readiness_prog ON launch_readiness_items (programme_id, status);
         """,
     ),
+    (
+        45,
+        """
+        CREATE TABLE quality_cost_entries (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            category TEXT NOT NULL, subcategory TEXT NOT NULL DEFAULT 'other',
+            amount_cents INTEGER NOT NULL, incurred_on TEXT NOT NULL,
+            customer_code TEXT NOT NULL DEFAULT '',
+            part_number TEXT NOT NULL DEFAULT '',
+            source_ref TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'recorded',
+            void_reason TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE quality_cost_targets (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            period TEXT NOT NULL, category TEXT NOT NULL,
+            target_cents INTEGER NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (period, category));
+        CREATE INDEX idx_coq_entries_period
+            ON quality_cost_entries (incurred_on, category, status);
+        CREATE INDEX idx_coq_entries_customer
+            ON quality_cost_entries (customer_code, incurred_on);
+        """,
+    ),
 )
