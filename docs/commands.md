@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (488)
+## Commands (496)
 
 | Command | Purpose |
 | --- | --- |
@@ -515,6 +515,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `apqp readiness-list [--programme] [--status]` | List launch readiness items |
 | `apqp readiness-close CODE --outcome --evidence [--closed-on]` | Mark a readiness item ready or waived |
 | `apqp report [--as-of]` | APQP overdue and slippage report |
+| `quality-cost record --code --category --amount --incurred-on [--subcategory] [--customer] [--part] [--source-ref] [--notes]` | Record a quality cost entry |
+| `quality-cost list [--period] [--category] [--customer] [--status]` | List quality cost entries |
+| `quality-cost show CODE` | Show one quality cost entry |
+| `quality-cost void CODE --reason` | Void an entry with a reason |
+| `quality-cost target-set --code --period --category --target` | Set a monthly bucket target |
+| `quality-cost report --period [--sales]` | Monthly cost-of-quality report |
+| `quality-cost by-customer [--period]` | Failure cost by customer |
+| `quality-cost trend [--months]` | Conformance against failure trend |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
