@@ -152,3 +152,126 @@ def get_target(store: Store, period: str, category: str) -> dict[str, Any]:
     if row is None:
         raise ConflictError(f"no quality cost target for {bucket} in {month}")
     return row
+
+
+def _bucket_totals(store: Store, period: str) -> dict[str, int]:
+    totals = {bucket: 0 for bucket in specs.COQ_CATEGORIES}
+    for row in store.rows(
+        "SELECT category, SUM(amount_cents) AS cents FROM quality_cost_entries "
+        "WHERE substr(incurred_on, 1, 7) = ? AND status = 'recorded' GROUP BY category",
+        (period,),
+    ):
+        totals[row["category"]] = int(row["cents"])
+    return totals
+
+
+def period_report(store: Store, period: str, sales_cents: int | None = None) -> dict[str, Any]:
+    """One month by bucket, against target, with conformance and
+    nonconformance split and cost as basis points of sales when the
+    month's sales are supplied."""
+    month = clean_period(period)
+    if sales_cents is not None:
+        require_positive(sales_cents, "sales amount")
+    totals = _bucket_totals(store, month)
+    targets = {
+        row["category"]: int(row["target_cents"])
+        for row in store.rows(
+            "SELECT category, target_cents FROM quality_cost_targets WHERE period = ?",
+            (month,),
+        )
+    }
+    buckets = []
+    for bucket in specs.COQ_CATEGORIES:
+        target = targets.get(bucket)
+        buckets.append(
+            {
+                "category": bucket,
+                "conformance": bucket in specs.COQ_CONFORMANCE,
+                "amount_cents": totals[bucket],
+                "target_cents": target,
+                "variance_cents": totals[bucket] - target if target is not None else None,
+                "over_target": target is not None and totals[bucket] > target,
+            }
+        )
+    total = sum(totals.values())
+    conformance = sum(totals[b] for b in specs.COQ_CONFORMANCE)
+    subcategories = store.rows(
+        "SELECT subcategory, SUM(amount_cents) AS cents, COUNT(*) AS entries "
+        "FROM quality_cost_entries WHERE substr(incurred_on, 1, 7) = ? "
+        "AND status = 'recorded' GROUP BY subcategory ORDER BY cents DESC, subcategory",
+        (month,),
+    )
+    return {
+        "period": month,
+        "buckets": buckets,
+        "total_cents": total,
+        "conformance_cents": conformance,
+        "nonconformance_cents": total - conformance,
+        "failure_share_bp": (total - conformance) * 10_000 // total if total else 0,
+        "sales_cents": sales_cents,
+        "cost_of_quality_bp": total * 10_000 // sales_cents if sales_cents else None,
+        "subcategories": [
+            {
+                "subcategory": r["subcategory"],
+                "amount_cents": int(r["cents"]),
+                "entries": int(r["entries"]),
+            }
+            for r in subcategories
+        ],
+        "over_target_buckets": [b["category"] for b in buckets if b["over_target"]],
+    }
+
+
+def customer_report(store: Store, period: str | None = None) -> dict[str, Any]:
+    """Failure cost by named customer; unnamed cost stays visible as
+    its own line instead of being spread over customers it may not
+    belong to."""
+    month = clean_period(period) if period else None
+    rows = store.rows(
+        "SELECT customer_code, category, SUM(amount_cents) AS cents "
+        "FROM quality_cost_entries WHERE status = 'recorded' "
+        "AND (? IS NULL OR substr(incurred_on, 1, 7) = ?) "
+        "GROUP BY customer_code, category ORDER BY customer_code, category",
+        (month, month),
+    )
+    customers: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        name = row["customer_code"] or "(unnamed)"
+        entry = customers.setdefault(
+            name, {"customer_code": name, "total_cents": 0, "failure_cents": 0, "buckets": {}}
+        )
+        entry["buckets"][row["category"]] = int(row["cents"])
+        entry["total_cents"] += int(row["cents"])
+        if row["category"] not in specs.COQ_CONFORMANCE:
+            entry["failure_cents"] += int(row["cents"])
+    ranked = sorted(customers.values(), key=lambda e: (-e["failure_cents"], e["customer_code"]))
+    return {"period": month, "customers": ranked}
+
+
+def trend(store: Store, months: int = 6) -> dict[str, Any]:
+    """The last N months that carry entries, oldest first, each split
+    conformance against failure so the direction is unmissable."""
+    require_positive(months, "trend months")
+    periods = [
+        row["period"]
+        for row in store.rows(
+            "SELECT DISTINCT substr(incurred_on, 1, 7) AS period "
+            "FROM quality_cost_entries WHERE status = 'recorded' "
+            "ORDER BY period DESC LIMIT ?",
+            (months,),
+        )
+    ]
+    series = []
+    for period in reversed(periods):
+        totals = _bucket_totals(store, period)
+        conformance = sum(totals[b] for b in specs.COQ_CONFORMANCE)
+        series.append(
+            {
+                "period": period,
+                **totals,
+                "conformance_cents": conformance,
+                "nonconformance_cents": sum(totals.values()) - conformance,
+                "total_cents": sum(totals.values()),
+            }
+        )
+    return {"months": series}
