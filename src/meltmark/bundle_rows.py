@@ -155,6 +155,8 @@ TABLES = {
     "apqp_gate": "apqp_gates",
     "apqp_milestone": "apqp_milestones",
     "launch_readiness_item": "launch_readiness_items",
+    "quality_cost_entry": "quality_cost_entries",
+    "quality_cost_target": "quality_cost_targets",
 }
 
 

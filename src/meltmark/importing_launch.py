@@ -90,3 +90,36 @@ APQP_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+QUALITY_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "quality_cost_entries",
+        "quality_cost_entry",
+        (
+            _CODE,
+            ("category", "member", specs.COQ_CATEGORIES, None),
+            ("subcategory", "member", specs.COQ_SUBCATEGORIES, "other"),
+            ("amount_cents", "int"),
+            ("incurred_on", "text"),
+            ("customer_code", "text0"),
+            _PART,
+            ("source_ref", "text0"),
+            ("notes", "text0"),
+            ("status", "member", specs.COQ_ENTRY_STATUSES, "recorded"),
+            ("void_reason", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "quality_cost_targets",
+        "quality_cost_target",
+        (
+            _CODE,
+            ("period", "text"),
+            ("category", "member", specs.COQ_CATEGORIES, None),
+            ("target_cents", "int"),
+            _ACTOR,
+        ),
+    ),
+)
