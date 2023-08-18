@@ -172,6 +172,8 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "apqp_gates": 0,
             "apqp_milestones": 0,
             "launch_readiness_items": 0,
+            "quality_cost_entries": 0,
+            "quality_cost_targets": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
