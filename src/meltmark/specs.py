@@ -475,6 +475,14 @@ COQ_SUBCATEGORIES = (
 )
 COQ_ENTRY_STATUSES = ("recorded", "voided")
 
+# Energy management: a monthly budget per asset judged against the
+# metered entries already recorded, an intensity target in milli-kWh
+# per tonne of charge, and a periodic review whose actions carry an
+# owner, a due date and the saving they are meant to deliver.
+ENERGY_REVIEW_STATUSES = ("open", "closed")
+ENERGY_ACTION_STATUSES = ("open", "done", "waived")
+ENERGY_BUDGET_WARN_BP = 9_000
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
