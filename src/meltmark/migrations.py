@@ -1679,4 +1679,33 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON quality_cost_entries (customer_code, incurred_on);
         """,
     ),
+    (
+        46,
+        """
+        CREATE TABLE energy_budgets (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            asset_kind TEXT NOT NULL, asset_code TEXT NOT NULL,
+            period TEXT NOT NULL, budget_milli_kwh INTEGER NOT NULL,
+            target_milli_kwh_per_tonne INTEGER,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (asset_kind, asset_code, period));
+        CREATE TABLE energy_reviews (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            period TEXT NOT NULL, reviewer TEXT NOT NULL,
+            reviewed_on TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE energy_review_actions (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            review_id INTEGER NOT NULL REFERENCES energy_reviews(id),
+            title TEXT NOT NULL, owner TEXT NOT NULL DEFAULT '',
+            due_on TEXT, status TEXT NOT NULL DEFAULT 'open',
+            evidence TEXT NOT NULL DEFAULT '',
+            saving_milli_kwh INTEGER,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_energy_budgets_period ON energy_budgets (period, asset_code);
+        CREATE INDEX idx_energy_actions_review
+            ON energy_review_actions (review_id, status);
+        """,
+    ),
 )
