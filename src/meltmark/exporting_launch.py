@@ -39,3 +39,17 @@ def apqp_sections(store: Store) -> dict[str, Any]:
             "JOIN apqp_programmes p ON p.id = r.programme_id ORDER BY r.code"
         ),
     }
+
+
+def quality_cost_sections(store: Store) -> dict[str, Any]:
+    return {
+        "quality_cost_entries": store.rows(
+            "SELECT code, category, subcategory, amount_cents, incurred_on, "
+            "customer_code, part_number, source_ref, notes, status, void_reason, "
+            "actor, created_at FROM quality_cost_entries ORDER BY code"
+        ),
+        "quality_cost_targets": store.rows(
+            "SELECT code, period, category, target_cents, actor, created_at "
+            "FROM quality_cost_targets ORDER BY period, category"
+        ),
+    }
