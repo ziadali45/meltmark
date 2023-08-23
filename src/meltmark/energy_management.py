@@ -135,3 +135,89 @@ def budget_variance(store: Store, period: str) -> dict[str, Any]:
         "unbudgeted": unbudgeted,
         "alerts": [line["asset_code"] for line in lines if line["alert"] != "within_budget"],
     }
+
+
+def intensity_trend(store: Store, months: int = 6) -> dict[str, Any]:
+    """Milli-kWh per tonne of charge by month. Charge is summed over
+    distinct heats carrying entries that month, so several entries on
+    one heat cannot multiply its charge mass."""
+    require_positive(months, "trend months")
+    periods = [
+        row["period"]
+        for row in store.rows(
+            "SELECT DISTINCT substr(recorded_at, 1, 7) AS period FROM energy_entries "
+            "WHERE source_kind = 'heat' ORDER BY period DESC LIMIT ?",
+            (months,),
+        )
+    ]
+    series = []
+    for period in reversed(periods):
+        energy = store.aggregate(
+            "SELECT COALESCE(SUM(milli_kwh), 0) AS total, COUNT(DISTINCT heat_id) AS heats "
+            "FROM energy_entries WHERE source_kind = 'heat' "
+            "AND substr(recorded_at, 1, 7) = ?",
+            (period,),
+        )
+        charge = store.aggregate(
+            "WITH charged AS (SELECT DISTINCT heat_id FROM energy_entries "
+            "WHERE source_kind = 'heat' AND substr(recorded_at, 1, 7) = ?) "
+            "SELECT COALESCE(SUM(c.mass_g), 0) AS grams FROM charged "
+            "JOIN charge_lines c ON c.heat_id = charged.heat_id",
+            (period,),
+        )
+        grams = int(charge["grams"])
+        series.append(
+            {
+                "period": period,
+                "heats": int(energy["heats"]),
+                "milli_kwh": int(energy["total"]),
+                "charge_g": grams,
+                "milli_kwh_per_tonne": int(energy["total"]) * 1_000_000 // grams if grams else None,
+            }
+        )
+    return {"months": series}
+
+
+def asset_intensity(store: Store, period: str) -> dict[str, Any]:
+    """Per-asset intensity for one month against any target the
+    month's budget carries."""
+    month = clean_period(period)
+    targets = {
+        (b["asset_kind"], b["asset_code"]): b["target_milli_kwh_per_tonne"]
+        for b in list_budgets(store, period=month)
+    }
+    rows = store.rows(
+        "SELECT e.asset_kind, e.asset_code, SUM(e.milli_kwh) AS milli_kwh, "
+        "COUNT(DISTINCT e.heat_id) AS heats FROM energy_entries e "
+        "WHERE e.source_kind = 'heat' AND substr(e.recorded_at, 1, 7) = ? "
+        "GROUP BY e.asset_kind, e.asset_code ORDER BY e.asset_code",
+        (month,),
+    )
+    assets_out = []
+    for row in rows:
+        charge = store.aggregate(
+            "WITH charged AS (SELECT DISTINCT heat_id FROM energy_entries "
+            "WHERE source_kind = 'heat' AND asset_kind = ? AND asset_code = ? "
+            "AND substr(recorded_at, 1, 7) = ?) "
+            "SELECT COALESCE(SUM(c.mass_g), 0) AS grams FROM charged "
+            "JOIN charge_lines c ON c.heat_id = charged.heat_id",
+            (row["asset_kind"], row["asset_code"], month),
+        )
+        grams = int(charge["grams"])
+        intensity = int(row["milli_kwh"]) * 1_000_000 // grams if grams else None
+        target = targets.get((row["asset_kind"], row["asset_code"]))
+        assets_out.append(
+            {
+                "asset_kind": row["asset_kind"],
+                "asset_code": row["asset_code"],
+                "heats": int(row["heats"]),
+                "milli_kwh": int(row["milli_kwh"]),
+                "charge_g": grams,
+                "milli_kwh_per_tonne": intensity,
+                "target_milli_kwh_per_tonne": target,
+                "over_target": bool(
+                    target is not None and intensity is not None and intensity > target
+                ),
+            }
+        )
+    return {"period": month, "assets": assets_out}
