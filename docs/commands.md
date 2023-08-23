@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (496)
+## Commands (507)
 
 | Command | Purpose |
 | --- | --- |
@@ -523,6 +523,17 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `quality-cost report --period [--sales]` | Monthly cost-of-quality report |
 | `quality-cost by-customer [--period]` | Failure cost by customer |
 | `quality-cost trend [--months]` | Conformance against failure trend |
+| `energy-mgmt budget-set --code --asset-kind --asset --period --budget-kwh [--target-kwh-per-tonne]` | Set a monthly asset energy budget |
+| `energy-mgmt budget-list [--period] [--asset]` | List energy budgets |
+| `energy-mgmt variance --period` | Budget variance and alerts |
+| `energy-mgmt intensity --period` | Asset intensity against target |
+| `energy-mgmt trend [--months]` | kWh per tonne trend |
+| `energy-mgmt review-open --code --period --reviewer [--reviewed-on] [--summary]` | Open a periodic energy review |
+| `energy-mgmt review-show CODE` | Show a review with actions |
+| `energy-mgmt action-add --code --review --title [--owner] [--due-on] [--saving-kwh]` | Add a review action |
+| `energy-mgmt action-close CODE --outcome --evidence` | Close a review action |
+| `energy-mgmt review-close CODE` | Close a review with no open actions |
+| `energy-mgmt report --period [--as-of]` | Energy management report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
