@@ -9,9 +9,16 @@ instead of disappearing."""
 from typing import Any
 
 from meltmark import assets, specs
+from meltmark.errors import ConflictError
 from meltmark.quality_costs import clean_period
 from meltmark.store import Store, utc_now
-from meltmark.units import clean_code, require_positive
+from meltmark.units import (
+    clean_code,
+    clean_text,
+    parse_date,
+    require_non_negative,
+    require_positive,
+)
 
 
 def set_budget(
@@ -221,3 +228,136 @@ def asset_intensity(store: Store, period: str) -> dict[str, Any]:
             }
         )
     return {"period": month, "assets": assets_out}
+
+
+def open_review(
+    store: Store,
+    actor: str | None,
+    code: str,
+    period: str,
+    reviewer: str,
+    reviewed_on: str | None = None,
+    summary: str = "",
+) -> dict[str, Any]:
+    month = clean_period(period)
+    judge = clean_text(reviewer, "energy reviewer")
+    day = parse_date(reviewed_on, "review date").isoformat() if reviewed_on else None
+    store.insert_audited(
+        actor, "energy_review", clean_code(code, "review code"),
+        f"period={month} reviewer={judge}", "energy_reviews",
+        {
+            "code": clean_code(code, "review code"),
+            "period": month,
+            "reviewer": judge,
+            "reviewed_on": day or utc_now()[:10],
+            "summary": summary.strip(),
+        },
+        "energy review",
+    )  # fmt: skip
+    return get_review(store, code)
+
+
+def get_review(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT * FROM energy_reviews WHERE code = ?", code, "energy review", "review code"
+    )
+    row["actions"] = store.rows(
+        "SELECT * FROM energy_review_actions WHERE review_id = ? ORDER BY due_on, code",
+        (row["id"],),
+    )
+    row["open_actions"] = sum(1 for a in row["actions"] if a["status"] == "open")
+    return row
+
+
+def add_action(
+    store: Store,
+    actor: str | None,
+    code: str,
+    review_code: str,
+    title: str,
+    owner: str = "",
+    due_on: str | None = None,
+    saving_milli_kwh: int | None = None,
+) -> dict[str, Any]:
+    if saving_milli_kwh is not None:
+        require_non_negative(saving_milli_kwh, "expected saving")
+    due = parse_date(due_on, "due date").isoformat() if due_on else None
+    with store.audited(actor, "create", "energy_review_action", code) as entry:
+        review = get_review(store, review_code)
+        if review["status"] == "closed":
+            raise ConflictError(f"energy review {review['code']} is closed")
+        entry.detail = f"review={review['code']} owner={owner.strip() or '-'}"
+        store.insert_unique(
+            "INSERT INTO energy_review_actions (code, review_id, title, owner, due_on, "
+            "saving_milli_kwh, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (clean_code(code, "action code"), review["id"], clean_text(title, "action title"),
+             owner.strip(), due, saving_milli_kwh, entry.actor, utc_now()),
+            "energy review action",
+            code,
+        )  # fmt: skip
+    return get_action(store, code)
+
+
+def get_action(store: Store, code: str) -> dict[str, Any]:
+    return store.by_code(
+        "SELECT a.*, r.code AS review_code FROM energy_review_actions a "
+        "JOIN energy_reviews r ON r.id = a.review_id WHERE a.code = ?",
+        code, "energy review action", "action code",
+    )  # fmt: skip
+
+
+def close_action(
+    store: Store, actor: str | None, code: str, outcome: str, evidence: str
+) -> dict[str, Any]:
+    wanted = specs.check_member(outcome, ("done", "waived"), "action outcome")
+    proof = clean_text(evidence, "action evidence")
+    with store.audited(actor, "close", "energy_review_action", code) as entry:
+        row = get_action(store, code)
+        entry.code = row["code"]
+        entry.detail = f"outcome={wanted} review={row['review_code']}"
+        if row["status"] != "open":
+            raise ConflictError(f"energy action {row['code']} is already {row['status']}")
+        store.conn.execute(
+            "UPDATE energy_review_actions SET status = ?, evidence = ? WHERE id = ?",
+            (wanted, proof, row["id"]),
+        )
+    return get_action(store, code)
+
+
+def close_review(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    with store.audited(actor, "close", "energy_review", code) as entry:
+        row = get_review(store, code)
+        entry.code = row["code"]
+        if row["status"] == "closed":
+            raise ConflictError(f"energy review {row['code']} is already closed")
+        if row["open_actions"]:
+            raise ConflictError(
+                f"energy review {row['code']} has {row['open_actions']} open actions"
+            )
+        store.conn.execute("UPDATE energy_reviews SET status = 'closed' WHERE id = ?", (row["id"],))
+    return get_review(store, code)
+
+
+def energy_report(store: Store, period: str, as_of: str | None = None) -> dict[str, Any]:
+    month = clean_period(period)
+    today = parse_date(as_of, "as of").isoformat() if as_of else utc_now()[:10]
+    overdue = store.rows(
+        "SELECT a.code, r.code AS review_code, a.title, a.owner, a.due_on "
+        "FROM energy_review_actions a JOIN energy_reviews r ON r.id = a.review_id "
+        "WHERE a.status = 'open' AND a.due_on IS NOT NULL AND a.due_on < ? "
+        "ORDER BY a.due_on, a.code",
+        (today,),
+    )
+    return {
+        "period": month,
+        "as_of": today,
+        "variance": budget_variance(store, month),
+        "intensity": asset_intensity(store, month),
+        "overdue_actions": overdue,
+        "open_reviews": [
+            r["code"]
+            for r in store.rows(
+                "SELECT code FROM energy_reviews WHERE status = 'open' ORDER BY period, code"
+            )
+        ],
+    }
