@@ -123,3 +123,48 @@ QUALITY_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+ENERGY_MGMT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "energy_budgets",
+        "energy_budget",
+        (
+            _CODE,
+            ("asset_kind", "member", specs.ASSET_KINDS, None),
+            ("asset_code", "text"),
+            ("period", "text"),
+            ("budget_milli_kwh", "int"),
+            ("target_milli_kwh_per_tonne", "opt_int"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "energy_reviews",
+        "energy_review",
+        (
+            _CODE,
+            ("period", "text"),
+            ("reviewer", "text"),
+            ("reviewed_on", "text"),
+            ("summary", "text0"),
+            ("status", "member", specs.ENERGY_REVIEW_STATUSES, "open"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "energy_review_actions",
+        "energy_review_action",
+        (
+            _CODE,
+            ("review_id", "ref", "energy_review", "review_code"),
+            ("title", "text"),
+            _OWNER_FIELD,
+            _DUE_FIELD,
+            ("status", "member", specs.ENERGY_ACTION_STATUSES, "open"),
+            _EVIDENCE_FIELD,
+            ("saving_milli_kwh", "opt_int"),
+            _ACTOR,
+        ),
+    ),
+)
