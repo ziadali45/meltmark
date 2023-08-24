@@ -157,6 +157,9 @@ TABLES = {
     "launch_readiness_item": "launch_readiness_items",
     "quality_cost_entry": "quality_cost_entries",
     "quality_cost_target": "quality_cost_targets",
+    "energy_budget": "energy_budgets",
+    "energy_review": "energy_reviews",
+    "energy_review_action": "energy_review_actions",
 }
 
 
