@@ -53,3 +53,23 @@ def quality_cost_sections(store: Store) -> dict[str, Any]:
             "FROM quality_cost_targets ORDER BY period, category"
         ),
     }
+
+
+def energy_mgmt_sections(store: Store) -> dict[str, Any]:
+    return {
+        "energy_budgets": store.rows(
+            "SELECT code, asset_kind, asset_code, period, budget_milli_kwh, "
+            "target_milli_kwh_per_tonne, actor, created_at "
+            "FROM energy_budgets ORDER BY period, asset_code"
+        ),
+        "energy_reviews": store.rows(
+            "SELECT code, period, reviewer, reviewed_on, summary, status, "
+            "actor, created_at FROM energy_reviews ORDER BY code"
+        ),
+        "energy_review_actions": store.rows(
+            "SELECT a.code, r.code AS review_code, a.title, a.owner, a.due_on, "
+            "a.status, a.evidence, a.saving_milli_kwh, a.actor, a.created_at "
+            "FROM energy_review_actions a "
+            "JOIN energy_reviews r ON r.id = a.review_id ORDER BY a.code"
+        ),
+    }
