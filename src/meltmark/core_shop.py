@@ -63,19 +63,10 @@ def list_machines(store: Store, status: str | None = None) -> list[dict[str, Any
     )
 
 
-def set_machine_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.CORE_MACHINE_STATUSES, "machine status")
-    return transitions.change_status(
-        store,
-        actor,
-        "core_machine",
-        code,
-        "core_machines",
-        "core machine",
-        get_machine,
-        status,
-        final=("retired",),
-    )
+set_machine_status = transitions.status_setter(
+    "core_machine", "core_machines", "core machine", get_machine,
+    specs.CORE_MACHINE_STATUSES, final=("retired",), status_label="machine status",
+)  # fmt: skip
 
 
 def create_recipe(

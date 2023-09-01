@@ -73,19 +73,10 @@ def list_plans(
     return rows
 
 
-def set_plan_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.PLAN_STATUSES, "plan status")
-    return transitions.change_status(
-        store,
-        actor,
-        "inspection_plan",
-        code,
-        "inspection_plans",
-        "plan",
-        get_plan,
-        status,
-        detail=status,
-    )
+set_plan_status = transitions.status_setter(
+    "inspection_plan", "inspection_plans", "plan", get_plan, specs.PLAN_STATUSES,
+    status_label="plan status", detail_is_status=True,
+)  # fmt: skip
 
 
 def add_check(
