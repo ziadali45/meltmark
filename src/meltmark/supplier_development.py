@@ -147,3 +147,108 @@ def get_visit(store: Store, code: str) -> dict[str, Any]:
         "JOIN suppliers s ON s.id = v.supplier_id WHERE v.code = ?",
         code, "supplier visit", "visit code",
     )  # fmt: skip
+
+
+def list_visits(
+    store: Store, supplier_code: str | None = None, outcome: str | None = None
+) -> list[dict[str, Any]]:
+    supplier_id = _supplier_id(store, supplier_code) if supplier_code else None
+    return store.filtered(
+        "SELECT v.*, s.code AS supplier_code FROM supplier_visits v "
+        "JOIN suppliers s ON s.id = v.supplier_id",
+        [
+            ("v.supplier_id = ?", supplier_id),
+            specs.member_filter("v.outcome = ?", outcome, specs.VISIT_OUTCOMES, "outcome"),
+        ],
+        "v.visited_on DESC, v.code",
+    )
+
+
+def add_project(
+    store: Store,
+    actor: str | None,
+    code: str,
+    supplier_code: str,
+    title: str,
+    plan_code: str | None = None,
+    baseline: str = "",
+    target: str = "",
+    owner: str = "",
+    due_on: str | None = None,
+) -> dict[str, Any]:
+    due = parse_date(due_on, "due date").isoformat() if due_on else None
+    with store.audited(actor, "create", "supplier_improvement_project", code) as entry:
+        supplier = suppliers.get_supplier(store, supplier_code)
+        plan_id = get_plan(store, plan_code)["id"] if plan_code else None
+        entry.detail = f"supplier={supplier['code']} plan={plan_code or '-'}"
+        store.insert_audited_row(
+            entry,
+            "supplier_improvement_projects",
+            {
+                "code": clean_code(code, "project code"),
+                "supplier_id": supplier["id"],
+                "plan_id": plan_id,
+                "title": clean_text(title, "project title"),
+                "baseline": baseline.strip(),
+                "target": target.strip(),
+                "owner": owner.strip(),
+                "due_on": due,
+            },
+            "supplier improvement project",
+            code,
+        )
+    return get_project(store, code)
+
+
+def get_project(store: Store, code: str) -> dict[str, Any]:
+    return store.by_code(
+        "SELECT p.*, s.code AS supplier_code, d.code AS plan_code "
+        "FROM supplier_improvement_projects p "
+        "JOIN suppliers s ON s.id = p.supplier_id "
+        "LEFT JOIN supplier_development_plans d ON d.id = p.plan_id WHERE p.code = ?",
+        code, "supplier improvement project", "project code",
+    )  # fmt: skip
+
+
+def set_project_status(
+    store: Store,
+    actor: str | None,
+    code: str,
+    status: str,
+    result: str = "",
+    completed_on: str | None = None,
+) -> dict[str, Any]:
+    wanted = specs.check_member(status, specs.IMPROVEMENT_STATUSES, "project status")
+    day = parse_date(completed_on, "completed date").isoformat() if completed_on else None
+    with store.audited(actor, "set_status", "supplier_improvement_project", code) as entry:
+        row = get_project(store, code)
+        entry.code = row["code"]
+        entry.detail = f"status={wanted} supplier={row['supplier_code']}"
+        if row["status"] in ("completed", "cancelled"):
+            raise ConflictError(f"improvement project {row['code']} is {row['status']}")
+        if wanted == "completed" and not result.strip():
+            raise ConflictError("completing an improvement project needs its result")
+        store.conn.execute(
+            "UPDATE supplier_improvement_projects SET status = ?, result = ?, "
+            "completed_on = CASE WHEN ? = 'completed' "
+            "THEN COALESCE(?, date('now')) ELSE completed_on END WHERE id = ?",
+            (wanted, result.strip() or row["result"], wanted, day, row["id"]),
+        )
+    return get_project(store, code)
+
+
+def list_projects(
+    store: Store, supplier_code: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
+    supplier_id = _supplier_id(store, supplier_code) if supplier_code else None
+    return store.filtered(
+        "SELECT p.*, s.code AS supplier_code, d.code AS plan_code "
+        "FROM supplier_improvement_projects p "
+        "JOIN suppliers s ON s.id = p.supplier_id "
+        "LEFT JOIN supplier_development_plans d ON d.id = p.plan_id",
+        [
+            ("p.supplier_id = ?", supplier_id),
+            specs.member_filter("p.status = ?", status, specs.IMPROVEMENT_STATUSES, "status"),
+        ],
+        "p.due_on IS NULL, p.due_on, p.code",
+    )
