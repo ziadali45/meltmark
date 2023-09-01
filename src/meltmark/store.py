@@ -161,15 +161,28 @@ class Store:
         and values stay bound parameters. Returns the new row id."""
         with self.audited(actor, "create", entity, code) as entry:
             entry.detail = detail
-            stamped = {**values, "actor": entry.actor, "created_at": utc_now()}
-            columns = ", ".join(stamped)
-            marks = ", ".join("?" for _ in stamped)
-            return self.insert_unique(
-                f"INSERT INTO {table} ({columns}) VALUES ({marks})",
-                tuple(stamped.values()),
-                what,
-                code,
-            )
+            return self.insert_audited_row(entry, table, values, what, code)
+
+    def insert_audited_row(
+        self,
+        entry: AuditEntry,
+        table: str,
+        values: dict[str, Any],
+        what: str,
+        code: str,
+    ) -> int:
+        """Insert one coded row inside an audited block the caller
+        already opened, stamping actor and timestamp from the entry.
+        Column names are the caller's internal constants."""
+        stamped = {**values, "actor": entry.actor, "created_at": utc_now()}
+        columns = ", ".join(stamped)
+        marks = ", ".join("?" for _ in stamped)
+        return self.insert_unique(
+            f"INSERT INTO {table} ({columns}) VALUES ({marks})",
+            tuple(stamped.values()),
+            what,
+            code,
+        )
 
     def audit(self, actor: str, action: str, entity: str, code: str, detail: str = "") -> None:
         # Join the caller's transaction when there is one; standalone audit
