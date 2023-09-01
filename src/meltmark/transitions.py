@@ -11,8 +11,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from meltmark import specs
 from meltmark.errors import ConflictError
 from meltmark.store import Store
+
+# One catalogue status setter: (store, actor, code, status) -> fresh row.
+StatusSetter = Callable[[Store, str | None, str, str], dict[str, Any]]
 
 
 def change_status(
@@ -40,3 +44,29 @@ def change_status(
             raise ConflictError(f"{label} {row['code']} is {row['status']}{final_suffix}")
         store.conn.execute(f"UPDATE {table} SET status = ? WHERE id = ?", (status, row["id"]))
     return getter(store, code)
+
+
+def status_setter(
+    entity: str,
+    table: str,
+    label: str,
+    getter: Callable[[Store, str], dict[str, Any]],
+    statuses: tuple[str, ...],
+    *,
+    final: tuple[str, ...] = (),
+    status_label: str = "status",
+    detail_is_status: bool = False,
+) -> StatusSetter:
+    """Declare one entity's status setter instead of re-writing the
+    validate-then-change spine in every catalogue module. Entities
+    with extra guards keep their own function and call change_status
+    directly."""
+
+    def setter(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+        wanted = specs.check_member(status, statuses, status_label)
+        return change_status(
+            store, actor, entity, code, table, label, getter, wanted,
+            final=final, detail=wanted if detail_is_status else None,
+        )  # fmt: skip
+
+    return setter
