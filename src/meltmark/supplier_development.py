@@ -1,0 +1,149 @@
+"""Supplier development: plans for suppliers worth improving, visits
+that record what was seen, improvement projects judged against a
+baseline, and a phase-out workflow for suppliers being left. A plan
+activates only with an objective; a visit with a negative outcome
+surfaces in the report until a later visit improves on it; a
+phase-out cannot complete before its last-order date or without a
+replacement named or stock cover recorded."""
+
+from typing import Any
+
+from meltmark import specs, suppliers
+from meltmark.errors import ConflictError
+from meltmark.store import Store, utc_now
+from meltmark.units import clean_code, clean_text, parse_date
+
+
+def _supplier_id(store: Store, supplier_code: str) -> int:
+    return int(suppliers.get_supplier(store, supplier_code)["id"])
+
+
+def create_plan(
+    store: Store,
+    actor: str | None,
+    code: str,
+    supplier_code: str,
+    title: str,
+    objective: str = "",
+    owner: str = "",
+    target_on: str | None = None,
+) -> dict[str, Any]:
+    target = parse_date(target_on, "target date").isoformat() if target_on else None
+    with store.audited(actor, "create", "supplier_development_plan", code) as entry:
+        supplier = suppliers.get_supplier(store, supplier_code)
+        entry.detail = f"supplier={supplier['code']}"
+        store.insert_unique(
+            "INSERT INTO supplier_development_plans (code, supplier_id, title, objective, "
+            "owner, target_on, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (clean_code(code, "plan code"), supplier["id"], clean_text(title, "plan title"),
+             objective.strip(), owner.strip(), target, entry.actor, utc_now()),
+            "supplier development plan",
+            code,
+        )  # fmt: skip
+    return get_plan(store, code)
+
+
+def get_plan(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT p.*, s.code AS supplier_code FROM supplier_development_plans p "
+        "JOIN suppliers s ON s.id = p.supplier_id WHERE p.code = ?",
+        code, "supplier development plan", "plan code",
+    )  # fmt: skip
+    counts = store.aggregate(
+        "SELECT COUNT(*) AS total, SUM(status = 'completed') AS done "
+        "FROM supplier_improvement_projects WHERE plan_id = ?",
+        (row["id"],),
+    )
+    row["projects_total"] = int(counts["total"])
+    row["projects_completed"] = int(counts["done"] or 0)
+    return row
+
+
+def list_plans(
+    store: Store, supplier_code: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
+    supplier_id = _supplier_id(store, supplier_code) if supplier_code else None
+    rows = store.filtered(
+        "SELECT p.*, s.code AS supplier_code FROM supplier_development_plans p "
+        "JOIN suppliers s ON s.id = p.supplier_id",
+        [
+            ("p.supplier_id = ?", supplier_id),
+            specs.member_filter("p.status = ?", status, specs.DEVELOPMENT_PLAN_STATUSES, "status"),
+        ],
+        "p.target_on IS NULL, p.target_on, p.code",
+    )
+    return [get_plan(store, row["code"]) for row in rows]
+
+
+def set_plan_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    wanted = specs.check_member(status, specs.DEVELOPMENT_PLAN_STATUSES, "plan status")
+    with store.audited(actor, "set_status", "supplier_development_plan", code) as entry:
+        row = get_plan(store, code)
+        entry.code = row["code"]
+        entry.detail = f"status={wanted} supplier={row['supplier_code']}"
+        if row["status"] in ("completed", "cancelled"):
+            raise ConflictError(f"development plan {row['code']} is {row['status']}")
+        if wanted == "active" and not row["objective"]:
+            raise ConflictError(f"development plan {row['code']} has no objective to activate")
+        if wanted == "completed" and row["projects_total"] > row["projects_completed"]:
+            open_count = row["projects_total"] - row["projects_completed"]
+            raise ConflictError(
+                f"development plan {row['code']} has {open_count} unfinished projects"
+            )
+        started = "COALESCE(started_on, date('now'))" if wanted == "active" else "started_on"
+        store.conn.execute(
+            f"UPDATE supplier_development_plans SET status = ?, started_on = {started} "
+            "WHERE id = ?",
+            (wanted, row["id"]),
+        )
+    return get_plan(store, code)
+
+
+def record_visit(
+    store: Store,
+    actor: str | None,
+    code: str,
+    supplier_code: str,
+    visited_on: str,
+    visitor: str,
+    purpose: str,
+    outcome: str,
+    findings: str = "",
+    next_visit_on: str | None = None,
+) -> dict[str, Any]:
+    wanted_purpose = specs.check_member(purpose, specs.VISIT_PURPOSES, "visit purpose")
+    wanted_outcome = specs.check_member(outcome, specs.VISIT_OUTCOMES, "visit outcome")
+    day = parse_date(visited_on, "visit date").isoformat()
+    following = parse_date(next_visit_on, "next visit date").isoformat() if next_visit_on else None
+    if following and following <= day:
+        raise ConflictError("next visit must be after this visit")
+    with store.audited(actor, "create", "supplier_visit", code) as entry:
+        supplier = suppliers.get_supplier(store, supplier_code)
+        entry.detail = (
+            f"supplier={supplier['code']} purpose={wanted_purpose} outcome={wanted_outcome}"
+        )
+        store.insert_audited_row(
+            entry,
+            "supplier_visits",
+            {
+                "code": clean_code(code, "visit code"),
+                "supplier_id": supplier["id"],
+                "visited_on": day,
+                "visitor": clean_text(visitor, "visitor"),
+                "purpose": wanted_purpose,
+                "outcome": wanted_outcome,
+                "findings": findings.strip(),
+                "next_visit_on": following,
+            },
+            "supplier visit",
+            code,
+        )
+    return get_visit(store, code)
+
+
+def get_visit(store: Store, code: str) -> dict[str, Any]:
+    return store.by_code(
+        "SELECT v.*, s.code AS supplier_code FROM supplier_visits v "
+        "JOIN suppliers s ON s.id = v.supplier_id WHERE v.code = ?",
+        code, "supplier visit", "visit code",
+    )  # fmt: skip
