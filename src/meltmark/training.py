@@ -59,12 +59,10 @@ def list_courses(
     )
 
 
-def set_course_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.COURSE_STATUSES, "status")
-    return transitions.change_status(
-        store, actor, "training_course", code, "training_courses", "course",
-        get_course, status, final=("retired",),
-    )  # fmt: skip
+set_course_status = transitions.status_setter(
+    "training_course", "training_courses", "course", get_course,
+    specs.COURSE_STATUSES, final=("retired",),
+)  # fmt: skip
 
 
 def record_training(

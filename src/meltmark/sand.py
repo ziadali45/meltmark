@@ -130,11 +130,9 @@ def list_batches(
     return rows
 
 
-def set_batch_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.SAND_BATCH_STATUSES, "status")
-    return transitions.change_status(
-        store, actor, "sand_batch", code, "sand_batches", "sand batch", get_batch, status
-    )
+set_batch_status = transitions.status_setter(
+    "sand_batch", "sand_batches", "sand batch", get_batch, specs.SAND_BATCH_STATUSES
+)
 
 
 def judge_test(batch: dict[str, Any], measured: dict[str, int]) -> dict[str, Any]:
