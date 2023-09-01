@@ -184,11 +184,9 @@ def list_permits(
     return rows
 
 
-def set_permit_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.PERMIT_STATUSES, "status")
-    return transitions.change_status(
-        store, actor, "permit", code, "permits", "permit", get_permit, status
-    )
+set_permit_status = transitions.status_setter(
+    "permit", "permits", "permit", get_permit, specs.PERMIT_STATUSES
+)
 
 
 def blocking_permit(
