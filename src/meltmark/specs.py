@@ -483,6 +483,18 @@ ENERGY_REVIEW_STATUSES = ("open", "closed")
 ENERGY_ACTION_STATUSES = ("open", "done", "waived")
 ENERGY_BUDGET_WARN_BP = 9_000
 
+# Supplier development: a plan per supplier worth improving, visits
+# that record what was actually seen, improvement projects with a
+# baseline and a target, and a phase-out workflow for suppliers the
+# foundry is leaving — notice, last order, replacement and stock
+# cover, so an exit never becomes a surprise stoppage.
+DEVELOPMENT_PLAN_STATUSES = ("draft", "active", "completed", "cancelled")
+VISIT_PURPOSES = ("assessment", "follow_up", "problem_solving", "qualification", "exit")
+VISIT_OUTCOMES = ("positive", "mixed", "negative")
+IMPROVEMENT_STATUSES = ("open", "in_progress", "completed", "cancelled")
+PHASE_OUT_STATUSES = ("planned", "in_progress", "completed", "cancelled")
+PHASE_OUT_REASONS = ("quality", "delivery", "cost", "consolidation", "supplier_exit", "other")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
