@@ -1708,4 +1708,48 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON energy_review_actions (review_id, status);
         """,
     ),
+    (
+        47,
+        """
+        CREATE TABLE supplier_development_plans (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            title TEXT NOT NULL, objective TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'draft',
+            owner TEXT NOT NULL DEFAULT '', started_on TEXT, target_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE supplier_visits (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            visited_on TEXT NOT NULL, visitor TEXT NOT NULL,
+            purpose TEXT NOT NULL, outcome TEXT NOT NULL,
+            findings TEXT NOT NULL DEFAULT '', next_visit_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE supplier_improvement_projects (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            plan_id INTEGER REFERENCES supplier_development_plans(id),
+            title TEXT NOT NULL, baseline TEXT NOT NULL DEFAULT '',
+            target TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open',
+            owner TEXT NOT NULL DEFAULT '', due_on TEXT,
+            result TEXT NOT NULL DEFAULT '', completed_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE supplier_phase_outs (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            reason TEXT NOT NULL, notice_on TEXT, last_order_on TEXT,
+            replacement_supplier_code TEXT NOT NULL DEFAULT '',
+            stock_cover_days INTEGER,
+            status TEXT NOT NULL DEFAULT 'planned',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_dev_plans_supplier
+            ON supplier_development_plans (supplier_id, status);
+        CREATE INDEX idx_supplier_visits_supplier ON supplier_visits (supplier_id, visited_on);
+        CREATE INDEX idx_improvement_supplier
+            ON supplier_improvement_projects (supplier_id, status);
+        CREATE INDEX idx_phase_out_supplier ON supplier_phase_outs (supplier_id, status);
+        """,
+    ),
 )
