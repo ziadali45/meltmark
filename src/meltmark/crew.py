@@ -66,11 +66,9 @@ def list_employees(
     )
 
 
-def set_employee_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.EMPLOYEE_STATUSES, "status")
-    return transitions.change_status(
-        store, actor, "employee", code, "employees", "employee", get_employee, status
-    )
+set_employee_status = transitions.status_setter(
+    "employee", "employees", "employee", get_employee, specs.EMPLOYEE_STATUSES
+)
 
 
 def certify_skill(

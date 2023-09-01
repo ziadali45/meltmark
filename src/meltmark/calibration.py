@@ -104,14 +104,10 @@ def list_instruments(
     return [get_instrument(store, row["code"], as_of) for row in rows]
 
 
-def set_instrument_status(
-    store: Store, actor: str | None, code: str, status: str
-) -> dict[str, Any]:
-    status = specs.check_member(status, specs.INSTRUMENT_STATUSES, "status")
-    return transitions.change_status(
-        store, actor, "instrument", code, "instruments", "instrument",
-        get_instrument, status, final=("retired",),
-    )  # fmt: skip
+set_instrument_status = transitions.status_setter(
+    "instrument", "instruments", "instrument", get_instrument,
+    specs.INSTRUMENT_STATUSES, final=("retired",),
+)  # fmt: skip
 
 
 def record_calibration(
