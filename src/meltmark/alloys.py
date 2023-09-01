@@ -68,11 +68,7 @@ def list_alloys(
     )
 
 
-def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.ALLOY_STATUSES, "status")
-    return transitions.change_status(
-        store, actor, "alloy", code, "alloys", "alloy", get_alloy, status
-    )
+set_status = transitions.status_setter("alloy", "alloys", "alloy", get_alloy, specs.ALLOY_STATUSES)
 
 
 def set_hardness_spec(
