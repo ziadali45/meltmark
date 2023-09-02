@@ -252,3 +252,122 @@ def list_projects(
         ],
         "p.due_on IS NULL, p.due_on, p.code",
     )
+
+
+def start_phase_out(
+    store: Store,
+    actor: str | None,
+    code: str,
+    supplier_code: str,
+    reason: str,
+    notice_on: str | None = None,
+    last_order_on: str | None = None,
+    replacement_supplier_code: str = "",
+    stock_cover_days: int | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    wanted_reason = specs.check_member(reason, specs.PHASE_OUT_REASONS, "phase-out reason")
+    notice = parse_date(notice_on, "notice date").isoformat() if notice_on else None
+    last = parse_date(last_order_on, "last order date").isoformat() if last_order_on else None
+    if notice and last and last < notice:
+        raise ConflictError("last order date is before the notice date")
+    if stock_cover_days is not None and stock_cover_days < 0:
+        raise ConflictError("stock cover cannot be negative")
+    with store.audited(actor, "create", "supplier_phase_out", code) as entry:
+        supplier = suppliers.get_supplier(store, supplier_code)
+        replacement = replacement_supplier_code.strip()
+        if replacement:
+            suppliers.get_supplier(store, replacement)
+            if replacement == supplier["code"]:
+                raise ConflictError("a supplier cannot be its own replacement")
+        entry.detail = f"supplier={supplier['code']} reason={wanted_reason}"
+        store.insert_audited_row(
+            entry,
+            "supplier_phase_outs",
+            {
+                "code": clean_code(code, "phase-out code"),
+                "supplier_id": supplier["id"],
+                "reason": wanted_reason,
+                "notice_on": notice,
+                "last_order_on": last,
+                "replacement_supplier_code": replacement,
+                "stock_cover_days": stock_cover_days,
+                "notes": notes.strip(),
+            },
+            "supplier phase-out",
+            code,
+        )
+    return get_phase_out(store, code)
+
+
+def get_phase_out(store: Store, code: str) -> dict[str, Any]:
+    return store.by_code(
+        "SELECT x.*, s.code AS supplier_code FROM supplier_phase_outs x "
+        "JOIN suppliers s ON s.id = x.supplier_id WHERE x.code = ?",
+        code, "supplier phase-out", "phase-out code",
+    )  # fmt: skip
+
+
+def set_phase_out_status(
+    store: Store, actor: str | None, code: str, status: str, as_of: str | None = None
+) -> dict[str, Any]:
+    wanted = specs.check_member(status, specs.PHASE_OUT_STATUSES, "phase-out status")
+    today = parse_date(as_of, "as of").isoformat() if as_of else utc_now()[:10]
+    with store.audited(actor, "set_status", "supplier_phase_out", code) as entry:
+        row = get_phase_out(store, code)
+        entry.code = row["code"]
+        entry.detail = f"status={wanted} supplier={row['supplier_code']}"
+        if row["status"] in ("completed", "cancelled"):
+            raise ConflictError(f"phase-out {row['code']} is {row['status']}")
+        if wanted == "completed":
+            if row["last_order_on"] and row["last_order_on"] > today:
+                raise ConflictError(
+                    f"phase-out {row['code']} last order is {row['last_order_on']}; "
+                    "it cannot complete before then"
+                )
+            if not row["replacement_supplier_code"] and not row["stock_cover_days"]:
+                raise ConflictError(
+                    "completing a phase-out needs a replacement supplier or recorded stock cover"
+                )
+        store.conn.execute(
+            "UPDATE supplier_phase_outs SET status = ? WHERE id = ?", (wanted, row["id"])
+        )
+    return get_phase_out(store, code)
+
+
+def development_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    today = parse_date(as_of, "as of").isoformat() if as_of else utc_now()[:10]
+    latest_negative = store.rows(
+        "SELECT s.code AS supplier_code, v.code AS visit_code, v.visited_on "
+        "FROM supplier_visits v JOIN suppliers s ON s.id = v.supplier_id "
+        "WHERE v.outcome = 'negative' AND NOT EXISTS ("
+        "  SELECT 1 FROM supplier_visits later WHERE later.supplier_id = v.supplier_id "
+        "  AND later.visited_on > v.visited_on) ORDER BY v.visited_on, s.code"
+    )
+    overdue_projects = store.rows(
+        "SELECT p.code, s.code AS supplier_code, p.title, p.owner, p.due_on "
+        "FROM supplier_improvement_projects p JOIN suppliers s ON s.id = p.supplier_id "
+        "WHERE p.status IN ('open', 'in_progress') AND p.due_on IS NOT NULL "
+        "AND p.due_on < ? ORDER BY p.due_on, p.code",
+        (today,),
+    )
+    visits_due = store.rows(
+        "SELECT v.code, s.code AS supplier_code, v.next_visit_on FROM supplier_visits v "
+        "JOIN suppliers s ON s.id = v.supplier_id WHERE v.next_visit_on IS NOT NULL "
+        "AND v.next_visit_on < ? AND NOT EXISTS ("
+        "  SELECT 1 FROM supplier_visits later WHERE later.supplier_id = v.supplier_id "
+        "  AND later.visited_on > v.visited_on) ORDER BY v.next_visit_on, v.code",
+        (today,),
+    )
+    return {
+        "as_of": today,
+        "active_plans": [p["code"] for p in list_plans(store, status="active")],
+        "latest_visit_negative": latest_negative,
+        "overdue_projects": overdue_projects,
+        "visits_overdue": visits_due,
+        "phase_outs_in_progress": store.rows(
+            "SELECT x.code, s.code AS supplier_code, x.reason, x.last_order_on "
+            "FROM supplier_phase_outs x JOIN suppliers s ON s.id = x.supplier_id "
+            "WHERE x.status IN ('planned', 'in_progress') ORDER BY x.code"
+        ),
+    }
