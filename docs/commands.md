@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (507)
+## Commands (518)
 
 | Command | Purpose |
 | --- | --- |
@@ -534,6 +534,17 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `energy-mgmt action-close CODE --outcome --evidence` | Close a review action |
 | `energy-mgmt review-close CODE` | Close a review with no open actions |
 | `energy-mgmt report --period [--as-of]` | Energy management report |
+| `supplier-dev plan-add --code --supplier --title [--objective] [--owner] [--target-on]` | Open a development plan |
+| `supplier-dev plan-list [--supplier] [--status]` | List development plans |
+| `supplier-dev plan-set-status CODE STATUS` | Activate, complete or cancel a plan |
+| `supplier-dev visit-record --code --supplier --visited-on --visitor --purpose --outcome [--findings] [--next-visit-on]` | Record a supplier visit |
+| `supplier-dev visit-list [--supplier] [--outcome]` | List supplier visits |
+| `supplier-dev project-add --code --supplier --title [--plan] [--baseline] [--target] [--owner] [--due-on]` | Add an improvement project |
+| `supplier-dev project-list [--supplier] [--status]` | List improvement projects |
+| `supplier-dev project-set-status CODE STATUS [--result] [--completed-on]` | Move an improvement project |
+| `supplier-dev phase-out-start --code --supplier --reason [--notice-on] [--last-order-on] [--replacement] [--stock-cover-days] [--notes]` | Start phasing a supplier out |
+| `supplier-dev phase-out-set-status CODE STATUS [--as-of]` | Move a phase-out |
+| `supplier-dev report [--as-of]` | Supplier development report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
