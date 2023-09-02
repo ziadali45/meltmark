@@ -73,3 +73,35 @@ def energy_mgmt_sections(store: Store) -> dict[str, Any]:
             "JOIN energy_reviews r ON r.id = a.review_id ORDER BY a.code"
         ),
     }
+
+
+def supplier_dev_sections(store: Store) -> dict[str, Any]:
+    return {
+        "supplier_development_plans": store.rows(
+            "SELECT p.code, s.code AS supplier_code, p.title, p.objective, p.status, "
+            "p.owner, p.started_on, p.target_on, p.actor, p.created_at "
+            "FROM supplier_development_plans p JOIN suppliers s ON s.id = p.supplier_id "
+            "ORDER BY p.code"
+        ),
+        "supplier_visits": store.rows(
+            "SELECT v.code, s.code AS supplier_code, v.visited_on, v.visitor, "
+            "v.purpose, v.outcome, v.findings, v.next_visit_on, v.actor, v.created_at "
+            "FROM supplier_visits v JOIN suppliers s ON s.id = v.supplier_id "
+            "ORDER BY v.code"
+        ),
+        "supplier_improvement_projects": store.rows(
+            "SELECT p.code, s.code AS supplier_code, d.code AS plan_code, p.title, "
+            "p.baseline, p.target, p.status, p.owner, p.due_on, p.result, "
+            "p.completed_on, p.actor, p.created_at "
+            "FROM supplier_improvement_projects p "
+            "JOIN suppliers s ON s.id = p.supplier_id "
+            "LEFT JOIN supplier_development_plans d ON d.id = p.plan_id ORDER BY p.code"
+        ),
+        "supplier_phase_outs": store.rows(
+            "SELECT x.code, s.code AS supplier_code, x.reason, x.notice_on, "
+            "x.last_order_on, x.replacement_supplier_code, x.stock_cover_days, "
+            "x.status, x.notes, x.actor, x.created_at "
+            "FROM supplier_phase_outs x JOIN suppliers s ON s.id = x.supplier_id "
+            "ORDER BY x.code"
+        ),
+    }

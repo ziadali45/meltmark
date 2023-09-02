@@ -12,7 +12,12 @@ from meltmark.exporting_commercial import (
     shipment_sections,
 )
 from meltmark.exporting_depth import crew_sections, safety_rma_sections, sand_lab_sections
-from meltmark.exporting_launch import apqp_sections, energy_mgmt_sections, quality_cost_sections
+from meltmark.exporting_launch import (
+    apqp_sections,
+    energy_mgmt_sections,
+    quality_cost_sections,
+    supplier_dev_sections,
+)
 from meltmark.exporting_operations import material_sections, operation_sections
 from meltmark.exporting_production import production_sections
 from meltmark.exporting_quality import (
@@ -142,6 +147,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **apqp_sections(store),
         **quality_cost_sections(store),
         **energy_mgmt_sections(store),
+        **supplier_dev_sections(store),
     }
 
 
