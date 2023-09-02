@@ -160,6 +160,10 @@ TABLES = {
     "energy_budget": "energy_budgets",
     "energy_review": "energy_reviews",
     "energy_review_action": "energy_review_actions",
+    "supplier_development_plan": "supplier_development_plans",
+    "supplier_visit": "supplier_visits",
+    "supplier_improvement_project": "supplier_improvement_projects",
+    "supplier_phase_out": "supplier_phase_outs",
 }
 
 
