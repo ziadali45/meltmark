@@ -177,6 +177,10 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "energy_budgets": 0,
             "energy_reviews": 0,
             "energy_review_actions": 0,
+            "supplier_development_plans": 0,
+            "supplier_visits": 0,
+            "supplier_improvement_projects": 0,
+            "supplier_phase_outs": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
