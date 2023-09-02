@@ -168,3 +168,73 @@ ENERGY_MGMT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+_SUPPLIER_REF: Field = ("supplier_id", "ref", "supplier", "supplier_code")
+
+SUPPLIER_DEV_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "supplier_development_plans",
+        "supplier_development_plan",
+        (
+            _CODE,
+            _SUPPLIER_REF,
+            ("title", "text"),
+            ("objective", "text0"),
+            ("status", "member", specs.DEVELOPMENT_PLAN_STATUSES, "draft"),
+            _OWNER_FIELD,
+            ("started_on", "opt_text"),
+            ("target_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "supplier_visits",
+        "supplier_visit",
+        (
+            _CODE,
+            _SUPPLIER_REF,
+            ("visited_on", "text"),
+            ("visitor", "text"),
+            ("purpose", "member", specs.VISIT_PURPOSES, None),
+            ("outcome", "member", specs.VISIT_OUTCOMES, None),
+            ("findings", "text0"),
+            ("next_visit_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "supplier_improvement_projects",
+        "supplier_improvement_project",
+        (
+            _CODE,
+            _SUPPLIER_REF,
+            ("plan_id", "opt_ref", "supplier_development_plan", "plan_code"),
+            ("title", "text"),
+            ("baseline", "text0"),
+            ("target", "text0"),
+            ("status", "member", specs.IMPROVEMENT_STATUSES, "open"),
+            _OWNER_FIELD,
+            _DUE_FIELD,
+            ("result", "text0"),
+            ("completed_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "supplier_phase_outs",
+        "supplier_phase_out",
+        (
+            _CODE,
+            _SUPPLIER_REF,
+            ("reason", "member", specs.PHASE_OUT_REASONS, None),
+            ("notice_on", "opt_text"),
+            ("last_order_on", "opt_text"),
+            ("replacement_supplier_code", "text0"),
+            ("stock_cover_days", "opt_int"),
+            ("status", "member", specs.PHASE_OUT_STATUSES, "planned"),
+            ("notes", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
