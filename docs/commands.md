@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (518)
+## Commands (527)
 
 | Command | Purpose |
 | --- | --- |
@@ -545,6 +545,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `supplier-dev phase-out-start --code --supplier --reason [--notice-on] [--last-order-on] [--replacement] [--stock-cover-days] [--notes]` | Start phasing a supplier out |
 | `supplier-dev phase-out-set-status CODE STATUS [--as-of]` | Move a phase-out |
 | `supplier-dev report [--as-of]` | Supplier development report |
+| `planning profile-set --code --part --charge-kg [--yield-pct] [--cores-per-casting]` | Set a part charge profile |
+| `planning profile-line --code --part --material-kind --share-pct` | Set a material share on a profile |
+| `planning profile-list` | List charge profiles |
+| `planning profile-show PART` | Show one charge profile |
+| `planning mrp-run --code [--horizon-days] [--as-of] [--notes]` | Explode open orders into requirements |
+| `planning run-list [--status]` | List MRP runs |
+| `planning run-show CODE` | Show an MRP run with requirements |
+| `planning run-set-status CODE STATUS` | Firm or cancel a draft MRP run |
+| `planning shortages [--run]` | Shortages from a run or latest firmed |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
