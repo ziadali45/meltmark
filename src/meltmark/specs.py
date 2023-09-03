@@ -495,6 +495,14 @@ IMPROVEMENT_STATUSES = ("open", "in_progress", "completed", "cancelled")
 PHASE_OUT_STATUSES = ("planned", "in_progress", "completed", "cancelled")
 PHASE_OUT_REASONS = ("quality", "delivery", "cost", "consolidation", "supplier_exit", "other")
 
+# Production planning: a charge profile per part states the charge
+# mass per good casting, the melt yield and cores per casting, split
+# across charge-material kinds by share. An MRP run explodes open
+# orders inside its horizon against material-lot and core stock;
+# shortages are exact grams and units, never rounded away.
+MRP_RUN_STATUSES = ("draft", "firmed", "cancelled")
+REQUIREMENT_KINDS = ("charge_material", "core")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
