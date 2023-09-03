@@ -8,12 +8,20 @@ exact grams and units with a suggested order quantity. Orders whose
 part has no profile are reported as unplanned, never silently
 assumed."""
 
+from datetime import timedelta
 from typing import Any
 
-from meltmark import specs
+from meltmark import core_inventory, specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store
-from meltmark.units import clean_code, clean_text, require_non_negative, require_positive
+from meltmark.store import Store, utc_now
+from meltmark.units import (
+    clean_code,
+    clean_text,
+    parse_date,
+    require_non_negative,
+    require_positive,
+    split_largest_remainder,
+)
 
 
 def set_profile(
@@ -185,3 +193,143 @@ def shortage_report(store: Store, run_code: str | None = None) -> dict[str, Any]
             for r in run["shortages"]
         ],
     }
+
+
+def _open_orders(store: Store, horizon_end: str) -> list[dict[str, Any]]:
+    return store.rows(
+        "SELECT code, part_number, quantity, casting_weight_g, due_date, status "
+        "FROM orders WHERE status IN ('confirmed', 'in_production') "
+        "AND (due_date IS NULL OR due_date <= ?) ORDER BY due_date IS NULL, due_date, code",
+        (horizon_end,),
+    )
+
+
+def run_mrp(
+    store: Store,
+    actor: str | None,
+    code: str,
+    horizon_days: int = 30,
+    as_of: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Explode open orders due inside the horizon. Charge per casting
+    is grossed up by melt yield, split across material kinds by
+    profile share with largest-remainder so grams sum exactly, then
+    netted against material-lot stock. Cores net against core stock.
+    The run and its requirement lines land in one transaction."""
+    require_positive(horizon_days, "planning horizon")
+    start = parse_date(as_of, "as of") if as_of else parse_date(utc_now()[:10], "today")
+    horizon_end = (start + timedelta(days=horizon_days)).isoformat()
+    cleaned = clean_code(code, "mrp run code")
+    with store.audited(actor, "run", "mrp_run", cleaned) as entry:
+        run_id = store.insert_audited_row(
+            entry,
+            "mrp_runs",
+            {
+                "code": cleaned,
+                "horizon_days": horizon_days,
+                "run_on": start.isoformat(),
+                "notes": notes.strip(),
+            },
+            "mrp run",
+            cleaned,
+        )
+        charge_required: dict[str, int] = {}
+        core_required: dict[str, int] = {}
+        need_by: dict[tuple[str, str], str | None] = {}
+        unplanned: list[str] = []
+        for order in _open_orders(store, horizon_end):
+            profile_row = store.one(
+                "SELECT * FROM charge_profiles WHERE part_number = ?", (order["part_number"],)
+            )
+            if profile_row is None:
+                unplanned.append(order["code"])
+                continue
+            profile = get_profile(store, order["part_number"])
+            castings = int(order["quantity"])
+            gross_g = (
+                castings * int(profile["charge_g_per_casting"]) * 10_000 // int(profile["yield_bp"])
+            )
+            shares = [int(line["share_bp"]) for line in profile["lines"]]
+            if shares and sum(shares) == 10_000:
+                parts = split_largest_remainder(gross_g, shares)
+                for line, grams in zip(profile["lines"], parts, strict=True):
+                    kind = line["material_kind"]
+                    charge_required[kind] = charge_required.get(kind, 0) + grams
+                    key = ("charge_material", kind)
+                    if order["due_date"] and (
+                        need_by.get(key) is None or order["due_date"] < str(need_by[key])
+                    ):
+                        need_by[key] = order["due_date"]
+            cores = castings * int(profile["cores_per_casting"])
+            if cores:
+                part = order["part_number"]
+                core_required[part] = core_required.get(part, 0) + cores
+                key = ("core", part)
+                if order["due_date"] and (
+                    need_by.get(key) is None or order["due_date"] < str(need_by[key])
+                ):
+                    need_by[key] = order["due_date"]
+        entry.detail = (
+            f"horizon_days={horizon_days} materials={len(charge_required)} "
+            f"core_parts={len(core_required)} unplanned={len(unplanned)}"
+        )
+        sequence = 0
+        for kind, required in sorted(charge_required.items()):
+            sequence += 1
+            on_hand = int(
+                store.aggregate(
+                    "SELECT COALESCE(SUM(remaining_g), 0) AS grams FROM material_lots "
+                    "WHERE kind = ?",
+                    (kind,),
+                )["grams"]
+            )
+            shortage = max(required - on_hand, 0)
+            reorder = int(
+                store.aggregate(
+                    "SELECT COALESCE(MAX(reorder_g), 0) AS grams FROM material_lots WHERE kind = ?",
+                    (kind,),
+                )["grams"]
+            )
+            suggested = shortage + reorder if shortage else 0
+            store.insert_audited_row(
+                entry,
+                "mrp_requirements",
+                {
+                    "code": f"{cleaned}-M{sequence}",
+                    "run_id": run_id,
+                    "kind": "charge_material",
+                    "item_code": kind,
+                    "required_qty": required,
+                    "on_hand_qty": on_hand,
+                    "shortage_qty": shortage,
+                    "suggested_qty": suggested,
+                    "need_by_on": need_by.get(("charge_material", kind)),
+                },
+                "mrp requirement",
+                f"{cleaned}-M{sequence}",
+            )
+        for part, required in sorted(core_required.items()):
+            sequence += 1
+            on_hand = int(core_inventory.inventory_for_part(store, part)["on_hand"])
+            shortage = max(required - on_hand, 0)
+            store.insert_audited_row(
+                entry,
+                "mrp_requirements",
+                {
+                    "code": f"{cleaned}-C{sequence}",
+                    "run_id": run_id,
+                    "kind": "core",
+                    "item_code": part,
+                    "required_qty": required,
+                    "on_hand_qty": on_hand,
+                    "shortage_qty": shortage,
+                    "suggested_qty": shortage,
+                    "need_by_on": need_by.get(("core", part)),
+                },
+                "mrp requirement",
+                f"{cleaned}-C{sequence}",
+            )
+    result = get_run(store, cleaned)
+    result["unplanned_orders"] = unplanned
+    return result
