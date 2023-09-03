@@ -1752,4 +1752,38 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_phase_out_supplier ON supplier_phase_outs (supplier_id, status);
         """,
     ),
+    (
+        48,
+        """
+        CREATE TABLE charge_profiles (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            part_number TEXT NOT NULL UNIQUE,
+            charge_g_per_casting INTEGER NOT NULL,
+            yield_bp INTEGER NOT NULL DEFAULT 10000,
+            cores_per_casting INTEGER NOT NULL DEFAULT 0,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE charge_profile_lines (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            profile_id INTEGER NOT NULL REFERENCES charge_profiles(id),
+            material_kind TEXT NOT NULL, share_bp INTEGER NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (profile_id, material_kind));
+        CREATE TABLE mrp_runs (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            horizon_days INTEGER NOT NULL, run_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE mrp_requirements (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            run_id INTEGER NOT NULL REFERENCES mrp_runs(id),
+            kind TEXT NOT NULL, item_code TEXT NOT NULL,
+            required_qty INTEGER NOT NULL, on_hand_qty INTEGER NOT NULL,
+            shortage_qty INTEGER NOT NULL, suggested_qty INTEGER NOT NULL,
+            need_by_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_mrp_requirements_run ON mrp_requirements (run_id, kind);
+        CREATE INDEX idx_charge_lines_profile ON charge_profile_lines (profile_id);
+        """,
+    ),
 )
