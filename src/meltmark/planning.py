@@ -123,3 +123,65 @@ def set_profile_line(
                 cleaned,
             )
     return get_profile(store, part_number)
+
+
+def get_run(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code("SELECT * FROM mrp_runs WHERE code = ?", code, "mrp run", "mrp run code")
+    row["requirements"] = store.rows(
+        "SELECT * FROM mrp_requirements WHERE run_id = ? ORDER BY kind, item_code",
+        (row["id"],),
+    )
+    row["shortages"] = [r for r in row["requirements"] if int(r["shortage_qty"]) > 0]
+    return row
+
+
+def list_runs(store: Store, status: str | None = None) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        "SELECT * FROM mrp_runs",
+        [specs.member_filter("status = ?", status, specs.MRP_RUN_STATUSES, "status")],
+        "run_on DESC, code",
+    )
+    return [get_run(store, row["code"]) for row in rows]
+
+
+def set_run_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    wanted = specs.check_member(status, specs.MRP_RUN_STATUSES, "mrp run status")
+    with store.audited(actor, "set_status", "mrp_run", code) as entry:
+        row = get_run(store, code)
+        entry.code = row["code"]
+        entry.detail = f"status={wanted} shortages={len(row['shortages'])}"
+        if row["status"] != "draft":
+            raise ConflictError(f"mrp run {row['code']} is {row['status']}; only draft moves")
+        if wanted == "draft":
+            raise ConflictError(f"mrp run {row['code']} is already draft")
+        store.conn.execute("UPDATE mrp_runs SET status = ? WHERE id = ?", (wanted, row["id"]))
+    return get_run(store, code)
+
+
+def shortage_report(store: Store, run_code: str | None = None) -> dict[str, Any]:
+    """Shortages from one run, or the latest firmed run when none is
+    named; no firmed run is an honest empty answer."""
+    if run_code:
+        run = get_run(store, run_code)
+    else:
+        latest = store.one(
+            "SELECT code FROM mrp_runs WHERE status = 'firmed' "
+            "ORDER BY run_on DESC, id DESC LIMIT 1"
+        )
+        if latest is None:
+            return {"run_code": None, "shortages": [], "suggested_orders": []}
+        run = get_run(store, latest["code"])
+    return {
+        "run_code": run["code"],
+        "status": run["status"],
+        "shortages": run["shortages"],
+        "suggested_orders": [
+            {
+                "kind": r["kind"],
+                "item_code": r["item_code"],
+                "suggested_qty": int(r["suggested_qty"]),
+                "need_by_on": r["need_by_on"],
+            }
+            for r in run["shortages"]
+        ],
+    }
