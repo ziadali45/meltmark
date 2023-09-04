@@ -238,3 +238,58 @@ SUPPLIER_DEV_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+PLANNING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "charge_profiles",
+        "charge_profile",
+        (
+            _CODE,
+            _PART,
+            ("charge_g_per_casting", "int"),
+            ("yield_bp", "int"),
+            ("cores_per_casting", "int0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "charge_profile_lines",
+        "charge_profile_line",
+        (
+            _CODE,
+            ("profile_id", "ref", "charge_profile", "profile_code"),
+            ("material_kind", "member", specs.MATERIAL_KINDS, None),
+            ("share_bp", "int"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "mrp_runs",
+        "mrp_run",
+        (
+            _CODE,
+            ("horizon_days", "int"),
+            ("run_on", "text"),
+            ("status", "member", specs.MRP_RUN_STATUSES, "draft"),
+            ("notes", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "mrp_requirements",
+        "mrp_requirement",
+        (
+            _CODE,
+            ("run_id", "ref", "mrp_run", "run_code"),
+            ("kind", "member", specs.REQUIREMENT_KINDS, None),
+            ("item_code", "text"),
+            ("required_qty", "int"),
+            ("on_hand_qty", "int"),
+            ("shortage_qty", "int"),
+            ("suggested_qty", "int"),
+            ("need_by_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+)

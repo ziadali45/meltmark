@@ -164,6 +164,10 @@ TABLES = {
     "supplier_visit": "supplier_visits",
     "supplier_improvement_project": "supplier_improvement_projects",
     "supplier_phase_out": "supplier_phase_outs",
+    "charge_profile": "charge_profiles",
+    "charge_profile_line": "charge_profile_lines",
+    "mrp_run": "mrp_runs",
+    "mrp_requirement": "mrp_requirements",
 }
 
 
