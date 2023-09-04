@@ -105,3 +105,27 @@ def supplier_dev_sections(store: Store) -> dict[str, Any]:
             "ORDER BY x.code"
         ),
     }
+
+
+def planning_sections(store: Store) -> dict[str, Any]:
+    return {
+        "charge_profiles": store.rows(
+            "SELECT code, part_number, charge_g_per_casting, yield_bp, "
+            "cores_per_casting, actor, created_at FROM charge_profiles ORDER BY code"
+        ),
+        "charge_profile_lines": store.rows(
+            "SELECT l.code, p.code AS profile_code, l.material_kind, l.share_bp, "
+            "l.actor, l.created_at FROM charge_profile_lines l "
+            "JOIN charge_profiles p ON p.id = l.profile_id ORDER BY l.code"
+        ),
+        "mrp_runs": store.rows(
+            "SELECT code, horizon_days, run_on, status, notes, actor, created_at "
+            "FROM mrp_runs ORDER BY code"
+        ),
+        "mrp_requirements": store.rows(
+            "SELECT r.code, m.code AS run_code, r.kind, r.item_code, r.required_qty, "
+            "r.on_hand_qty, r.shortage_qty, r.suggested_qty, r.need_by_on, "
+            "r.actor, r.created_at FROM mrp_requirements r "
+            "JOIN mrp_runs m ON m.id = r.run_id ORDER BY r.code"
+        ),
+    }
