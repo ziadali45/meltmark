@@ -26,6 +26,7 @@ from meltmark.importing_depth import (
 from meltmark.importing_launch import (
     APQP_SECTIONS,
     ENERGY_MGMT_SECTIONS,
+    PLANNING_SECTIONS,
     QUALITY_COST_SECTIONS,
     SUPPLIER_DEV_SECTIONS,
 )
@@ -333,6 +334,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *QUALITY_COST_SECTIONS,
     *ENERGY_MGMT_SECTIONS,
     *SUPPLIER_DEV_SECTIONS,
+    *PLANNING_SECTIONS,
 )
 
 
