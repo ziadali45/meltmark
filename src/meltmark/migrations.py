@@ -1786,4 +1786,45 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_charge_lines_profile ON charge_profile_lines (profile_id);
         """,
     ),
+    (
+        49,
+        """
+        CREATE TABLE capacity_resources (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            resource_kind TEXT NOT NULL, asset_code TEXT NOT NULL DEFAULT '',
+            hours_per_day INTEGER NOT NULL, days_per_week INTEGER NOT NULL,
+            efficiency_bp INTEGER NOT NULL DEFAULT 10000,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE part_routings (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            part_number TEXT NOT NULL, resource_kind TEXT NOT NULL,
+            minutes_per_casting INTEGER NOT NULL,
+            setup_minutes INTEGER NOT NULL DEFAULT 0,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (part_number, resource_kind));
+        CREATE TABLE capacity_scenarios (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL, horizon_days INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE capacity_demands (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            scenario_id INTEGER NOT NULL REFERENCES capacity_scenarios(id),
+            part_number TEXT NOT NULL, quantity INTEGER NOT NULL,
+            due_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE capacity_evaluations (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            scenario_id INTEGER NOT NULL REFERENCES capacity_scenarios(id),
+            resource_kind TEXT NOT NULL,
+            required_minutes INTEGER NOT NULL,
+            available_minutes INTEGER NOT NULL,
+            utilisation_bp INTEGER NOT NULL,
+            evaluated_on TEXT NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_capacity_demands_scenario ON capacity_demands (scenario_id);
+        CREATE INDEX idx_capacity_eval_scenario ON capacity_evaluations (scenario_id);
+        CREATE INDEX idx_routings_part ON part_routings (part_number);
+        """,
+    ),
 )
