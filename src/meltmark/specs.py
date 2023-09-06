@@ -503,6 +503,14 @@ PHASE_OUT_REASONS = ("quality", "delivery", "cost", "consolidation", "supplier_e
 MRP_RUN_STATUSES = ("draft", "firmed", "cancelled")
 REQUIREMENT_KINDS = ("charge_material", "core")
 
+# Capacity simulation: routings state minutes per casting by resource
+# kind; resource calendars state hours, working days and efficiency.
+# A scenario is a named demand set over a horizon; evaluating it
+# snapshots required against available minutes per resource and names
+# the bottleneck. Scenarios clone with a demand scale for what-if.
+RESOURCE_KINDS = ("melting", "molding", "core_making", "finishing", "inspection", "heat_treatment")
+SCENARIO_STATUSES = ("draft", "evaluated", "archived")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
