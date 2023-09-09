@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store
+from meltmark.store import Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
@@ -194,3 +194,137 @@ def add_demand(
             code,
         )
     return get_scenario(store, scenario_code)
+
+
+def _available_minutes(store: Store, horizon_days: int) -> dict[str, int]:
+    available: dict[str, int] = {}
+    for resource in list_resources(store):
+        working_days = horizon_days * int(resource["days_per_week"]) // 7
+        minutes = (
+            working_days
+            * int(resource["hours_per_day"])
+            * 60
+            * int(resource["efficiency_bp"])
+            // 10_000
+        )
+        kind = resource["resource_kind"]
+        available[kind] = available.get(kind, 0) + minutes
+    return available
+
+
+def evaluate_scenario(
+    store: Store, actor: str | None, code: str, as_of: str | None = None
+) -> dict[str, Any]:
+    """Snapshot required vs available minutes per resource kind.
+    Required counts routing minutes plus one setup per demand line.
+    Re-evaluating replaces the snapshot; the audit trail keeps both
+    events. Unrouted demand parts are named, not costed at zero."""
+    evaluated_on = parse_date(as_of, "as of").isoformat() if as_of else utc_now()[:10]
+    with store.audited(actor, "evaluate", "capacity_scenario", code) as entry:
+        scenario = get_scenario(store, code)
+        entry.code = scenario["code"]
+        if scenario["status"] == "archived":
+            raise ConflictError(f"scenario {scenario['code']} is archived")
+        required: dict[str, int] = {}
+        unrouted: list[str] = []
+        for demand in scenario["demands"]:
+            lines = store.rows(
+                "SELECT * FROM part_routings WHERE part_number = ?",
+                (demand["part_number"],),
+            )
+            if not lines:
+                unrouted.append(demand["part_number"])
+                continue
+            for line in lines:
+                kind = line["resource_kind"]
+                required[kind] = required.get(kind, 0) + (
+                    int(demand["quantity"]) * int(line["minutes_per_casting"])
+                    + int(line["setup_minutes"])
+                )
+        available = _available_minutes(store, int(scenario["horizon_days"]))
+        store.conn.execute(
+            "DELETE FROM capacity_evaluations WHERE scenario_id = ?", (scenario["id"],)
+        )
+        bottleneck = ""
+        worst_bp = -1
+        for kind in sorted(set(required) | set(available)):
+            req = required.get(kind, 0)
+            avail = available.get(kind, 0)
+            utilisation = req * 10_000 // avail if avail else (10_000 if req else 0)
+            if utilisation > worst_bp:
+                worst_bp = utilisation
+                bottleneck = kind
+            store.insert_audited_row(
+                entry,
+                "capacity_evaluations",
+                {
+                    "code": f"{scenario['code']}-{kind}",
+                    "scenario_id": scenario["id"],
+                    "resource_kind": kind,
+                    "required_minutes": req,
+                    "available_minutes": avail,
+                    "utilisation_bp": utilisation,
+                    "evaluated_on": evaluated_on,
+                },
+                "capacity evaluation",
+                f"{scenario['code']}-{kind}",
+            )
+        store.conn.execute(
+            "UPDATE capacity_scenarios SET status = 'evaluated' WHERE id = ?",
+            (scenario["id"],),
+        )
+        entry.detail = f"bottleneck={bottleneck} utilisation_bp={worst_bp}"
+    result = get_scenario(store, code)
+    result["bottleneck"] = bottleneck
+    result["feasible"] = worst_bp <= 10_000 and not unrouted
+    result["unrouted_parts"] = sorted(set(unrouted))
+    result["overload_minutes"] = sum(
+        max(int(e["required_minutes"]) - int(e["available_minutes"]), 0)
+        for e in result["evaluations"]
+    )
+    return result
+
+
+def clone_scenario(
+    store: Store, actor: str | None, source_code: str, new_code: str, scale_bp: int = 10_000
+) -> dict[str, Any]:
+    """What-if copy: same horizon, demand quantities scaled by basis
+    points with a floor of one casting per line."""
+    if not 1 <= scale_bp <= 100_000:
+        raise ValidationError(f"demand scale must be 1..100000 bp, got {scale_bp}")
+    source = get_scenario(store, source_code)
+    create_scenario(store, actor, new_code, f"{source['name']} (scaled)", source["horizon_days"])
+    for index, demand in enumerate(source["demands"], start=1):
+        quantity = max(int(demand["quantity"]) * scale_bp // 10_000, 1)
+        add_demand(
+            store,
+            actor,
+            f"{new_code}-D{index}",
+            new_code,
+            demand["part_number"],
+            quantity,
+            demand["due_on"],
+        )
+    return get_scenario(store, new_code)
+
+
+def list_scenarios(store: Store, status: str | None = None) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        "SELECT * FROM capacity_scenarios",
+        [specs.member_filter("status = ?", status, specs.SCENARIO_STATUSES, "status")],
+        "code",
+    )
+    return [get_scenario(store, row["code"]) for row in rows]
+
+
+def archive_scenario(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    with store.audited(actor, "archive", "capacity_scenario", code) as entry:
+        scenario = get_scenario(store, code)
+        entry.code = scenario["code"]
+        if scenario["status"] == "archived":
+            raise ConflictError(f"scenario {scenario['code']} is already archived")
+        store.conn.execute(
+            "UPDATE capacity_scenarios SET status = 'archived' WHERE id = ?",
+            (scenario["id"],),
+        )
+    return get_scenario(store, code)
