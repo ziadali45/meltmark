@@ -15,6 +15,7 @@ from meltmark.store import Store
 from meltmark.units import (
     clean_code,
     clean_text,
+    parse_date,
     require_non_negative,
     require_positive,
 )
@@ -127,3 +128,69 @@ def get_routing(store: Store, part_number: str) -> dict[str, Any]:
         "lines": lines,
         "total_minutes_per_casting": sum(int(line["minutes_per_casting"]) for line in lines),
     }
+
+
+def create_scenario(
+    store: Store, actor: str | None, code: str, name: str, horizon_days: int
+) -> dict[str, Any]:
+    require_positive(horizon_days, "scenario horizon")
+    cleaned = clean_code(code, "scenario code")
+    store.insert_audited(
+        actor,
+        "capacity_scenario",
+        cleaned,
+        f"horizon_days={horizon_days}",
+        "capacity_scenarios",
+        {"code": cleaned, "name": clean_text(name, "scenario name"), "horizon_days": horizon_days},
+        "capacity scenario",
+    )
+    return get_scenario(store, cleaned)
+
+
+def get_scenario(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT * FROM capacity_scenarios WHERE code = ?", code, "capacity scenario",
+        "scenario code",
+    )  # fmt: skip
+    row["demands"] = store.rows(
+        "SELECT * FROM capacity_demands WHERE scenario_id = ? ORDER BY due_on, code",
+        (row["id"],),
+    )
+    row["evaluations"] = store.rows(
+        "SELECT * FROM capacity_evaluations WHERE scenario_id = ? "
+        "ORDER BY utilisation_bp DESC, resource_kind",
+        (row["id"],),
+    )
+    return row
+
+
+def add_demand(
+    store: Store,
+    actor: str | None,
+    code: str,
+    scenario_code: str,
+    part_number: str,
+    quantity: int,
+    due_on: str | None = None,
+) -> dict[str, Any]:
+    require_positive(quantity, "demand quantity")
+    due = parse_date(due_on, "due date").isoformat() if due_on else None
+    with store.audited(actor, "create", "capacity_demand", code) as entry:
+        scenario = get_scenario(store, scenario_code)
+        if scenario["status"] == "archived":
+            raise ConflictError(f"scenario {scenario['code']} is archived")
+        entry.detail = f"scenario={scenario['code']} part={part_number} qty={quantity}"
+        store.insert_audited_row(
+            entry,
+            "capacity_demands",
+            {
+                "code": clean_code(code, "demand code"),
+                "scenario_id": scenario["id"],
+                "part_number": clean_text(part_number, "part number"),
+                "quantity": quantity,
+                "due_on": due,
+            },
+            "capacity demand",
+            code,
+        )
+    return get_scenario(store, scenario_code)
