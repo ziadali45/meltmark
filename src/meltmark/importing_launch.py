@@ -293,3 +293,69 @@ PLANNING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+CAPACITY_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "capacity_resources",
+        "capacity_resource",
+        (
+            _CODE,
+            ("resource_kind", "member", specs.RESOURCE_KINDS, None),
+            ("asset_code", "text0"),
+            ("hours_per_day", "int"),
+            ("days_per_week", "int"),
+            ("efficiency_bp", "int"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "part_routings",
+        "part_routing",
+        (
+            _CODE,
+            _PART,
+            ("resource_kind", "member", specs.RESOURCE_KINDS, None),
+            ("minutes_per_casting", "int"),
+            ("setup_minutes", "int0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "capacity_scenarios",
+        "capacity_scenario",
+        (
+            _CODE,
+            ("name", "text"),
+            ("horizon_days", "int"),
+            ("status", "member", specs.SCENARIO_STATUSES, "draft"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "capacity_demands",
+        "capacity_demand",
+        (
+            _CODE,
+            ("scenario_id", "ref", "capacity_scenario", "scenario_code"),
+            _PART,
+            ("quantity", "int"),
+            ("due_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "capacity_evaluations",
+        "capacity_evaluation",
+        (
+            _CODE,
+            ("scenario_id", "ref", "capacity_scenario", "scenario_code"),
+            ("resource_kind", "member", specs.RESOURCE_KINDS, None),
+            ("required_minutes", "int"),
+            ("available_minutes", "int"),
+            ("utilisation_bp", "int"),
+            ("evaluated_on", "text"),
+            _ACTOR,
+        ),
+    ),
+)
