@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (527)
+## Commands (538)
 
 | Command | Purpose |
 | --- | --- |
@@ -554,6 +554,17 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `planning run-show CODE` | Show an MRP run with requirements |
 | `planning run-set-status CODE STATUS` | Firm or cancel a draft MRP run |
 | `planning shortages [--run]` | Shortages from a run or latest firmed |
+| `capacity resource-set --code --kind --hours-per-day --days-per-week [--asset] [--efficiency-pct]` | Set a resource calendar |
+| `capacity resource-list [--kind]` | List resource calendars |
+| `capacity routing-set --code --part --kind --minutes [--setup-minutes]` | Set routing minutes for a part |
+| `capacity routing-show PART` | Show a part routing |
+| `capacity scenario-create --code --name --horizon-days` | Create a capacity scenario |
+| `capacity demand-add --code --scenario --part --quantity [--due]` | Add demand to a scenario |
+| `capacity scenario-list [--status]` | List capacity scenarios |
+| `capacity scenario-show CODE` | Show a scenario with evaluation |
+| `capacity scenario-evaluate CODE [--as-of]` | Evaluate required vs available |
+| `capacity scenario-clone CODE --new-code [--scale-pct]` | Clone a scenario with scaled demand |
+| `capacity scenario-archive CODE` | Archive a scenario |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
