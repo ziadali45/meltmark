@@ -168,6 +168,11 @@ TABLES = {
     "charge_profile_line": "charge_profile_lines",
     "mrp_run": "mrp_runs",
     "mrp_requirement": "mrp_requirements",
+    "capacity_resource": "capacity_resources",
+    "part_routing": "part_routings",
+    "capacity_scenario": "capacity_scenarios",
+    "capacity_demand": "capacity_demands",
+    "capacity_evaluation": "capacity_evaluations",
 }
 
 
