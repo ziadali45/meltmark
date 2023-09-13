@@ -511,6 +511,14 @@ REQUIREMENT_KINDS = ("charge_material", "core")
 RESOURCE_KINDS = ("melting", "molding", "core_making", "finishing", "inspection", "heat_treatment")
 SCENARIO_STATUSES = ("draft", "evaluated", "archived")
 
+# Customer scorecards: one card per customer per month, weighted
+# metric scores in basis points. Weights must sum to the whole before
+# publishing; the weighted score maps to a letter grade. Actions from
+# a published card are tracked to closure.
+SCORECARD_METRICS = ("delivery", "quality", "price", "service", "responsiveness")
+SCORECARD_STATUSES = ("draft", "published")
+SCORECARD_ACTION_STATUSES = ("open", "done", "waived")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",

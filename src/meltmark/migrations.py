@@ -1827,4 +1827,34 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_routings_part ON part_routings (part_number);
         """,
     ),
+    (
+        50,
+        """
+        CREATE TABLE customer_scorecards (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            period TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            published_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (customer_id, period));
+        CREATE TABLE scorecard_metrics (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            scorecard_id INTEGER NOT NULL REFERENCES customer_scorecards(id),
+            metric_kind TEXT NOT NULL, score_bp INTEGER NOT NULL,
+            weight_bp INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (scorecard_id, metric_kind));
+        CREATE TABLE scorecard_actions (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            scorecard_id INTEGER NOT NULL REFERENCES customer_scorecards(id),
+            description TEXT NOT NULL, owner TEXT NOT NULL DEFAULT '',
+            due_on TEXT, status TEXT NOT NULL DEFAULT 'open',
+            evidence TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_scorecards_customer ON customer_scorecards (customer_id, period);
+        CREATE INDEX idx_scorecard_metrics_card ON scorecard_metrics (scorecard_id);
+        CREATE INDEX idx_scorecard_actions_card ON scorecard_actions (scorecard_id, status);
+        """,
+    ),
 )
