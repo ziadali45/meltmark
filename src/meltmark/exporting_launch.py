@@ -129,3 +129,31 @@ def planning_sections(store: Store) -> dict[str, Any]:
             "JOIN mrp_runs m ON m.id = r.run_id ORDER BY r.code"
         ),
     }
+
+
+def capacity_sections(store: Store) -> dict[str, Any]:
+    return {
+        "capacity_resources": store.rows(
+            "SELECT code, resource_kind, asset_code, hours_per_day, days_per_week, "
+            "efficiency_bp, actor, created_at FROM capacity_resources ORDER BY code"
+        ),
+        "part_routings": store.rows(
+            "SELECT code, part_number, resource_kind, minutes_per_casting, "
+            "setup_minutes, actor, created_at FROM part_routings ORDER BY code"
+        ),
+        "capacity_scenarios": store.rows(
+            "SELECT code, name, horizon_days, status, actor, created_at "
+            "FROM capacity_scenarios ORDER BY code"
+        ),
+        "capacity_demands": store.rows(
+            "SELECT d.code, s.code AS scenario_code, d.part_number, d.quantity, "
+            "d.due_on, d.actor, d.created_at FROM capacity_demands d "
+            "JOIN capacity_scenarios s ON s.id = d.scenario_id ORDER BY d.code"
+        ),
+        "capacity_evaluations": store.rows(
+            "SELECT e.code, s.code AS scenario_code, e.resource_kind, "
+            "e.required_minutes, e.available_minutes, e.utilisation_bp, "
+            "e.evaluated_on, e.actor, e.created_at FROM capacity_evaluations e "
+            "JOIN capacity_scenarios s ON s.id = e.scenario_id ORDER BY e.code"
+        ),
+    }
