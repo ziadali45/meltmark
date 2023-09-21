@@ -173,6 +173,9 @@ TABLES = {
     "capacity_scenario": "capacity_scenarios",
     "capacity_demand": "capacity_demands",
     "capacity_evaluation": "capacity_evaluations",
+    "customer_scorecard": "customer_scorecards",
+    "scorecard_metric": "scorecard_metrics",
+    "scorecard_action": "scorecard_actions",
 }
 
 

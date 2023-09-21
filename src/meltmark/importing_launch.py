@@ -359,3 +359,46 @@ CAPACITY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+SCORECARD_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "customer_scorecards",
+        "customer_scorecard",
+        (
+            _CODE,
+            ("customer_id", "ref", "customer", "customer_code"),
+            ("period", "text"),
+            ("status", "member", specs.SCORECARD_STATUSES, "draft"),
+            ("published_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "scorecard_metrics",
+        "scorecard_metric",
+        (
+            _CODE,
+            ("scorecard_id", "ref", "customer_scorecard", "scorecard_code"),
+            ("metric_kind", "member", specs.SCORECARD_METRICS, None),
+            ("score_bp", "int"),
+            ("weight_bp", "int"),
+            ("note", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "scorecard_actions",
+        "scorecard_action",
+        (
+            _CODE,
+            ("scorecard_id", "ref", "customer_scorecard", "scorecard_code"),
+            ("description", "text"),
+            ("owner", "text0"),
+            ("due_on", "opt_text"),
+            ("status", "member", specs.SCORECARD_ACTION_STATUSES, "open"),
+            ("evidence", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
