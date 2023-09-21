@@ -157,3 +157,24 @@ def capacity_sections(store: Store) -> dict[str, Any]:
             "JOIN capacity_scenarios s ON s.id = e.scenario_id ORDER BY e.code"
         ),
     }
+
+
+def scorecard_sections(store: Store) -> dict[str, Any]:
+    return {
+        "customer_scorecards": store.rows(
+            "SELECT s.code, c.code AS customer_code, s.period, s.status, "
+            "s.published_on, s.actor, s.created_at FROM customer_scorecards s "
+            "JOIN customers c ON c.id = s.customer_id ORDER BY s.code"
+        ),
+        "scorecard_metrics": store.rows(
+            "SELECT m.code, s.code AS scorecard_code, m.metric_kind, m.score_bp, "
+            "m.weight_bp, m.note, m.actor, m.created_at FROM scorecard_metrics m "
+            "JOIN customer_scorecards s ON s.id = m.scorecard_id ORDER BY m.code"
+        ),
+        "scorecard_actions": store.rows(
+            "SELECT a.code, s.code AS scorecard_code, a.description, a.owner, "
+            "a.due_on, a.status, a.evidence, a.actor, a.created_at "
+            "FROM scorecard_actions a "
+            "JOIN customer_scorecards s ON s.id = a.scorecard_id ORDER BY a.code"
+        ),
+    }
