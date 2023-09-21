@@ -142,3 +142,116 @@ def publish_scorecard(
             (stamp, card["id"]),
         )
     return get_scorecard(store, code)
+
+
+def add_action(
+    store: Store,
+    actor: str | None,
+    code: str,
+    scorecard_code: str,
+    description: str,
+    owner: str = "",
+    due_on: str | None = None,
+) -> dict[str, Any]:
+    due = parse_date(due_on, "due date").isoformat() if due_on else None
+    cleaned = clean_code(code, "scorecard action code")
+    with store.audited(actor, "create", "scorecard_action", cleaned) as entry:
+        card = get_scorecard(store, scorecard_code)
+        entry.detail = f"card={card['code']} owner={owner.strip()}"
+        store.insert_audited_row(
+            entry,
+            "scorecard_actions",
+            {
+                "code": cleaned,
+                "scorecard_id": card["id"],
+                "description": description.strip(),
+                "owner": owner.strip(),
+                "due_on": due,
+            },
+            "scorecard action",
+            cleaned,
+        )
+    return get_scorecard(store, scorecard_code)
+
+
+def close_action(
+    store: Store, actor: str | None, code: str, status: str, evidence: str = ""
+) -> dict[str, Any]:
+    wanted = specs.check_member(status, specs.SCORECARD_ACTION_STATUSES, "action status")
+    if wanted == "open":
+        raise ConflictError("closing an action needs done or waived")
+    if wanted == "done" and not evidence.strip():
+        raise ConflictError("a done scorecard action needs evidence")
+    with store.audited(actor, "close", "scorecard_action", code) as entry:
+        row = store.by_code(
+            "SELECT a.*, s.code AS scorecard_code FROM scorecard_actions a "
+            "JOIN customer_scorecards s ON s.id = a.scorecard_id WHERE a.code = ?",
+            code, "scorecard action", "scorecard action code",
+        )  # fmt: skip
+        entry.code = row["code"]
+        if row["status"] != "open":
+            raise ConflictError(f"scorecard action {row['code']} is {row['status']}")
+        store.conn.execute(
+            "UPDATE scorecard_actions SET status = ?, evidence = ? WHERE id = ?",
+            (wanted, evidence.strip(), row["id"]),
+        )
+    return get_scorecard(store, row["scorecard_code"])
+
+
+def list_scorecards(
+    store: Store, customer_code: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
+    customer_id = customers.get_customer(store, customer_code)["id"] if customer_code else None
+    rows = store.filtered(
+        "SELECT s.code FROM customer_scorecards s",
+        [
+            ("s.customer_id = ?", customer_id),
+            specs.member_filter("s.status = ?", status, specs.SCORECARD_STATUSES, "status"),
+        ],
+        "s.period DESC, s.code",
+    )
+    return [get_scorecard(store, row["code"]) for row in rows]
+
+
+def customer_trend(store: Store, customer_code: str) -> dict[str, Any]:
+    cards = [c for c in list_scorecards(store, customer_code) if c["status"] == "published"]
+    cards.sort(key=lambda c: c["period"])
+    series = [
+        {"period": c["period"], "weighted_score_bp": c["weighted_score_bp"], "grade": c["grade"]}
+        for c in cards
+    ]
+    delta = None
+    if len(series) >= 2:
+        delta = int(series[-1]["weighted_score_bp"]) - int(series[-2]["weighted_score_bp"])
+    return {"customer_code": customer_code, "series": series, "latest_delta_bp": delta}
+
+
+def scorecard_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    today = parse_date(as_of, "as of").isoformat() if as_of else utc_now()[:10]
+    published = list_scorecards(store, status="published")
+    latest: dict[str, dict[str, Any]] = {}
+    for card in published:
+        current = latest.get(card["customer_code"])
+        if current is None or card["period"] > current["period"]:
+            latest[card["customer_code"]] = card
+    overdue = store.rows(
+        "SELECT a.*, s.code AS scorecard_code FROM scorecard_actions a "
+        "JOIN customer_scorecards s ON s.id = a.scorecard_id "
+        "WHERE a.status = 'open' AND a.due_on IS NOT NULL AND a.due_on < ? "
+        "ORDER BY a.due_on, a.code",
+        (today,),
+    )
+    return {
+        "as_of": today,
+        "latest_by_customer": [
+            {
+                "customer_code": card["customer_code"],
+                "period": card["period"],
+                "weighted_score_bp": card["weighted_score_bp"],
+                "grade": card["grade"],
+            }
+            for card in sorted(latest.values(), key=lambda c: int(c["weighted_score_bp"] or 0))
+        ],
+        "draft_cards": len(list_scorecards(store, status="draft")),
+        "overdue_actions": overdue,
+    }
