@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (538)
+## Commands (547)
 
 | Command | Purpose |
 | --- | --- |
@@ -565,6 +565,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `capacity scenario-evaluate CODE [--as-of]` | Evaluate required vs available |
 | `capacity scenario-clone CODE --new-code [--scale-pct]` | Clone a scenario with scaled demand |
 | `capacity scenario-archive CODE` | Archive a scenario |
+| `scorecard create --code --customer --period` | Create a monthly scorecard |
+| `scorecard metric-set --code --card --metric --score-pct --weight-pct [--note]` | Score one metric on a card |
+| `scorecard publish CODE [--published-on]` | Publish a complete scorecard |
+| `scorecard show CODE` | Show a scorecard with grade |
+| `scorecard list [--customer] [--status]` | List scorecards |
+| `scorecard action-add --code --card --description [--owner] [--due]` | Add an improvement action |
+| `scorecard action-close CODE STATUS [--evidence]` | Close an improvement action |
+| `scorecard trend CUSTOMER` | Published score trend for a customer |
+| `scorecard report [--as-of]` | Latest grades and overdue actions |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
