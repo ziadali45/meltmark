@@ -1857,4 +1857,24 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_scorecard_actions_card ON scorecard_actions (scorecard_id, status);
         """,
     ),
+    (
+        51,
+        """
+        CREATE TABLE warranty_claims (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            part_number TEXT NOT NULL, failure_mode TEXT NOT NULL,
+            quantity_claimed INTEGER NOT NULL,
+            quantity_confirmed INTEGER NOT NULL DEFAULT 0,
+            claim_cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'open',
+            heat_code TEXT NOT NULL DEFAULT '',
+            reported_on TEXT NOT NULL, closed_on TEXT,
+            resolution TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_warranty_customer ON warranty_claims (customer_id, status);
+        CREATE INDEX idx_warranty_part ON warranty_claims (part_number, failure_mode);
+        CREATE INDEX idx_warranty_reported ON warranty_claims (reported_on);
+        """,
+    ),
 )
