@@ -519,6 +519,16 @@ SCORECARD_METRICS = ("delivery", "quality", "price", "service", "responsiveness"
 SCORECARD_STATUSES = ("draft", "published")
 SCORECARD_ACTION_STATUSES = ("open", "done", "waived")
 
+# Warranty claims: customer-reported field failures investigated to
+# acceptance or rejection. Confirmed quantity never exceeds claimed;
+# cost lands only on accepted claims. Pareto by failure mode and
+# cost by part/customer drive the analysis.
+WARRANTY_STATUSES = ("open", "investigating", "accepted", "rejected", "closed")
+FAILURE_MODES = (
+    "porosity", "crack", "inclusion", "dimensional", "surface", "leakage",
+    "mechanical", "other",
+)
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
