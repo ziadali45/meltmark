@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (547)
+## Commands (554)
 
 | Command | Purpose |
 | --- | --- |
@@ -574,6 +574,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `scorecard action-close CODE STATUS [--evidence]` | Close an improvement action |
 | `scorecard trend CUSTOMER` | Published score trend for a customer |
 | `scorecard report [--as-of]` | Latest grades and overdue actions |
+| `warranty register --code --customer --part --failure-mode --quantity [--reported-on] [--heat]` | Register a warranty claim |
+| `warranty decide CODE STATUS [--confirmed] [--cost] [--resolution] [--closed-on]` | Move a claim through investigation |
+| `warranty show CODE` | Show one warranty claim |
+| `warranty list [--status] [--customer]` | List warranty claims |
+| `warranty pareto` | Failure-mode pareto of accepted claims |
+| `warranty trend [--months]` | Monthly claim trend |
+| `warranty report [--as-of]` | Warranty totals, pareto and stale claims |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
