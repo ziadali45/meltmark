@@ -178,3 +178,15 @@ def scorecard_sections(store: Store) -> dict[str, Any]:
             "JOIN customer_scorecards s ON s.id = a.scorecard_id ORDER BY a.code"
         ),
     }
+
+
+def warranty_sections(store: Store) -> dict[str, Any]:
+    return {
+        "warranty_claims": store.rows(
+            "SELECT w.code, c.code AS customer_code, w.part_number, w.failure_mode, "
+            "w.quantity_claimed, w.quantity_confirmed, w.claim_cost_cents, w.status, "
+            "w.heat_code, w.reported_on, w.closed_on, w.resolution, w.actor, "
+            "w.created_at FROM warranty_claims w "
+            "JOIN customers c ON c.id = w.customer_id ORDER BY w.code"
+        ),
+    }

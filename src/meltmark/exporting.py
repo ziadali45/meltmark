@@ -20,6 +20,7 @@ from meltmark.exporting_launch import (
     quality_cost_sections,
     scorecard_sections,
     supplier_dev_sections,
+    warranty_sections,
 )
 from meltmark.exporting_operations import material_sections, operation_sections
 from meltmark.exporting_production import production_sections
@@ -154,6 +155,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **planning_sections(store),
         **capacity_sections(store),
         **scorecard_sections(store),
+        **warranty_sections(store),
     }
 
 
