@@ -402,3 +402,26 @@ SCORECARD_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+WARRANTY_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "warranty_claims",
+        "warranty_claim",
+        (
+            _CODE,
+            ("customer_id", "ref", "customer", "customer_code"),
+            _PART,
+            ("failure_mode", "member", specs.FAILURE_MODES, None),
+            ("quantity_claimed", "int"),
+            ("quantity_confirmed", "int0"),
+            ("claim_cost_cents", "int0"),
+            ("status", "member", specs.WARRANTY_STATUSES, "open"),
+            ("heat_code", "text0"),
+            ("reported_on", "text"),
+            ("closed_on", "opt_text"),
+            ("resolution", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
