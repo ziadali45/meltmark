@@ -176,6 +176,7 @@ TABLES = {
     "customer_scorecard": "customer_scorecards",
     "scorecard_metric": "scorecard_metrics",
     "scorecard_action": "scorecard_actions",
+    "warranty_claim": "warranty_claims",
 }
 
 
