@@ -529,6 +529,13 @@ FAILURE_MODES = (
     "mechanical", "other",
 )
 
+# Safe-launch containment: 100% inspection of a part for a customer
+# after a launch or escape, with explicit exit criteria (inspected
+# quantity and defect ceiling). Exit is gated on the recorded
+# inspections, extension needs a reason, escapes are counted apart.
+CONTAINMENT_STATUSES = ("active", "exited", "extended")
+CONTAINMENT_REASONS = ("new_launch", "customer_escape", "process_change", "supplier_issue")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
