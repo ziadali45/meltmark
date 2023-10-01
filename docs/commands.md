@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (554)
+## Commands (561)
 
 | Command | Purpose |
 | --- | --- |
@@ -581,6 +581,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `warranty pareto` | Failure-mode pareto of accepted claims |
 | `warranty trend [--months]` | Monthly claim trend |
 | `warranty report [--as-of]` | Warranty totals, pareto and stale claims |
+| `containment plan-create --code --customer --part --reason --exit-quantity [--exit-defect-pct] [--started-on] [--review-on]` | Open a containment plan |
+| `containment inspect --code --plan --quantity [--defects] [--escapes] [--inspected-on] [--inspector]` | Record a containment inspection |
+| `containment exit CODE [--exited-on]` | Exit containment when criteria are met |
+| `containment extend CODE --reason --review-on` | Extend containment with a reason |
+| `containment show CODE` | Show a containment plan |
+| `containment list [--status]` | List containment plans |
+| `containment report [--as-of]` | Open plans, exit-ready and overdue reviews |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
