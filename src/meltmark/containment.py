@@ -128,3 +128,93 @@ def record_inspection(
             cleaned,
         )
     return get_plan(store, plan_code)
+
+
+def exit_plan(
+    store: Store, actor: str | None, code: str, exited_on: str | None = None
+) -> dict[str, Any]:
+    stamp = parse_date(exited_on, "exited on").isoformat() if exited_on else utc_now()[:10]
+    with store.audited(actor, "exit", "containment_plan", code) as entry:
+        plan = get_plan(store, code)
+        entry.code = plan["code"]
+        if plan["status"] == "exited":
+            raise ConflictError(f"containment plan {plan['code']} has already exited")
+        if plan["escapes_total"]:
+            raise ConflictError(
+                f"containment plan {plan['code']} has {plan['escapes_total']} escapes; "
+                "exit is blocked"
+            )
+        if plan["inspected_total"] < int(plan["exit_quantity"]):
+            raise ConflictError(
+                f"containment plan {plan['code']} inspected {plan['inspected_total']} "
+                f"of {plan['exit_quantity']} required for exit"
+            )
+        if plan["defect_bp"] > int(plan["exit_defect_bp"]):
+            raise ConflictError(
+                f"containment plan {plan['code']} defect rate {plan['defect_bp']} bp "
+                f"is over the {plan['exit_defect_bp']} bp exit ceiling"
+            )
+        entry.detail = f"inspected={plan['inspected_total']} defect_bp={plan['defect_bp']}"
+        store.conn.execute(
+            "UPDATE containment_plans SET status = 'exited', exited_on = ? WHERE id = ?",
+            (stamp, plan["id"]),
+        )
+    return get_plan(store, code)
+
+
+def extend_plan(
+    store: Store, actor: str | None, code: str, reason: str, review_on: str
+) -> dict[str, Any]:
+    if not reason.strip():
+        raise ConflictError("extending containment needs a reason")
+    review = parse_date(review_on, "review on").isoformat()
+    with store.audited(actor, "extend", "containment_plan", code) as entry:
+        plan = get_plan(store, code)
+        entry.code = plan["code"]
+        if plan["status"] == "exited":
+            raise ConflictError(f"containment plan {plan['code']} has exited")
+        entry.detail = f"review_on={review}"
+        store.conn.execute(
+            "UPDATE containment_plans SET status = 'extended', review_on = ?, "
+            "extension_reason = ? WHERE id = ?",
+            (review, reason.strip(), plan["id"]),
+        )
+    return get_plan(store, code)
+
+
+def list_plans(store: Store, status: str | None = None) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        "SELECT code FROM containment_plans",
+        [specs.member_filter("status = ?", status, specs.CONTAINMENT_STATUSES, "status")],
+        "started_on DESC, code",
+    )
+    return [get_plan(store, row["code"]) for row in rows]
+
+
+def containment_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    today = parse_date(as_of, "as of").isoformat() if as_of else utc_now()[:10]
+    plans = list_plans(store)
+    open_plans = [p for p in plans if p["status"] != "exited"]
+    return {
+        "as_of": today,
+        "open_plans": [
+            {
+                "code": p["code"],
+                "customer_code": p["customer_code"],
+                "part_number": p["part_number"],
+                "status": p["status"],
+                "inspected_total": p["inspected_total"],
+                "exit_quantity": p["exit_quantity"],
+                "defect_bp": p["defect_bp"],
+                "escapes_total": p["escapes_total"],
+                "exit_ready": p["exit_ready"],
+                "review_on": p["review_on"],
+            }
+            for p in open_plans
+        ],
+        "exit_ready": [p["code"] for p in open_plans if p["exit_ready"]],
+        "review_overdue": [
+            p["code"] for p in open_plans if p["review_on"] and p["review_on"] < today
+        ],
+        "exited": [p["code"] for p in plans if p["status"] == "exited"],
+    }
