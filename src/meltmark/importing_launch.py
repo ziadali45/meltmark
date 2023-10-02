@@ -425,3 +425,39 @@ WARRANTY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+CONTAINMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "containment_plans",
+        "containment_plan",
+        (
+            _CODE,
+            ("customer_id", "ref", "customer", "customer_code"),
+            _PART,
+            ("reason", "member", specs.CONTAINMENT_REASONS, None),
+            ("status", "member", specs.CONTAINMENT_STATUSES, "active"),
+            ("started_on", "text"),
+            ("review_on", "opt_text"),
+            ("exit_quantity", "int"),
+            ("exit_defect_bp", "int0"),
+            ("exited_on", "opt_text"),
+            ("extension_reason", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "containment_inspections",
+        "containment_inspection",
+        (
+            _CODE,
+            ("plan_id", "ref", "containment_plan", "plan_code"),
+            ("inspected_on", "text"),
+            ("quantity_inspected", "int"),
+            ("defects_found", "int0"),
+            ("escapes", "int0"),
+            ("inspector", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
