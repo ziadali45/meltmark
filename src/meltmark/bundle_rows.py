@@ -177,6 +177,8 @@ TABLES = {
     "scorecard_metric": "scorecard_metrics",
     "scorecard_action": "scorecard_actions",
     "warranty_claim": "warranty_claims",
+    "containment_plan": "containment_plans",
+    "containment_inspection": "containment_inspections",
 }
 
 
