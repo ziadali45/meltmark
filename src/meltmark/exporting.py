@@ -15,6 +15,7 @@ from meltmark.exporting_depth import crew_sections, safety_rma_sections, sand_la
 from meltmark.exporting_launch import (
     apqp_sections,
     capacity_sections,
+    containment_sections,
     energy_mgmt_sections,
     planning_sections,
     quality_cost_sections,
@@ -156,6 +157,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **capacity_sections(store),
         **scorecard_sections(store),
         **warranty_sections(store),
+        **containment_sections(store),
     }
 
 
