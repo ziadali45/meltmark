@@ -190,3 +190,21 @@ def warranty_sections(store: Store) -> dict[str, Any]:
             "JOIN customers c ON c.id = w.customer_id ORDER BY w.code"
         ),
     }
+
+
+def containment_sections(store: Store) -> dict[str, Any]:
+    return {
+        "containment_plans": store.rows(
+            "SELECT p.code, c.code AS customer_code, p.part_number, p.reason, "
+            "p.status, p.started_on, p.review_on, p.exit_quantity, "
+            "p.exit_defect_bp, p.exited_on, p.extension_reason, p.actor, "
+            "p.created_at FROM containment_plans p "
+            "JOIN customers c ON c.id = p.customer_id ORDER BY p.code"
+        ),
+        "containment_inspections": store.rows(
+            "SELECT i.code, p.code AS plan_code, i.inspected_on, "
+            "i.quantity_inspected, i.defects_found, i.escapes, i.inspector, "
+            "i.actor, i.created_at FROM containment_inspections i "
+            "JOIN containment_plans p ON p.id = i.plan_id ORDER BY i.code"
+        ),
+    }
