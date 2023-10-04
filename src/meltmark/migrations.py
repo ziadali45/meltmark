@@ -1903,4 +1903,26 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_containment_insp_plan ON containment_inspections (plan_id);
         """,
     ),
+    (
+        53,
+        """
+        CREATE TABLE shift_records (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            asset_code TEXT NOT NULL, shift_on TEXT NOT NULL,
+            planned_minutes INTEGER NOT NULL,
+            ideal_cycle_seconds INTEGER NOT NULL,
+            total_count INTEGER NOT NULL DEFAULT 0,
+            good_count INTEGER NOT NULL DEFAULT 0,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE downtime_events (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            asset_code TEXT NOT NULL, category TEXT NOT NULL,
+            reason TEXT NOT NULL, started_at TEXT NOT NULL,
+            ended_at TEXT, minutes INTEGER NOT NULL DEFAULT 0,
+            note TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_shift_asset ON shift_records (asset_code, shift_on);
+        CREATE INDEX idx_downtime_asset ON downtime_events (asset_code, started_at);
+        """,
+    ),
 )
