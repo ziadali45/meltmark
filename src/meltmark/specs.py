@@ -536,6 +536,16 @@ FAILURE_MODES = (
 CONTAINMENT_STATUSES = ("active", "exited", "extended")
 CONTAINMENT_REASONS = ("new_launch", "customer_escape", "process_change", "supplier_issue")
 
+# OEE: shift records carry planned minutes, ideal cycle and counts;
+# downtime events carry planned/unplanned stops by reason. OEE is
+# availability x performance x quality in basis points, computed from
+# the recorded numbers only.
+DOWNTIME_CATEGORIES = ("planned", "unplanned")
+DOWNTIME_REASONS = (
+    "breakdown", "changeover", "waiting_material", "waiting_cores",
+    "quality_hold", "no_operator", "planned_maintenance", "other",
+)
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
