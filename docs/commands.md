@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (561)
+## Commands (568)
 
 | Command | Purpose |
 | --- | --- |
@@ -588,6 +588,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `containment show CODE` | Show a containment plan |
 | `containment list [--status]` | List containment plans |
 | `containment report [--as-of]` | Open plans, exit-ready and overdue reviews |
+| `oee shift-record --code --asset --shift-on --planned-minutes --ideal-cycle-seconds [--total] [--good]` | Record a shift for OEE |
+| `oee downtime-record --code --asset --category --reason --started-at [--ended-at] [--minutes] [--note]` | Record a downtime event |
+| `oee downtime-close CODE [--ended-at]` | Close an open downtime event |
+| `oee shift-show CODE` | Show OEE for one shift |
+| `oee shift-list [--asset]` | List shifts with OEE |
+| `oee pareto [--asset]` | Downtime pareto by reason |
+| `oee report [--asset]` | OEE report with open downtime |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
