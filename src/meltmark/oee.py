@@ -133,3 +133,85 @@ def close_downtime(
             (ended.isoformat(), minutes, event["id"]),
         )
     return get_downtime(store, code)
+
+
+def _downtime_minutes(store: Store, asset_code: str, category: str, day: str) -> int:
+    row = store.aggregate(
+        "SELECT COALESCE(SUM(minutes), 0) AS minutes FROM downtime_events "
+        "WHERE asset_code = ? AND category = ? AND substr(started_at, 1, 10) = ? "
+        "AND ended_at IS NOT NULL",
+        (asset_code, category, day),
+    )
+    return int(row["minutes"])
+
+
+def shift_oee(store: Store, code: str) -> dict[str, Any]:
+    shift = get_shift(store, code)
+    planned = int(shift["planned_minutes"])
+    unplanned = _downtime_minutes(store, shift["asset_code"], "unplanned", shift["shift_on"])
+    planned_stops = _downtime_minutes(store, shift["asset_code"], "planned", shift["shift_on"])
+    run_minutes = max(planned - unplanned, 0)
+    availability_bp = run_minutes * 10_000 // planned if planned else 0
+    total = int(shift["total_count"])
+    good = int(shift["good_count"])
+    ideal_seconds = total * int(shift["ideal_cycle_seconds"])
+    performance_bp = min(ideal_seconds * 10_000 // (run_minutes * 60), 10_000) if run_minutes else 0
+    quality_bp = good * 10_000 // total if total else 0
+    oee_bp = availability_bp * performance_bp // 10_000 * quality_bp // 10_000
+    return {
+        "code": shift["code"],
+        "asset_code": shift["asset_code"],
+        "shift_on": shift["shift_on"],
+        "planned_minutes": planned,
+        "unplanned_minutes": unplanned,
+        "planned_stop_minutes": planned_stops,
+        "run_minutes": run_minutes,
+        "availability_bp": availability_bp,
+        "performance_bp": performance_bp,
+        "quality_bp": quality_bp,
+        "oee_bp": oee_bp,
+        "total_count": total,
+        "good_count": good,
+    }
+
+
+def list_shifts(store: Store, asset_code: str | None = None) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        "SELECT code FROM shift_records",
+        [("asset_code = ?", asset_code.strip() if asset_code else None)],
+        "shift_on DESC, code",
+    )
+    return [shift_oee(store, row["code"]) for row in rows]
+
+
+def downtime_pareto(store: Store, asset_code: str | None = None) -> list[dict[str, Any]]:
+    asset = asset_code.strip() if asset_code else None
+    rows = store.rows(
+        "SELECT reason, category, COUNT(*) AS events, SUM(minutes) AS minutes "
+        "FROM downtime_events WHERE ended_at IS NOT NULL "
+        "AND (? IS NULL OR asset_code = ?) "
+        "GROUP BY reason, category ORDER BY minutes DESC, reason",
+        (asset, asset),
+    )
+    total = sum(int(r["minutes"]) for r in rows)
+    for row in rows:
+        row["share_bp"] = int(row["minutes"]) * 10_000 // total if total else 0
+    return rows
+
+
+def open_downtime(store: Store) -> list[dict[str, Any]]:
+    return store.rows(
+        "SELECT * FROM downtime_events WHERE ended_at IS NULL ORDER BY started_at, code"
+    )
+
+
+def oee_report(store: Store, asset_code: str | None = None) -> dict[str, Any]:
+    shifts = list_shifts(store, asset_code)
+    average = sum(int(s["oee_bp"]) for s in shifts) // len(shifts) if shifts else 0
+    return {
+        "asset_code": asset_code,
+        "shifts": shifts,
+        "average_oee_bp": average,
+        "downtime_pareto": downtime_pareto(store, asset_code),
+        "open_downtime": open_downtime(store),
+    }
