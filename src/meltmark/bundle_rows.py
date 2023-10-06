@@ -179,6 +179,8 @@ TABLES = {
     "warranty_claim": "warranty_claims",
     "containment_plan": "containment_plans",
     "containment_inspection": "containment_inspections",
+    "shift_record": "shift_records",
+    "downtime_event": "downtime_events",
 }
 
 
