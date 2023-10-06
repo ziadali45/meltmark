@@ -461,3 +461,36 @@ CONTAINMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+OEE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "shift_records",
+        "shift_record",
+        (
+            _CODE,
+            ("asset_code", "text"),
+            ("shift_on", "text"),
+            ("planned_minutes", "int"),
+            ("ideal_cycle_seconds", "int"),
+            ("total_count", "int0"),
+            ("good_count", "int0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "downtime_events",
+        "downtime_event",
+        (
+            _CODE,
+            ("asset_code", "text"),
+            ("category", "member", specs.DOWNTIME_CATEGORIES, None),
+            ("reason", "member", specs.DOWNTIME_REASONS, None),
+            ("started_at", "text"),
+            ("ended_at", "opt_text"),
+            ("minutes", "int0"),
+            ("note", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
