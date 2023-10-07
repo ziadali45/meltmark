@@ -28,6 +28,7 @@ from meltmark.importing_launch import (
     CAPACITY_SECTIONS,
     CONTAINMENT_SECTIONS,
     ENERGY_MGMT_SECTIONS,
+    OEE_SECTIONS,
     PLANNING_SECTIONS,
     QUALITY_COST_SECTIONS,
     SCORECARD_SECTIONS,
@@ -343,6 +344,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *SCORECARD_SECTIONS,
     *WARRANTY_SECTIONS,
     *CONTAINMENT_SECTIONS,
+    *OEE_SECTIONS,
 )
 
 
