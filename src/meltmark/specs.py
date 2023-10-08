@@ -546,6 +546,12 @@ DOWNTIME_REASONS = (
     "quality_hold", "no_operator", "planned_maintenance", "other",
 )
 
+# Layered process audit scheduling: each layer/area pair has a
+# frequency and a next-due date; completing a check advances the
+# schedule. Overdue beyond the grace window escalates. The question
+# bank keeps standard questions per layer and area.
+LPA_GRACE_DAYS = 3
+
 REASON_CODES = (
     "porosity",
     "shrinkage",
