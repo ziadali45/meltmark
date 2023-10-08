@@ -208,3 +208,17 @@ def containment_sections(store: Store) -> dict[str, Any]:
             "JOIN containment_plans p ON p.id = i.plan_id ORDER BY i.code"
         ),
     }
+
+
+def oee_sections(store: Store) -> dict[str, Any]:
+    return {
+        "shift_records": store.rows(
+            "SELECT code, asset_code, shift_on, planned_minutes, "
+            "ideal_cycle_seconds, total_count, good_count, actor, created_at "
+            "FROM shift_records ORDER BY code"
+        ),
+        "downtime_events": store.rows(
+            "SELECT code, asset_code, category, reason, started_at, ended_at, "
+            "minutes, note, actor, created_at FROM downtime_events ORDER BY code"
+        ),
+    }
