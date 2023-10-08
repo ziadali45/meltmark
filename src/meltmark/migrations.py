@@ -1925,4 +1925,35 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_downtime_asset ON downtime_events (asset_code, started_at);
         """,
     ),
+    (
+        54,
+        """
+        CREATE TABLE lpa_schedules (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            layer TEXT NOT NULL, area TEXT NOT NULL,
+            frequency_days INTEGER NOT NULL,
+            auditor_role TEXT NOT NULL DEFAULT '',
+            next_due_on TEXT NOT NULL,
+            last_completed_on TEXT,
+            active INTEGER NOT NULL DEFAULT 1,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (layer, area));
+        CREATE TABLE lpa_questions (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            layer TEXT NOT NULL, area TEXT NOT NULL DEFAULT '',
+            question TEXT NOT NULL,
+            active INTEGER NOT NULL DEFAULT 1,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE lpa_completions (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            schedule_id INTEGER NOT NULL REFERENCES lpa_schedules(id),
+            check_code TEXT NOT NULL DEFAULT '',
+            completed_on TEXT NOT NULL, due_on TEXT NOT NULL,
+            on_time INTEGER NOT NULL DEFAULT 1,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_lpa_sched_due ON lpa_schedules (active, next_due_on);
+        CREATE INDEX idx_lpa_questions_layer ON lpa_questions (layer, area, active);
+        CREATE INDEX idx_lpa_completions_sched ON lpa_completions (schedule_id);
+        """,
+    ),
 )
