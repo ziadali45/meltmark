@@ -4,6 +4,7 @@ performance compares ideal-cycle output with run time, quality is
 good over total. Downtime can be recorded closed with minutes, or
 opened and closed later; open events are listed, never guessed."""
 
+from datetime import timedelta
 from typing import Any
 
 from meltmark import specs
@@ -85,6 +86,8 @@ def record_downtime(
         raise ValidationError("downtime ends before it starts")
     if ended is not None and minutes == 0:
         minutes = int((ended - started).total_seconds()) // 60
+    if ended is None and minutes:
+        ended = started + timedelta(minutes=minutes)
     cleaned = clean_code(code, "downtime code")
     store.insert_audited(
         actor,
