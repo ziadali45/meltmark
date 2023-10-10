@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (568)
+## Commands (575)
 
 | Command | Purpose |
 | --- | --- |
@@ -498,6 +498,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lpa show CODE` | Show a check with items |
 | `lpa item --code --check --question --result [--correction]` | Judge one layered audit item |
 | `lpa report [--as-of]` | Layered audit report |
+| `lpa schedule-set --code --layer --area --frequency-days --next-due-on [--auditor-role]` | Set an audit schedule for a layer and area |
+| `lpa schedule-complete --code --schedule [--completed-on] [--check]` | Complete a scheduled audit |
+| `lpa schedule-deactivate CODE` | Deactivate an audit schedule |
+| `lpa due [--as-of]` | Audits due or overdue |
+| `lpa question-add --code --layer --question [--area]` | Add a standard audit question |
+| `lpa question-list [--layer] [--area]` | List standard audit questions |
+| `lpa schedule-report [--as-of]` | Schedule compliance and escalation |
 | `apqp programme-add --code --part --customer --title [--revision] [--owner] [--sop-on]` | Open an APQP programme |
 | `apqp programme-list [--status] [--phase] [--customer]` | List APQP programmes |
 | `apqp programme-show CODE` | Show a programme with phase progress |
