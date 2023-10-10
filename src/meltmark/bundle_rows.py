@@ -181,6 +181,9 @@ TABLES = {
     "containment_inspection": "containment_inspections",
     "shift_record": "shift_records",
     "downtime_event": "downtime_events",
+    "lpa_schedule": "lpa_schedules",
+    "lpa_question": "lpa_questions",
+    "lpa_completion": "lpa_completions",
 }
 
 

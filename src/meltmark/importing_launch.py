@@ -494,3 +494,47 @@ OEE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+LPA_SCHEDULING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "lpa_schedules",
+        "lpa_schedule",
+        (
+            _CODE,
+            ("layer", "member", specs.LPA_LAYERS, None),
+            ("area", "member", specs.AUDIT_AREAS, None),
+            ("frequency_days", "int"),
+            ("auditor_role", "text0"),
+            ("next_due_on", "text"),
+            ("last_completed_on", "opt_text"),
+            ("active", "int"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "lpa_questions",
+        "lpa_question",
+        (
+            _CODE,
+            ("layer", "member", specs.LPA_LAYERS, None),
+            ("area", "text0"),
+            ("question", "text"),
+            ("active", "int"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "lpa_completions",
+        "lpa_completion",
+        (
+            _CODE,
+            ("schedule_id", "ref", "lpa_schedule", "schedule_code"),
+            ("check_code", "text0"),
+            ("completed_on", "text"),
+            ("due_on", "text"),
+            ("on_time", "int"),
+            _ACTOR,
+        ),
+    ),
+)
