@@ -198,6 +198,9 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "containment_inspections": 0,
             "shift_records": 0,
             "downtime_events": 0,
+            "lpa_schedules": 0,
+            "lpa_questions": 0,
+            "lpa_completions": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
