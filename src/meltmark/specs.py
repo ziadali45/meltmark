@@ -552,6 +552,14 @@ DOWNTIME_REASONS = (
 # bank keeps standard questions per layer and area.
 LPA_GRACE_DAYS = 3
 
+# Heat-treatment qualification: a furnace is qualified for a cycle
+# type until an expiry date; temperature-uniformity (TUS) and
+# system-accuracy (SAT) surveys pass only inside tolerance, and a
+# failed survey suspends the qualification until a passing re-survey.
+HT_CYCLE_TYPES = ("anneal", "normalize", "quench_temper", "stress_relieve", "austemper")
+HT_SURVEY_KINDS = ("tus", "sat")
+HT_QUAL_STATUSES = ("qualified", "suspended", "expired", "withdrawn")
+
 REASON_CODES = (
     "porosity",
     "shrinkage",

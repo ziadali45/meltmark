@@ -1956,4 +1956,30 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_lpa_completions_sched ON lpa_completions (schedule_id);
         """,
     ),
+    (
+        55,
+        """
+        CREATE TABLE ht_qualifications (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            asset_code TEXT NOT NULL, cycle_type TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'qualified',
+            qualified_on TEXT NOT NULL, expires_on TEXT NOT NULL,
+            setpoint_c INTEGER NOT NULL,
+            tolerance_c INTEGER NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (asset_code, cycle_type));
+        CREATE TABLE ht_surveys (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            qualification_id INTEGER NOT NULL REFERENCES ht_qualifications(id),
+            survey_kind TEXT NOT NULL, surveyed_on TEXT NOT NULL,
+            setpoint_c INTEGER NOT NULL,
+            measured_min_c INTEGER NOT NULL,
+            measured_max_c INTEGER NOT NULL,
+            result TEXT NOT NULL,
+            surveyor TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_ht_qual_asset ON ht_qualifications (asset_code, status);
+        CREATE INDEX idx_ht_surveys_qual ON ht_surveys (qualification_id, surveyed_on);
+        """,
+    ),
 )
