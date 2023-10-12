@@ -222,3 +222,22 @@ def oee_sections(store: Store) -> dict[str, Any]:
             "minutes, note, actor, created_at FROM downtime_events ORDER BY code"
         ),
     }
+
+
+def lpa_scheduling_sections(store: Store) -> dict[str, Any]:
+    return {
+        "lpa_schedules": store.rows(
+            "SELECT code, layer, area, frequency_days, auditor_role, next_due_on, "
+            "last_completed_on, active, actor, created_at FROM lpa_schedules "
+            "ORDER BY code"
+        ),
+        "lpa_questions": store.rows(
+            "SELECT code, layer, area, question, active, actor, created_at "
+            "FROM lpa_questions ORDER BY code"
+        ),
+        "lpa_completions": store.rows(
+            "SELECT c.code, s.code AS schedule_code, c.check_code, c.completed_on, "
+            "c.due_on, c.on_time, c.actor, c.created_at FROM lpa_completions c "
+            "JOIN lpa_schedules s ON s.id = c.schedule_id ORDER BY c.code"
+        ),
+    }
