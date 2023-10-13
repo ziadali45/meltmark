@@ -129,3 +129,86 @@ def record_survey(
             (new_status, qual["id"]),
         )
     return get_qualification(store, qualification_code)
+
+
+def withdraw_qualification(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    with store.audited(actor, "withdraw", "ht_qualification", code) as entry:
+        qual = get_qualification(store, code)
+        entry.code = qual["code"]
+        if qual["status"] == "withdrawn":
+            raise ConflictError(f"qualification {qual['code']} is already withdrawn")
+        store.conn.execute(
+            "UPDATE ht_qualifications SET status = 'withdrawn' WHERE id = ?",
+            (qual["id"],),
+        )
+    return get_qualification(store, code)
+
+
+def list_qualifications(
+    store: Store, asset_code: str | None = None, status: str | None = None
+) -> list[dict[str, Any]]:
+    rows = store.filtered(
+        "SELECT code FROM ht_qualifications",
+        [
+            ("asset_code = ?", asset_code.strip() if asset_code else None),
+            specs.member_filter("status = ?", status, specs.HT_QUAL_STATUSES, "status"),
+        ],
+        "asset_code, cycle_type",
+    )
+    return [get_qualification(store, row["code"]) for row in rows]
+
+
+def require_qualified(
+    store: Store, asset_code: str, cycle_type: str, as_of: str | None = None
+) -> dict[str, Any]:
+    """Gate for running a cycle: qualified, not suspended, not past
+    expiry on the day in question."""
+    cycle = specs.check_member(cycle_type, specs.HT_CYCLE_TYPES, "cycle type")
+    today = parse_date(as_of, "as of") if as_of else parse_date(utc_now()[:10], "today")
+    row = store.one(
+        "SELECT * FROM ht_qualifications WHERE asset_code = ? AND cycle_type = ?",
+        (asset_code.strip(), cycle),
+    )
+    if row is None:
+        raise ConflictError(f"{asset_code} has no {cycle} qualification")
+    if row["status"] != "qualified":
+        raise ConflictError(f"{asset_code} {cycle} qualification is {row['status']}")
+    if parse_date(row["expires_on"], "expires on") < today:
+        raise ConflictError(f"{asset_code} {cycle} qualification expired on {row['expires_on']}")
+    return get_qualification(store, row["code"])
+
+
+def qualification_report(
+    store: Store, as_of: str | None = None, warn_days: int = 30
+) -> dict[str, Any]:
+    today = parse_date(as_of, "as of") if as_of else parse_date(utc_now()[:10], "today")
+    require_positive(warn_days, "warning window")
+    quals = list_qualifications(store)
+    expiring = []
+    expired = []
+    for qual in quals:
+        if qual["status"] == "withdrawn":
+            continue
+        expiry = parse_date(qual["expires_on"], "expires on")
+        days_left = (expiry - today).days
+        if days_left < 0:
+            expired.append(qual["code"])
+        elif days_left <= warn_days:
+            expiring.append({"code": qual["code"], "days_left": days_left})
+    return {
+        "as_of": today.isoformat(),
+        "qualifications": [
+            {
+                "code": q["code"],
+                "asset_code": q["asset_code"],
+                "cycle_type": q["cycle_type"],
+                "status": q["status"],
+                "expires_on": q["expires_on"],
+                "surveys": len(q["surveys"]),
+            }
+            for q in quals
+        ],
+        "suspended": [q["code"] for q in quals if q["status"] == "suspended"],
+        "expiring_soon": expiring,
+        "expired": expired,
+    }
