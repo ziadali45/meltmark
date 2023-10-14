@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (575)
+## Commands (582)
 
 | Command | Purpose |
 | --- | --- |
@@ -602,6 +602,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `oee shift-list [--asset]` | List shifts with OEE |
 | `oee pareto [--asset]` | Downtime pareto by reason |
 | `oee report [--asset]` | OEE report with open downtime |
+| `heat-treatment qualify --code --asset --cycle --setpoint-c --tolerance-c --qualified-on --expires-on` | Qualify a furnace for a cycle |
+| `heat-treatment survey --code --qualification --kind --measured-min-c --measured-max-c [--surveyed-on] [--surveyor]` | Record a TUS or SAT survey |
+| `heat-treatment withdraw CODE` | Withdraw a qualification |
+| `heat-treatment show CODE` | Show a qualification with surveys |
+| `heat-treatment list [--asset] [--status]` | List qualifications |
+| `heat-treatment check --asset --cycle [--as-of]` | Check a furnace may run a cycle |
+| `heat-treatment report [--as-of] [--warn-days]` | Suspended, expiring and expired qualifications |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
