@@ -184,6 +184,8 @@ TABLES = {
     "lpa_schedule": "lpa_schedules",
     "lpa_question": "lpa_questions",
     "lpa_completion": "lpa_completions",
+    "ht_qualification": "ht_qualifications",
+    "ht_survey": "ht_surveys",
 }
 
 
