@@ -538,3 +538,38 @@ LPA_SCHEDULING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+HEAT_TREATMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "ht_qualifications",
+        "ht_qualification",
+        (
+            _CODE,
+            ("asset_code", "text"),
+            ("cycle_type", "member", specs.HT_CYCLE_TYPES, None),
+            ("status", "member", specs.HT_QUAL_STATUSES, "qualified"),
+            ("qualified_on", "text"),
+            ("expires_on", "text"),
+            ("setpoint_c", "int"),
+            ("tolerance_c", "int"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "ht_surveys",
+        "ht_survey",
+        (
+            _CODE,
+            ("qualification_id", "ref", "ht_qualification", "qualification_code"),
+            ("survey_kind", "member", specs.HT_SURVEY_KINDS, None),
+            ("surveyed_on", "text"),
+            ("setpoint_c", "int"),
+            ("measured_min_c", "int"),
+            ("measured_max_c", "int"),
+            ("result", "text"),
+            ("surveyor", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
