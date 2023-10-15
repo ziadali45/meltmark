@@ -241,3 +241,19 @@ def lpa_scheduling_sections(store: Store) -> dict[str, Any]:
             "JOIN lpa_schedules s ON s.id = c.schedule_id ORDER BY c.code"
         ),
     }
+
+
+def heat_treatment_sections(store: Store) -> dict[str, Any]:
+    return {
+        "ht_qualifications": store.rows(
+            "SELECT code, asset_code, cycle_type, status, qualified_on, expires_on, "
+            "setpoint_c, tolerance_c, actor, created_at FROM ht_qualifications "
+            "ORDER BY code"
+        ),
+        "ht_surveys": store.rows(
+            "SELECT s.code, q.code AS qualification_code, s.survey_kind, "
+            "s.surveyed_on, s.setpoint_c, s.measured_min_c, s.measured_max_c, "
+            "s.result, s.surveyor, s.actor, s.created_at FROM ht_surveys s "
+            "JOIN ht_qualifications q ON q.id = s.qualification_id ORDER BY s.code"
+        ),
+    }
