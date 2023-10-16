@@ -16,9 +16,11 @@ from meltmark.engineering_changes import (
     complete_impact,
     get_change,
     get_impact,
+    impact_report,
     list_changes,
+    transition_change,
 )
-from meltmark.errors import ConflictError, ValidationError
+from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
 from meltmark.units import as_of_date, clean_code, clean_text, parse_date
 
@@ -244,61 +246,6 @@ def create_change(
     return get_change(store, code)
 
 
-def transition_change(
-    store: Store,
-    actor: str | None,
-    code: str,
-    target: str,
-    approved_by: str = "",
-    decision_reason: str = "",
-    effective_from: str | None = None,
-    serial_cut_in: str = "",
-) -> dict[str, Any]:
-    """Move a change through its workflow. Approval and rejection are
-    second-person decisions: the approver may not be the requester.
-    Implementation is its own step (implement_change)."""
-    target = specs.check_member(target, specs.CHANGE_STATUSES, "status")
-    if target == "implemented":
-        raise ConflictError("use implement_change so impacts and effectivity are checked")
-    with store.audited(actor, "transition", "engineering_change", code) as entry:
-        change = get_change(store, code)
-        specs.check_transition(
-            "change", change["code"], change["status"], target, specs.CHANGE_TRANSITIONS
-        )
-        decider = approved_by.strip()
-        if target in ("approved", "rejected"):
-            if not decider:
-                raise ValidationError(f"{target} needs the deciding person named")
-            if decider.lower() == change["requested_by"].lower():
-                raise ConflictError("the requester cannot decide their own change")
-        start = parse_date(effective_from, "effective from") if effective_from else None
-        entry.code = change["code"]
-        entry.detail = f"{change['status']} -> {target}"
-        store.conn.execute(
-            "UPDATE engineering_changes SET status = ?, "
-            "approved_by = CASE WHEN ? != '' THEN ? ELSE approved_by END, "
-            "decision_reason = CASE WHEN ? != '' THEN ? ELSE decision_reason END, "
-            "effective_from = COALESCE(?, effective_from), "
-            "serial_cut_in = CASE WHEN ? != '' THEN ? ELSE serial_cut_in END, "
-            "decided_at = CASE WHEN ? IN ('approved', 'rejected') THEN ? ELSE decided_at END "
-            "WHERE id = ?",
-            (
-                target,
-                decider,
-                decider,
-                decision_reason.strip(),
-                decision_reason.strip(),
-                start.isoformat() if start else None,
-                serial_cut_in.strip(),
-                serial_cut_in.strip(),
-                target,
-                utc_now(),
-                change["id"],
-            ),
-        )
-    return get_change(store, code)
-
-
 def implement_change(
     store: Store,
     actor: str | None,
@@ -350,34 +297,6 @@ def implement_change(
             (start.isoformat(), cut_in, utc_now(), change["id"]),
         )
     return get_change(store, code)
-
-
-def impact_report(store: Store, code: str) -> dict[str, Any]:
-    """One change's impact picture: counts by area and disposition,
-    what is still open and who owns it."""
-    change = get_change(store, code)
-    by_area: dict[str, int] = {}
-    by_disposition: dict[str, int] = {}
-    for impact in change["impacts"]:
-        by_area[impact["area"]] = by_area.get(impact["area"], 0) + 1
-        by_disposition[impact["disposition"]] = by_disposition.get(impact["disposition"], 0) + 1
-    open_rows = [i for i in change["impacts"] if i["status"] == "open"]
-    return {
-        "change_code": change["code"],
-        "part_number": change["part_number"],
-        "from_revision": change["from_revision"],
-        "to_revision": change["to_revision"],
-        "status": change["status"],
-        "impacts_total": len(change["impacts"]),
-        "impacts_open": len(open_rows),
-        "by_area": by_area,
-        "by_disposition": by_disposition,
-        "open": [
-            {"code": i["code"], "area": i["area"], "owner": i["owner"], "detail": i["detail"]}
-            for i in open_rows
-        ],
-        "ready_to_implement": change["status"] == "approved" and not open_rows,
-    }
 
 
 def engineering_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
