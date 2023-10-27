@@ -65,3 +65,81 @@ VISIT_OUTCOMES = ("positive", "mixed", "negative")
 IMPROVEMENT_STATUSES = ("open", "in_progress", "completed", "cancelled")
 PHASE_OUT_STATUSES = ("planned", "in_progress", "completed", "cancelled")
 PHASE_OUT_REASONS = ("quality", "delivery", "cost", "consolidation", "supplier_exit", "other")
+
+
+# Production planning: a charge profile per part states the charge
+# mass per good casting, the melt yield and cores per casting, split
+# across charge-material kinds by share. An MRP run explodes open
+# orders inside its horizon against material-lot and core stock;
+# shortages are exact grams and units, never rounded away.
+MRP_RUN_STATUSES = ("draft", "firmed", "cancelled")
+REQUIREMENT_KINDS = ("charge_material", "core")
+
+# Capacity simulation: routings state minutes per casting by resource
+# kind; resource calendars state hours, working days and efficiency.
+# A scenario is a named demand set over a horizon; evaluating it
+# snapshots required against available minutes per resource and names
+# the bottleneck. Scenarios clone with a demand scale for what-if.
+RESOURCE_KINDS = ("melting", "molding", "core_making", "finishing", "inspection", "heat_treatment")
+SCENARIO_STATUSES = ("draft", "evaluated", "archived")
+
+# Customer scorecards: one card per customer per month, weighted
+# metric scores in basis points. Weights must sum to the whole before
+# publishing; the weighted score maps to a letter grade. Actions from
+# a published card are tracked to closure.
+SCORECARD_METRICS = ("delivery", "quality", "price", "service", "responsiveness")
+SCORECARD_STATUSES = ("draft", "published")
+SCORECARD_ACTION_STATUSES = ("open", "done", "waived")
+
+# Warranty claims: customer-reported field failures investigated to
+# acceptance or rejection. Confirmed quantity never exceeds claimed;
+# cost lands only on accepted claims. Pareto by failure mode and
+# cost by part/customer drive the analysis.
+WARRANTY_STATUSES = ("open", "investigating", "accepted", "rejected", "closed")
+FAILURE_MODES = (
+    "porosity",
+    "crack",
+    "inclusion",
+    "dimensional",
+    "surface",
+    "leakage",
+    "mechanical",
+    "other",
+)
+
+# Safe-launch containment: 100% inspection of a part for a customer
+# after a launch or escape, with explicit exit criteria (inspected
+# quantity and defect ceiling). Exit is gated on the recorded
+# inspections, extension needs a reason, escapes are counted apart.
+CONTAINMENT_STATUSES = ("active", "exited", "extended")
+CONTAINMENT_REASONS = ("new_launch", "customer_escape", "process_change", "supplier_issue")
+
+# OEE: shift records carry planned minutes, ideal cycle and counts;
+# downtime events carry planned/unplanned stops by reason. OEE is
+# availability x performance x quality in basis points, computed from
+# the recorded numbers only.
+DOWNTIME_CATEGORIES = ("planned", "unplanned")
+DOWNTIME_REASONS = (
+    "breakdown",
+    "changeover",
+    "waiting_material",
+    "waiting_cores",
+    "quality_hold",
+    "no_operator",
+    "planned_maintenance",
+    "other",
+)
+
+# Layered process audit scheduling: each layer/area pair has a
+# frequency and a next-due date; completing a check advances the
+# schedule. Overdue beyond the grace window escalates. The question
+# bank keeps standard questions per layer and area.
+LPA_GRACE_DAYS = 3
+
+# Heat-treatment qualification: a furnace is qualified for a cycle
+# type until an expiry date; temperature-uniformity (TUS) and
+# system-accuracy (SAT) surveys pass only inside tolerance, and a
+# failed survey suspends the qualification until a passing re-survey.
+HT_CYCLE_TYPES = ("anneal", "normalize", "quench_temper", "stress_relieve", "austemper")
+HT_SURVEY_KINDS = ("tus", "sat")
+HT_QUAL_STATUSES = ("qualified", "suspended", "expired", "withdrawn")
