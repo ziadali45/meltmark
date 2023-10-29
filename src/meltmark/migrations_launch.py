@@ -5,6 +5,107 @@ edit a shipped migration, add the next number here."""
 
 LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
+        44,
+        """
+        CREATE TABLE apqp_programmes (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
+            customer_code TEXT NOT NULL, title TEXT NOT NULL,
+            phase TEXT NOT NULL DEFAULT 'planning',
+            status TEXT NOT NULL DEFAULT 'active',
+            owner TEXT NOT NULL DEFAULT '', sop_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE apqp_deliverables (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            programme_id INTEGER NOT NULL REFERENCES apqp_programmes(id),
+            phase TEXT NOT NULL, title TEXT NOT NULL,
+            owner TEXT NOT NULL DEFAULT '', due_on TEXT,
+            status TEXT NOT NULL DEFAULT 'pending',
+            evidence TEXT NOT NULL DEFAULT '', completed_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE apqp_gates (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            programme_id INTEGER NOT NULL REFERENCES apqp_programmes(id),
+            phase TEXT NOT NULL, decision TEXT NOT NULL,
+            reviewer TEXT NOT NULL, reviewed_on TEXT NOT NULL,
+            conditions TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE apqp_milestones (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            programme_id INTEGER NOT NULL REFERENCES apqp_programmes(id),
+            title TEXT NOT NULL, planned_on TEXT NOT NULL,
+            forecast_on TEXT, actual_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE launch_readiness_items (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            programme_id INTEGER NOT NULL REFERENCES apqp_programmes(id),
+            area TEXT NOT NULL, title TEXT NOT NULL,
+            owner TEXT NOT NULL DEFAULT '', due_on TEXT,
+            status TEXT NOT NULL DEFAULT 'open',
+            evidence TEXT NOT NULL DEFAULT '', closed_on TEXT,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_apqp_deliverables_prog
+            ON apqp_deliverables (programme_id, phase, status);
+        CREATE INDEX idx_apqp_gates_prog ON apqp_gates (programme_id, phase);
+        CREATE INDEX idx_apqp_milestones_prog ON apqp_milestones (programme_id, planned_on);
+        CREATE INDEX idx_readiness_prog ON launch_readiness_items (programme_id, status);
+        """,
+    ),
+    (
+        45,
+        """
+        CREATE TABLE quality_cost_entries (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            category TEXT NOT NULL, subcategory TEXT NOT NULL DEFAULT 'other',
+            amount_cents INTEGER NOT NULL, incurred_on TEXT NOT NULL,
+            customer_code TEXT NOT NULL DEFAULT '',
+            part_number TEXT NOT NULL DEFAULT '',
+            source_ref TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'recorded',
+            void_reason TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE quality_cost_targets (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            period TEXT NOT NULL, category TEXT NOT NULL,
+            target_cents INTEGER NOT NULL,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (period, category));
+        CREATE INDEX idx_coq_entries_period
+            ON quality_cost_entries (incurred_on, category, status);
+        CREATE INDEX idx_coq_entries_customer
+            ON quality_cost_entries (customer_code, incurred_on);
+        """,
+    ),
+    (
+        46,
+        """
+        CREATE TABLE energy_budgets (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            asset_kind TEXT NOT NULL, asset_code TEXT NOT NULL,
+            period TEXT NOT NULL, budget_milli_kwh INTEGER NOT NULL,
+            target_milli_kwh_per_tonne INTEGER,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            UNIQUE (asset_kind, asset_code, period));
+        CREATE TABLE energy_reviews (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            period TEXT NOT NULL, reviewer TEXT NOT NULL,
+            reviewed_on TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open',
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE TABLE energy_review_actions (
+            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            review_id INTEGER NOT NULL REFERENCES energy_reviews(id),
+            title TEXT NOT NULL, owner TEXT NOT NULL DEFAULT '',
+            due_on TEXT, status TEXT NOT NULL DEFAULT 'open',
+            evidence TEXT NOT NULL DEFAULT '',
+            saving_milli_kwh INTEGER,
+            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+        CREATE INDEX idx_energy_budgets_period ON energy_budgets (period, asset_code);
+        CREATE INDEX idx_energy_actions_review
+            ON energy_review_actions (review_id, status);
+        """,
+    ),
+    (
         47,
         """
         CREATE TABLE supplier_development_plans (
