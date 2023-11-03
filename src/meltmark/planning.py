@@ -11,14 +11,13 @@ assumed."""
 from datetime import timedelta
 from typing import Any
 
-from meltmark import core_inventory, specs
+from meltmark import core_inventory, specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
     parse_date,
-    require_non_negative,
     require_positive,
     split_largest_remainder,
 )
@@ -37,7 +36,7 @@ def set_profile(
     require_positive(charge_g_per_casting, "charge per casting")
     if not 1 <= yield_bp <= 10_000:
         raise ValidationError(f"yield must be 1..10000 bp, got {yield_bp}")
-    require_non_negative(cores_per_casting, "cores per casting")
+    units.require_non_negative(cores_per_casting, "cores per casting")
     cleaned = clean_code(code, "profile code")
     with store.audited(actor, "set_profile", "charge_profile", cleaned) as entry:
         entry.detail = f"part={part} charge_g={charge_g_per_casting} yield_bp={yield_bp}"
