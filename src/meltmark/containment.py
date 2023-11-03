@@ -6,16 +6,10 @@ extension needs a reason and a new review date."""
 
 from typing import Any
 
-from meltmark import customers, specs
+from meltmark import customers, specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import (
-    clean_code,
-    clean_text,
-    parse_date,
-    require_non_negative,
-    require_positive,
-)
+from meltmark.units import clean_code, clean_text, parse_date, require_non_negative
 
 
 def create_plan(
@@ -31,7 +25,7 @@ def create_plan(
     review_on: str | None = None,
 ) -> dict[str, Any]:
     why = specs.check_member(reason, specs.CONTAINMENT_REASONS, "containment reason")
-    require_positive(exit_quantity, "exit quantity")
+    units.require_positive(exit_quantity, "exit quantity")
     if not 0 <= exit_defect_bp <= 10_000:
         raise ValidationError(f"exit defect ceiling must be 0..10000 bp, got {exit_defect_bp}")
     customer = customers.get_customer(store, customer_code)
@@ -97,7 +91,7 @@ def record_inspection(
     inspected_on: str | None = None,
     inspector: str = "",
 ) -> dict[str, Any]:
-    require_positive(quantity_inspected, "inspected quantity")
+    units.require_positive(quantity_inspected, "inspected quantity")
     require_non_negative(defects_found, "defects found")
     require_non_negative(escapes, "escapes")
     if defects_found > quantity_inspected:
