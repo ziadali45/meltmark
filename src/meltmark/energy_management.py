@@ -8,17 +8,11 @@ instead of disappearing."""
 
 from typing import Any
 
-from meltmark import assets, specs
+from meltmark import assets, specs, units
 from meltmark.errors import ConflictError
 from meltmark.quality_costs import clean_period
 from meltmark.store import Store, utc_now
-from meltmark.units import (
-    clean_code,
-    clean_text,
-    parse_date,
-    require_non_negative,
-    require_positive,
-)
+from meltmark.units import clean_code, clean_text, parse_date, require_positive
 
 
 def set_budget(
@@ -280,7 +274,7 @@ def add_action(
     saving_milli_kwh: int | None = None,
 ) -> dict[str, Any]:
     if saving_milli_kwh is not None:
-        require_non_negative(saving_milli_kwh, "expected saving")
+        units.require_non_negative(saving_milli_kwh, "expected saving")
     due = parse_date(due_on, "due date").isoformat() if due_on else None
     with store.audited(actor, "create", "energy_review_action", code) as entry:
         review = get_review(store, review_code)
