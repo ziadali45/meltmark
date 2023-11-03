@@ -6,16 +6,10 @@ customer, and a monthly trend turn claims into engineering input."""
 
 from typing import Any
 
-from meltmark import customers, specs
+from meltmark import customers, specs, units
 from meltmark.errors import ConflictError
 from meltmark.store import Store, utc_now
-from meltmark.units import (
-    clean_code,
-    clean_text,
-    parse_date,
-    require_non_negative,
-    require_positive,
-)
+from meltmark.units import clean_code, parse_date, require_non_negative, require_positive
 
 _TRANSITIONS = {
     "open": {"investigating", "accepted", "rejected"},
@@ -51,7 +45,7 @@ def register_claim(
         {
             "code": cleaned,
             "customer_id": customer["id"],
-            "part_number": clean_text(part_number, "part number"),
+            "part_number": units.clean_text(part_number, "part number"),
             "failure_mode": mode,
             "quantity_claimed": quantity_claimed,
             "heat_code": heat_code.strip(),
