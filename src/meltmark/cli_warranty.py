@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import specs, warranty
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Command, group_register, ok
+from meltmark.cli_common import Actions, Command, group_register, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents
@@ -54,7 +54,7 @@ def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return report, 1 if report["stale_open"] else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "register": lambda s, c, a: ok(
         warranty.register_claim(
             s,
