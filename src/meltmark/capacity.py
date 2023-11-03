@@ -9,16 +9,10 @@ own numbers."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import (
-    clean_code,
-    clean_text,
-    parse_date,
-    require_non_negative,
-    require_positive,
-)
+from meltmark.units import clean_code, clean_text, require_non_negative, require_positive
 
 
 def set_resource(
@@ -174,7 +168,7 @@ def add_demand(
     due_on: str | None = None,
 ) -> dict[str, Any]:
     require_positive(quantity, "demand quantity")
-    due = parse_date(due_on, "due date").isoformat() if due_on else None
+    due = units.parse_date(due_on, "due date").isoformat() if due_on else None
     with store.audited(actor, "create", "capacity_demand", code) as entry:
         scenario = get_scenario(store, scenario_code)
         if scenario["status"] == "archived":
@@ -219,7 +213,7 @@ def evaluate_scenario(
     Required counts routing minutes plus one setup per demand line.
     Re-evaluating replaces the snapshot; the audit trail keeps both
     events. Unrouted demand parts are named, not costed at zero."""
-    evaluated_on = parse_date(as_of, "as of").isoformat() if as_of else utc_now()[:10]
+    evaluated_on = units.parse_date(as_of, "as of").isoformat() if as_of else utc_now()[:10]
     with store.audited(actor, "evaluate", "capacity_scenario", code) as entry:
         scenario = get_scenario(store, code)
         entry.code = scenario["code"]
