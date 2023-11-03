@@ -9,36 +9,56 @@ from typing import Any
 from meltmark import scorecards, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Action, Command, group_register, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp
 
-_GROUP = "scorecard"
-
-
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    grp = group_subparsers(sub, _GROUP, "customer scorecards", "scorecard_command")
-    add_command(grp, "create", "create a monthly scorecard", ("--code", _REQ),
-                ("--customer", _REQ), ("--period", _REQ))  # fmt: skip
-    add_command(grp, "metric-set", "score one metric on a card", ("--code", _REQ),
-                ("--card", _REQ),
-                ("--metric", {"required": True, "choices": specs.SCORECARD_METRICS}),
-                ("--score-pct", _REQ), ("--weight-pct", _REQ),
-                ("--note", _EMPTY))  # fmt: skip
-    add_command(grp, "publish", "publish a complete scorecard", "code", "--published-on")
-    add_command(grp, "show", "show a scorecard with grade", "code")
-    add_command(grp, "list", "list scorecards", "--customer",
-                ("--status", {"choices": specs.SCORECARD_STATUSES}))  # fmt: skip
-    add_command(grp, "action-add", "add an improvement action", ("--code", _REQ),
-                ("--card", _REQ), ("--description", _REQ),
-                ("--owner", _EMPTY), "--due")  # fmt: skip
-    add_command(grp, "action-close", "close an improvement action", "code",
-                ("status", {"choices": specs.SCORECARD_ACTION_STATUSES}),
-                ("--evidence", _EMPTY))  # fmt: skip
-    add_command(grp, "trend", "published score trend for a customer", "customer")
-    add_command(grp, "report", "latest grades and overdue actions", "--as-of")
-    return {_GROUP: dispatcher(_ACTIONS, "scorecard_command")}
+_COMMANDS: tuple[Command, ...] = (
+    (
+        "create",
+        "create a monthly scorecard",
+        ("--code", _REQ),
+        ("--customer", _REQ),
+        ("--period", _REQ),
+    ),  # fmt: skip
+    (
+        "metric-set",
+        "score one metric on a card",
+        ("--code", _REQ),
+        ("--card", _REQ),
+        ("--metric", {"required": True, "choices": specs.SCORECARD_METRICS}),
+        ("--score-pct", _REQ),
+        ("--weight-pct", _REQ),
+        ("--note", _EMPTY),
+    ),  # fmt: skip
+    ("publish", "publish a complete scorecard", "code", "--published-on"),
+    ("show", "show a scorecard with grade", "code"),
+    (
+        "list",
+        "list scorecards",
+        "--customer",
+        ("--status", {"choices": specs.SCORECARD_STATUSES}),
+    ),  # fmt: skip
+    (
+        "action-add",
+        "add an improvement action",
+        ("--code", _REQ),
+        ("--card", _REQ),
+        ("--description", _REQ),
+        ("--owner", _EMPTY),
+        "--due",
+    ),  # fmt: skip
+    (
+        "action-close",
+        "close an improvement action",
+        "code",
+        ("status", {"choices": specs.SCORECARD_ACTION_STATUSES}),
+        ("--evidence", _EMPTY),
+    ),  # fmt: skip
+    ("trend", "published score trend for a customer", "customer"),
+    ("report", "latest grades and overdue actions", "--as-of"),
+)
 
 
 def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
@@ -74,3 +94,7 @@ _ACTIONS: dict[str, Action] = {
     "trend": lambda s, c, a: ok(scorecards.customer_trend(s, a.customer)),
     "report": _report,
 }
+
+register = group_register(
+    "scorecard", "customer scorecards", "scorecard_command", _COMMANDS, _ACTIONS
+)
