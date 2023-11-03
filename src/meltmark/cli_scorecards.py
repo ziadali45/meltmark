@@ -21,7 +21,7 @@ _COMMANDS: tuple[Command, ...] = (
         ("--code", _REQ),
         ("--customer", _REQ),
         ("--period", _REQ),
-    ),  # fmt: skip
+    ),
     (
         "metric-set",
         "score one metric on a card",
@@ -31,7 +31,7 @@ _COMMANDS: tuple[Command, ...] = (
         ("--score-pct", _REQ),
         ("--weight-pct", _REQ),
         ("--note", _EMPTY),
-    ),  # fmt: skip
+    ),
     ("publish", "publish a complete scorecard", "code", "--published-on"),
     ("show", "show a scorecard with grade", "code"),
     (
@@ -39,7 +39,7 @@ _COMMANDS: tuple[Command, ...] = (
         "list scorecards",
         "--customer",
         ("--status", {"choices": specs.SCORECARD_STATUSES}),
-    ),  # fmt: skip
+    ),
     (
         "action-add",
         "add an improvement action",
@@ -48,14 +48,14 @@ _COMMANDS: tuple[Command, ...] = (
         ("--description", _REQ),
         ("--owner", _EMPTY),
         "--due",
-    ),  # fmt: skip
+    ),
     (
         "action-close",
         "close an improvement action",
         "code",
         ("status", {"choices": specs.SCORECARD_ACTION_STATUSES}),
         ("--evidence", _EMPTY),
-    ),  # fmt: skip
+    ),
     ("trend", "published score trend for a customer", "customer"),
     ("report", "latest grades and overdue actions", "--as-of"),
 )

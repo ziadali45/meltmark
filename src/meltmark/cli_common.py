@@ -55,7 +55,7 @@ def add_command(
 
 
 Command = tuple[Any, ...]
-Register = Callable[[argparse._SubParsersAction[argparse.ArgumentParser]], dict[str, Handler]]
+Register = Callable[["argparse._SubParsersAction[argparse.ArgumentParser]"], dict[str, Handler]]
 
 
 def group_register(
