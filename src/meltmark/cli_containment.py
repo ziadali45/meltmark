@@ -26,7 +26,7 @@ _COMMANDS: tuple[Command, ...] = (
         ("--exit-defect-pct", {"default": "0"}),
         "--started-on",
         "--review-on",
-    ),  # fmt: skip
+    ),
     (
         "inspect",
         "record a containment inspection",
@@ -37,7 +37,7 @@ _COMMANDS: tuple[Command, ...] = (
         ("--escapes", {"type": int, "default": 0}),
         "--inspected-on",
         ("--inspector", _EMPTY),
-    ),  # fmt: skip
+    ),
     ("exit", "exit containment when criteria are met", "code", "--exited-on"),
     (
         "extend",
@@ -45,13 +45,13 @@ _COMMANDS: tuple[Command, ...] = (
         "code",
         ("--reason", _REQ),
         ("--review-on", _REQ),
-    ),  # fmt: skip
+    ),
     ("show", "show a containment plan", "code"),
     (
         "list",
         "list containment plans",
         ("--status", {"choices": specs.CONTAINMENT_STATUSES}),
-    ),  # fmt: skip
+    ),
     ("report", "open plans, exit-ready and overdue reviews", "--as-of"),
 )
 

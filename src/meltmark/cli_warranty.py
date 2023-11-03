@@ -25,7 +25,7 @@ _COMMANDS: tuple[Command, ...] = (
         ("--quantity", {"type": int, "required": True}),
         "--reported-on",
         ("--heat", _EMPTY),
-    ),  # fmt: skip
+    ),
     (
         "decide",
         "move a claim through investigation",
@@ -35,14 +35,14 @@ _COMMANDS: tuple[Command, ...] = (
         ("--cost", {"default": "0"}),
         ("--resolution", _EMPTY),
         "--closed-on",
-    ),  # fmt: skip
+    ),
     ("show", "show one warranty claim", "code"),
     (
         "list",
         "list warranty claims",
         ("--status", {"choices": specs.WARRANTY_STATUSES}),
         "--customer",
-    ),  # fmt: skip
+    ),
     ("pareto", "failure-mode pareto of accepted claims"),
     ("trend", "monthly claim trend", ("--months", {"type": int, "default": 12})),
     ("report", "warranty totals, pareto and stale claims", "--as-of"),
