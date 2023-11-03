@@ -15,6 +15,7 @@ from meltmark.store import Store
 Handler = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
 # One leaf command's action in a dispatch table; same shape as Handler.
 Action = Handler
+Actions = dict[str, Action]
 # Argument option shorthands for declarative command tables.
 REQUIRED: dict[str, Any] = {"required": True}
 EMPTY_DEFAULT: dict[str, Any] = {"default": ""}
