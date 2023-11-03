@@ -7,14 +7,13 @@ opened and closed later; open events are listed, never guessed."""
 from datetime import timedelta
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
     parse_date,
-    parse_moment,
     require_non_negative,
     require_positive,
 )
@@ -80,8 +79,8 @@ def record_downtime(
     kind = specs.check_member(category, specs.DOWNTIME_CATEGORIES, "downtime category")
     why = specs.check_member(reason, specs.DOWNTIME_REASONS, "downtime reason")
     require_non_negative(minutes, "downtime minutes")
-    started = parse_moment(started_at, "started at")
-    ended = parse_moment(ended_at, "ended at") if ended_at else None
+    started = units.parse_moment(started_at, "started at")
+    ended = units.parse_moment(ended_at, "ended at") if ended_at else None
     if ended is not None and ended < started:
         raise ValidationError("downtime ends before it starts")
     if ended is not None and minutes == 0:
@@ -120,13 +119,17 @@ def get_downtime(store: Store, code: str) -> dict[str, Any]:
 def close_downtime(
     store: Store, actor: str | None, code: str, ended_at: str | None = None
 ) -> dict[str, Any]:
-    ended = parse_moment(ended_at, "ended at") if ended_at else parse_moment(utc_now(), "now")
+    ended = (
+        units.parse_moment(ended_at, "ended at")
+        if ended_at
+        else units.parse_moment(utc_now(), "now")
+    )
     with store.audited(actor, "close", "downtime_event", code) as entry:
         event = get_downtime(store, code)
         entry.code = event["code"]
         if event["ended_at"]:
             raise ConflictError(f"downtime {event['code']} is already closed")
-        started = parse_moment(event["started_at"], "started at")
+        started = units.parse_moment(event["started_at"], "started at")
         if ended < started:
             raise ConflictError("downtime ends before it starts")
         minutes = int((ended - started).total_seconds()) // 60
