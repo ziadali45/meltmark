@@ -6,13 +6,12 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import containment, specs
+from meltmark import containment, specs, units
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Command, group_register, ok
+from meltmark.cli_common import Actions, Command, group_register, ok
 from meltmark.config import Config
 from meltmark.store import Store
-from meltmark.units import parse_bp
 
 _COMMANDS: tuple[Command, ...] = (
     (
@@ -61,7 +60,7 @@ def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return report, 1 if report["review_overdue"] else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "plan-create": lambda s, c, a: ok(
         containment.create_plan(
             s,
@@ -71,7 +70,7 @@ _ACTIONS: dict[str, Action] = {
             a.part,
             a.reason,
             a.exit_quantity,
-            parse_bp(a.exit_defect_pct),
+            units.parse_bp(a.exit_defect_pct),
             a.started_on,
             a.review_on,
         )
