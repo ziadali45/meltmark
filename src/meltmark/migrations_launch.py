@@ -1,49 +1,54 @@
 """Append-only schema migrations for the launch and operations
 modules, split from migrations.py so neither file grows without
 bound. Numbers continue the single sequence in migrations.py; never
-edit a shipped migration, add the next number here."""
+edit a shipped migration, add the next number here. The id/code and
+actor/created_at column pairs every table carries are named once
+below and interpolated, so the SQL each migration runs is unchanged."""
+
+_ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
+_ACTOR = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
 
 LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         44,
-        """
+        f"""
         CREATE TABLE apqp_programmes (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
             customer_code TEXT NOT NULL, title TEXT NOT NULL,
             phase TEXT NOT NULL DEFAULT 'planning',
             status TEXT NOT NULL DEFAULT 'active',
             owner TEXT NOT NULL DEFAULT '', sop_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE apqp_deliverables (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             programme_id INTEGER NOT NULL REFERENCES apqp_programmes(id),
             phase TEXT NOT NULL, title TEXT NOT NULL,
             owner TEXT NOT NULL DEFAULT '', due_on TEXT,
             status TEXT NOT NULL DEFAULT 'pending',
             evidence TEXT NOT NULL DEFAULT '', completed_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE apqp_gates (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             programme_id INTEGER NOT NULL REFERENCES apqp_programmes(id),
             phase TEXT NOT NULL, decision TEXT NOT NULL,
             reviewer TEXT NOT NULL, reviewed_on TEXT NOT NULL,
             conditions TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE apqp_milestones (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             programme_id INTEGER NOT NULL REFERENCES apqp_programmes(id),
             title TEXT NOT NULL, planned_on TEXT NOT NULL,
             forecast_on TEXT, actual_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE launch_readiness_items (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             programme_id INTEGER NOT NULL REFERENCES apqp_programmes(id),
             area TEXT NOT NULL, title TEXT NOT NULL,
             owner TEXT NOT NULL DEFAULT '', due_on TEXT,
             status TEXT NOT NULL DEFAULT 'open',
             evidence TEXT NOT NULL DEFAULT '', closed_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE INDEX idx_apqp_deliverables_prog
             ON apqp_deliverables (programme_id, phase, status);
         CREATE INDEX idx_apqp_gates_prog ON apqp_gates (programme_id, phase);
