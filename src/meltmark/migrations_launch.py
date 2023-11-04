@@ -58,9 +58,9 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         45,
-        """
+        f"""
         CREATE TABLE quality_cost_entries (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             category TEXT NOT NULL, subcategory TEXT NOT NULL DEFAULT 'other',
             amount_cents INTEGER NOT NULL, incurred_on TEXT NOT NULL,
             customer_code TEXT NOT NULL DEFAULT '',
@@ -68,12 +68,12 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             source_ref TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'recorded',
             void_reason TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE quality_cost_targets (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             period TEXT NOT NULL, category TEXT NOT NULL,
             target_cents INTEGER NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR},
             UNIQUE (period, category));
         CREATE INDEX idx_coq_entries_period
             ON quality_cost_entries (incurred_on, category, status);
@@ -83,28 +83,28 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         46,
-        """
+        f"""
         CREATE TABLE energy_budgets (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             asset_kind TEXT NOT NULL, asset_code TEXT NOT NULL,
             period TEXT NOT NULL, budget_milli_kwh INTEGER NOT NULL,
             target_milli_kwh_per_tonne INTEGER,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR},
             UNIQUE (asset_kind, asset_code, period));
         CREATE TABLE energy_reviews (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             period TEXT NOT NULL, reviewer TEXT NOT NULL,
             reviewed_on TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'open',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE energy_review_actions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             review_id INTEGER NOT NULL REFERENCES energy_reviews(id),
             title TEXT NOT NULL, owner TEXT NOT NULL DEFAULT '',
             due_on TEXT, status TEXT NOT NULL DEFAULT 'open',
             evidence TEXT NOT NULL DEFAULT '',
             saving_milli_kwh INTEGER,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE INDEX idx_energy_budgets_period ON energy_budgets (period, asset_code);
         CREATE INDEX idx_energy_actions_review
             ON energy_review_actions (review_id, status);
@@ -112,23 +112,23 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         47,
-        """
+        f"""
         CREATE TABLE supplier_development_plans (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             title TEXT NOT NULL, objective TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'draft',
             owner TEXT NOT NULL DEFAULT '', started_on TEXT, target_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE supplier_visits (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             visited_on TEXT NOT NULL, visitor TEXT NOT NULL,
             purpose TEXT NOT NULL, outcome TEXT NOT NULL,
             findings TEXT NOT NULL DEFAULT '', next_visit_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE supplier_improvement_projects (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             plan_id INTEGER REFERENCES supplier_development_plans(id),
             title TEXT NOT NULL, baseline TEXT NOT NULL DEFAULT '',
@@ -136,16 +136,16 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             status TEXT NOT NULL DEFAULT 'open',
             owner TEXT NOT NULL DEFAULT '', due_on TEXT,
             result TEXT NOT NULL DEFAULT '', completed_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE supplier_phase_outs (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             reason TEXT NOT NULL, notice_on TEXT, last_order_on TEXT,
             replacement_supplier_code TEXT NOT NULL DEFAULT '',
             stock_cover_days INTEGER,
             status TEXT NOT NULL DEFAULT 'planned',
             notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE INDEX idx_dev_plans_supplier
             ON supplier_development_plans (supplier_id, status);
         CREATE INDEX idx_supplier_visits_supplier ON supplier_visits (supplier_id, visited_on);
