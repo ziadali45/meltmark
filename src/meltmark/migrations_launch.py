@@ -156,74 +156,74 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         48,
-        """
+        f"""
         CREATE TABLE charge_profiles (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL UNIQUE,
             charge_g_per_casting INTEGER NOT NULL,
             yield_bp INTEGER NOT NULL DEFAULT 10000,
             cores_per_casting INTEGER NOT NULL DEFAULT 0,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE charge_profile_lines (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             profile_id INTEGER NOT NULL REFERENCES charge_profiles(id),
             material_kind TEXT NOT NULL, share_bp INTEGER NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR},
             UNIQUE (profile_id, material_kind));
         CREATE TABLE mrp_runs (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             horizon_days INTEGER NOT NULL, run_on TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'draft',
             notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE mrp_requirements (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             run_id INTEGER NOT NULL REFERENCES mrp_runs(id),
             kind TEXT NOT NULL, item_code TEXT NOT NULL,
             required_qty INTEGER NOT NULL, on_hand_qty INTEGER NOT NULL,
             shortage_qty INTEGER NOT NULL, suggested_qty INTEGER NOT NULL,
             need_by_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE INDEX idx_mrp_requirements_run ON mrp_requirements (run_id, kind);
         CREATE INDEX idx_charge_lines_profile ON charge_profile_lines (profile_id);
         """,
     ),
     (
         49,
-        """
+        f"""
         CREATE TABLE capacity_resources (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             resource_kind TEXT NOT NULL, asset_code TEXT NOT NULL DEFAULT '',
             hours_per_day INTEGER NOT NULL, days_per_week INTEGER NOT NULL,
             efficiency_bp INTEGER NOT NULL DEFAULT 10000,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE part_routings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL, resource_kind TEXT NOT NULL,
             minutes_per_casting INTEGER NOT NULL,
             setup_minutes INTEGER NOT NULL DEFAULT 0,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR},
             UNIQUE (part_number, resource_kind));
         CREATE TABLE capacity_scenarios (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, horizon_days INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'draft',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE capacity_demands (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             scenario_id INTEGER NOT NULL REFERENCES capacity_scenarios(id),
             part_number TEXT NOT NULL, quantity INTEGER NOT NULL,
             due_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE TABLE capacity_evaluations (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             scenario_id INTEGER NOT NULL REFERENCES capacity_scenarios(id),
             resource_kind TEXT NOT NULL,
             required_minutes INTEGER NOT NULL,
             available_minutes INTEGER NOT NULL,
             utilisation_bp INTEGER NOT NULL,
             evaluated_on TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE INDEX idx_capacity_demands_scenario ON capacity_demands (scenario_id);
         CREATE INDEX idx_capacity_eval_scenario ON capacity_evaluations (scenario_id);
         CREATE INDEX idx_routings_part ON part_routings (part_number);
@@ -231,29 +231,29 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         50,
-        """
+        f"""
         CREATE TABLE customer_scorecards (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             period TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'draft',
             published_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR},
             UNIQUE (customer_id, period));
         CREATE TABLE scorecard_metrics (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             scorecard_id INTEGER NOT NULL REFERENCES customer_scorecards(id),
             metric_kind TEXT NOT NULL, score_bp INTEGER NOT NULL,
             weight_bp INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR},
             UNIQUE (scorecard_id, metric_kind));
         CREATE TABLE scorecard_actions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             scorecard_id INTEGER NOT NULL REFERENCES customer_scorecards(id),
             description TEXT NOT NULL, owner TEXT NOT NULL DEFAULT '',
             due_on TEXT, status TEXT NOT NULL DEFAULT 'open',
             evidence TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR});
         CREATE INDEX idx_scorecards_customer ON customer_scorecards (customer_id, period);
         CREATE INDEX idx_scorecard_metrics_card ON scorecard_metrics (scorecard_id);
         CREATE INDEX idx_scorecard_actions_card ON scorecard_actions (scorecard_id, status);
