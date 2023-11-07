@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import exporting, materials, planning, transfer
+from meltmark import materials, planning
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 
 def _profile(store: Store) -> None:
@@ -68,11 +68,8 @@ def test_firm_and_shortage_report(foundry: Store) -> None:
 def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
     _profile(foundry)
     planning.run_mrp(foundry, ACTOR, "MRP-1", as_of="2027-01-01")
-    bundle = exporting.export_bundle(foundry)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(foundry, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         assert planning.get_profile(fresh, "PH-100")["share_total_bp"] == 10_000
         assert len(planning.get_run(fresh, "MRP-1")["requirements"]) == 3
     finally:
