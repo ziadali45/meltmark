@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import capacity, exporting, transfer
+from meltmark import capacity
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 
 def _setup(store: Store) -> None:
@@ -69,11 +69,8 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
     capacity.create_scenario(foundry, ACTOR, "SC-1", "March plan", 28)
     capacity.add_demand(foundry, ACTOR, "D-1", "SC-1", "PH-100", 100)
     capacity.evaluate_scenario(foundry, ACTOR, "SC-1", as_of="2027-03-01")
-    bundle = exporting.export_bundle(foundry)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(foundry, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         scenario = capacity.get_scenario(fresh, "SC-1")
         assert scenario["status"] == "evaluated"
         assert len(scenario["evaluations"]) == 2
