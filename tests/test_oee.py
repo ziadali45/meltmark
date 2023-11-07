@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import exporting, oee, transfer
+from meltmark import oee
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 
 def test_shift_oee_math(foundry: Store) -> None:
@@ -61,11 +61,8 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
                      total_count=400, good_count=390)  # fmt: skip
     oee.record_downtime(foundry, ACTOR, "DT-1", "F1", "unplanned", "breakdown",
                         "2027-01-05T08:00:00+02:00", minutes=60)  # fmt: skip
-    bundle = exporting.export_bundle(foundry)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(foundry, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         assert oee.shift_oee(fresh, "SH-1")["unplanned_minutes"] == 60
     finally:
         fresh.close()
