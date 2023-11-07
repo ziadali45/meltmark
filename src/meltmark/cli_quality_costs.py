@@ -9,37 +9,47 @@ from typing import Any
 from meltmark import quality_costs, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Command, group_register, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents
 
-_GROUP = "quality-cost"
-
-
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    grp = group_subparsers(sub, _GROUP, "cost of quality", "quality_cost_command")
-    add_command(grp, "record", "record a quality cost entry", ("--code", _REQ),
-                ("--category", {"required": True, "choices": specs.COQ_CATEGORIES}),
-                ("--amount", _REQ), ("--incurred-on", _REQ),
-                ("--subcategory", {"choices": specs.COQ_SUBCATEGORIES, "default": "other"}),
-                ("--customer", _EMPTY), ("--part", _EMPTY), ("--source-ref", _EMPTY),
-                ("--notes", _EMPTY))  # fmt: skip
-    add_command(grp, "list", "list quality cost entries", "--period",
-                ("--category", {"choices": specs.COQ_CATEGORIES}), "--customer",
-                ("--status", {"choices": specs.COQ_ENTRY_STATUSES}))  # fmt: skip
-    add_command(grp, "show", "show one quality cost entry", "code")
-    add_command(grp, "void", "void an entry with a reason", "code", ("--reason", _REQ))
-    add_command(grp, "target-set", "set a monthly bucket target", ("--code", _REQ),
-                ("--period", _REQ),
-                ("--category", {"required": True, "choices": specs.COQ_CATEGORIES}),
-                ("--target", _REQ))  # fmt: skip
-    add_command(grp, "report", "monthly cost-of-quality report", ("--period", _REQ),
-                "--sales")  # fmt: skip
-    add_command(grp, "by-customer", "failure cost by customer", "--period")
-    add_command(grp, "trend", "conformance against failure trend",
-                ("--months", {"type": int, "default": 6}))  # fmt: skip
-    return {_GROUP: dispatcher(_ACTIONS, "quality_cost_command")}
+_COMMANDS: tuple[Command, ...] = (
+    (
+        "record",
+        "record a quality cost entry",
+        ("--code", _REQ),
+        ("--category", {"required": True, "choices": specs.COQ_CATEGORIES}),
+        ("--amount", _REQ),
+        ("--incurred-on", _REQ),
+        ("--subcategory", {"choices": specs.COQ_SUBCATEGORIES, "default": "other"}),
+        ("--customer", _EMPTY),
+        ("--part", _EMPTY),
+        ("--source-ref", _EMPTY),
+        ("--notes", _EMPTY),
+    ),
+    (
+        "list",
+        "list quality cost entries",
+        "--period",
+        ("--category", {"choices": specs.COQ_CATEGORIES}),
+        "--customer",
+        ("--status", {"choices": specs.COQ_ENTRY_STATUSES}),
+    ),
+    ("show", "show one quality cost entry", "code"),
+    ("void", "void an entry with a reason", "code", ("--reason", _REQ)),
+    (
+        "target-set",
+        "set a monthly bucket target",
+        ("--code", _REQ),
+        ("--period", _REQ),
+        ("--category", {"required": True, "choices": specs.COQ_CATEGORIES}),
+        ("--target", _REQ),
+    ),
+    ("report", "monthly cost-of-quality report", ("--period", _REQ), "--sales"),
+    ("by-customer", "failure cost by customer", "--period"),
+    ("trend", "conformance against failure trend", ("--months", {"type": int, "default": 6})),
+)
 
 
 def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
@@ -48,7 +58,7 @@ def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return report, 1 if report["over_target_buckets"] else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "record": lambda s, c, a: ok(
         quality_costs.record_entry(
             s,
@@ -76,3 +86,7 @@ _ACTIONS: dict[str, Action] = {
     "by-customer": lambda s, c, a: ok(quality_costs.customer_report(s, a.period)),
     "trend": lambda s, c, a: ok(quality_costs.trend(s, a.months)),
 }
+
+register = group_register(
+    "quality-cost", "cost of quality", "quality_cost_command", _COMMANDS, _ACTIONS
+)
