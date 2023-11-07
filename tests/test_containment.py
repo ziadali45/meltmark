@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import containment, exporting, transfer
+from meltmark import containment
 from meltmark.errors import ConflictError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 
 def _plan(store: Store) -> None:
@@ -56,11 +56,8 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
     _plan(foundry)
     containment.record_inspection(foundry, ACTOR, "CI-1", "CP-1", 1_000)
     containment.exit_plan(foundry, ACTOR, "CP-1", "2027-01-25")
-    bundle = exporting.export_bundle(foundry)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(foundry, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         plan = containment.get_plan(fresh, "CP-1")
         assert plan["status"] == "exited"
         assert plan["inspected_total"] == 1_000
