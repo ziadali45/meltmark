@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import exporting, heat_treatment, transfer
+from meltmark import heat_treatment
 from meltmark.errors import ConflictError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 
 def _qualify(store: Store) -> None:
@@ -49,11 +49,8 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
     _qualify(foundry)
     heat_treatment.record_survey(foundry, ACTOR, "SUR-1", "HTQ-1", "sat",
                                  895, 905, "2027-02-01")  # fmt: skip
-    bundle = exporting.export_bundle(foundry)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(foundry, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         qual = heat_treatment.get_qualification(fresh, "HTQ-1")
         assert qual["status"] == "qualified"
         assert qual["surveys"][0]["result"] == "pass"
