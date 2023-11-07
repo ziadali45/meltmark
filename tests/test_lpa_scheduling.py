@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import exporting, lpa_scheduling, transfer
+from meltmark import lpa_scheduling
 from meltmark.errors import ConflictError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 
 def test_completion_advances_schedule(foundry: Store) -> None:
@@ -55,11 +55,8 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
                                 "2027-04-01")  # fmt: skip
     lpa_scheduling.add_question(foundry, ACTOR, "Q-1", "executive",
                                 "Is the quality board current?", "finishing")  # fmt: skip
-    bundle = exporting.export_bundle(foundry)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(foundry, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         schedule = lpa_scheduling.get_schedule(fresh, "SCH-1")
         assert schedule["next_due_on"] == "2027-04-01"
         assert len(lpa_scheduling.list_questions(fresh)) == 1
