@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import exporting, suppliers, transfer
 from meltmark import supplier_development as dev
+from meltmark import suppliers
 from meltmark.errors import ConflictError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 
 @pytest.fixture()
@@ -85,11 +85,8 @@ def test_bundle_round_trip(two_suppliers: Store, tmp_path: Path) -> None:
                      "assessment", "mixed")  # fmt: skip
     dev.start_phase_out(two_suppliers, ACTOR, "PO-1", "PIG-1", "quality",
                         replacement_supplier_code="PIG-2", stock_cover_days=45)  # fmt: skip
-    bundle = exporting.export_bundle(two_suppliers)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(two_suppliers, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         assert dev.get_plan(fresh, "DP-1")["projects_total"] == 1
         assert dev.get_phase_out(fresh, "PO-1")["stock_cover_days"] == 45
     finally:

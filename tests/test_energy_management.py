@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import energy, energy_management, exporting, transfer
+from meltmark import energy, energy_management
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 
 def _consume(store: Store, milli_kwh: int, at: str) -> None:
@@ -94,11 +94,8 @@ def test_bundle_round_trip(melted: Store, tmp_path: Path) -> None:
     energy_management.set_budget(melted, ACTOR, "B-1", "furnace", "F1", "2027-01", 1_000_000)
     energy_management.open_review(melted, ACTOR, "ER-1", "2027-01", "energy lead")
     energy_management.add_action(melted, ACTOR, "EA-1", "ER-1", "Insulate launder")
-    bundle = exporting.export_bundle(melted)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(melted, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         assert energy_management.get_budget(fresh, "B-1")["budget_milli_kwh"] == 1_000_000
         assert energy_management.get_review(fresh, "ER-1")["open_actions"] == 1
     finally:
