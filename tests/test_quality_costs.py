@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import exporting, quality_costs, transfer
+from meltmark import quality_costs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 
 def _seed_month(store: Store) -> None:
@@ -105,11 +105,8 @@ def test_empty_period_report(store: Store) -> None:
 def test_bundle_round_trip(store: Store, tmp_path: Path) -> None:
     _seed_month(store)
     quality_costs.set_target(store, ACTOR, "T-1", "2027-01", "prevention", 150_000)
-    bundle = exporting.export_bundle(store)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(store, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         assert quality_costs.period_report(fresh, "2027-01")["total_cents"] == 1_000_000
         assert quality_costs.get_target(fresh, "2027-01", "prevention")["target_cents"] == 150_000
     finally:
