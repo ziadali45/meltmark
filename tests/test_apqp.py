@@ -9,7 +9,7 @@ import pytest
 from meltmark import apqp
 from meltmark.errors import ConflictError, NotFoundError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 
 def _programme(store: Store) -> None:
@@ -182,19 +182,14 @@ def test_empty_report_is_honest(store: Store) -> None:
 
 
 def test_bundle_round_trip(store: Store, tmp_path: Path) -> None:
-    from meltmark import exporting, transfer
-
     _programme(store)
     apqp.add_deliverable(store, ACTOR, "D-1", "APQP-1", "planning", "Voice of customer")
     apqp.close_deliverable(store, ACTOR, "D-1", "waived", "customer waived")
     apqp.record_gate(store, ACTOR, "G-1", "APQP-1", "approved", "board")
     apqp.add_milestone(store, ACTOR, "M-1", "APQP-1", "PPAP", "2027-02-01")
     apqp.add_readiness_item(store, ACTOR, "R-1", "APQP-1", "quality", "Control plan live")
-    bundle = exporting.export_bundle(store)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(store, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         restored = apqp.get_programme(fresh, "APQP-1")
         assert restored["phase"] == "product_design"
         assert apqp.get_deliverable(fresh, "D-1")["status"] == "waived"
