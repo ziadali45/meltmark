@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import exporting, transfer, warranty
+from meltmark import warranty
 from meltmark.errors import ConflictError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 
 def test_decision_discipline(foundry: Store) -> None:
@@ -58,11 +58,8 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
                             reported_on="2027-01-05")  # fmt: skip
     warranty.decide_claim(foundry, ACTOR, "WC-1", "accepted", quantity_confirmed=5,
                           claim_cost_cents=25_000)  # fmt: skip
-    bundle = exporting.export_bundle(foundry)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(foundry, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         claim = warranty.get_claim(fresh, "WC-1")
         assert claim["status"] == "accepted"
         assert claim["claim_cost_cents"] == 25_000

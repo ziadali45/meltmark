@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from meltmark import exporting, scorecards, transfer
+from meltmark import scorecards
 from meltmark.errors import ConflictError
 from meltmark.store import Store
-from seed import ACTOR
+from seed import ACTOR, bundle_round_trip
 
 _WEIGHTS = {"delivery": 3_000, "quality": 3_000, "price": 1_500,
             "service": 1_500, "responsiveness": 1_000}  # fmt: skip
@@ -60,11 +60,8 @@ def test_trend_and_report(foundry: Store) -> None:
 def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
     _card(foundry, "SC-1", "2027-01", 9_000)
     scorecards.publish_scorecard(foundry, ACTOR, "SC-1", "2027-02-05")
-    bundle = exporting.export_bundle(foundry)
-    fresh = Store(tmp_path / "fresh.db")
+    fresh = bundle_round_trip(foundry, tmp_path)
     try:
-        result = transfer.import_bundle(fresh, ACTOR, bundle)
-        assert result["errors"] == []
         card = scorecards.get_scorecard(fresh, "SC-1")
         assert card["status"] == "published"
         assert card["grade"] == "A"
