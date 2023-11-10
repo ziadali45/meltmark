@@ -9,7 +9,7 @@ from typing import Any
 
 from meltmark import capacity, specs
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp
@@ -52,7 +52,7 @@ def _evaluate(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 0 if result["feasible"] else 1
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "resource-set": lambda s, c, a: ok(
         capacity.set_resource(
             s,

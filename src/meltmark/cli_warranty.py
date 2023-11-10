@@ -6,13 +6,12 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import specs, warranty
+from meltmark import specs, units, warranty
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, group_register, ok
 from meltmark.config import Config
 from meltmark.store import Store
-from meltmark.units import parse_cents
 
 _COMMANDS: tuple[Command, ...] = (
     (
@@ -75,7 +74,7 @@ _ACTIONS: Actions = {
             a.code,
             a.status,
             a.confirmed,
-            parse_cents(a.cost),
+            units.parse_cents(a.cost),
             a.resolution,
             a.closed_on,
         )
