@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import apqp, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -69,7 +69,7 @@ def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return report, 1 if flagged else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "programme-add": lambda s, c, a: ok(
         apqp.create_programme(
             s,
