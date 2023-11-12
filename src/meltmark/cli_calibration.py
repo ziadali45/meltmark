@@ -10,7 +10,7 @@ from typing import Any
 from meltmark import calibration, specs, units
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -52,7 +52,7 @@ def _record(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
     return result, 1 if result["verdict"] == "fail" else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "instrument-add": lambda s, c, a: ok(
         calibration.register_instrument(
             s,

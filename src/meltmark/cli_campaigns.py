@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import campaign_forecast, campaign_life, campaigns, cli_common, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_grams, parse_micrometres, parse_tenths
@@ -152,7 +152,7 @@ def _power(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     )
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "refractory-add": lambda s, c, a: ok(
         campaigns.create_refractory(
             s,
