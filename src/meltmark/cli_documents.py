@@ -8,7 +8,7 @@ import argparse
 from meltmark import documents, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 
 _GROUP = "document"
 
@@ -43,7 +43,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     return {_GROUP: dispatcher(_ACTIONS, "document_command")}
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "add": lambda s, c, a: ok(
         documents.create_document(
             s,
