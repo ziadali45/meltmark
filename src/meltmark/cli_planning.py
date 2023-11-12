@@ -10,7 +10,7 @@ from typing import Any
 from meltmark import planning, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_grams
@@ -47,7 +47,7 @@ def _shortages(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return report, 1 if report["shortages"] else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "profile-set": lambda s, c, a: ok(
         planning.set_profile(
             s,
