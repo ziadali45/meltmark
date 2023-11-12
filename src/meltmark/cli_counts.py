@@ -8,7 +8,7 @@ from typing import Any
 from meltmark import count_adjust, count_schedules, count_trend, cycle_counts, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -63,7 +63,7 @@ def _offenders(store: Store, config: Config, args: argparse.Namespace) -> tuple[
     return found, 1 if found["offender_count"] else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "create": lambda s, c, a: ok(
         cycle_counts.create_session(s, c.actor, a.code, a.kind, a.scheduled_on, notes=a.notes)
     ),

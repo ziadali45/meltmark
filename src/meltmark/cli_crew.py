@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import crew, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -78,7 +78,7 @@ def _labour(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
     return _LABOUR_ACTIONS[args.labour_command](store, config, args)
 
 
-_EMPLOYEE_ACTIONS: dict[str, Action] = {
+_EMPLOYEE_ACTIONS: Actions = {
     "add": lambda s, c, a: ok(
         crew.create_employee(
             s, c.actor, a.code, a.name, a.role, parse_cents(a.rate_per_minute), hired_on=a.hired_on
@@ -91,7 +91,7 @@ _EMPLOYEE_ACTIONS: dict[str, Action] = {
         crew.certify_skill(s, c.actor, a.code, a.skill, a.level, a.until)
     ),
 }
-_SHIFT_ACTIONS: dict[str, Action] = {
+_SHIFT_ACTIONS: Actions = {
     "add": lambda s, c, a: ok(
         crew.create_shift(
             s, c.actor, a.code, a.name, _minute_of_day(a.start), _minute_of_day(a.end)
@@ -103,7 +103,7 @@ _SHIFT_ACTIONS: dict[str, Action] = {
     ),
     "roster-list": lambda s, c, a: ok({"roster": crew.list_roster(s, a.date, a.employee)}),
 }
-_LABOUR_ACTIONS: dict[str, Action] = {
+_LABOUR_ACTIONS: Actions = {
     "book": lambda s, c, a: ok(
         crew.book_labour(
             s, c.actor, a.code, a.employee, a.target_kind, a.target, a.minutes, a.date, step=a.step
