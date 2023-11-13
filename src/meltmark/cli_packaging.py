@@ -8,7 +8,7 @@ from typing import Any
 from meltmark import packaging, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
@@ -60,7 +60,7 @@ def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
     return report, 1 if report["label_mismatched"] else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "spec-add": lambda s, c, a: ok(
         packaging.create_pack_spec(
             s,
