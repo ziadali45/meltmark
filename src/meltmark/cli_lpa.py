@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common, lpa, lpa_scheduling, specs
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -77,7 +77,7 @@ def _schedule_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, i
     return report, 1 if report["escalated"] else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "check": lambda s, c, a: ok(
         lpa.record_check(
             s,

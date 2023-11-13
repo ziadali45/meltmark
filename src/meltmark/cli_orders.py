@@ -7,7 +7,7 @@ from typing import Any
 
 from meltmark import cli_common, heats, orders, specs
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
@@ -61,7 +61,7 @@ def _plan_charge(store: Store, config: Config, args: argparse.Namespace) -> tupl
     return ok({"plan": heats.plan_charge(parse_grams(args.total_kg), recipe)})
 
 
-_ORDER_ACTIONS: dict[str, Action] = {
+_ORDER_ACTIONS: Actions = {
     "add": lambda s, c, a: ok(
         orders.create_order(
             s,
@@ -82,7 +82,7 @@ _ORDER_ACTIONS: dict[str, Action] = {
     "list": lambda s, c, a: ok({"orders": orders.list_orders(s, a.status, a.search)}),
     "transition": lambda s, c, a: ok(orders.transition(s, c.actor, a.code, a.status)),
 }
-_HEAT_ACTIONS: dict[str, Action] = {
+_HEAT_ACTIONS: Actions = {
     "add": lambda s, c, a: ok(heats.create_heat(s, c.actor, a.code, a.furnace, a.alloy)),
     "show": lambda s, c, a: ok(heats.get_heat(s, a.code)),
     "list": lambda s, c, a: ok({"heats": heats.list_heats(s, a.status, a.alloy)}),
