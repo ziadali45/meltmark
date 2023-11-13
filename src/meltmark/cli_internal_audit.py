@@ -7,7 +7,7 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import internal_audit, specs
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -70,7 +70,7 @@ def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return report, 1 if bad else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "schedule": _schedule,
     "list": lambda s, c, a: ok({"audits": internal_audit.list_audits(s, a.area, a.status)}),
     "show": lambda s, c, a: ok(internal_audit.get_audit(s, a.code)),
