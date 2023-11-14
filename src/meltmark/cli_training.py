@@ -8,7 +8,7 @@ import argparse
 from meltmark import specs, training, units
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 
 _GROUP = "training"
 
@@ -42,7 +42,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     return {_GROUP: dispatcher(_ACTIONS, "training_command")}
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "course-add": lambda s, c, a: ok(
         training.create_course(s, c.actor, a.code, a.title, a.skill, a.validity_days, a.provider)
     ),
