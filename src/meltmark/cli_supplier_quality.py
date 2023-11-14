@@ -9,7 +9,7 @@ import argparse
 from meltmark import specs, supplier_quality
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.units import parse_bp
 
 
@@ -46,7 +46,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     return {"supplier-quality": dispatcher(_ACTIONS, "supplier_quality_command")}
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "audit-add": lambda s, c, a: ok(
         supplier_quality.record_audit(
             s,
