@@ -15,6 +15,9 @@ from meltmark.errors import ConflictError, NotFoundError, StoreError
 from meltmark.migrations import MIGRATIONS
 from meltmark.units import clean_actor, clean_code
 
+Row = dict[str, Any]
+Rows = list[Row]
+
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")

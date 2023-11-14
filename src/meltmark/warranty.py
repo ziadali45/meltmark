@@ -8,7 +8,7 @@ from typing import Any
 
 from meltmark import customers, specs, units
 from meltmark.errors import ConflictError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, parse_date, require_non_negative, require_positive
 
 _TRANSITIONS = {
@@ -66,7 +66,7 @@ def get_claim(store: Store, code: str) -> dict[str, Any]:
 
 def list_claims(
     store: Store, status: str | None = None, customer_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     customer_id = customers.get_customer(store, customer_code)["id"] if customer_code else None
     return store.filtered(
         "SELECT w.*, c.code AS customer_code FROM warranty_claims w "
@@ -129,7 +129,7 @@ def decide_claim(
     return get_claim(store, code)
 
 
-def failure_pareto(store: Store) -> list[dict[str, Any]]:
+def failure_pareto(store: Store) -> Rows:
     """Accepted confirmed quantity by failure mode, largest first,
     with cumulative share so the vital few are visible."""
     rows = store.rows(
@@ -148,7 +148,7 @@ def failure_pareto(store: Store) -> list[dict[str, Any]]:
     return rows
 
 
-def cost_by_part(store: Store) -> list[dict[str, Any]]:
+def cost_by_part(store: Store) -> Rows:
     return store.rows(
         "SELECT part_number, COUNT(*) AS claims, SUM(quantity_claimed) AS claimed, "
         "SUM(quantity_confirmed) AS confirmed, SUM(claim_cost_cents) AS cost_cents "
@@ -156,7 +156,7 @@ def cost_by_part(store: Store) -> list[dict[str, Any]]:
     )
 
 
-def cost_by_customer(store: Store) -> list[dict[str, Any]]:
+def cost_by_customer(store: Store) -> Rows:
     return store.rows(
         "SELECT c.code AS customer_code, COUNT(*) AS claims, "
         "SUM(w.quantity_confirmed) AS confirmed, "
@@ -166,7 +166,7 @@ def cost_by_customer(store: Store) -> list[dict[str, Any]]:
     )
 
 
-def monthly_trend(store: Store, months: int = 12) -> list[dict[str, Any]]:
+def monthly_trend(store: Store, months: int = 12) -> Rows:
     require_positive(months, "trend months")
     rows = store.rows(
         "SELECT substr(reported_on, 1, 7) AS period, COUNT(*) AS claims, "
