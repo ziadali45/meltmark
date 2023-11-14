@@ -9,7 +9,7 @@ from typing import Any
 
 from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
@@ -181,7 +181,7 @@ def shift_oee(store: Store, code: str) -> dict[str, Any]:
     }
 
 
-def list_shifts(store: Store, asset_code: str | None = None) -> list[dict[str, Any]]:
+def list_shifts(store: Store, asset_code: str | None = None) -> Rows:
     rows = store.filtered(
         "SELECT code FROM shift_records",
         [("asset_code = ?", asset_code.strip() if asset_code else None)],
@@ -190,7 +190,7 @@ def list_shifts(store: Store, asset_code: str | None = None) -> list[dict[str, A
     return [shift_oee(store, row["code"]) for row in rows]
 
 
-def downtime_pareto(store: Store, asset_code: str | None = None) -> list[dict[str, Any]]:
+def downtime_pareto(store: Store, asset_code: str | None = None) -> Rows:
     asset = asset_code.strip() if asset_code else None
     rows = store.rows(
         "SELECT reason, category, COUNT(*) AS events, SUM(minutes) AS minutes "
@@ -205,7 +205,7 @@ def downtime_pareto(store: Store, asset_code: str | None = None) -> list[dict[st
     return rows
 
 
-def open_downtime(store: Store) -> list[dict[str, Any]]:
+def open_downtime(store: Store) -> Rows:
     return store.rows(
         "SELECT * FROM downtime_events WHERE ended_at IS NULL ORDER BY started_at, code"
     )
