@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import safety, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_milli
@@ -70,7 +70,7 @@ def _inspections(store: Store, config: Config, args: argparse.Namespace) -> tupl
     return {"inspections": rows}, 1 if any(r["overdue"] for r in rows) else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "incident-add": lambda s, c, a: ok(
         safety.record_incident(
             s,
