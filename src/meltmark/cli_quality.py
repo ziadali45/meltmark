@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import quality_review
-from meltmark.cli_common import Action, Handler, add_command, dispatcher, group_subparsers
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -24,4 +24,4 @@ def _review(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
     return review, 1 if review["signal_total"] else 0
 
 
-_ACTIONS: dict[str, Action] = {"management": _review}
+_ACTIONS: Actions = {"management": _review}
