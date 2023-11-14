@@ -143,3 +143,14 @@ LPA_GRACE_DAYS = 3
 HT_CYCLE_TYPES = ("anneal", "normalize", "quench_temper", "stress_relieve", "austemper")
 HT_SURVEY_KINDS = ("tus", "sat")
 HT_QUAL_STATUSES = ("qualified", "suspended", "expired", "withdrawn")
+
+# Refractory lining campaigns: a furnace or ladle lining lives for a
+# rated number of heats; wear inspections measure remaining thickness
+# against a minimum, patches extend life by a declared number of
+# heats, and a campaign ends by reline, failure, or withdrawal.
+LINING_ASSET_KINDS = ("furnace", "ladle")
+LINING_MATERIALS = ("silica", "alumina", "magnesia", "zircon", "castable", "ramming_mix")
+LINING_CAMPAIGN_STATUSES = ("active", "relined", "failed", "withdrawn")
+LINING_END_REASONS = ("scheduled", "wear_limit", "breakout", "cracking", "contamination")
+WEAR_ZONES = ("slag_line", "belly_band", "bottom", "spout", "roof", "sidewall")
+PATCH_KINDS = ("gunning", "trowel", "cast_patch", "brick_replacement")
