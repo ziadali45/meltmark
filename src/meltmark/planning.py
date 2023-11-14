@@ -13,7 +13,7 @@ from typing import Any
 
 from meltmark import core_inventory, specs, units
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
@@ -77,7 +77,7 @@ def get_profile(store: Store, part_number: str) -> dict[str, Any]:
     return row
 
 
-def list_profiles(store: Store) -> list[dict[str, Any]]:
+def list_profiles(store: Store) -> Rows:
     return [
         get_profile(store, row["part_number"])
         for row in store.rows("SELECT part_number FROM charge_profiles ORDER BY part_number")
@@ -142,7 +142,7 @@ def get_run(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_runs(store: Store, status: str | None = None) -> list[dict[str, Any]]:
+def list_runs(store: Store, status: str | None = None) -> Rows:
     rows = store.filtered(
         "SELECT * FROM mrp_runs",
         [specs.member_filter("status = ?", status, specs.MRP_RUN_STATUSES, "status")],
@@ -194,7 +194,7 @@ def shortage_report(store: Store, run_code: str | None = None) -> dict[str, Any]
     }
 
 
-def _open_orders(store: Store, horizon_end: str) -> list[dict[str, Any]]:
+def _open_orders(store: Store, horizon_end: str) -> Rows:
     return store.rows(
         "SELECT code, part_number, quantity, casting_weight_g, due_date, status "
         "FROM orders WHERE status IN ('confirmed', 'in_production') "
