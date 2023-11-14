@@ -384,4 +384,45 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_ht_surveys_qual ON ht_surveys (qualification_id, surveyed_on);
         """,
     ),
+    (
+        56,
+        f"""
+        CREATE TABLE lining_campaigns (
+            {_ID_CODE}
+            asset_kind TEXT NOT NULL, asset_code TEXT NOT NULL,
+            material TEXT NOT NULL,
+            installed_on TEXT NOT NULL, ended_on TEXT,
+            rated_heats INTEGER NOT NULL,
+            heats_at_install INTEGER NOT NULL DEFAULT 0,
+            min_thickness_mm INTEGER NOT NULL,
+            initial_thickness_mm INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            end_reason TEXT NOT NULL DEFAULT '',
+            install_cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_ACTOR});
+        CREATE TABLE lining_wear_checks (
+            {_ID_CODE}
+            campaign_id INTEGER NOT NULL REFERENCES lining_campaigns(id),
+            zone TEXT NOT NULL, checked_on TEXT NOT NULL,
+            thickness_mm INTEGER NOT NULL,
+            heats_at_check INTEGER NOT NULL,
+            inspector TEXT NOT NULL DEFAULT '',
+            note TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE lining_patches (
+            {_ID_CODE}
+            campaign_id INTEGER NOT NULL REFERENCES lining_campaigns(id),
+            patch_kind TEXT NOT NULL, patched_on TEXT NOT NULL,
+            zone TEXT NOT NULL,
+            material_kg INTEGER NOT NULL DEFAULT 0,
+            life_extension_heats INTEGER NOT NULL DEFAULT 0,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            note TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_lining_campaign_asset
+            ON lining_campaigns (asset_kind, asset_code, status);
+        CREATE INDEX idx_lining_wear_campaign ON lining_wear_checks (campaign_id, zone);
+        CREATE INDEX idx_lining_patches_campaign ON lining_patches (campaign_id);
+        """,
+    ),
 )
