@@ -282,3 +282,113 @@ def end_campaign(
         )
         entry.detail = f"{status} {end_reason or '-'}"
     return get_campaign(store, campaign["code"])
+
+
+def wear_forecast(store: Store, code: str) -> dict[str, Any]:
+    """Project heats to the minimum thickness per zone from the first
+    and latest readings. Zones with one reading report their margin
+    without a rate; no rate is invented from a single point."""
+    campaign = _campaign_row(store, code)
+    checks = store.rows(
+        "SELECT zone, thickness_mm, heats_at_check FROM lining_wear_checks "
+        "WHERE campaign_id = ? ORDER BY heats_at_check, id",
+        (campaign["id"],),
+    )
+    by_zone: dict[str, list[dict[str, Any]]] = {}
+    for check in checks:
+        by_zone.setdefault(check["zone"], []).append(check)
+    zones: Rows = []
+    minimum = int(campaign["min_thickness_mm"])
+    for zone in sorted(by_zone):
+        readings = by_zone[zone]
+        latest = readings[-1]
+        entry: dict[str, Any] = {
+            "zone": zone,
+            "readings": len(readings),
+            "latest_thickness_mm": latest["thickness_mm"],
+            "margin_mm": int(latest["thickness_mm"]) - minimum,
+            "wear_mm_per_100_heats": None,
+            "heats_to_minimum": None,
+        }
+        first = readings[0]
+        heat_span = int(latest["heats_at_check"]) - int(first["heats_at_check"])
+        worn = int(first["thickness_mm"]) - int(latest["thickness_mm"])
+        if heat_span > 0 and worn > 0:
+            entry["wear_mm_per_100_heats"] = worn * 100 // heat_span
+            margin = int(latest["thickness_mm"]) - minimum
+            entry["heats_to_minimum"] = 0 if margin <= 0 else margin * heat_span // worn
+        zones.append(entry)
+    decorated = _decorate(store, campaign)
+    return {
+        "campaign_code": campaign["code"],
+        "asset_kind": campaign["asset_kind"],
+        "asset_code": campaign["asset_code"],
+        "status": campaign["status"],
+        "heats_served": decorated["heats_served"],
+        "heats_remaining_rated": decorated["heats_remaining"],
+        "zones": zones,
+        "limiting_zone": min(
+            (z for z in zones if z["heats_to_minimum"] is not None),
+            key=lambda z: z["heats_to_minimum"],
+            default=None,
+        ),
+    }
+
+
+def lining_report(store: Store, *, warn_bp: int = 8_000) -> dict[str, Any]:
+    """Every active campaign with life used, zones below minimum, and
+    lining cost per heat served across closed campaigns."""
+    if not 0 < warn_bp <= 10_000:
+        raise ValidationError("warn threshold must be within 1..10000 bp")
+    active = [
+        _decorate(store, row)
+        for row in store.rows(
+            "SELECT * FROM lining_campaigns WHERE status = 'active' ORDER BY asset_code"
+        )
+    ]
+    below = store.rows(
+        "SELECT c.code AS campaign_code, w.zone, w.thickness_mm, "
+        "c.min_thickness_mm FROM lining_wear_checks w "
+        "JOIN lining_campaigns c ON c.id = w.campaign_id "
+        "WHERE c.status = 'active' AND w.thickness_mm <= c.min_thickness_mm "
+        "AND w.id = (SELECT MAX(w2.id) FROM lining_wear_checks w2 "
+        "WHERE w2.campaign_id = w.campaign_id AND w2.zone = w.zone) "
+        "ORDER BY c.code, w.zone"
+    )
+    closed = store.rows(
+        "SELECT * FROM lining_campaigns WHERE status != 'active' ORDER BY ended_on, id"
+    )
+    closed_rows: Rows = []
+    for row in closed:
+        decorated = _decorate(store, row)
+        total_cost = int(row["install_cost_cents"]) + decorated["patch_cost_cents"]
+        served = decorated["heats_served"]
+        closed_rows.append(
+            {
+                "code": row["code"],
+                "asset_code": row["asset_code"],
+                "status": row["status"],
+                "heats_served": served,
+                "rated_heats": row["rated_heats"],
+                "total_cost_cents": total_cost,
+                "cost_per_heat_cents": total_cost // served if served else None,
+            }
+        )
+    return {
+        "active_campaigns": [
+            {
+                "code": row["code"],
+                "asset_kind": row["asset_kind"],
+                "asset_code": row["asset_code"],
+                "material": row["material"],
+                "heats_served": row["heats_served"],
+                "effective_rated_heats": row["effective_rated_heats"],
+                "life_used_bp": row["life_used_bp"],
+                "heats_remaining": row["heats_remaining"],
+            }
+            for row in active
+        ],
+        "near_end_of_life": [row["code"] for row in active if row["life_used_bp"] >= warn_bp],
+        "zones_below_minimum": below,
+        "closed_campaigns": closed_rows,
+    }
