@@ -142,3 +142,143 @@ def list_campaigns(store: Store, asset_code: str | None = None, status: str | No
         "installed_on DESC, id DESC",
     )
     return [_decorate(store, row) for row in rows]
+
+
+def _require_active(store: Store, code: str) -> dict[str, Any]:
+    row = _campaign_row(store, code)
+    if row["status"] != "active":
+        raise ConflictError(
+            f"lining campaign {row['code']} is {row['status']}; only active campaigns change"
+        )
+    return row
+
+
+def record_wear_check(
+    store: Store,
+    actor: str | None,
+    code: str,
+    campaign_code: str,
+    zone: str,
+    thickness_mm: int,
+    *,
+    checked_on: str | None = None,
+    inspector: str = "",
+    note: str = "",
+) -> dict[str, Any]:
+    """Measure one zone. A reading at or below the campaign minimum is
+    recorded and flagged, not refused: the evidence matters most then."""
+    campaign = _require_active(store, campaign_code)
+    wear_zone = specs.check_member(zone, specs.WEAR_ZONES, "wear zone")
+    if thickness_mm < 0:
+        raise ValidationError("thickness cannot be negative")
+    if thickness_mm > int(campaign["initial_thickness_mm"]):
+        raise ValidationError(
+            f"thickness {thickness_mm} mm exceeds the installed "
+            f"{campaign['initial_thickness_mm']} mm"
+        )
+    day = parse_date(checked_on, "checked on") if checked_on else None
+    heats_now = _asset_heats(store, campaign["asset_kind"], campaign["asset_code"])
+    store.insert_audited(
+        actor,
+        "lining_wear_check",
+        clean_code(code, "wear check code"),
+        f"{campaign['code']} {wear_zone} {thickness_mm} mm",
+        "lining_wear_checks",
+        {
+            "code": clean_code(code, "wear check code"),
+            "campaign_id": campaign["id"],
+            "zone": wear_zone,
+            "checked_on": day.isoformat() if day else utc_now()[:10],
+            "thickness_mm": thickness_mm,
+            "heats_at_check": heats_now,
+            "inspector": inspector.strip(),
+            "note": note.strip(),
+        },
+        "wear check",
+    )
+    return {
+        "code": clean_code(code, "wear check code"),
+        "campaign_code": campaign["code"],
+        "zone": wear_zone,
+        "thickness_mm": thickness_mm,
+        "min_thickness_mm": campaign["min_thickness_mm"],
+        "below_minimum": thickness_mm <= int(campaign["min_thickness_mm"]),
+        "heats_at_check": heats_now,
+    }
+
+
+def record_patch(
+    store: Store,
+    actor: str | None,
+    code: str,
+    campaign_code: str,
+    patch_kind: str,
+    zone: str,
+    *,
+    patched_on: str | None = None,
+    material_kg: int = 0,
+    life_extension_heats: int = 0,
+    cost_cents: int = 0,
+    note: str = "",
+) -> dict[str, Any]:
+    """Patch a worn zone. The declared life extension is the crew's
+    estimate and feeds the effective rating; it is never inferred."""
+    campaign = _require_active(store, campaign_code)
+    kind = specs.check_member(patch_kind, specs.PATCH_KINDS, "patch kind")
+    wear_zone = specs.check_member(zone, specs.WEAR_ZONES, "wear zone")
+    for value, label in (
+        (material_kg, "material kg"),
+        (life_extension_heats, "life extension heats"),
+        (cost_cents, "patch cost"),
+    ):
+        if value < 0:
+            raise ValidationError(f"{label} cannot be negative")
+    day = parse_date(patched_on, "patched on") if patched_on else None
+    store.insert_audited(
+        actor,
+        "lining_patch",
+        clean_code(code, "patch code"),
+        f"{campaign['code']} {kind} {wear_zone} +{life_extension_heats} heats",
+        "lining_patches",
+        {
+            "code": clean_code(code, "patch code"),
+            "campaign_id": campaign["id"],
+            "patch_kind": kind,
+            "patched_on": day.isoformat() if day else utc_now()[:10],
+            "zone": wear_zone,
+            "material_kg": material_kg,
+            "life_extension_heats": life_extension_heats,
+            "cost_cents": cost_cents,
+            "note": note.strip(),
+        },
+        "lining patch",
+    )
+    return get_campaign(store, campaign["code"])
+
+
+def end_campaign(
+    store: Store,
+    actor: str | None,
+    code: str,
+    outcome: str,
+    *,
+    ended_on: str | None = None,
+    reason: str = "",
+) -> dict[str, Any]:
+    """Close a campaign as relined, failed, or withdrawn. Failure and
+    withdrawal need a stated end reason; a scheduled reline may omit it."""
+    campaign = _require_active(store, code)
+    status = specs.check_member(outcome, ("relined", "failed", "withdrawn"), "campaign outcome")
+    end_reason = reason.strip()
+    if end_reason:
+        end_reason = specs.check_member(end_reason, specs.LINING_END_REASONS, "end reason")
+    elif status != "relined":
+        raise ValidationError(f"a {status} campaign needs an end reason")
+    day = parse_date(ended_on, "ended on") if ended_on else None
+    with store.audited(actor, "end_campaign", "lining_campaign", campaign["code"]) as entry:
+        store.conn.execute(
+            "UPDATE lining_campaigns SET status = ?, end_reason = ?, ended_on = ? WHERE id = ?",
+            (status, end_reason, day.isoformat() if day else utc_now()[:10], campaign["id"]),
+        )
+        entry.detail = f"{status} {end_reason or '-'}"
+    return get_campaign(store, campaign["code"])
