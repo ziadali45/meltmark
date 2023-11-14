@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (582)
+## Commands (590)
 
 | Command | Purpose |
 | --- | --- |
@@ -609,6 +609,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `heat-treatment list [--asset] [--status]` | List qualifications |
 | `heat-treatment check --asset --cycle [--as-of]` | Check a furnace may run a cycle |
 | `heat-treatment report [--as-of] [--warn-days]` | Suspended, expiring and expired qualifications |
+| `refractory start --code --asset-kind --asset --material --rated-heats --initial-thickness-mm --min-thickness-mm [--installed-on] [--install-cost]` | Start a lining campaign |
+| `refractory list [--asset] [--status]` | List lining campaigns |
+| `refractory show CODE` | Show a campaign with wear and patches |
+| `refractory wear-check --code --campaign --zone --thickness-mm [--checked-on] [--inspector] [--note]` | Record a zone thickness reading |
+| `refractory patch --code --campaign --kind --zone [--patched-on] [--material-kg] [--life-extension-heats] [--cost] [--note]` | Record a lining patch |
+| `refractory end CODE --outcome [--ended-on] [--reason]` | Close a campaign |
+| `refractory forecast CODE` | Wear-rate forecast per zone |
+| `refractory report [--warn-bp]` | Lining end-of-life report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
