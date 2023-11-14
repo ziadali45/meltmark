@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import specs, suppliers
 from meltmark.errors import ConflictError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date
 
 
@@ -61,7 +61,7 @@ def get_plan(store: Store, code: str) -> dict[str, Any]:
 
 def list_plans(
     store: Store, supplier_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     supplier_id = _supplier_id(store, supplier_code) if supplier_code else None
     rows = store.filtered(
         "SELECT p.*, s.code AS supplier_code FROM supplier_development_plans p "
@@ -151,7 +151,7 @@ def get_visit(store: Store, code: str) -> dict[str, Any]:
 
 def list_visits(
     store: Store, supplier_code: str | None = None, outcome: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     supplier_id = _supplier_id(store, supplier_code) if supplier_code else None
     return store.filtered(
         "SELECT v.*, s.code AS supplier_code FROM supplier_visits v "
@@ -239,7 +239,7 @@ def set_project_status(
 
 def list_projects(
     store: Store, supplier_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     supplier_id = _supplier_id(store, supplier_code) if supplier_code else None
     return store.filtered(
         "SELECT p.*, s.code AS supplier_code, d.code AS plan_code "
