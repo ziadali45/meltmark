@@ -25,8 +25,13 @@ from meltmark.specs_launch import (
     HT_QUAL_STATUSES,
     HT_SURVEY_KINDS,
     IMPROVEMENT_STATUSES,
+    LINING_ASSET_KINDS,
+    LINING_CAMPAIGN_STATUSES,
+    LINING_END_REASONS,
+    LINING_MATERIALS,
     LPA_GRACE_DAYS,
     MRP_RUN_STATUSES,
+    PATCH_KINDS,
     PHASE_OUT_REASONS,
     PHASE_OUT_STATUSES,
     READINESS_AREAS,
@@ -40,6 +45,7 @@ from meltmark.specs_launch import (
     VISIT_OUTCOMES,
     VISIT_PURPOSES,
     WARRANTY_STATUSES,
+    WEAR_ZONES,
 )
 
 __all__ = [
@@ -65,8 +71,13 @@ __all__ = [
     "HT_QUAL_STATUSES",
     "HT_SURVEY_KINDS",
     "IMPROVEMENT_STATUSES",
+    "LINING_ASSET_KINDS",
+    "LINING_CAMPAIGN_STATUSES",
+    "LINING_END_REASONS",
+    "LINING_MATERIALS",
     "LPA_GRACE_DAYS",
     "MRP_RUN_STATUSES",
+    "PATCH_KINDS",
     "PHASE_OUT_REASONS",
     "PHASE_OUT_STATUSES",
     "READINESS_AREAS",
@@ -80,6 +91,7 @@ __all__ = [
     "VISIT_OUTCOMES",
     "VISIT_PURPOSES",
     "WARRANTY_STATUSES",
+    "WEAR_ZONES",
 ]
 
 ALLOY_FAMILIES = ("iron", "steel", "aluminium", "copper", "zinc", "magnesium", "nickel", "other")
