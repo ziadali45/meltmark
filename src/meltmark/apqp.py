@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date
 
 
@@ -65,7 +65,7 @@ def list_programmes(
     status: str | None = None,
     phase: str | None = None,
     customer_code: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         "SELECT * FROM apqp_programmes",
         [
@@ -151,7 +151,7 @@ def list_deliverables(
     programme_code: str | None = None,
     phase: str | None = None,
     status: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     programme_id = _programme_row(store, programme_code)["id"] if programme_code else None
     return store.filtered(
         "SELECT d.*, p.code AS programme_code FROM apqp_deliverables d "
@@ -204,7 +204,7 @@ def start_deliverable(store: Store, actor: str | None, code: str) -> dict[str, A
     return get_deliverable(store, code)
 
 
-def _open_deliverables(store: Store, programme_id: int, phase: str) -> list[dict[str, Any]]:
+def _open_deliverables(store: Store, programme_id: int, phase: str) -> Rows:
     return store.rows(
         "SELECT code, title, owner, due_on FROM apqp_deliverables "
         "WHERE programme_id = ? AND phase = ? AND status NOT IN ('complete', 'waived') "
@@ -363,7 +363,7 @@ def complete_milestone(
     return get_milestone(store, code)
 
 
-def list_milestones(store: Store, programme_code: str | None = None) -> list[dict[str, Any]]:
+def list_milestones(store: Store, programme_code: str | None = None) -> Rows:
     programme_id = _programme_row(store, programme_code)["id"] if programme_code else None
     rows = store.filtered(
         "SELECT m.*, p.code AS programme_code FROM apqp_milestones m "
@@ -439,7 +439,7 @@ def close_readiness_item(
 
 def list_readiness(
     store: Store, programme_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     programme_id = _programme_row(store, programme_code)["id"] if programme_code else None
     return store.filtered(
         "SELECT r.*, p.code AS programme_code FROM launch_readiness_items r "
@@ -454,7 +454,7 @@ def list_readiness(
 
 def programme_detail(store: Store, code: str) -> dict[str, Any]:
     programme = get_programme(store, code)
-    phases: list[dict[str, Any]] = []
+    phases: Rows = []
     for phase in specs.APQP_PHASES:
         counts = store.aggregate(
             "SELECT COUNT(*) AS total, SUM(status IN ('complete', 'waived')) AS closed "
