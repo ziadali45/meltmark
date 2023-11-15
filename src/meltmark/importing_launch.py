@@ -573,3 +573,58 @@ HEAT_TREATMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+REFRACTORY_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "lining_campaigns",
+        "lining_campaign",
+        (
+            _CODE,
+            ("asset_kind", "member", specs.LINING_ASSET_KINDS, None),
+            ("asset_code", "text"),
+            ("material", "member", specs.LINING_MATERIALS, None),
+            ("installed_on", "text"),
+            ("ended_on", "opt_text"),
+            ("rated_heats", "int"),
+            ("heats_at_install", "int"),
+            ("min_thickness_mm", "int"),
+            ("initial_thickness_mm", "int"),
+            ("status", "member", specs.LINING_CAMPAIGN_STATUSES, "active"),
+            ("end_reason", "text0"),
+            ("install_cost_cents", "int"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "lining_wear_checks",
+        "lining_wear_check",
+        (
+            _CODE,
+            ("campaign_id", "ref", "lining_campaign", "campaign_code"),
+            ("zone", "member", specs.WEAR_ZONES, None),
+            ("checked_on", "text"),
+            ("thickness_mm", "int"),
+            ("heats_at_check", "int"),
+            ("inspector", "text0"),
+            ("note", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "lining_patches",
+        "lining_patch",
+        (
+            _CODE,
+            ("campaign_id", "ref", "lining_campaign", "campaign_code"),
+            ("patch_kind", "member", specs.PATCH_KINDS, None),
+            ("patched_on", "text"),
+            ("zone", "member", specs.WEAR_ZONES, None),
+            ("material_kg", "int"),
+            ("life_extension_heats", "int"),
+            ("cost_cents", "int"),
+            ("note", "text0"),
+            _ACTOR,
+        ),
+    ),
+)

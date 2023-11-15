@@ -186,6 +186,9 @@ TABLES = {
     "lpa_completion": "lpa_completions",
     "ht_qualification": "ht_qualifications",
     "ht_survey": "ht_surveys",
+    "lining_campaign": "lining_campaigns",
+    "lining_wear_check": "lining_wear_checks",
+    "lining_patch": "lining_patches",
 }
 
 
