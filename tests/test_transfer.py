@@ -203,6 +203,9 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "lpa_completions": 0,
             "ht_qualifications": 0,
             "ht_surveys": 0,
+            "lining_campaigns": 0,
+            "lining_wear_checks": 0,
+            "lining_patches": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
@@ -383,6 +386,7 @@ def test_bundle_v6_imports_without_launch_sections(store: Store, tmp_path: Path)
         "shift_records",
         "lpa_schedules",
         "ht_qualifications",
+        "lining_campaigns",
     )
     for section in launch_sections:
         bundle.pop(section, None)
