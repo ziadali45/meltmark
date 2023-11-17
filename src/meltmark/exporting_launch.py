@@ -257,3 +257,27 @@ def heat_treatment_sections(store: Store) -> dict[str, Any]:
             "JOIN ht_qualifications q ON q.id = s.qualification_id ORDER BY s.code"
         ),
     }
+
+
+def refractory_sections(store: Store) -> dict[str, Any]:
+    return {
+        "lining_campaigns": store.rows(
+            "SELECT code, asset_kind, asset_code, material, installed_on, "
+            "ended_on, rated_heats, heats_at_install, min_thickness_mm, "
+            "initial_thickness_mm, status, end_reason, install_cost_cents, "
+            "actor, created_at FROM lining_campaigns ORDER BY code"
+        ),
+        "lining_wear_checks": store.rows(
+            "SELECT w.code, c.code AS campaign_code, w.zone, w.checked_on, "
+            "w.thickness_mm, w.heats_at_check, w.inspector, w.note, "
+            "w.actor, w.created_at FROM lining_wear_checks w "
+            "JOIN lining_campaigns c ON c.id = w.campaign_id ORDER BY w.code"
+        ),
+        "lining_patches": store.rows(
+            "SELECT p.code, c.code AS campaign_code, p.patch_kind, "
+            "p.patched_on, p.zone, p.material_kg, p.life_extension_heats, "
+            "p.cost_cents, p.note, p.actor, p.created_at "
+            "FROM lining_patches p "
+            "JOIN lining_campaigns c ON c.id = p.campaign_id ORDER BY p.code"
+        ),
+    }
