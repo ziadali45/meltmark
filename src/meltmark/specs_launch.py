@@ -154,3 +154,12 @@ LINING_CAMPAIGN_STATUSES = ("active", "relined", "failed", "withdrawn")
 LINING_END_REASONS = ("scheduled", "wear_limit", "breakout", "cracking", "contamination")
 WEAR_ZONES = ("slag_line", "belly_band", "bottom", "spout", "roof", "sidewall")
 PATCH_KINDS = ("gunning", "trowel", "cast_patch", "brick_replacement")
+
+# Process validation: a protocol (IQ/OQ/PQ or run-at-rate) declares
+# acceptance criteria before any run; a run records measured values
+# against those criteria and passes only when every criterion holds.
+# Approval expires, and revalidation is due before the expiry date.
+VALIDATION_KINDS = ("iq", "oq", "pq", "run_at_rate")
+VALIDATION_STATUSES = ("draft", "approved", "expired", "superseded", "withdrawn")
+CRITERION_KINDS = ("min", "max", "range", "equals")
+VALIDATION_RUN_RESULTS = ("pass", "fail")

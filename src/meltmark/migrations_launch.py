@@ -425,4 +425,51 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_lining_patches_campaign ON lining_patches (campaign_id);
         """,
     ),
+    (
+        57,
+        f"""
+        CREATE TABLE validation_protocols (
+            {_ID_CODE}
+            process_name TEXT NOT NULL,
+            validation_kind TEXT NOT NULL,
+            part_number TEXT NOT NULL DEFAULT '',
+            asset_code TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'draft',
+            approved_on TEXT, expires_on TEXT,
+            approver TEXT NOT NULL DEFAULT '',
+            supersedes_code TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE validation_criteria (
+            {_ID_CODE}
+            protocol_id INTEGER NOT NULL REFERENCES validation_protocols(id),
+            criterion_name TEXT NOT NULL,
+            criterion_kind TEXT NOT NULL,
+            limit_low INTEGER, limit_high INTEGER,
+            unit TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (protocol_id, criterion_name));
+        CREATE TABLE validation_runs (
+            {_ID_CODE}
+            protocol_id INTEGER NOT NULL REFERENCES validation_protocols(id),
+            run_on TEXT NOT NULL,
+            operator TEXT NOT NULL DEFAULT '',
+            result TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE validation_measurements (
+            {_ID_CODE}
+            run_id INTEGER NOT NULL REFERENCES validation_runs(id),
+            criterion_name TEXT NOT NULL,
+            measured_value INTEGER NOT NULL,
+            passed INTEGER NOT NULL,
+            {_ACTOR},
+            UNIQUE (run_id, criterion_name));
+        CREATE INDEX idx_validation_protocol_process
+            ON validation_protocols (process_name, validation_kind, status);
+        CREATE INDEX idx_validation_criteria_protocol
+            ON validation_criteria (protocol_id);
+        CREATE INDEX idx_validation_runs_protocol ON validation_runs (protocol_id);
+        CREATE INDEX idx_validation_meas_run ON validation_measurements (run_id);
+        """,
+    ),
 )
