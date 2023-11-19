@@ -8,8 +8,8 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text
+from meltmark.store import Rows, Store, utc_now
+from meltmark.units import clean_code, clean_text, parse_date
 
 
 def _protocol_row(store: Store, code: str) -> dict[str, Any]:
@@ -148,3 +148,109 @@ def list_protocols(
         ],
         "process_name, validation_kind, code",
     )
+
+
+def _criterion_passes(criterion: dict[str, Any], value: int) -> bool:
+    kind = criterion["criterion_kind"]
+    low, high = criterion["limit_low"], criterion["limit_high"]
+    if kind == "min":
+        return value >= int(low)
+    if kind == "max":
+        return value <= int(high)
+    if kind == "equals":
+        return value == int(low)
+    return int(low) <= value <= int(high)
+
+
+def record_run(
+    store: Store,
+    actor: str | None,
+    code: str,
+    protocol_code: str,
+    measurements: dict[str, int],
+    *,
+    run_on: str | None = None,
+    operator: str = "",
+    note: str = "",
+) -> dict[str, Any]:
+    """Measure a run against every declared criterion. Missing or
+    unknown measurements refuse the run outright; a failing value is
+    recorded as a failed run, never edited into a pass."""
+    protocol = _protocol_row(store, protocol_code)
+    if protocol["status"] in ("superseded", "withdrawn"):
+        raise ConflictError(f"protocol {protocol['code']} is {protocol['status']}")
+    criteria = _criteria(store, protocol["id"])
+    if not criteria:
+        raise ValidationError(f"protocol {protocol['code']} declares no criteria")
+    declared = {c["criterion_name"] for c in criteria}
+    supplied = set(measurements)
+    if supplied != declared:
+        missing = sorted(declared - supplied)
+        unknown = sorted(supplied - declared)
+        raise ValidationError(
+            f"measurements must cover every criterion; missing={missing} unknown={unknown}"
+        )
+    day = parse_date(run_on, "run on") if run_on else None
+    verdicts = [
+        (
+            c,
+            int(measurements[c["criterion_name"]]),
+            _criterion_passes(c, int(measurements[c["criterion_name"]])),
+        )
+        for c in criteria
+    ]
+    result = "pass" if all(passed for _, _, passed in verdicts) else "fail"
+    with store.audited(
+        actor, "record_run", "validation_run", clean_code(code, "run code")
+    ) as entry:
+        run_id = store.insert_audited_row(
+            entry,
+            "validation_runs",
+            {
+                "code": clean_code(code, "run code"),
+                "protocol_id": protocol["id"],
+                "run_on": day.isoformat() if day else utc_now()[:10],
+                "operator": operator.strip(),
+                "result": result,
+                "note": note.strip(),
+            },
+            "validation run",
+            clean_code(code, "run code"),
+        )
+        for criterion, value, passed in verdicts:
+            store.insert_audited_row(
+                entry,
+                "validation_measurements",
+                {
+                    "code": f"{clean_code(code, 'run code')}-{criterion['criterion_name']}",
+                    "run_id": run_id,
+                    "criterion_name": criterion["criterion_name"],
+                    "measured_value": value,
+                    "passed": 1 if passed else 0,
+                },
+                "validation measurement",
+                clean_code(code, "run code"),
+            )
+        entry.detail = f"{protocol['code']} {result}"
+    return {
+        "code": clean_code(code, "run code"),
+        "protocol_code": protocol["code"],
+        "result": result,
+        "measurements": [
+            {
+                "criterion_name": c["criterion_name"],
+                "measured_value": value,
+                "passed": passed,
+            }
+            for c, value, passed in verdicts
+        ],
+    }
+
+
+__all__ = [
+    "add_criterion",
+    "create_protocol",
+    "get_protocol",
+    "list_protocols",
+    "record_run",
+]
