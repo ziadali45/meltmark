@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (590)
+## Commands (598)
 
 | Command | Purpose |
 | --- | --- |
@@ -617,6 +617,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `refractory end CODE --outcome [--ended-on] [--reason]` | Close a campaign |
 | `refractory forecast CODE` | Wear-rate forecast per zone |
 | `refractory report [--warn-bp]` | Lining end-of-life report |
+| `validation create --code --process --kind [--part] [--asset] [--supersedes]` | Create a validation protocol |
+| `validation criterion-add --code --protocol --name --kind [--limit-low] [--limit-high] [--unit]` | Declare an acceptance criterion |
+| `validation show CODE` | Show a protocol with criteria and runs |
+| `validation list [--process] [--status]` | List validation protocols |
+| `validation run --code --protocol [--measure NAME=VALUE] [--run-on] [--operator] [--note]` | Record a measured run |
+| `validation approve CODE --approver --expires-on [--approved-on]` | Approve after a passing run |
+| `validation withdraw CODE --reason` | Withdraw a protocol |
+| `validation report [--as-of] [--warn-days]` | Validation expiry report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
