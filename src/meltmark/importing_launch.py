@@ -628,3 +628,63 @@ REFRACTORY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+VALIDATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "validation_protocols",
+        "validation_protocol",
+        (
+            _CODE,
+            ("process_name", "text"),
+            ("validation_kind", "member", specs.VALIDATION_KINDS, None),
+            ("part_number", "text0"),
+            ("asset_code", "text0"),
+            ("status", "member", specs.VALIDATION_STATUSES, "draft"),
+            ("approved_on", "opt_text"),
+            ("expires_on", "opt_text"),
+            ("approver", "text0"),
+            ("supersedes_code", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "validation_criteria",
+        "validation_criterion",
+        (
+            _CODE,
+            ("protocol_id", "ref", "validation_protocol", "protocol_code"),
+            ("criterion_name", "text"),
+            ("criterion_kind", "member", specs.CRITERION_KINDS, None),
+            ("limit_low", "opt_int"),
+            ("limit_high", "opt_int"),
+            ("unit", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "validation_runs",
+        "validation_run",
+        (
+            _CODE,
+            ("protocol_id", "ref", "validation_protocol", "protocol_code"),
+            ("run_on", "text"),
+            ("operator", "text0"),
+            ("result", "member", specs.VALIDATION_RUN_RESULTS, None),
+            ("note", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "validation_measurements",
+        "validation_measurement",
+        (
+            _CODE,
+            ("run_id", "ref", "validation_run", "run_code"),
+            ("criterion_name", "text"),
+            ("measured_value", "int"),
+            ("passed", "int"),
+            _ACTOR,
+        ),
+    ),
+)
