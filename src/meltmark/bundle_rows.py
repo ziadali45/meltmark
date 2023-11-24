@@ -189,6 +189,10 @@ TABLES = {
     "lining_campaign": "lining_campaigns",
     "lining_wear_check": "lining_wear_checks",
     "lining_patch": "lining_patches",
+    "validation_protocol": "validation_protocols",
+    "validation_criterion": "validation_criteria",
+    "validation_run": "validation_runs",
+    "validation_measurement": "validation_measurements",
 }
 
 
