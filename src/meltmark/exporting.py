@@ -25,6 +25,7 @@ from meltmark.exporting_launch import (
     refractory_sections,
     scorecard_sections,
     supplier_dev_sections,
+    validation_sections,
     warranty_sections,
 )
 from meltmark.exporting_operations import material_sections, operation_sections
@@ -168,6 +169,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **lpa_scheduling_sections(store),
         **heat_treatment_sections(store),
         **refractory_sections(store),
+        **validation_sections(store),
     }
 
 

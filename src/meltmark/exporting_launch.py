@@ -281,3 +281,31 @@ def refractory_sections(store: Store) -> dict[str, Any]:
             "JOIN lining_campaigns c ON c.id = p.campaign_id ORDER BY p.code"
         ),
     }
+
+
+def validation_sections(store: Store) -> dict[str, Any]:
+    return {
+        "validation_protocols": store.rows(
+            "SELECT code, process_name, validation_kind, part_number, "
+            "asset_code, status, approved_on, expires_on, approver, "
+            "supersedes_code, actor, created_at FROM validation_protocols "
+            "ORDER BY code"
+        ),
+        "validation_criteria": store.rows(
+            "SELECT c.code, p.code AS protocol_code, c.criterion_name, "
+            "c.criterion_kind, c.limit_low, c.limit_high, c.unit, "
+            "c.actor, c.created_at FROM validation_criteria c "
+            "JOIN validation_protocols p ON p.id = c.protocol_id ORDER BY c.code"
+        ),
+        "validation_runs": store.rows(
+            "SELECT r.code, p.code AS protocol_code, r.run_on, r.operator, "
+            "r.result, r.note, r.actor, r.created_at FROM validation_runs r "
+            "JOIN validation_protocols p ON p.id = r.protocol_id ORDER BY r.code"
+        ),
+        "validation_measurements": store.rows(
+            "SELECT m.code, r.code AS run_code, m.criterion_name, "
+            "m.measured_value, m.passed, m.actor, m.created_at "
+            "FROM validation_measurements m "
+            "JOIN validation_runs r ON r.id = m.run_id ORDER BY m.code"
+        ),
+    }
