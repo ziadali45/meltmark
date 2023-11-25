@@ -206,6 +206,10 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "lining_campaigns": 0,
             "lining_wear_checks": 0,
             "lining_patches": 0,
+            "validation_protocols": 0,
+            "validation_criteria": 0,
+            "validation_runs": 0,
+            "validation_measurements": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
@@ -387,6 +391,7 @@ def test_bundle_v6_imports_without_launch_sections(store: Store, tmp_path: Path)
         "lpa_schedules",
         "ht_qualifications",
         "lining_campaigns",
+        "validation_protocols",
     )
     for section in launch_sections:
         bundle.pop(section, None)
