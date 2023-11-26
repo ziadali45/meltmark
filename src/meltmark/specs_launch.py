@@ -163,3 +163,20 @@ VALIDATION_KINDS = ("iq", "oq", "pq", "run_at_rate")
 VALIDATION_STATUSES = ("draft", "approved", "expired", "superseded", "withdrawn")
 CRITERION_KINDS = ("min", "max", "range", "equals")
 VALIDATION_RUN_RESULTS = ("pass", "fail")
+
+# Shift handover: the outgoing shift records open items by area and
+# severity; the incoming shift acknowledges each item or carries it
+# forward, and a handover closes only when every item is resolved or
+# explicitly carried into the next handover.
+HANDOVER_AREAS = (
+    "melting",
+    "moulding",
+    "core_shop",
+    "pouring",
+    "finishing",
+    "quality",
+    "maintenance",
+)
+HANDOVER_SEVERITIES = ("info", "attention", "urgent")
+HANDOVER_ITEM_STATUSES = ("open", "acknowledged", "resolved", "carried")
+HANDOVER_STATUSES = ("open", "acknowledged", "closed")
