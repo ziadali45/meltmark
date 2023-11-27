@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (598)
+## Commands (607)
 
 | Command | Purpose |
 | --- | --- |
@@ -625,6 +625,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `validation approve CODE --approver --expires-on [--approved-on]` | Approve after a passing run |
 | `validation withdraw CODE --reason` | Withdraw a protocol |
 | `validation report [--as-of] [--warn-days]` | Validation expiry report |
+| `handover create --code --shift-on --outgoing --incoming [--outgoing-lead]` | Open a shift handover |
+| `handover item-add --code --handover --area --title [--severity] [--detail]` | Add an open item |
+| `handover show CODE` | Show a handover with items |
+| `handover list [--shift-on] [--status]` | List handovers |
+| `handover acknowledge CODE --incoming-lead` | Incoming lead takes ownership |
+| `handover resolve CODE --resolution` | Resolve an item |
+| `handover carry CODE --to` | Carry an item into a later handover |
+| `handover close CODE` | Close a settled handover |
+| `handover report [--as-of]` | Unclosed and urgent handover report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
