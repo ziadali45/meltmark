@@ -193,6 +193,8 @@ TABLES = {
     "validation_criterion": "validation_criteria",
     "validation_run": "validation_runs",
     "validation_measurement": "validation_measurements",
+    "shift_handover": "shift_handovers",
+    "handover_item": "handover_items",
 }
 
 

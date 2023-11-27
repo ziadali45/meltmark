@@ -688,3 +688,39 @@ VALIDATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+HANDOVER_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "shift_handovers",
+        "shift_handover",
+        (
+            _CODE,
+            ("shift_on", "text"),
+            ("outgoing_shift", "text"),
+            ("incoming_shift", "text"),
+            ("outgoing_lead", "text0"),
+            ("incoming_lead", "text0"),
+            ("status", "member", specs.HANDOVER_STATUSES, "open"),
+            ("acknowledged_on", "opt_text"),
+            ("closed_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "handover_items",
+        "handover_item",
+        (
+            _CODE,
+            ("handover_id", "ref", "shift_handover", "handover_code"),
+            ("area", "member", specs.HANDOVER_AREAS, None),
+            ("severity", "member", specs.HANDOVER_SEVERITIES, "info"),
+            ("title", "text"),
+            ("detail", "text0"),
+            ("status", "member", specs.HANDOVER_ITEM_STATUSES, "open"),
+            ("carried_to_code", "text0"),
+            ("resolution", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
