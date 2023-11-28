@@ -210,6 +210,8 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "validation_criteria": 0,
             "validation_runs": 0,
             "validation_measurements": 0,
+            "shift_handovers": 0,
+            "handover_items": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
@@ -392,6 +394,7 @@ def test_bundle_v6_imports_without_launch_sections(store: Store, tmp_path: Path)
         "ht_qualifications",
         "lining_campaigns",
         "validation_protocols",
+        "shift_handovers",
     )
     for section in launch_sections:
         bundle.pop(section, None)
