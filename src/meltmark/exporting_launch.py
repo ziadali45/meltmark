@@ -309,3 +309,19 @@ def validation_sections(store: Store) -> dict[str, Any]:
             "JOIN validation_runs r ON r.id = m.run_id ORDER BY m.code"
         ),
     }
+
+
+def handover_sections(store: Store) -> dict[str, Any]:
+    return {
+        "shift_handovers": store.rows(
+            "SELECT code, shift_on, outgoing_shift, incoming_shift, "
+            "outgoing_lead, incoming_lead, status, acknowledged_on, "
+            "closed_on, actor, created_at FROM shift_handovers ORDER BY code"
+        ),
+        "handover_items": store.rows(
+            "SELECT i.code, h.code AS handover_code, i.area, i.severity, "
+            "i.title, i.detail, i.status, i.carried_to_code, i.resolution, "
+            "i.actor, i.created_at FROM handover_items i "
+            "JOIN shift_handovers h ON h.id = i.handover_id ORDER BY i.code"
+        ),
+    }
