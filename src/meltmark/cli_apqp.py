@@ -9,12 +9,12 @@ from typing import Any
 from meltmark import apqp, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, add_command, group_builder, ok
+from meltmark.cli_common import Actions, SubParsers, add_command, group_builder, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
 
-def _build(grp: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+def _build(grp: SubParsers) -> None:
     add_command(grp, "programme-add", "open an APQP programme", ("--code", _REQ),
                 ("--part", _REQ), ("--customer", _REQ), ("--title", _REQ),
                 ("--revision", _EMPTY), ("--owner", _EMPTY), "--sop-on")  # fmt: skip

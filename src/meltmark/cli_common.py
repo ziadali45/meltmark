@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
-from typing import Any
+from typing import Any, TypeAlias
 
 from meltmark.config import Config
 from meltmark.errors import ValidationError
@@ -16,6 +16,7 @@ Handler = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
 # One leaf command's action in a dispatch table; same shape as Handler.
 Action = Handler
 Actions = dict[str, Action]
+SubParsers: TypeAlias = "argparse._SubParsersAction[argparse.ArgumentParser]"
 # Argument option shorthands for declarative command tables.
 REQUIRED: dict[str, Any] = {"required": True}
 EMPTY_DEFAULT: dict[str, Any] = {"default": ""}
