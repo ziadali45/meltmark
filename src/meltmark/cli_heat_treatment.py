@@ -8,15 +8,12 @@ from typing import Any
 from meltmark import heat_treatment, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, add_command, group_builder, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
-_GROUP = "heat-treatment"
 
-
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    grp = group_subparsers(sub, _GROUP, "heat-treatment qualification", "heat_treatment_command")
+def _build(grp: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     add_command(grp, "qualify", "qualify a furnace for a cycle", ("--code", _REQ),
                 ("--asset", _REQ),
                 ("--cycle", {"required": True, "choices": specs.HT_CYCLE_TYPES}),
@@ -38,7 +35,6 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 "--as-of")  # fmt: skip
     add_command(grp, "report", "suspended, expiring and expired qualifications",
                 "--as-of", ("--warn-days", {"type": int, "default": 30}))  # fmt: skip
-    return {_GROUP: dispatcher(_ACTIONS, "heat_treatment_command")}
 
 
 def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
@@ -82,3 +78,11 @@ _ACTIONS: Actions = {
     "check": lambda s, c, a: ok(heat_treatment.require_qualified(s, a.asset, a.cycle, a.as_of)),
     "report": _report,
 }
+
+register = group_builder(
+    "heat-treatment",
+    "heat-treatment qualification",
+    "heat_treatment_command",
+    _build,
+    _ACTIONS,
+)
