@@ -9,13 +9,13 @@ from typing import Any
 
 from meltmark import capacity, specs
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, add_command, group_builder, ok
+from meltmark.cli_common import Actions, SubParsers, add_command, group_builder, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp
 
 
-def _build(grp: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+def _build(grp: SubParsers) -> None:
     add_command(grp, "resource-set", "set a resource calendar", ("--code", _REQ),
                 ("--kind", {"required": True, "choices": specs.RESOURCE_KINDS}),
                 ("--hours-per-day", {"type": int, "required": True}),
