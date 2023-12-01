@@ -81,6 +81,26 @@ def group_register(
     return register
 
 
+def group_builder(
+    group: str,
+    help_text: str,
+    dest: str,
+    build: Callable[[argparse._SubParsersAction[argparse.ArgumentParser]], None],
+    actions: dict[str, Action],
+) -> Register:
+    """Register factory for groups whose command declarations are
+    written as add_command calls in a build function rather than a
+    table; the group wiring itself stays in one place."""
+
+    def register(
+        sub: argparse._SubParsersAction[argparse.ArgumentParser],
+    ) -> dict[str, Handler]:
+        build(group_subparsers(sub, group, help_text, dest))
+        return {group: dispatcher(actions, dest)}
+
+    return register
+
+
 def dispatcher(actions: dict[str, Action], dest: str) -> Handler:
     """The handler for one declarative group: look the leaf command up in
     the group's action table by its argparse dest and run it. Groups
