@@ -9,15 +9,12 @@ from typing import Any
 from meltmark import apqp, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, add_command, group_builder, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
-_GROUP = "apqp"
 
-
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    grp = group_subparsers(sub, _GROUP, "advanced product quality planning", "apqp_command")
+def _build(grp: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     add_command(grp, "programme-add", "open an APQP programme", ("--code", _REQ),
                 ("--part", _REQ), ("--customer", _REQ), ("--title", _REQ),
                 ("--revision", _EMPTY), ("--owner", _EMPTY), "--sop-on")  # fmt: skip
@@ -60,7 +57,6 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 ("--outcome", {"required": True, "choices": ("ready", "waived")}),
                 ("--evidence", _REQ), "--closed-on")  # fmt: skip
     add_command(grp, "report", "APQP overdue and slippage report", "--as-of")
-    return {_GROUP: dispatcher(_ACTIONS, "apqp_command")}
 
 
 def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
@@ -137,3 +133,7 @@ _ACTIONS: Actions = {
     ),
     "report": _report,
 }
+
+register = group_builder(
+    "apqp", "advanced product quality planning", "apqp_command", _build, _ACTIONS
+)

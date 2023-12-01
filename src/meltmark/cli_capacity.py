@@ -9,16 +9,13 @@ from typing import Any
 
 from meltmark import capacity, specs
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, add_command, group_builder, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp
 
-_GROUP = "capacity"
 
-
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
-    grp = group_subparsers(sub, _GROUP, "capacity simulation", "capacity_command")
+def _build(grp: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     add_command(grp, "resource-set", "set a resource calendar", ("--code", _REQ),
                 ("--kind", {"required": True, "choices": specs.RESOURCE_KINDS}),
                 ("--hours-per-day", {"type": int, "required": True}),
@@ -44,7 +41,6 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(grp, "scenario-clone", "clone a scenario with scaled demand", "code",
                 ("--new-code", _REQ), ("--scale-pct", {"default": "100"}))  # fmt: skip
     add_command(grp, "scenario-archive", "archive a scenario", "code")
-    return {_GROUP: dispatcher(_ACTIONS, "capacity_command")}
 
 
 def _evaluate(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
@@ -84,3 +80,5 @@ _ACTIONS: Actions = {
     ),
     "scenario-archive": lambda s, c, a: ok(capacity.archive_scenario(s, c.actor, a.code)),
 }
+
+register = group_builder("capacity", "capacity simulation", "capacity_command", _build, _ACTIONS)
