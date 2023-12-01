@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import lots, shipments, specs, units
 from meltmark.errors import ConflictError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
@@ -146,7 +146,7 @@ def list_stock(
     revision: str | None = None,
     status: str | None = None,
     bin_code: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         _STOCK_SELECT.rstrip(),
         [
@@ -303,7 +303,7 @@ def get_staging(store: Store, code: str) -> dict[str, Any]:
 
 def list_staging(
     store: Store, shipment_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT d.*, s.code AS shipment_code, f.code AS stock_code, f.part_number, "
         "f.revision, b.code AS bin_code FROM dispatch_staging d "
