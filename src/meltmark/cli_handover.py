@@ -7,6 +7,8 @@ import argparse
 from typing import Any
 
 from meltmark import handover, specs
+
+# Handover severities and areas come from the shared vocabulary.
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, group_register, ok
