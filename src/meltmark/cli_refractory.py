@@ -7,6 +7,8 @@ import argparse
 from typing import Any
 
 from meltmark import refractory, specs, units
+
+# Money arguments are parsed to cents through units.
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, group_register, ok
