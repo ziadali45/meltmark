@@ -8,12 +8,12 @@ from typing import Any
 from meltmark import heat_treatment, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, add_command, group_builder, ok
+from meltmark.cli_common import Actions, SubParsers, add_command, group_builder, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
 
-def _build(grp: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+def _build(grp: SubParsers) -> None:
     add_command(grp, "qualify", "qualify a furnace for a cycle", ("--code", _REQ),
                 ("--asset", _REQ),
                 ("--cycle", {"required": True, "choices": specs.HT_CYCLE_TYPES}),
