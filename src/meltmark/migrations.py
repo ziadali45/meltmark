@@ -438,10 +438,10 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         10,
-        """
+        f"""
         CREATE TABLE rate_cards (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             material_cents_per_kg INTEGER NOT NULL,
             energy_milli_kwh_per_kg INTEGER NOT NULL,
@@ -450,11 +450,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             labour_cents_per_minute INTEGER NOT NULL,
             overhead_bp INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'active',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE quotations (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             rate_card_id INTEGER REFERENCES rate_cards(id),
             status TEXT NOT NULL DEFAULT 'draft',
@@ -462,7 +462,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             lead_time_days INTEGER NOT NULL,
             notes TEXT NOT NULL DEFAULT '',
             decided_at TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE quote_lines (
             id INTEGER PRIMARY KEY,
@@ -484,26 +484,26 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         11,
-        """
+        f"""
         CREATE TABLE suppliers (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             contact TEXT NOT NULL DEFAULT '',
             lead_time_days INTEGER NOT NULL DEFAULT 0,
             payment_terms_days INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'active',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE purchase_orders (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             status TEXT NOT NULL DEFAULT 'draft',
             ordered_at TEXT,
             expected_at TEXT,
             notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE po_lines (
             id INTEGER PRIMARY KEY,
@@ -520,14 +520,14 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE goods_receipts (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             po_line_id INTEGER NOT NULL REFERENCES po_lines(id),
             material_lot_id INTEGER NOT NULL REFERENCES material_lots(id),
             mass_g INTEGER NOT NULL,
             cert_ref TEXT NOT NULL DEFAULT '',
             received_at TEXT NOT NULL,
             actor TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         ALTER TABLE material_lots ADD COLUMN supplier_id INTEGER REFERENCES suppliers(id);
         ALTER TABLE material_lots ADD COLUMN cert_ref TEXT NOT NULL DEFAULT '';
@@ -535,17 +535,17 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         12,
-        """
+        f"""
         CREATE TABLE shipments (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             status TEXT NOT NULL DEFAULT 'draft',
             carrier TEXT NOT NULL DEFAULT '',
             reference TEXT NOT NULL DEFAULT '',
             dispatched_at TEXT,
             delivered_at TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE shipment_lines (
             id INTEGER PRIMARY KEY,
@@ -561,10 +561,10 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         13,
-        """
+        f"""
         CREATE TABLE invoices (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             shipment_id INTEGER NOT NULL REFERENCES shipments(id),
             status TEXT NOT NULL DEFAULT 'draft',
@@ -574,7 +574,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             total_cents INTEGER NOT NULL,
             issued_at TEXT,
             due_date TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE invoice_lines (
             id INTEGER PRIMARY KEY,
@@ -587,7 +587,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE credit_notes (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             invoice_id INTEGER REFERENCES invoices(id),
             ncr_id INTEGER REFERENCES nonconformances(id),
@@ -595,17 +595,17 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             amount_cents INTEGER NOT NULL,
             reason TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'issued',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE payments (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             amount_cents INTEGER NOT NULL,
             method TEXT NOT NULL DEFAULT 'bank_transfer',
             reference TEXT NOT NULL DEFAULT '',
             received_at TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE payment_allocations (
             id INTEGER PRIMARY KEY,
@@ -618,10 +618,10 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         14,
-        """
+        f"""
         CREATE TABLE schedule_entries (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             kind TEXT NOT NULL,
             asset_kind TEXT NOT NULL,
             asset_code TEXT NOT NULL,
@@ -632,7 +632,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             starts_at TEXT NOT NULL,
             ends_at TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'planned',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE schedule_changes (
             id INTEGER PRIMARY KEY,
@@ -643,7 +643,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             new_ends_at TEXT NOT NULL,
             reason TEXT NOT NULL,
             actor TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
