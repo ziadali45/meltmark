@@ -260,16 +260,16 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         6,
-        """
+        f"""
         CREATE TABLE inspection_plans (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             part_number TEXT NOT NULL,
             alloy_id INTEGER NOT NULL REFERENCES alloys(id),
             revision INTEGER NOT NULL DEFAULT 1,
             sample_size INTEGER NOT NULL DEFAULT 1,
             status TEXT NOT NULL DEFAULT 'active',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE plan_checks (
             id INTEGER PRIMARY KEY,
@@ -283,12 +283,12 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE inspections (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             lot_id INTEGER NOT NULL REFERENCES lots(id),
             plan_id INTEGER NOT NULL REFERENCES inspection_plans(id),
             status TEXT NOT NULL DEFAULT 'open',
             decision_reason TEXT,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             decided_at TEXT,
             decided_by TEXT
         );
@@ -300,12 +300,12 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             verdict TEXT NOT NULL,
             note TEXT,
             recorded_by TEXT NOT NULL,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             UNIQUE (inspection_id, check_id)
         );
         CREATE TABLE nonconformances (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             inspection_id INTEGER REFERENCES inspections(id),
             lot_id INTEGER NOT NULL REFERENCES lots(id),
             reason_code TEXT NOT NULL,
@@ -313,7 +313,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             status TEXT NOT NULL DEFAULT 'open',
             disposition TEXT,
             description TEXT NOT NULL,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             closed_at TEXT,
             closed_by TEXT,
             closure_note TEXT
@@ -322,10 +322,10 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         7,
-        """
+        f"""
         CREATE TABLE material_lots (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             kind TEXT NOT NULL,
             supplier TEXT NOT NULL,
             grade TEXT NOT NULL DEFAULT '',
@@ -335,7 +335,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
             reorder_g INTEGER NOT NULL DEFAULT 0,
             received_at TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE material_chemistry (
             lot_id INTEGER NOT NULL REFERENCES material_lots(id),
@@ -349,7 +349,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             mass_g INTEGER NOT NULL,
             mode TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE material_adjustments (
             id INTEGER PRIMARY KEY,
@@ -357,7 +357,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             delta_g INTEGER NOT NULL,
             reason TEXT NOT NULL,
             actor TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         ALTER TABLE charge_lines ADD COLUMN material_lot_id INTEGER
             REFERENCES material_lots(id);
@@ -365,7 +365,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         8,
-        """
+        f"""
         CREATE TABLE meter_readings (
             id INTEGER PRIMARY KEY,
             asset_kind TEXT NOT NULL,
@@ -373,7 +373,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             reading_milli_kwh INTEGER NOT NULL,
             recorded_at TEXT NOT NULL,
             actor TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE energy_entries (
             id INTEGER PRIMARY KEY,
@@ -385,17 +385,17 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             milli_kwh INTEGER NOT NULL,
             price_cents_per_kwh INTEGER NOT NULL DEFAULT 0,
             recorded_at TEXT NOT NULL,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             CHECK ((heat_id IS NULL) != (cycle_id IS NULL))
         );
         """,
     ),
     (
         9,
-        """
+        f"""
         CREATE TABLE maintenance_plans (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             asset_kind TEXT NOT NULL,
             asset_code TEXT NOT NULL,
             title TEXT NOT NULL,
@@ -406,11 +406,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             last_done_at TEXT,
             next_due_at TEXT,
             status TEXT NOT NULL DEFAULT 'active',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE work_orders (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             plan_id INTEGER REFERENCES maintenance_plans(id),
             asset_kind TEXT NOT NULL,
             asset_code TEXT NOT NULL,
@@ -422,7 +422,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             completed_at TEXT,
             downtime_minutes INTEGER,
             notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE relining_records (
             id INTEGER PRIMARY KEY,
