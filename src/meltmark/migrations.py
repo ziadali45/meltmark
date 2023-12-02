@@ -108,10 +108,10 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         2,
-        """
+        f"""
         CREATE TABLE molds (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             order_id INTEGER NOT NULL REFERENCES orders(id),
             pattern_id INTEGER REFERENCES tooling(id),
             alloy_id INTEGER NOT NULL REFERENCES alloys(id),
@@ -122,13 +122,13 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             status TEXT NOT NULL DEFAULT 'prepared',
             heat_id INTEGER REFERENCES heats(id),
             poured_g INTEGER,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             poured_at TEXT,
             shakeout_at TEXT
         );
         CREATE TABLE cores (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             mold_id INTEGER NOT NULL REFERENCES molds(id),
             core_box_id INTEGER REFERENCES tooling(id),
             quantity INTEGER NOT NULL,
@@ -136,16 +136,16 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             binder_g INTEGER NOT NULL,
             binder_kind TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'made',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
     (
         3,
-        """
+        f"""
         CREATE TABLE ladles (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             capacity_g INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'available',
@@ -153,11 +153,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             lining_limit INTEGER,
             preheat_temp_c INTEGER,
             last_preheat_at TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE pours (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             ladle_id INTEGER NOT NULL REFERENCES ladles(id),
             status TEXT NOT NULL DEFAULT 'open',
@@ -165,7 +165,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             leftover_g INTEGER,
             started_at TEXT NOT NULL,
             finished_at TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE pour_molds (
             pour_id INTEGER NOT NULL REFERENCES pours(id),
@@ -190,16 +190,16 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             pour_id INTEGER NOT NULL REFERENCES pours(id),
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             mass_g INTEGER NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
     (
         4,
-        """
+        f"""
         CREATE TABLE lots (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             mold_id INTEGER NOT NULL UNIQUE REFERENCES molds(id),
             order_id INTEGER NOT NULL REFERENCES orders(id),
             heat_id INTEGER REFERENCES heats(id),
@@ -207,7 +207,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             quantity_scrap INTEGER NOT NULL DEFAULT 0,
             scrap_reason TEXT,
             status TEXT NOT NULL DEFAULT 'in_route',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE route_steps (
             id INTEGER PRIMARY KEY,
@@ -227,21 +227,21 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         5,
-        """
+        f"""
         ALTER TABLE alloys ADD COLUMN hardness_min_hb INTEGER;
         ALTER TABLE alloys ADD COLUMN hardness_max_hb INTEGER;
         CREATE TABLE treatment_units (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
             max_load_g INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'available',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE treatment_cycles (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             unit_id INTEGER NOT NULL REFERENCES treatment_units(id),
             lot_id INTEGER NOT NULL REFERENCES lots(id),
             kind TEXT NOT NULL,
@@ -254,7 +254,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             soak_minutes INTEGER NOT NULL,
             load_g INTEGER NOT NULL,
             hardness_hb INTEGER,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
