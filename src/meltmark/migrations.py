@@ -1,23 +1,28 @@
-"""Append-only schema migrations. Never edit a shipped migration; add the
-next number. The store checks contiguity and applies each migration in its
-own transaction together with its schema_migrations record. Later
-migrations live in migrations_launch.py and continue the sequence."""
+"""Append-only schema migrations. Never change a shipped migration's
+SQL; add the next number. Shared column fragments below interpolate
+into the same byte-identical SQL text. The store checks contiguity
+and applies each migration in its own transaction together with its
+schema_migrations record. Later migrations live in
+migrations_launch.py and continue the sequence."""
 
 from meltmark.migrations_launch import LAUNCH_MIGRATIONS
+
+_CODE = "code TEXT NOT NULL UNIQUE,"
+_CREATED = "created_at TEXT NOT NULL"
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         1,
-        """
+        f"""
         CREATE TABLE alloys (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             family TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
             melt_temp_c INTEGER,
             pour_temp_c INTEGER,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE chemistry (
             alloy_id INTEGER NOT NULL REFERENCES alloys(id),
@@ -29,36 +34,36 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE customers (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             contact TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE tooling (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             kind TEXT NOT NULL,
             name TEXT NOT NULL,
             alloy_id INTEGER REFERENCES alloys(id),
             cavities INTEGER NOT NULL DEFAULT 1,
             material TEXT NOT NULL DEFAULT 'other',
             status TEXT NOT NULL DEFAULT 'available',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE furnaces (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
             capacity_g INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'available',
             lining_heats INTEGER NOT NULL DEFAULT 0,
             lining_limit INTEGER,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE orders (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             alloy_id INTEGER NOT NULL REFERENCES alloys(id),
             tooling_id INTEGER REFERENCES tooling(id),
@@ -69,18 +74,18 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             unit_price_cents INTEGER NOT NULL,
             due_date TEXT,
             status TEXT NOT NULL DEFAULT 'draft',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE heats (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
             alloy_id INTEGER NOT NULL REFERENCES alloys(id),
             status TEXT NOT NULL DEFAULT 'planned',
             poured_g INTEGER,
             good_g INTEGER,
             returns_g INTEGER,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE charge_lines (
             id INTEGER PRIMARY KEY,
@@ -97,7 +102,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             entity TEXT NOT NULL,
             entity_code TEXT NOT NULL,
             detail TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
