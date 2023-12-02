@@ -9,6 +9,8 @@ from meltmark.migrations_launch import LAUNCH_MIGRATIONS
 
 _CODE = "code TEXT NOT NULL UNIQUE,"
 _CREATED = "created_at TEXT NOT NULL"
+_ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
+_ACTOR_CREATED = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
@@ -649,7 +651,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         15,
-        """
+        f"""
         CREATE TABLE scrap_events (
             id INTEGER PRIMARY KEY,
             lot_id INTEGER NOT NULL REFERENCES lots(id),
@@ -657,15 +659,15 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             reason_code TEXT NOT NULL,
             step TEXT NOT NULL DEFAULT '',
             actor TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
     (
         16,
-        """
+        f"""
         CREATE TABLE sand_batches (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
             stock_g INTEGER NOT NULL DEFAULT 0,
@@ -675,24 +677,24 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             green_strength_min_dkpa INTEGER NOT NULL,
             green_strength_max_dkpa INTEGER NOT NULL,
             clay_min_bp INTEGER NOT NULL, clay_max_bp INTEGER NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE sand_tests (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
             moisture_bp INTEGER NOT NULL, permeability INTEGER NOT NULL,
             green_strength_dkpa INTEGER NOT NULL, clay_bp INTEGER NOT NULL,
             verdict TEXT NOT NULL, tested_at TEXT NOT NULL,
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE sand_events (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
             kind TEXT NOT NULL, mass_g INTEGER NOT NULL,
             mold_id INTEGER REFERENCES molds(id),
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE mold_sand_consumption (
             id INTEGER PRIMARY KEY,
@@ -700,19 +702,19 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
             mass_g INTEGER NOT NULL, cost_milli_cents INTEGER NOT NULL,
             test_code TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         """,
     ),
     (
         17,
-        """
+        f"""
         CREATE TABLE spectrometer_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             sample_kind TEXT NOT NULL, taken_at TEXT NOT NULL,
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE reading_elements (
             id INTEGER PRIMARY KEY,
@@ -721,31 +723,31 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             UNIQUE (reading_id, element)
         );
         CREATE TABLE heat_decisions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             reading_id INTEGER REFERENCES spectrometer_readings(id),
             decision TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         CREATE TABLE correction_additions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             element TEXT NOT NULL, grams INTEGER NOT NULL,
             grade_bp INTEGER NOT NULL, recovery_bp INTEGER NOT NULL,
             predicted_ppm INTEGER NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         """,
     ),
     (
         18,
-        """
+        f"""
         CREATE TABLE employees (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, role TEXT NOT NULL,
             rate_cents_per_minute INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'active', hired_on TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE employee_skills (
             id INTEGER PRIMARY KEY,
@@ -754,19 +756,19 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             certified_until TEXT, UNIQUE (employee_id, skill)
         );
         CREATE TABLE shifts (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, start_minute INTEGER NOT NULL,
-            end_minute INTEGER NOT NULL, created_at TEXT NOT NULL
+            end_minute INTEGER NOT NULL, {_CREATED}
         );
         CREATE TABLE shift_rosters (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             employee_id INTEGER NOT NULL REFERENCES employees(id),
             shift_id INTEGER NOT NULL REFERENCES shifts(id),
             work_date TEXT NOT NULL,
             UNIQUE (employee_id, shift_id, work_date)
         );
         CREATE TABLE labour_bookings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             employee_id INTEGER NOT NULL REFERENCES employees(id),
             target_kind TEXT NOT NULL,
             heat_id INTEGER REFERENCES heats(id),
@@ -777,44 +779,44 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             regular_minutes INTEGER NOT NULL, overtime_minutes INTEGER NOT NULL,
             rate_cents_per_minute INTEGER NOT NULL,
             cost_milli_cents INTEGER NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         """,
     ),
     (
         19,
-        """
+        f"""
         CREATE TABLE incidents (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             kind TEXT NOT NULL, severity TEXT NOT NULL,
             occurred_at TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
             description TEXT NOT NULL, employee_code TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'open',
             corrective_action TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, closed_at TEXT, created_at TEXT NOT NULL
+            actor TEXT NOT NULL, closed_at TEXT, {_CREATED}
         );
         CREATE TABLE permits (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             issuer TEXT NOT NULL DEFAULT '',
             valid_from TEXT NOT NULL, expires_on TEXT NOT NULL,
             asset_kind TEXT NOT NULL DEFAULT '', asset_code TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL
+            status TEXT NOT NULL DEFAULT 'active', {_CREATED}
         );
         CREATE TABLE emissions_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             permit_id INTEGER REFERENCES permits(id),
             pollutant TEXT NOT NULL, measured_milli INTEGER NOT NULL,
             limit_milli INTEGER NOT NULL, unit TEXT NOT NULL DEFAULT 'mg/m3',
             verdict TEXT NOT NULL, taken_at TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         CREATE TABLE equipment_inspections (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             equipment_kind TEXT NOT NULL, equipment_code TEXT NOT NULL,
             due_on TEXT NOT NULL, inspected_on TEXT,
             result TEXT, inspector TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+            notes TEXT NOT NULL DEFAULT '', {_CREATED}
         );
         """,
     ),
