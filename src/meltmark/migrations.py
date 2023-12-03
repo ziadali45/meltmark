@@ -1256,9 +1256,9 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         31,
-        """
+        f"""
         CREATE TABLE instruments (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             serial TEXT NOT NULL DEFAULT '',
             location TEXT NOT NULL DEFAULT '',
@@ -1267,9 +1267,9 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             interval_days INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
             last_calibrated_on TEXT, next_due_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE calibrations (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             instrument_id INTEGER NOT NULL REFERENCES instruments(id),
             calibrated_on TEXT NOT NULL, due_on TEXT NOT NULL,
             reference_milli INTEGER NOT NULL,
@@ -1279,7 +1279,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             provider TEXT NOT NULL DEFAULT '',
             certificate TEXT NOT NULL DEFAULT '',
             notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_instruments_due ON instruments (status, next_due_on);
         CREATE INDEX idx_calibrations_instrument
             ON calibrations (instrument_id, calibrated_on);
@@ -1287,25 +1287,25 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         32,
-        """
+        f"""
         CREATE TABLE supplier_audits (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             audited_on TEXT NOT NULL, auditor TEXT NOT NULL DEFAULT '',
             score_bp INTEGER NOT NULL, result TEXT NOT NULL,
             findings TEXT NOT NULL DEFAULT '', next_due_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE supplier_approvals (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             scope TEXT NOT NULL DEFAULT 'all',
             status TEXT NOT NULL DEFAULT 'approved',
             approved_on TEXT NOT NULL, expires_on TEXT,
             approved_by TEXT NOT NULL DEFAULT '',
             reason TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE supplier_corrective_actions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             title TEXT NOT NULL, issue TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'open',
@@ -1315,7 +1315,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             root_cause TEXT NOT NULL DEFAULT '',
             action TEXT NOT NULL DEFAULT '',
             verification TEXT NOT NULL DEFAULT '',
-            closed_on TEXT, actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            closed_on TEXT, {_ACTOR_CREATED});
         CREATE INDEX idx_supplier_audits_supplier
             ON supplier_audits (supplier_id, audited_on);
         CREATE INDEX idx_supplier_approvals_supplier
