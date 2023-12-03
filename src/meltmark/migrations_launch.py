@@ -500,4 +500,25 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON handover_items (handover_id, status);
         """,
     ),
+    (
+        59,
+        f"""
+        CREATE TABLE emission_factors (
+            {_ID_CODE}
+            source_kind TEXT NOT NULL,
+            factor_g_per_kwh INTEGER NOT NULL,
+            effective_from TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (source_kind, effective_from));
+        CREATE TABLE carbon_targets (
+            {_ID_CODE}
+            period TEXT NOT NULL UNIQUE,
+            target_kg_per_tonne INTEGER NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_emission_factors_source
+            ON emission_factors (source_kind, effective_from);
+        """,
+    ),
 )
