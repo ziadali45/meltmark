@@ -1326,28 +1326,28 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         33,
-        """
+        f"""
         CREATE TABLE training_courses (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             title TEXT NOT NULL, skill TEXT NOT NULL,
             validity_days INTEGER NOT NULL,
             provider TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'active',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE training_records (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             employee_id INTEGER NOT NULL REFERENCES employees(id),
             course_id INTEGER NOT NULL REFERENCES training_courses(id),
             completed_on TEXT NOT NULL, expires_on TEXT,
             result TEXT NOT NULL DEFAULT 'pass',
             score_bp INTEGER, trainer TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE competency_requirements (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             operation TEXT NOT NULL,
             course_id INTEGER NOT NULL REFERENCES training_courses(id),
             status TEXT NOT NULL DEFAULT 'active',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR_CREATED},
             UNIQUE (operation, course_id));
         CREATE INDEX idx_training_records_employee
             ON training_records (employee_id, expires_on);
@@ -1359,34 +1359,34 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         34,
-        """
+        f"""
         CREATE TABLE controlled_documents (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             document_number TEXT NOT NULL, revision TEXT NOT NULL,
             title TEXT NOT NULL, kind TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'draft',
             owner TEXT NOT NULL DEFAULT '',
             effective_from TEXT, review_due_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR_CREATED},
             UNIQUE (document_number, revision));
         CREATE TABLE document_approvals (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             document_id INTEGER NOT NULL REFERENCES controlled_documents(id),
             approver TEXT NOT NULL, decision TEXT NOT NULL,
             decided_on TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE document_links (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             document_id INTEGER NOT NULL REFERENCES controlled_documents(id),
             link_kind TEXT NOT NULL, link_ref TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR_CREATED},
             UNIQUE (document_id, link_kind, link_ref));
         CREATE TABLE document_usage (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             document_id INTEGER NOT NULL REFERENCES controlled_documents(id),
             used_by TEXT NOT NULL, used_on TEXT NOT NULL,
             context TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_documents_number
             ON controlled_documents (document_number, status);
         CREATE INDEX idx_document_links_ref
