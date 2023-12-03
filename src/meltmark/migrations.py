@@ -1034,42 +1034,42 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         24,
-        """
+        f"""
         CREATE TABLE refractory_materials (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL);
+            status TEXT NOT NULL DEFAULT 'active', {_CREATED});
         CREATE TABLE furnace_campaigns (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
             status TEXT NOT NULL DEFAULT 'active',
             started_on TEXT NOT NULL, ended_on TEXT, end_reason TEXT,
             start_lining_heats INTEGER NOT NULL DEFAULT 0,
             end_lining_heats INTEGER, heat_limit INTEGER,
             min_thickness_tenth_mm INTEGER, max_days INTEGER,
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+            notes TEXT NOT NULL DEFAULT '', {_CREATED});
         CREATE TABLE refractory_consumption (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             campaign_id INTEGER NOT NULL REFERENCES furnace_campaigns(id),
             material_id INTEGER NOT NULL REFERENCES refractory_materials(id),
             use_kind TEXT NOT NULL, mass_g INTEGER NOT NULL,
             cost_cents INTEGER NOT NULL, used_on TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE lining_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             campaign_id INTEGER NOT NULL REFERENCES furnace_campaigns(id),
             location TEXT NOT NULL, thickness_tenth_mm INTEGER NOT NULL,
             measured_on TEXT NOT NULL, actor TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+            notes TEXT NOT NULL DEFAULT '', {_CREATED});
         CREATE TABLE power_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
             heat_id INTEGER REFERENCES heats(id), kind TEXT NOT NULL,
             voltage_v INTEGER, current_tenth_a INTEGER,
             power_tenth_kw INTEGER, frequency_hz INTEGER,
             recorded_at TEXT NOT NULL, actor TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+            notes TEXT NOT NULL DEFAULT '', {_CREATED});
         CREATE INDEX idx_campaigns_furnace ON furnace_campaigns (furnace_id, status);
         CREATE INDEX idx_refractory_use_campaign
             ON refractory_consumption (campaign_id, used_on);
@@ -1081,22 +1081,22 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         25,
-        """
+        f"""
         CREATE TABLE spc_series (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             alloy_id INTEGER REFERENCES alloys(id),
             part_number TEXT NOT NULL DEFAULT '',
             unit TEXT NOT NULL DEFAULT '',
             lsl_milli INTEGER, usl_milli INTEGER, target_milli INTEGER,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             status TEXT NOT NULL DEFAULT 'active');
         CREATE TABLE spc_points (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             series_id INTEGER NOT NULL REFERENCES spc_series(id),
             value_milli INTEGER NOT NULL, measured_at TEXT NOT NULL,
             source_ref TEXT NOT NULL DEFAULT '', actor TEXT NOT NULL,
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE INDEX idx_spc_points_series ON spc_points (series_id, measured_at);
         CREATE INDEX idx_spc_series_alloy ON spc_series (alloy_id, kind);
         CREATE INDEX idx_spc_series_part ON spc_series (part_number, kind);
@@ -1104,12 +1104,12 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         26,
-        """
+        f"""
         CREATE TABLE count_sessions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'scheduled',
             scheduled_on TEXT NOT NULL, counted_by TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '', {_CREATED},
             closed_at TEXT);
         CREATE TABLE count_lines (
             id INTEGER PRIMARY KEY,
@@ -1122,11 +1122,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             approved_by TEXT NOT NULL DEFAULT '',
             UNIQUE (session_id, item_kind, item_code));
         CREATE TABLE inventory_adjustments (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             item_kind TEXT NOT NULL, item_code TEXT NOT NULL,
             delta_qty INTEGER NOT NULL, reason TEXT NOT NULL,
             approved_by TEXT NOT NULL, actor TEXT NOT NULL,
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE INDEX idx_count_lines_session ON count_lines (session_id, status);
         CREATE INDEX idx_inventory_adjustments_item
             ON inventory_adjustments (item_kind, item_code);
@@ -1134,9 +1134,9 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         27,
-        """
+        f"""
         CREATE TABLE standard_costs (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL,
             alloy_id INTEGER REFERENCES alloys(id),
             material_cents INTEGER NOT NULL DEFAULT 0,
@@ -1146,12 +1146,12 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             energy_cents INTEGER NOT NULL DEFAULT 0,
             tooling_cents INTEGER NOT NULL DEFAULT 0,
             overhead_bp INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL);
+            status TEXT NOT NULL DEFAULT 'active', {_CREATED});
         CREATE TABLE cost_rates (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             lab_reading_cents INTEGER NOT NULL DEFAULT 0,
             overhead_bp INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL);
+            status TEXT NOT NULL DEFAULT 'active', {_CREATED});
         CREATE INDEX idx_standard_costs_part
             ON standard_costs (part_number, status);
         """,
