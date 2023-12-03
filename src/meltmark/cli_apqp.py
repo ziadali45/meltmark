@@ -7,6 +7,8 @@ import argparse
 from typing import Any
 
 from meltmark import apqp, specs
+
+# Phase and gate vocabularies come from the shared specs.
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, SubParsers, add_command, group_builder, ok
