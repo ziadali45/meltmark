@@ -180,3 +180,8 @@ HANDOVER_AREAS = (
 HANDOVER_SEVERITIES = ("info", "attention", "urgent")
 HANDOVER_ITEM_STATUSES = ("open", "acknowledged", "resolved", "carried")
 HANDOVER_STATUSES = ("open", "acknowledged", "closed")
+
+# Carbon accounting: each energy source carries a dated emission
+# factor in grams of CO2 per kWh; period reports price recorded
+# milli-kWh at the factor in force and divide by good tonnes poured.
+CARBON_SOURCES = ("grid", "natural_gas", "diesel", "coke", "renewable")
