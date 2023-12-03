@@ -1158,33 +1158,33 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         28,
-        """
+        f"""
         CREATE TABLE count_schedules (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             item_kind TEXT NOT NULL, interval_days INTEGER NOT NULL,
             next_due_on TEXT NOT NULL, last_session_code TEXT,
             status TEXT NOT NULL DEFAULT 'active',
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE INDEX idx_count_schedules_due
             ON count_schedules (status, next_due_on);
         """,
     ),
     (
         29,
-        """
+        f"""
         CREATE TABLE part_revisions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL, revision TEXT NOT NULL,
             description TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'draft',
             effective_from TEXT, effective_to TEXT,
             serial_cut_in TEXT NOT NULL DEFAULT '',
             superseded_by TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR_CREATED},
             UNIQUE (part_number, revision));
         CREATE TABLE engineering_changes (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             kind TEXT NOT NULL DEFAULT 'request',
             title TEXT NOT NULL, part_number TEXT NOT NULL,
             from_revision TEXT NOT NULL DEFAULT '',
@@ -1194,16 +1194,16 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             decision_reason TEXT NOT NULL DEFAULT '',
             effective_from TEXT, serial_cut_in TEXT NOT NULL DEFAULT '',
             decided_at TEXT, implemented_at TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE change_impacts (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             change_id INTEGER NOT NULL REFERENCES engineering_changes(id),
             area TEXT NOT NULL, detail TEXT NOT NULL,
             disposition TEXT NOT NULL DEFAULT 'none',
             owner TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'open',
             completed_by TEXT NOT NULL DEFAULT '', completed_at TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_part_revisions_part
             ON part_revisions (part_number, status);
         CREATE INDEX idx_changes_part
@@ -1214,16 +1214,16 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         30,
-        """
+        f"""
         CREATE TABLE warehouse_bins (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             zone TEXT NOT NULL DEFAULT '', aisle TEXT NOT NULL DEFAULT '',
             level INTEGER NOT NULL DEFAULT 0,
             capacity_units INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE finished_stock (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             lot_id INTEGER REFERENCES lots(id),
             part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
             bin_id INTEGER NOT NULL REFERENCES warehouse_bins(id),
@@ -1231,23 +1231,23 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             unit_cost_cents INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'available',
             received_on TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE stock_movements (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             stock_id INTEGER NOT NULL REFERENCES finished_stock(id),
             kind TEXT NOT NULL, quantity INTEGER NOT NULL,
             from_bin TEXT NOT NULL DEFAULT '', to_bin TEXT NOT NULL DEFAULT '',
             shipment_code TEXT NOT NULL DEFAULT '',
             notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE dispatch_staging (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             shipment_id INTEGER NOT NULL REFERENCES shipments(id),
             stock_id INTEGER NOT NULL REFERENCES finished_stock(id),
             quantity INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'staged',
             staged_on TEXT NOT NULL, dispatched_at TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_stock_bin ON finished_stock (bin_id, status);
         CREATE INDEX idx_stock_part ON finished_stock (part_number, revision);
         CREATE INDEX idx_movements_stock ON stock_movements (stock_id, created_at);
