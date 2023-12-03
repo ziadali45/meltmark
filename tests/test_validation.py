@@ -75,15 +75,15 @@ def test_run_pass_fail_and_coverage(store: Store) -> None:
         validation.add_criterion(store, ACTOR, "VP-1-C3", "VP-1", "extra", "min", limit_low=1)
 
 
+def _passing_run(store: Store, code: str = "VR-1", protocol: str = "VP-1") -> None:
+    validation.record_run(
+        store, ACTOR, code, protocol, {"pour_temp_c": 1400, "fill_seconds": 40}
+    )
+
+
 def test_supersession_and_report(store: Store) -> None:
     _protocol(store)
-    validation.record_run(
-        store,
-        ACTOR,
-        "VR-1",
-        "VP-1",
-        {"pour_temp_c": 1400, "fill_seconds": 40},
-    )
+    _passing_run(store)
     validation_approval.approve_protocol(
         store, ACTOR, "VP-1", "lead", "2027-06-01", approved_on="2027-01-15"
     )
@@ -126,13 +126,7 @@ def test_criterion_validation(store: Store) -> None:
 
 def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
     _protocol(foundry)
-    validation.record_run(
-        foundry,
-        ACTOR,
-        "VR-1",
-        "VP-1",
-        {"pour_temp_c": 1400, "fill_seconds": 40},
-    )
+    _passing_run(foundry)
     validation_approval.approve_protocol(
         foundry, ACTOR, "VP-1", "lead", "2028-01-01", approved_on="2027-01-15"
     )
