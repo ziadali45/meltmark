@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (607)
+## Commands (611)
 
 | Command | Purpose |
 | --- | --- |
@@ -634,6 +634,10 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `handover carry CODE --to` | Carry an item into a later handover |
 | `handover close CODE` | Close a settled handover |
 | `handover report [--as-of]` | Unclosed and urgent handover report |
+| `carbon factor-set --code --asset-kind --source --factor-g-per-kwh --effective-from [--note]` | Declare a dated emission factor |
+| `carbon factor-list [--asset-kind]` | List emission factors |
+| `carbon target-set --code --period --target-kg-per-tonne [--note]` | Set a monthly intensity target |
+| `carbon report --period` | Monthly CO2 report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
