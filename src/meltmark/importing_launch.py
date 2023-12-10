@@ -724,3 +724,31 @@ HANDOVER_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+CARBON_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "emission_factors",
+        "emission_factor",
+        (
+            _CODE,
+            ("asset_kind", "member", specs.ASSET_KINDS, None),
+            ("source_kind", "member", specs.CARBON_SOURCES, None),
+            ("factor_g_per_kwh", "int"),
+            ("effective_from", "text"),
+            ("note", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "carbon_targets",
+        "carbon_target",
+        (
+            _CODE,
+            ("period", "text"),
+            ("target_kg_per_tonne", "int"),
+            ("note", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
