@@ -195,6 +195,8 @@ TABLES = {
     "validation_measurement": "validation_measurements",
     "shift_handover": "shift_handovers",
     "handover_item": "handover_items",
+    "emission_factor": "emission_factors",
+    "carbon_target": "carbon_targets",
 }
 
 
