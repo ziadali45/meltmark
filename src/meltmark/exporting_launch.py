@@ -325,3 +325,17 @@ def handover_sections(store: Store) -> dict[str, Any]:
             "JOIN shift_handovers h ON h.id = i.handover_id ORDER BY i.code"
         ),
     }
+
+
+def carbon_sections(store: Store) -> dict[str, Any]:
+    return {
+        "emission_factors": store.rows(
+            "SELECT code, asset_kind, source_kind, factor_g_per_kwh, "
+            "effective_from, note, actor, created_at FROM emission_factors "
+            "ORDER BY code"
+        ),
+        "carbon_targets": store.rows(
+            "SELECT code, period, target_kg_per_tonne, note, actor, "
+            "created_at FROM carbon_targets ORDER BY code"
+        ),
+    }
