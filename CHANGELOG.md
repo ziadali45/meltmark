@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.8.0
+
+- Launch and operations depth: APQP programmes with phase gates and
+  launch readiness, cost of quality by bucket and customer, energy
+  budgets with variance alerts and kWh-per-tonne intensity, supplier
+  development plans, visits, improvement projects and phase-outs.
+- Production planning: charge profiles and MRP runs netting charge
+  materials and cores, capacity simulation with bottleneck reporting,
+  customer scorecards, warranty analysis, safe-launch containment,
+  OEE and downtime, layered-audit scheduling, heat-treatment
+  qualification with TUS/SAT surveys.
+- Refractory lining campaigns with wear forecasts, process
+  validation protocols (IQ/OQ/PQ, run-at-rate) with frozen acceptance
+  criteria, shift handovers, and carbon accounting with dated
+  emission factors and monthly intensity targets.
+- Bundle version 7 carries every new section; older bundles still
+  import with missing sections empty. Command reference: 611.
+
 ## 0.7.0
 
 - Quality system: engineering change control with revision
