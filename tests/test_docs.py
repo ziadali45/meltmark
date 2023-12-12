@@ -20,6 +20,8 @@ def test_command_reference_covers_every_leaf() -> None:
     leaves = leaf_commands(build_parser())
     reference = (ROOT / "docs" / "commands.md").read_text()
     assert f"## Commands ({len(leaves)})" in reference
+    readme = (ROOT / "README.md").read_text()
+    assert f"({len(leaves)} commands)" in readme
     for leaf in leaves:
         assert f"`{leaf}" in reference, f"docs/commands.md is missing {leaf!r}"
 
