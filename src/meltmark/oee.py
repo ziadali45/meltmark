@@ -153,9 +153,13 @@ def _downtime_minutes(store: Store, asset_code: str, category: str, day: str) ->
 
 def shift_oee(store: Store, code: str) -> dict[str, Any]:
     shift = get_shift(store, code)
-    planned = int(shift["planned_minutes"])
     unplanned = _downtime_minutes(store, shift["asset_code"], "unplanned", shift["shift_on"])
     planned_stops = _downtime_minutes(store, shift["asset_code"], "planned", shift["shift_on"])
+    return _oee(shift, unplanned, planned_stops)
+
+
+def _oee(shift: dict[str, Any], unplanned: int, planned_stops: int) -> dict[str, Any]:
+    planned = int(shift["planned_minutes"])
     run_minutes = max(planned - unplanned, 0)
     availability_bp = run_minutes * 10_000 // planned if planned else 0
     total = int(shift["total_count"])
@@ -183,11 +187,26 @@ def shift_oee(store: Store, code: str) -> dict[str, Any]:
 
 def list_shifts(store: Store, asset_code: str | None = None) -> Rows:
     rows = store.filtered(
-        "SELECT code FROM shift_records",
+        "SELECT * FROM shift_records",
         [("asset_code = ?", asset_code.strip() if asset_code else None)],
         "shift_on DESC, code",
     )
-    return [shift_oee(store, row["code"]) for row in rows]
+    minutes = {
+        (m["asset_code"], m["category"], m["day"]): int(m["minutes"])
+        for m in store.rows(
+            "SELECT asset_code, category, substr(started_at, 1, 10) AS day, "
+            "SUM(minutes) AS minutes FROM downtime_events "
+            "WHERE ended_at IS NOT NULL GROUP BY asset_code, category, day"
+        )
+    }
+    return [
+        _oee(
+            row,
+            minutes.get((row["asset_code"], "unplanned", row["shift_on"]), 0),
+            minutes.get((row["asset_code"], "planned", row["shift_on"]), 0),
+        )
+        for row in rows
+    ]
 
 
 def downtime_pareto(store: Store, asset_code: str | None = None) -> Rows:
