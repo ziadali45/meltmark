@@ -80,6 +80,10 @@ def get_instrument(store: Store, code: str, as_of: str | None = None) -> dict[st
     row = store.by_code(
         "SELECT * FROM instruments WHERE code = ?", code, "instrument", "instrument code"
     )
+    return _with_state(row, as_of)
+
+
+def _with_state(row: dict[str, Any], as_of: str | None = None) -> dict[str, Any]:
     row["state"] = instrument_state(row, as_of)
     day = as_of_date(as_of)
     row["days_overdue"] = (
@@ -101,7 +105,7 @@ def list_instruments(
         ],
         "next_due_on IS NULL DESC, next_due_on, code",
     )
-    return [get_instrument(store, row["code"], as_of) for row in rows]
+    return [_with_state(row, as_of) for row in rows]
 
 
 set_instrument_status = transitions.status_setter(
