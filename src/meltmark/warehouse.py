@@ -157,7 +157,24 @@ def list_stock(
         ],
         "f.received_on, f.code",
     )
-    return [get_stock(store, row["code"]) for row in rows]
+    if not rows:
+        return rows
+    staged = {
+        int(row["stock_id"]): int(row["units"])
+        for row in store.rows(
+            "SELECT stock_id, SUM(quantity) AS units FROM dispatch_staging "
+            "WHERE status = 'staged' GROUP BY stock_id"
+        )
+    }
+    movements: dict[int, Rows] = {}
+    for movement in store.rows("SELECT * FROM stock_movements ORDER BY id"):
+        movements.setdefault(int(movement["stock_id"]), []).append(movement)
+    for row in rows:
+        row["staged_units"] = staged.get(int(row["id"]), 0)
+        row["available_units"] = int(row["quantity"]) - row["staged_units"]
+        row["value_cents"] = int(row["quantity"]) * int(row["unit_cost_cents"])
+        row["movements"] = movements.get(int(row["id"]), [])
+    return rows
 
 
 def move_stock(
@@ -301,9 +318,7 @@ def get_staging(store: Store, code: str) -> dict[str, Any]:
     )
 
 
-def list_staging(
-    store: Store, shipment_code: str | None = None, status: str | None = None
-) -> Rows:
+def list_staging(store: Store, shipment_code: str | None = None, status: str | None = None) -> Rows:
     return store.filtered(
         "SELECT d.*, s.code AS shipment_code, f.code AS stock_code, f.part_number, "
         "f.revision, b.code AS bin_code FROM dispatch_staging d "
