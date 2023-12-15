@@ -54,8 +54,12 @@ def get_programme(store: Store, code: str) -> dict[str, Any]:
         "WHERE programme_id = ?",
         (row["id"],),
     )
-    row["deliverables_total"] = int(counts["total"])
-    row["deliverables_closed"] = int(counts["closed"] or 0)
+    return _with_counts(row, int(counts["total"]), int(counts["closed"] or 0))
+
+
+def _with_counts(row: dict[str, Any], total: int, closed: int) -> dict[str, Any]:
+    row["deliverables_total"] = total
+    row["deliverables_closed"] = closed
     row["phase_index"] = specs.APQP_PHASES.index(row["phase"]) + 1
     return row
 
@@ -76,7 +80,22 @@ def list_programmes(
         ],
         "sop_on IS NULL, sop_on, code",
     )  # fmt: skip
-    return [get_programme(store, row["code"]) for row in rows]
+    counts = {
+        int(c["programme_id"]): c
+        for c in store.rows(
+            "SELECT programme_id, COUNT(*) AS total, "
+            "SUM(status IN ('complete', 'waived')) AS closed "
+            "FROM apqp_deliverables GROUP BY programme_id"
+        )
+    }
+    return [
+        _with_counts(
+            row,
+            int(counts[row["id"]]["total"]) if row["id"] in counts else 0,
+            int(counts[row["id"]]["closed"] or 0) if row["id"] in counts else 0,
+        )
+        for row in rows
+    ]
 
 
 def set_programme_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
