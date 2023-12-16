@@ -1397,30 +1397,30 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         35,
-        """
+        f"""
         CREATE TABLE waste_records (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             stream TEXT NOT NULL, quantity_g INTEGER NOT NULL,
             disposal_method TEXT NOT NULL,
             disposal_cost_cents INTEGER NOT NULL DEFAULT 0,
             contractor TEXT NOT NULL DEFAULT '',
             manifest_ref TEXT NOT NULL DEFAULT '',
             recorded_on TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE utility_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             utility TEXT NOT NULL, quantity_milli INTEGER NOT NULL,
             unit TEXT NOT NULL, period_start TEXT NOT NULL,
             period_end TEXT NOT NULL,
             cost_cents INTEGER NOT NULL DEFAULT 0,
             meter TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE environmental_targets (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             metric TEXT NOT NULL, limit_milli INTEGER NOT NULL,
             unit TEXT NOT NULL DEFAULT '',
             period TEXT NOT NULL DEFAULT 'monthly',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR_CREATED},
             UNIQUE (metric, period));
         CREATE INDEX idx_waste_records_stream
             ON waste_records (stream, recorded_on);
@@ -1430,9 +1430,9 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         36,
-        """
+        f"""
         CREATE TABLE recall_drills (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             scope_kind TEXT NOT NULL, scope_ref TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'open',
             started_at TEXT NOT NULL, completed_at TEXT,
@@ -1441,22 +1441,22 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             quantity_stocked INTEGER NOT NULL DEFAULT 0,
             quantity_unaccounted INTEGER NOT NULL DEFAULT 0,
             findings TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_recall_drills_scope
             ON recall_drills (scope_kind, scope_ref);
         """,
     ),
     (
         37,
-        """
+        f"""
         CREATE TABLE fmea_studies (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
             title TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
             owner TEXT NOT NULL DEFAULT '', approved_by TEXT NOT NULL DEFAULT '',
-            approved_on TEXT, actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            approved_on TEXT, {_ACTOR_CREATED});
         CREATE TABLE fmea_items (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             study_id INTEGER NOT NULL REFERENCES fmea_studies(id),
             process_step TEXT NOT NULL, failure_mode TEXT NOT NULL,
             effect TEXT NOT NULL, cause TEXT NOT NULL,
@@ -1468,15 +1468,15 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             action_owner TEXT NOT NULL DEFAULT '', action_due_on TEXT,
             action_status TEXT NOT NULL DEFAULT 'open',
             revised_severity INTEGER, revised_occurrence INTEGER,
-            revised_detection INTEGER, actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            revised_detection INTEGER, {_ACTOR_CREATED});
         CREATE TABLE control_plans (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, part_number TEXT NOT NULL,
+            {_ID_CODE} part_number TEXT NOT NULL,
             revision TEXT NOT NULL DEFAULT '', title TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'draft', owner TEXT NOT NULL DEFAULT '',
             approved_by TEXT NOT NULL DEFAULT '', approved_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE control_plan_lines (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             plan_id INTEGER NOT NULL REFERENCES control_plans(id),
             process_step TEXT NOT NULL, characteristic TEXT NOT NULL,
             specification TEXT NOT NULL, method TEXT NOT NULL,
@@ -1484,7 +1484,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             frequency TEXT NOT NULL DEFAULT '',
             reaction_plan TEXT NOT NULL DEFAULT 'stop_and_contain',
             fmea_item_id INTEGER REFERENCES fmea_items(id),
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_fmea_items_study ON fmea_items (study_id, severity);
         CREATE INDEX idx_control_lines_plan ON control_plan_lines (plan_id);
         """,
