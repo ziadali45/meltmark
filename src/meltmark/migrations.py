@@ -1491,27 +1491,27 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         38,
-        """
+        f"""
         CREATE TABLE pack_specs (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, part_number TEXT NOT NULL,
+            {_ID_CODE} part_number TEXT NOT NULL,
             customer_code TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL,
             units_per_pack INTEGER NOT NULL, tare_g INTEGER NOT NULL DEFAULT 0,
             max_gross_g INTEGER NOT NULL DEFAULT 0, label_template TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'active', actor TEXT NOT NULL,
             created_at TEXT NOT NULL);
         CREATE TABLE packed_units (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, spec_id INTEGER NOT NULL
+            {_ID_CODE} spec_id INTEGER NOT NULL
                 REFERENCES pack_specs(id), lot_id INTEGER REFERENCES lots(id),
             quantity INTEGER NOT NULL, gross_g INTEGER NOT NULL DEFAULT 0,
             label_serial TEXT NOT NULL UNIQUE, status TEXT NOT NULL DEFAULT 'open',
             packed_on TEXT NOT NULL, shipment_code TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE label_checks (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, packed_unit_id INTEGER
+            {_ID_CODE} packed_unit_id INTEGER
                 NOT NULL REFERENCES packed_units(id), result TEXT NOT NULL,
             scanned_serial TEXT NOT NULL DEFAULT '', checked_by TEXT NOT NULL DEFAULT '',
             checked_on TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         CREATE INDEX idx_packed_units_lot ON packed_units (lot_id, status);
         CREATE INDEX idx_label_checks_unit ON label_checks (packed_unit_id, result);
@@ -1519,43 +1519,43 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         39,
-        """
+        f"""
         CREATE TABLE internal_audits (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, area TEXT NOT NULL,
+            {_ID_CODE} area TEXT NOT NULL,
             title TEXT NOT NULL, auditor TEXT NOT NULL, auditee TEXT NOT NULL DEFAULT '',
             scheduled_on TEXT NOT NULL, completed_on TEXT,
             status TEXT NOT NULL DEFAULT 'scheduled', scope TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE audit_findings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             audit_id INTEGER NOT NULL REFERENCES internal_audits(id),
             grade TEXT NOT NULL, clause TEXT NOT NULL DEFAULT '',
             description TEXT NOT NULL, evidence TEXT NOT NULL DEFAULT '',
             action TEXT NOT NULL DEFAULT '', owner TEXT NOT NULL DEFAULT '',
             due_on TEXT, status TEXT NOT NULL DEFAULT 'open',
             verified_by TEXT NOT NULL DEFAULT '', verified_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_internal_audits_area ON internal_audits (area, scheduled_on);
         CREATE INDEX idx_audit_findings_audit ON audit_findings (audit_id, status);
         """,
     ),
     (
         40,
-        """
+        f"""
         CREATE TABLE msa_studies (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             instrument_code TEXT NOT NULL, characteristic TEXT NOT NULL,
             kind TEXT NOT NULL DEFAULT 'gage_rr',
             tolerance_milli INTEGER NOT NULL, unit TEXT NOT NULL DEFAULT '',
             studied_on TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
             verdict TEXT, grr_bp INTEGER,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE msa_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             study_id INTEGER NOT NULL REFERENCES msa_studies(id),
             part_ref TEXT NOT NULL, operator TEXT NOT NULL,
             trial INTEGER NOT NULL, reading_milli INTEGER NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_msa_readings_study ON msa_readings (study_id, part_ref);
         """,
     ),
