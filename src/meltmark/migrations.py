@@ -1561,31 +1561,31 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         41,
-        """
+        f"""
         CREATE TABLE ppap_submissions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
             customer_code TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 3,
             reason TEXT NOT NULL DEFAULT '', submitted_on TEXT,
             disposition TEXT NOT NULL DEFAULT 'draft',
             disposition_by TEXT NOT NULL DEFAULT '', disposition_on TEXT,
             interim_until TEXT, notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE ppap_elements (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             submission_id INTEGER NOT NULL REFERENCES ppap_submissions(id),
             element TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
             reference TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_ppap_elements_sub ON ppap_elements (submission_id, element);
         CREATE INDEX idx_ppap_part ON ppap_submissions (part_number, customer_code);
         """,
     ),
     (
         42,
-        """
+        f"""
         CREATE TABLE customer_complaints (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             customer_code TEXT NOT NULL, part_number TEXT NOT NULL DEFAULT '',
             lot_code TEXT NOT NULL DEFAULT '', source TEXT NOT NULL,
             severity TEXT NOT NULL, title TEXT NOT NULL,
@@ -1595,25 +1595,25 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             containment TEXT NOT NULL DEFAULT '', root_cause TEXT NOT NULL DEFAULT '',
             corrective_action TEXT NOT NULL DEFAULT '',
             verification TEXT NOT NULL DEFAULT '', closed_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_complaints_customer
             ON customer_complaints (customer_code, status);
         """,
     ),
     (
         43,
-        """
+        f"""
         CREATE TABLE lpa_checks (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             layer TEXT NOT NULL, area TEXT NOT NULL, auditor TEXT NOT NULL,
             checked_on TEXT NOT NULL, actor TEXT NOT NULL,
             created_at TEXT NOT NULL);
         CREATE TABLE lpa_items (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             check_id INTEGER NOT NULL REFERENCES lpa_checks(id),
             question TEXT NOT NULL, result TEXT NOT NULL,
             correction TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_lpa_items_check ON lpa_items (check_id, result);
         """,
     ),
