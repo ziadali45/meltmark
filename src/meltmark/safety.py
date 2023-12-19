@@ -7,11 +7,10 @@ and reported with expiry and overdue alerts, not invented interlocks."""
 
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import specs, transitions, units
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
-    as_of_date,
     clean_code,
     clean_text,
     parse_date,
@@ -145,7 +144,7 @@ def get_permit(store: Store, code: str) -> dict[str, Any]:
 
 def list_incidents(
     store: Store, status: str | None = None, kind: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM incidents",
         [
@@ -161,7 +160,7 @@ def permit_state(permit: dict[str, Any], as_of: str | None = None) -> str:
     revoked, or active, judged against the report date."""
     if permit["status"] != "active":
         return str(permit["status"])
-    day = as_of_date(as_of)
+    day = units.as_of_date(as_of)
     if parse_date(permit["valid_from"], "valid from") > day:
         return "not_yet_valid"
     expiry = parse_date(permit["expires_on"], "expires on")
@@ -174,7 +173,7 @@ def permit_state(permit: dict[str, Any], as_of: str | None = None) -> str:
 
 def list_permits(
     store: Store, as_of: str | None = None, kind: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         "SELECT * FROM permits",
         [specs.member_filter("kind = ?", kind, specs.PERMIT_KINDS, "permit kind")],
@@ -185,11 +184,9 @@ def list_permits(
     return rows
 
 
-def set_permit_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.PERMIT_STATUSES, "status")
-    return transitions.change_status(
-        store, actor, "permit", code, "permits", "permit", get_permit, status
-    )
+set_permit_status = transitions.status_setter(
+    "permit", "permits", "permit", get_permit, specs.PERMIT_STATUSES
+)
 
 
 def blocking_permit(
@@ -311,7 +308,7 @@ def complete_inspection(
     notes: str = "",
 ) -> dict[str, Any]:
     result = specs.check_member(result, specs.INSPECTION_RESULTS, "result")
-    day = parse_date(inspected_on, "inspected on") if inspected_on else as_of_date(None)
+    day = parse_date(inspected_on, "inspected on") if inspected_on else units.as_of_date(None)
     with store.audited(actor, "complete", "equipment_inspection", code) as entry:
         inspection = get_inspection(store, code)
         if inspection["result"] is not None:
@@ -328,8 +325,8 @@ def complete_inspection(
 
 def list_inspections(
     store: Store, as_of: str | None = None, overdue_only: bool = False
-) -> list[dict[str, Any]]:
-    day = as_of_date(as_of)
+) -> Rows:
+    day = units.as_of_date(as_of)
     rows = store.rows("SELECT * FROM equipment_inspections ORDER BY due_on, code")
     for row in rows:
         row["overdue"] = row["result"] is None and parse_date(row["due_on"], "due on") < day
@@ -342,7 +339,7 @@ def list_inspections(
 def safety_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """Open incidents by severity, permits expired or expiring within 30
     days, over-limit emissions, and overdue inspections."""
-    day = as_of_date(as_of)
+    day = units.as_of_date(as_of)
     permits = list_permits(store, day.isoformat())
     incidents = store.rows(
         "SELECT severity, COUNT(*) AS n FROM incidents WHERE status != 'closed' "

@@ -2,6 +2,8 @@
 core box, furnace, confirmed order, and a charged heat. Seeding goes through
 the domain creators so tests exercise the same rules as the CLI."""
 
+from pathlib import Path
+
 from meltmark import (
     alloys,
     customers,
@@ -150,3 +152,15 @@ def seed_rejected_inspection(store: Store) -> None:
     inspections.record_result(store, ACTOR, "INSP-1", "hardness", measured_value=210)
     inspections.record_result(store, ACTOR, "INSP-1", "crack test", verdict="pass")
     inspections.decide(store, ACTOR, "INSP-1", "rejected", reason="bore oversize")
+
+
+def bundle_round_trip(store: Store, tmp_path: Path) -> Store:
+    """Export a bundle and import it into a fresh database, asserting a
+    clean import. The caller closes the returned store."""
+    from meltmark import exporting, transfer
+
+    bundle = exporting.export_bundle(store)
+    fresh = Store(tmp_path / "fresh.db")
+    result = transfer.import_bundle(fresh, ACTOR, bundle)
+    assert result["errors"] == [], result["errors"]
+    return fresh

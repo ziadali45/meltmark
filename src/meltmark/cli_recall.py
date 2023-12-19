@@ -8,7 +8,7 @@ from typing import Any
 from meltmark import recall, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -27,11 +27,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(rec, "drill-list", "list recall drills",
                 ("--status", {"choices": specs.RECALL_STATUSES}))  # fmt: skip
     add_command(rec, "report", "recall drill history and pass rate")
-    return {_GROUP: _dispatch}
-
-
-def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return _ACTIONS[args.recall_command](store, config, args)
+    return {_GROUP: dispatcher(_ACTIONS, "recall_command")}
 
 
 def _scope(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
@@ -47,7 +43,7 @@ def _complete(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
     return drill, 1 if drill["status"] == "failed" else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "scope": _scope,
     "drill-start": lambda s, c, a: ok(
         recall.start_drill(s, c.actor, a.code, a.scope_kind, a.scope_ref, started_at=a.started_at)

@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common, spc, spc_import, spc_stats, spc_trend, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_milli
@@ -74,7 +74,7 @@ def _chart(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return chart, 0 if chart["in_control"] else 1
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "series-add": lambda s, c, a: ok(
         spc.create_series(
             s,

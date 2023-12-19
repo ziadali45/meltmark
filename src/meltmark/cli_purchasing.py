@@ -9,7 +9,7 @@ from meltmark import goods_receipts, purchasing, specs, supplier_reports, suppli
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import (
-    Action,
+    Actions,
     Handler,
     add_command,
     group_subparsers,
@@ -88,7 +88,7 @@ def _receive(store: Store, config: Config, args: argparse.Namespace) -> tuple[An
     )
 
 
-_SUPPLIER_ACTIONS: dict[str, Action] = {
+_SUPPLIER_ACTIONS: Actions = {
     "add": lambda s, c, a: ok(
         suppliers.create_supplier(
             s, c.actor, a.code, a.name, a.contact, a.lead_time_days, a.payment_terms_days
@@ -99,7 +99,7 @@ _SUPPLIER_ACTIONS: dict[str, Action] = {
     "performance": lambda s, c, a: ok(supplier_reports.supplier_performance(s, a.since, a.until)),
     "set-status": lambda s, c, a: ok(suppliers.set_supplier_status(s, c.actor, a.code, a.status)),
 }
-_PURCHASE_ACTIONS: dict[str, Action] = {
+_PURCHASE_ACTIONS: Actions = {
     "add": lambda s, c, a: ok(
         purchasing.create_purchase_order(s, c.actor, a.code, a.supplier, a.expected_date, a.notes)
     ),

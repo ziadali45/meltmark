@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (471)
+## Commands (611)
 
 | Command | Purpose |
 | --- | --- |
@@ -498,6 +498,146 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lpa show CODE` | Show a check with items |
 | `lpa item --code --check --question --result [--correction]` | Judge one layered audit item |
 | `lpa report [--as-of]` | Layered audit report |
+| `lpa schedule-set --code --layer --area --frequency-days --next-due-on [--auditor-role]` | Set an audit schedule for a layer and area |
+| `lpa schedule-complete --code --schedule [--completed-on] [--check]` | Complete a scheduled audit |
+| `lpa schedule-deactivate CODE` | Deactivate an audit schedule |
+| `lpa due [--as-of]` | Audits due or overdue |
+| `lpa question-add --code --layer --question [--area]` | Add a standard audit question |
+| `lpa question-list [--layer] [--area]` | List standard audit questions |
+| `lpa schedule-report [--as-of]` | Schedule compliance and escalation |
+| `apqp programme-add --code --part --customer --title [--revision] [--owner] [--sop-on]` | Open an APQP programme |
+| `apqp programme-list [--status] [--phase] [--customer]` | List APQP programmes |
+| `apqp programme-show CODE` | Show a programme with phase progress |
+| `apqp programme-set-status CODE STATUS` | Hold, resume, complete or cancel a programme |
+| `apqp deliverable-add --code --programme --phase --title [--owner] [--due-on]` | Add a phase deliverable |
+| `apqp deliverable-list [--programme] [--phase] [--status]` | List deliverables |
+| `apqp deliverable-start CODE` | Start a pending deliverable |
+| `apqp deliverable-close CODE --outcome --evidence [--completed-on]` | Complete or waive a deliverable |
+| `apqp gate --code --programme --decision --reviewer [--reviewed-on] [--conditions]` | Gate-review the current phase |
+| `apqp milestone-add --code --programme --title --planned-on [--forecast-on]` | Add a timing-plan milestone |
+| `apqp milestone-list [--programme]` | List milestones with slippage |
+| `apqp milestone-reforecast CODE --forecast-on` | Move a milestone forecast |
+| `apqp milestone-complete CODE [--actual-on]` | Land a milestone |
+| `apqp readiness-add --code --programme --area --title [--owner] [--due-on]` | Add a launch readiness item |
+| `apqp readiness-list [--programme] [--status]` | List launch readiness items |
+| `apqp readiness-close CODE --outcome --evidence [--closed-on]` | Mark a readiness item ready or waived |
+| `apqp report [--as-of]` | APQP overdue and slippage report |
+| `quality-cost record --code --category --amount --incurred-on [--subcategory] [--customer] [--part] [--source-ref] [--notes]` | Record a quality cost entry |
+| `quality-cost list [--period] [--category] [--customer] [--status]` | List quality cost entries |
+| `quality-cost show CODE` | Show one quality cost entry |
+| `quality-cost void CODE --reason` | Void an entry with a reason |
+| `quality-cost target-set --code --period --category --target` | Set a monthly bucket target |
+| `quality-cost report --period [--sales]` | Monthly cost-of-quality report |
+| `quality-cost by-customer [--period]` | Failure cost by customer |
+| `quality-cost trend [--months]` | Conformance against failure trend |
+| `energy-mgmt budget-set --code --asset-kind --asset --period --budget-kwh [--target-kwh-per-tonne]` | Set a monthly asset energy budget |
+| `energy-mgmt budget-list [--period] [--asset]` | List energy budgets |
+| `energy-mgmt variance --period` | Budget variance and alerts |
+| `energy-mgmt intensity --period` | Asset intensity against target |
+| `energy-mgmt trend [--months]` | kWh per tonne trend |
+| `energy-mgmt review-open --code --period --reviewer [--reviewed-on] [--summary]` | Open a periodic energy review |
+| `energy-mgmt review-show CODE` | Show a review with actions |
+| `energy-mgmt action-add --code --review --title [--owner] [--due-on] [--saving-kwh]` | Add a review action |
+| `energy-mgmt action-close CODE --outcome --evidence` | Close a review action |
+| `energy-mgmt review-close CODE` | Close a review with no open actions |
+| `energy-mgmt report --period [--as-of]` | Energy management report |
+| `supplier-dev plan-add --code --supplier --title [--objective] [--owner] [--target-on]` | Open a development plan |
+| `supplier-dev plan-list [--supplier] [--status]` | List development plans |
+| `supplier-dev plan-set-status CODE STATUS` | Activate, complete or cancel a plan |
+| `supplier-dev visit-record --code --supplier --visited-on --visitor --purpose --outcome [--findings] [--next-visit-on]` | Record a supplier visit |
+| `supplier-dev visit-list [--supplier] [--outcome]` | List supplier visits |
+| `supplier-dev project-add --code --supplier --title [--plan] [--baseline] [--target] [--owner] [--due-on]` | Add an improvement project |
+| `supplier-dev project-list [--supplier] [--status]` | List improvement projects |
+| `supplier-dev project-set-status CODE STATUS [--result] [--completed-on]` | Move an improvement project |
+| `supplier-dev phase-out-start --code --supplier --reason [--notice-on] [--last-order-on] [--replacement] [--stock-cover-days] [--notes]` | Start phasing a supplier out |
+| `supplier-dev phase-out-set-status CODE STATUS [--as-of]` | Move a phase-out |
+| `supplier-dev report [--as-of]` | Supplier development report |
+| `planning profile-set --code --part --charge-kg [--yield-pct] [--cores-per-casting]` | Set a part charge profile |
+| `planning profile-line --code --part --material-kind --share-pct` | Set a material share on a profile |
+| `planning profile-list` | List charge profiles |
+| `planning profile-show PART` | Show one charge profile |
+| `planning mrp-run --code [--horizon-days] [--as-of] [--notes]` | Explode open orders into requirements |
+| `planning run-list [--status]` | List MRP runs |
+| `planning run-show CODE` | Show an MRP run with requirements |
+| `planning run-set-status CODE STATUS` | Firm or cancel a draft MRP run |
+| `planning shortages [--run]` | Shortages from a run or latest firmed |
+| `capacity resource-set --code --kind --hours-per-day --days-per-week [--asset] [--efficiency-pct]` | Set a resource calendar |
+| `capacity resource-list [--kind]` | List resource calendars |
+| `capacity routing-set --code --part --kind --minutes [--setup-minutes]` | Set routing minutes for a part |
+| `capacity routing-show PART` | Show a part routing |
+| `capacity scenario-create --code --name --horizon-days` | Create a capacity scenario |
+| `capacity demand-add --code --scenario --part --quantity [--due]` | Add demand to a scenario |
+| `capacity scenario-list [--status]` | List capacity scenarios |
+| `capacity scenario-show CODE` | Show a scenario with evaluation |
+| `capacity scenario-evaluate CODE [--as-of]` | Evaluate required vs available |
+| `capacity scenario-clone CODE --new-code [--scale-pct]` | Clone a scenario with scaled demand |
+| `capacity scenario-archive CODE` | Archive a scenario |
+| `scorecard create --code --customer --period` | Create a monthly scorecard |
+| `scorecard metric-set --code --card --metric --score-pct --weight-pct [--note]` | Score one metric on a card |
+| `scorecard publish CODE [--published-on]` | Publish a complete scorecard |
+| `scorecard show CODE` | Show a scorecard with grade |
+| `scorecard list [--customer] [--status]` | List scorecards |
+| `scorecard action-add --code --card --description [--owner] [--due]` | Add an improvement action |
+| `scorecard action-close CODE STATUS [--evidence]` | Close an improvement action |
+| `scorecard trend CUSTOMER` | Published score trend for a customer |
+| `scorecard report [--as-of]` | Latest grades and overdue actions |
+| `warranty register --code --customer --part --failure-mode --quantity [--reported-on] [--heat]` | Register a warranty claim |
+| `warranty decide CODE STATUS [--confirmed] [--cost] [--resolution] [--closed-on]` | Move a claim through investigation |
+| `warranty show CODE` | Show one warranty claim |
+| `warranty list [--status] [--customer]` | List warranty claims |
+| `warranty pareto` | Failure-mode pareto of accepted claims |
+| `warranty trend [--months]` | Monthly claim trend |
+| `warranty report [--as-of]` | Warranty totals, pareto and stale claims |
+| `containment plan-create --code --customer --part --reason --exit-quantity [--exit-defect-pct] [--started-on] [--review-on]` | Open a containment plan |
+| `containment inspect --code --plan --quantity [--defects] [--escapes] [--inspected-on] [--inspector]` | Record a containment inspection |
+| `containment exit CODE [--exited-on]` | Exit containment when criteria are met |
+| `containment extend CODE --reason --review-on` | Extend containment with a reason |
+| `containment show CODE` | Show a containment plan |
+| `containment list [--status]` | List containment plans |
+| `containment report [--as-of]` | Open plans, exit-ready and overdue reviews |
+| `oee shift-record --code --asset --shift-on --planned-minutes --ideal-cycle-seconds [--total] [--good]` | Record a shift for OEE |
+| `oee downtime-record --code --asset --category --reason --started-at [--ended-at] [--minutes] [--note]` | Record a downtime event |
+| `oee downtime-close CODE [--ended-at]` | Close an open downtime event |
+| `oee shift-show CODE` | Show OEE for one shift |
+| `oee shift-list [--asset]` | List shifts with OEE |
+| `oee pareto [--asset]` | Downtime pareto by reason |
+| `oee report [--asset]` | OEE report with open downtime |
+| `heat-treatment qualify --code --asset --cycle --setpoint-c --tolerance-c --qualified-on --expires-on` | Qualify a furnace for a cycle |
+| `heat-treatment survey --code --qualification --kind --measured-min-c --measured-max-c [--surveyed-on] [--surveyor]` | Record a TUS or SAT survey |
+| `heat-treatment withdraw CODE` | Withdraw a qualification |
+| `heat-treatment show CODE` | Show a qualification with surveys |
+| `heat-treatment list [--asset] [--status]` | List qualifications |
+| `heat-treatment check --asset --cycle [--as-of]` | Check a furnace may run a cycle |
+| `heat-treatment report [--as-of] [--warn-days]` | Suspended, expiring and expired qualifications |
+| `refractory start --code --asset-kind --asset --material --rated-heats --initial-thickness-mm --min-thickness-mm [--installed-on] [--install-cost]` | Start a lining campaign |
+| `refractory list [--asset] [--status]` | List lining campaigns |
+| `refractory show CODE` | Show a campaign with wear and patches |
+| `refractory wear-check --code --campaign --zone --thickness-mm [--checked-on] [--inspector] [--note]` | Record a zone thickness reading |
+| `refractory patch --code --campaign --kind --zone [--patched-on] [--material-kg] [--life-extension-heats] [--cost] [--note]` | Record a lining patch |
+| `refractory end CODE --outcome [--ended-on] [--reason]` | Close a campaign |
+| `refractory forecast CODE` | Wear-rate forecast per zone |
+| `refractory report [--warn-bp]` | Lining end-of-life report |
+| `validation create --code --process --kind [--part] [--asset] [--supersedes]` | Create a validation protocol |
+| `validation criterion-add --code --protocol --name --kind [--limit-low] [--limit-high] [--unit]` | Declare an acceptance criterion |
+| `validation show CODE` | Show a protocol with criteria and runs |
+| `validation list [--process] [--status]` | List validation protocols |
+| `validation run --code --protocol [--measure NAME=VALUE] [--run-on] [--operator] [--note]` | Record a measured run |
+| `validation approve CODE --approver --expires-on [--approved-on]` | Approve after a passing run |
+| `validation withdraw CODE --reason` | Withdraw a protocol |
+| `validation report [--as-of] [--warn-days]` | Validation expiry report |
+| `handover create --code --shift-on --outgoing --incoming [--outgoing-lead]` | Open a shift handover |
+| `handover item-add --code --handover --area --title [--severity] [--detail]` | Add an open item |
+| `handover show CODE` | Show a handover with items |
+| `handover list [--shift-on] [--status]` | List handovers |
+| `handover acknowledge CODE --incoming-lead` | Incoming lead takes ownership |
+| `handover resolve CODE --resolution` | Resolve an item |
+| `handover carry CODE --to` | Carry an item into a later handover |
+| `handover close CODE` | Close a settled handover |
+| `handover report [--as-of]` | Unclosed and urgent handover report |
+| `carbon factor-set --code --asset-kind --source --factor-g-per-kwh --effective-from [--note]` | Declare a dated emission factor |
+| `carbon factor-list [--asset-kind]` | List emission factors |
+| `carbon target-set --code --period --target-kg-per-tonne [--note]` | Set a monthly intensity target |
+| `carbon report --period` | Monthly CO2 report |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
@@ -547,7 +687,7 @@ completion and summarised by `work overdue`.
 
 ## Bundles
 
-`export` writes a version 6 JSON bundle covering reference data, orders,
+`export` writes a version 7 JSON bundle covering reference data, orders,
 heats, production (molds, cores, ladles, pours, lots and route steps),
 treatment, inspection and nonconformances, charge-material inventory,
 energy, maintenance, rate cards, quotations, suppliers, purchase orders
@@ -567,9 +707,17 @@ documents with approvals, links and usage, waste records, utility
 readings and environmental targets, recall drills, FMEA studies and
 control plans, pack specifications, packed units and label checks,
 internal audits and findings, measurement studies and readings, PPAP
-submissions and elements, customer complaints, and the audit trail — all by
-business code, never row ids. `import` also accepts version 1, 2, 3, 4
-and 5 bundles;
+submissions and elements, customer complaints, APQP programmes,
+deliverables, gates, milestones and launch readiness, quality-cost
+entries and targets, energy budgets, reviews and actions, supplier
+development plans, visits, improvement projects and phase-outs, charge
+profiles and MRP runs, capacity resources, routings, scenarios and
+evaluations, customer scorecards, warranty claims, containment plans
+and inspections, shift records and downtime, LPA schedules, questions
+and completions, heat-treatment qualifications and surveys, and the
+audit trail — all by
+business code, never row ids. `import` also accepts version 1, 2, 3, 4,
+5 and 6 bundles;
 sections they do not carry import as empty. Import runs in one
 transaction with a savepoint per row: good rows land, bad rows are
 reported by section and index, and any rejection makes the import partial

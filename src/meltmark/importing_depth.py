@@ -10,7 +10,9 @@ from typing import Any
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
+from meltmark.bundle_rows import HEAT_FIELD as _HEAT
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
+from meltmark.bundle_rows import OPT_HEAT_FIELD as _OPT_HEAT
 from meltmark.bundle_rows import (
     Handler,
     insert_recorded,
@@ -95,7 +97,7 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "spectrometer_reading",
         (
             _CODE,
-            ("heat_id", "ref", "heat", "heat_code"),
+            _HEAT,
             ("sample_kind", "member", specs.SAMPLE_KINDS, None),
             ("taken_at", "text"),
             _ACTOR,
@@ -115,7 +117,7 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "heat_decision",
         (
             _CODE,
-            ("heat_id", "ref", "heat", "heat_code"),
+            _HEAT,
             ("reading_id", "opt_ref", "spectrometer_reading", "reading_code"),
             ("decision", "member", specs.HEAT_DECISIONS, None),
             ("reason", "text0"),
@@ -127,7 +129,7 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "correction_addition",
         (
             _CODE,
-            ("heat_id", "ref", "heat", "heat_code"),
+            _HEAT,
             ("element", "element"),
             ("grams", "int"),
             ("grade_bp", "int"),
@@ -192,7 +194,7 @@ CREW_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _CODE,
             ("employee_id", "ref", "employee", "employee_code"),
             ("target_kind", "member", specs.LABOUR_TARGETS, None),
-            ("heat_id", "opt_ref", "heat", "heat_code"),
+            _OPT_HEAT,
             ("order_id", "opt_ref", "order", "order_code"),
             ("work_order_id", "opt_ref", "work_order", "work_order_code"),
             ("lot_id", "opt_ref", "lot", "lot_code"),
