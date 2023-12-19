@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, require_non_negative, require_positive
 
 
@@ -59,7 +59,7 @@ def get_resource(store: Store, code: str) -> dict[str, Any]:
     )  # fmt: skip
 
 
-def list_resources(store: Store, resource_kind: str | None = None) -> list[dict[str, Any]]:
+def list_resources(store: Store, resource_kind: str | None = None) -> Rows:
     return store.filtered(
         "SELECT * FROM capacity_resources",
         [specs.member_filter("resource_kind = ?", resource_kind, specs.RESOURCE_KINDS, "kind")],
@@ -302,7 +302,7 @@ def clone_scenario(
     return get_scenario(store, new_code)
 
 
-def list_scenarios(store: Store, status: str | None = None) -> list[dict[str, Any]]:
+def list_scenarios(store: Store, status: str | None = None) -> Rows:
     rows = store.filtered(
         "SELECT * FROM capacity_scenarios",
         [specs.member_filter("status = ?", status, specs.SCENARIO_STATUSES, "status")],
