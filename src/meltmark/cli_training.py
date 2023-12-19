@@ -4,14 +4,11 @@ matrix and plan. Scores are percent, stored as basis points."""
 from __future__ import annotations
 
 import argparse
-from typing import Any
 
 from meltmark import specs, training, units
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 
 _GROUP = "training"
 
@@ -42,14 +39,10 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(tr, "matrix", "competency matrix for all employees", "--as-of")
     add_command(tr, "plan", "training due within the horizon", "--as-of",
                 ("--horizon-days", {"type": int, "default": 90}))  # fmt: skip
-    return {_GROUP: _dispatch}
+    return {_GROUP: dispatcher(_ACTIONS, "training_command")}
 
 
-def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return _ACTIONS[args.training_command](store, config, args)
-
-
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "course-add": lambda s, c, a: ok(
         training.create_course(s, c.actor, a.code, a.title, a.skill, a.validity_days, a.provider)
     ),

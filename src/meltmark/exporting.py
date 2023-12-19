@@ -12,6 +12,24 @@ from meltmark.exporting_commercial import (
     shipment_sections,
 )
 from meltmark.exporting_depth import crew_sections, safety_rma_sections, sand_lab_sections
+from meltmark.exporting_launch import (
+    apqp_sections,
+    capacity_sections,
+    carbon_sections,
+    containment_sections,
+    energy_mgmt_sections,
+    handover_sections,
+    heat_treatment_sections,
+    lpa_scheduling_sections,
+    oee_sections,
+    planning_sections,
+    quality_cost_sections,
+    refractory_sections,
+    scorecard_sections,
+    supplier_dev_sections,
+    validation_sections,
+    warranty_sections,
+)
 from meltmark.exporting_operations import material_sections, operation_sections
 from meltmark.exporting_production import production_sections
 from meltmark.exporting_quality import (
@@ -39,15 +57,17 @@ from meltmark.exporting_shop import (
 )
 from meltmark.store import Store
 
-BUNDLE_VERSION = 6
+BUNDLE_VERSION = 7
 # Version 1 bundles (reference data, orders, heats), version 2 bundles
 # (production, inventory, operations), version 3 bundles (commercial),
-# version 4 bundles (sand, lab, crew, safety, returns) and version 5
-# bundles (shop depth) still import; sections they do not carry simply
-# import as empty. Version 6 adds the quality-system sections:
-# engineering, warehouse, calibration, supplier quality, training,
-# document control and environment.
-SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3, 4, 5, 6)
+# version 4 bundles (sand, lab, crew, safety, returns), version 5
+# bundles (shop depth) and version 6 bundles (quality-system sections)
+# still import; sections they do not carry simply import as empty.
+# Version 7 adds the launch and operations sections: APQP, cost of
+# quality, energy management, supplier development, planning, capacity,
+# scorecards, warranty, containment, OEE, LPA scheduling and
+# heat-treatment qualification.
+SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3, 4, 5, 6, 7)
 
 
 def export_bundle(store: Store) -> dict[str, Any]:
@@ -138,6 +158,22 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **ppap_sections(store),
         **complaint_sections(store),
         **lpa_sections(store),
+        **apqp_sections(store),
+        **quality_cost_sections(store),
+        **energy_mgmt_sections(store),
+        **supplier_dev_sections(store),
+        **planning_sections(store),
+        **capacity_sections(store),
+        **scorecard_sections(store),
+        **warranty_sections(store),
+        **containment_sections(store),
+        **oee_sections(store),
+        **lpa_scheduling_sections(store),
+        **heat_treatment_sections(store),
+        **refractory_sections(store),
+        **validation_sections(store),
+        **handover_sections(store),
+        **carbon_sections(store),
     }
 
 

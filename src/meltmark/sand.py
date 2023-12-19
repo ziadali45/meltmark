@@ -10,14 +10,12 @@ a passing test within a tenth of any range edge warns instead."""
 import sqlite3
 from typing import Any
 
-from meltmark import molds, specs, transitions
+from meltmark import molds, specs, transitions, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
-    code_filter,
-    like_pattern,
     parse_moment,
     require_non_negative,
     require_positive,
@@ -125,18 +123,16 @@ def list_batches(
         [
             specs.member_filter("b.kind = ?", kind, specs.SAND_KINDS, "sand kind"),
             specs.member_filter("b.status = ?", status, specs.SAND_BATCH_STATUSES, "status"),
-            ("b.name LIKE ? ESCAPE '\\'", like_pattern(search) if search else None),
+            ("b.name LIKE ? ESCAPE '\\'", units.like_pattern(search) if search else None),
         ],
         "b.code",
     )
     return rows
 
 
-def set_batch_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.SAND_BATCH_STATUSES, "status")
-    return transitions.change_status(
-        store, actor, "sand_batch", code, "sand_batches", "sand batch", get_batch, status
-    )
+set_batch_status = transitions.status_setter(
+    "sand_batch", "sand_batches", "sand batch", get_batch, specs.SAND_BATCH_STATUSES
+)
 
 
 def judge_test(batch: dict[str, Any], measured: dict[str, int]) -> dict[str, Any]:
@@ -244,7 +240,7 @@ def list_tests(
         "SELECT t.*, b.code AS batch_code FROM sand_tests t "
         "JOIN sand_batches b ON b.id = t.batch_id",
         [
-            code_filter("b.code = ?", batch_code, "sand batch code"),
+            units.code_filter("b.code = ?", batch_code, "sand batch code"),
             specs.member_filter("t.verdict = ?", verdict, specs.SAND_VERDICTS, "verdict"),
         ],
         "t.tested_at, t.code",

@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import furnaces, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date, require_non_negative
 
 
@@ -52,7 +52,7 @@ def get_refractory(store: Store, code: str) -> dict[str, Any]:
     )
 
 
-def list_refractory(store: Store, status: str | None = None) -> list[dict[str, Any]]:
+def list_refractory(store: Store, status: str | None = None) -> Rows:
     wanted = (
         specs.check_member(status, specs.REFRACTORY_STATUSES, "refractory status")
         if status
@@ -79,7 +79,7 @@ def retire_refractory(store: Store, actor: str | None, code: str) -> dict[str, A
     )
 
 
-def refractory_by_kind(store: Store) -> list[dict[str, Any]]:
+def refractory_by_kind(store: Store) -> Rows:
     """Refractory consumption grouped by material kind, aggregated in
     SQL so campaign cost reviews need no per-row arithmetic."""
     return store.rows(
@@ -187,7 +187,7 @@ def get_campaign(store: Store, code: str) -> dict[str, Any]:
 
 def list_campaigns(
     store: Store, furnace_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     furnace_filter = clean_code(furnace_code, "furnace code") if furnace_code else None
     status_filter = (
         specs.check_member(status, specs.CAMPAIGN_STATUSES, "campaign status") if status else None

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
-from typing import Any
+from typing import Any, TypeAlias
 
 from meltmark.config import Config
 from meltmark.errors import ValidationError
@@ -15,6 +15,8 @@ from meltmark.store import Store
 Handler = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
 # One leaf command's action in a dispatch table; same shape as Handler.
 Action = Handler
+Actions = dict[str, Action]
+SubParsers: TypeAlias = "argparse._SubParsersAction[argparse.ArgumentParser]"
 # Argument option shorthands for declarative command tables.
 REQUIRED: dict[str, Any] = {"required": True}
 EMPTY_DEFAULT: dict[str, Any] = {"default": ""}
@@ -52,6 +54,63 @@ def add_command(
         else:
             parser.add_argument(argument[0], **argument[1])
     return parser
+
+
+Command = tuple[Any, ...]
+Register = Callable[["argparse._SubParsersAction[argparse.ArgumentParser]"], dict[str, Handler]]
+
+
+def group_register(
+    group: str,
+    help_text: str,
+    dest: str,
+    commands: tuple[Command, ...],
+    actions: dict[str, Action],
+) -> Register:
+    """Build a group's register function from its declarative command
+    table and action table, so each cli module states only what is
+    specific to its group."""
+
+    def register(
+        sub: argparse._SubParsersAction[argparse.ArgumentParser],
+    ) -> dict[str, Handler]:
+        grp = group_subparsers(sub, group, help_text, dest)
+        for command in commands:
+            add_command(grp, *command)
+        return {group: dispatcher(actions, dest)}
+
+    return register
+
+
+def group_builder(
+    group: str,
+    help_text: str,
+    dest: str,
+    build: Callable[[argparse._SubParsersAction[argparse.ArgumentParser]], None],
+    actions: dict[str, Action],
+) -> Register:
+    """Register factory for groups whose command declarations are
+    written as add_command calls in a build function rather than a
+    table; the group wiring itself stays in one place."""
+
+    def register(
+        sub: argparse._SubParsersAction[argparse.ArgumentParser],
+    ) -> dict[str, Handler]:
+        build(group_subparsers(sub, group, help_text, dest))
+        return {group: dispatcher(actions, dest)}
+
+    return register
+
+
+def dispatcher(actions: dict[str, Action], dest: str) -> Handler:
+    """The handler for one declarative group: look the leaf command up in
+    the group's action table by its argparse dest and run it. Groups
+    declare commands and actions; this owns the repeated lookup."""
+
+    def dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
+        return actions[getattr(args, dest)](store, config, args)
+
+    return dispatch
 
 
 def parse_assignments(items: list[str], what: str) -> dict[str, str]:

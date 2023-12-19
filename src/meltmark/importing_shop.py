@@ -8,6 +8,8 @@ from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
+from meltmark.bundle_rows import OPT_HEAT_FIELD as _OPT_HEAT
+from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Field, Handler, recorded_section
 
 # References several shop sections share, declared once.
@@ -136,7 +138,7 @@ CORE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("machine_id", "opt_ref", "core_machine", "machine_code"),
             ("recipe_id", "opt_ref", "core_recipe", "recipe_code"),
             ("core_box_id", "opt_ref", "tooling", "core_box_code"),
-            ("part_number", "text"),
+            _PART,
             ("quantity_good", "int"),
             ("quantity_scrap", "int0"),
             ("sand_g", "int0"),
@@ -162,7 +164,7 @@ CORE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "core_issue",
         (
             _CODE,
-            ("part_number", "text"),
+            _PART,
             _MOLD_REF,
             ("quantity", "int"),
             ("issued_on", "text"),
@@ -250,7 +252,7 @@ CAMPAIGN_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             _CODE,
             ("furnace_id", "ref", "furnace", "furnace_code"),
-            ("heat_id", "opt_ref", "heat", "heat_code"),
+            _OPT_HEAT,
             ("kind", "member", specs.POWER_READING_KINDS, None),
             ("voltage_v", "opt_int"),
             ("current_tenth_a", "opt_int"),
@@ -343,7 +345,7 @@ SPC_COUNT_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "standard_cost",
         (
             _CODE,
-            ("part_number", "text"),
+            _PART,
             _ALLOY_REF,
             ("material_cents", "int0"),
             ("sand_cents", "int0"),

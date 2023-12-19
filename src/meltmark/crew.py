@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import heats, lots, maintenance, orders, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, code_filter, parse_date, require_non_negative
 
 
@@ -53,7 +53,7 @@ def get_employee(store: Store, code: str) -> dict[str, Any]:
 
 def list_employees(
     store: Store, role: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT e.*, COUNT(s.skill) AS skills FROM employees e "
         "LEFT JOIN employee_skills s ON s.employee_id = e.id",
@@ -66,11 +66,9 @@ def list_employees(
     )
 
 
-def set_employee_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.EMPLOYEE_STATUSES, "status")
-    return transitions.change_status(
-        store, actor, "employee", code, "employees", "employee", get_employee, status
-    )
+set_employee_status = transitions.status_setter(
+    "employee", "employees", "employee", get_employee, specs.EMPLOYEE_STATUSES
+)
 
 
 def certify_skill(
@@ -239,7 +237,7 @@ def roster_employee(
 
 def list_roster(
     store: Store, work_date: str | None = None, employee_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     day = parse_date(work_date, "work date").isoformat() if work_date else None
     return store.filtered(
         "SELECT r.code, r.work_date, e.code AS employee_code, e.name AS employee_name, "
@@ -371,7 +369,7 @@ def list_bookings(
     employee_code: str | None = None,
     target_kind: str | None = None,
     work_date: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     day = parse_date(work_date, "work date").isoformat() if work_date else None
     return store.filtered(
         "SELECT b.code, b.target_kind, b.step, b.work_date, b.minutes, "

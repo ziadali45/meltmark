@@ -5,14 +5,11 @@ the command line, basis points in storage."""
 from __future__ import annotations
 
 import argparse
-from typing import Any
 
 from meltmark import specs, supplier_quality
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.units import parse_bp
 
 
@@ -46,14 +43,10 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(sq, "corrective-show", "show one corrective action", "code")
     add_command(sq, "scorecard", "delivery quality price scorecard", "supplier", "--as-of")
     add_command(sq, "report", "supplier quality report", "--as-of")
-    return {"supplier-quality": _dispatch}
+    return {"supplier-quality": dispatcher(_ACTIONS, "supplier_quality_command")}
 
 
-def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return _ACTIONS[args.supplier_quality_command](store, config, args)
-
-
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "audit-add": lambda s, c, a: ok(
         supplier_quality.record_audit(
             s,

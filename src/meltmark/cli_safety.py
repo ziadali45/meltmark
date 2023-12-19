@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import safety, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_milli
@@ -52,11 +52,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(safe, "inspection-list", "list inspections, overdue flagged", "--as-of",
                 ("--overdue-only", {"action": "store_true"}))  # fmt: skip
     add_command(safe, "report", "safety report: incidents, permits, overdue", "--as-of")
-    return {"safety": _dispatch}
-
-
-def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return _ACTIONS[args.safety_command](store, config, args)
+    return {"safety": dispatcher(_ACTIONS, "safety_command")}
 
 
 def _emissions(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
@@ -74,7 +70,7 @@ def _inspections(store: Store, config: Config, args: argparse.Namespace) -> tupl
     return {"inspections": rows}, 1 if any(r["overdue"] for r in rows) else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "incident-add": lambda s, c, a: ok(
         safety.record_incident(
             s,

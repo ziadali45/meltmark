@@ -8,7 +8,7 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import sand, sand_forecast, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_deci_kpa, parse_grams
@@ -71,11 +71,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         grp, "test-health", "test freshness and in-spec rate",
         ("--as-of", _R), ("--stale-days", {"type": int, "default": 7}),
     )  # fmt: skip
-    return {"sand": _dispatch}
-
-
-def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return _ACTIONS[args.sand_command](store, config, args)
+    return {"sand": dispatcher(_ACTIONS, "sand_command")}
 
 
 def _add(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
@@ -111,7 +107,7 @@ def _health(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return health, 1 if health["attention_count"] else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "add": _add,
     "show": lambda s, c, a: ok(sand.get_batch(s, a.code)),
     "list": lambda s, c, a: ok({"sand_batches": sand.list_batches(s, a.kind, a.status, a.search)}),

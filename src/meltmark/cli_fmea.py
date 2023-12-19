@@ -8,7 +8,7 @@ from typing import Any
 from meltmark import fmea, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -56,11 +56,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(grp, "plan-approve", "approve a control plan", "code",
                 ("--approved-by", _REQ), "--approved-on")  # fmt: skip
     add_command(grp, "coverage", "high-priority items without control lines", "part")
-    return {_GROUP: _dispatch}
-
-
-def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return _ACTIONS[args.fmea_command](store, config, args)
+    return {_GROUP: dispatcher(_ACTIONS, "fmea_command")}
 
 
 def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
@@ -73,7 +69,7 @@ def _coverage(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
     return coverage, 1 if coverage["uncovered"] else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "study-add": lambda s, c, a: ok(
         fmea.create_study(s, c.actor, a.code, a.part, a.title, revision=a.revision, owner=a.owner)
     ),

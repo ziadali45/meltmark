@@ -63,16 +63,7 @@ def list_suppliers(
     )
 
 
-def set_supplier_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    wanted = specs.check_member(status, specs.SUPPLIER_STATUSES, "supplier status")
-    return transitions.change_status(
-        store,
-        actor,
-        "supplier",
-        code,
-        "suppliers",
-        "supplier",
-        get_supplier,
-        wanted,
-        detail=wanted,
-    )
+set_supplier_status = transitions.status_setter(
+    "supplier", "suppliers", "supplier", get_supplier, specs.SUPPLIER_STATUSES,
+    status_label="supplier status", detail_is_status=True,
+)  # fmt: skip
