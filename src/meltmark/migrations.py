@@ -1,20 +1,30 @@
-"""Append-only schema migrations. Never edit a shipped migration; add the
-next number. The store checks contiguity and applies each migration in its
-own transaction together with its schema_migrations record."""
+"""Append-only schema migrations. Never change a shipped migration's
+SQL; add the next number. Shared column fragments below interpolate
+into the same byte-identical SQL text. The store checks contiguity
+and applies each migration in its own transaction together with its
+schema_migrations record. Later migrations live in
+migrations_launch.py and continue the sequence."""
+
+from meltmark.migrations_launch import LAUNCH_MIGRATIONS
+
+_CODE = "code TEXT NOT NULL UNIQUE,"
+_CREATED = "created_at TEXT NOT NULL"
+_ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
+_ACTOR_CREATED = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
 
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
         1,
-        """
+        f"""
         CREATE TABLE alloys (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             family TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
             melt_temp_c INTEGER,
             pour_temp_c INTEGER,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE chemistry (
             alloy_id INTEGER NOT NULL REFERENCES alloys(id),
@@ -26,36 +36,36 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE customers (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             contact TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE tooling (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             kind TEXT NOT NULL,
             name TEXT NOT NULL,
             alloy_id INTEGER REFERENCES alloys(id),
             cavities INTEGER NOT NULL DEFAULT 1,
             material TEXT NOT NULL DEFAULT 'other',
             status TEXT NOT NULL DEFAULT 'available',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE furnaces (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
             capacity_g INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'available',
             lining_heats INTEGER NOT NULL DEFAULT 0,
             lining_limit INTEGER,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE orders (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             alloy_id INTEGER NOT NULL REFERENCES alloys(id),
             tooling_id INTEGER REFERENCES tooling(id),
@@ -66,18 +76,18 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             unit_price_cents INTEGER NOT NULL,
             due_date TEXT,
             status TEXT NOT NULL DEFAULT 'draft',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE heats (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
             alloy_id INTEGER NOT NULL REFERENCES alloys(id),
             status TEXT NOT NULL DEFAULT 'planned',
             poured_g INTEGER,
             good_g INTEGER,
             returns_g INTEGER,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE charge_lines (
             id INTEGER PRIMARY KEY,
@@ -94,16 +104,16 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             entity TEXT NOT NULL,
             entity_code TEXT NOT NULL,
             detail TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
     (
         2,
-        """
+        f"""
         CREATE TABLE molds (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             order_id INTEGER NOT NULL REFERENCES orders(id),
             pattern_id INTEGER REFERENCES tooling(id),
             alloy_id INTEGER NOT NULL REFERENCES alloys(id),
@@ -114,13 +124,13 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             status TEXT NOT NULL DEFAULT 'prepared',
             heat_id INTEGER REFERENCES heats(id),
             poured_g INTEGER,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             poured_at TEXT,
             shakeout_at TEXT
         );
         CREATE TABLE cores (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             mold_id INTEGER NOT NULL REFERENCES molds(id),
             core_box_id INTEGER REFERENCES tooling(id),
             quantity INTEGER NOT NULL,
@@ -128,16 +138,16 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             binder_g INTEGER NOT NULL,
             binder_kind TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'made',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
     (
         3,
-        """
+        f"""
         CREATE TABLE ladles (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             capacity_g INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'available',
@@ -145,11 +155,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             lining_limit INTEGER,
             preheat_temp_c INTEGER,
             last_preheat_at TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE pours (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             ladle_id INTEGER NOT NULL REFERENCES ladles(id),
             status TEXT NOT NULL DEFAULT 'open',
@@ -157,7 +167,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             leftover_g INTEGER,
             started_at TEXT NOT NULL,
             finished_at TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE pour_molds (
             pour_id INTEGER NOT NULL REFERENCES pours(id),
@@ -182,16 +192,16 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             pour_id INTEGER NOT NULL REFERENCES pours(id),
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             mass_g INTEGER NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
     (
         4,
-        """
+        f"""
         CREATE TABLE lots (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             mold_id INTEGER NOT NULL UNIQUE REFERENCES molds(id),
             order_id INTEGER NOT NULL REFERENCES orders(id),
             heat_id INTEGER REFERENCES heats(id),
@@ -199,7 +209,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             quantity_scrap INTEGER NOT NULL DEFAULT 0,
             scrap_reason TEXT,
             status TEXT NOT NULL DEFAULT 'in_route',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE route_steps (
             id INTEGER PRIMARY KEY,
@@ -219,21 +229,21 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         5,
-        """
+        f"""
         ALTER TABLE alloys ADD COLUMN hardness_min_hb INTEGER;
         ALTER TABLE alloys ADD COLUMN hardness_max_hb INTEGER;
         CREATE TABLE treatment_units (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
             max_load_g INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'available',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE treatment_cycles (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             unit_id INTEGER NOT NULL REFERENCES treatment_units(id),
             lot_id INTEGER NOT NULL REFERENCES lots(id),
             kind TEXT NOT NULL,
@@ -246,22 +256,22 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             soak_minutes INTEGER NOT NULL,
             load_g INTEGER NOT NULL,
             hardness_hb INTEGER,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
     (
         6,
-        """
+        f"""
         CREATE TABLE inspection_plans (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             part_number TEXT NOT NULL,
             alloy_id INTEGER NOT NULL REFERENCES alloys(id),
             revision INTEGER NOT NULL DEFAULT 1,
             sample_size INTEGER NOT NULL DEFAULT 1,
             status TEXT NOT NULL DEFAULT 'active',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE plan_checks (
             id INTEGER PRIMARY KEY,
@@ -275,12 +285,12 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE inspections (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             lot_id INTEGER NOT NULL REFERENCES lots(id),
             plan_id INTEGER NOT NULL REFERENCES inspection_plans(id),
             status TEXT NOT NULL DEFAULT 'open',
             decision_reason TEXT,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             decided_at TEXT,
             decided_by TEXT
         );
@@ -292,12 +302,12 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             verdict TEXT NOT NULL,
             note TEXT,
             recorded_by TEXT NOT NULL,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             UNIQUE (inspection_id, check_id)
         );
         CREATE TABLE nonconformances (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             inspection_id INTEGER REFERENCES inspections(id),
             lot_id INTEGER NOT NULL REFERENCES lots(id),
             reason_code TEXT NOT NULL,
@@ -305,7 +315,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             status TEXT NOT NULL DEFAULT 'open',
             disposition TEXT,
             description TEXT NOT NULL,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             closed_at TEXT,
             closed_by TEXT,
             closure_note TEXT
@@ -314,10 +324,10 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         7,
-        """
+        f"""
         CREATE TABLE material_lots (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             kind TEXT NOT NULL,
             supplier TEXT NOT NULL,
             grade TEXT NOT NULL DEFAULT '',
@@ -327,7 +337,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
             reorder_g INTEGER NOT NULL DEFAULT 0,
             received_at TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE material_chemistry (
             lot_id INTEGER NOT NULL REFERENCES material_lots(id),
@@ -341,7 +351,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             mass_g INTEGER NOT NULL,
             mode TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE material_adjustments (
             id INTEGER PRIMARY KEY,
@@ -349,7 +359,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             delta_g INTEGER NOT NULL,
             reason TEXT NOT NULL,
             actor TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         ALTER TABLE charge_lines ADD COLUMN material_lot_id INTEGER
             REFERENCES material_lots(id);
@@ -357,7 +367,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         8,
-        """
+        f"""
         CREATE TABLE meter_readings (
             id INTEGER PRIMARY KEY,
             asset_kind TEXT NOT NULL,
@@ -365,7 +375,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             reading_milli_kwh INTEGER NOT NULL,
             recorded_at TEXT NOT NULL,
             actor TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE energy_entries (
             id INTEGER PRIMARY KEY,
@@ -377,17 +387,17 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             milli_kwh INTEGER NOT NULL,
             price_cents_per_kwh INTEGER NOT NULL DEFAULT 0,
             recorded_at TEXT NOT NULL,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             CHECK ((heat_id IS NULL) != (cycle_id IS NULL))
         );
         """,
     ),
     (
         9,
-        """
+        f"""
         CREATE TABLE maintenance_plans (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             asset_kind TEXT NOT NULL,
             asset_code TEXT NOT NULL,
             title TEXT NOT NULL,
@@ -398,11 +408,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             last_done_at TEXT,
             next_due_at TEXT,
             status TEXT NOT NULL DEFAULT 'active',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE work_orders (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             plan_id INTEGER REFERENCES maintenance_plans(id),
             asset_kind TEXT NOT NULL,
             asset_code TEXT NOT NULL,
@@ -414,7 +424,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             completed_at TEXT,
             downtime_minutes INTEGER,
             notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE relining_records (
             id INTEGER PRIMARY KEY,
@@ -430,10 +440,10 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         10,
-        """
+        f"""
         CREATE TABLE rate_cards (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             material_cents_per_kg INTEGER NOT NULL,
             energy_milli_kwh_per_kg INTEGER NOT NULL,
@@ -442,11 +452,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             labour_cents_per_minute INTEGER NOT NULL,
             overhead_bp INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'active',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE quotations (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             rate_card_id INTEGER REFERENCES rate_cards(id),
             status TEXT NOT NULL DEFAULT 'draft',
@@ -454,7 +464,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             lead_time_days INTEGER NOT NULL,
             notes TEXT NOT NULL DEFAULT '',
             decided_at TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE quote_lines (
             id INTEGER PRIMARY KEY,
@@ -476,26 +486,26 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         11,
-        """
+        f"""
         CREATE TABLE suppliers (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             name TEXT NOT NULL,
             contact TEXT NOT NULL DEFAULT '',
             lead_time_days INTEGER NOT NULL DEFAULT 0,
             payment_terms_days INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'active',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE purchase_orders (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             status TEXT NOT NULL DEFAULT 'draft',
             ordered_at TEXT,
             expected_at TEXT,
             notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE po_lines (
             id INTEGER PRIMARY KEY,
@@ -512,14 +522,14 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE goods_receipts (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             po_line_id INTEGER NOT NULL REFERENCES po_lines(id),
             material_lot_id INTEGER NOT NULL REFERENCES material_lots(id),
             mass_g INTEGER NOT NULL,
             cert_ref TEXT NOT NULL DEFAULT '',
             received_at TEXT NOT NULL,
             actor TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         ALTER TABLE material_lots ADD COLUMN supplier_id INTEGER REFERENCES suppliers(id);
         ALTER TABLE material_lots ADD COLUMN cert_ref TEXT NOT NULL DEFAULT '';
@@ -527,17 +537,17 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         12,
-        """
+        f"""
         CREATE TABLE shipments (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             status TEXT NOT NULL DEFAULT 'draft',
             carrier TEXT NOT NULL DEFAULT '',
             reference TEXT NOT NULL DEFAULT '',
             dispatched_at TEXT,
             delivered_at TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE shipment_lines (
             id INTEGER PRIMARY KEY,
@@ -553,10 +563,10 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         13,
-        """
+        f"""
         CREATE TABLE invoices (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             shipment_id INTEGER NOT NULL REFERENCES shipments(id),
             status TEXT NOT NULL DEFAULT 'draft',
@@ -566,7 +576,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             total_cents INTEGER NOT NULL,
             issued_at TEXT,
             due_date TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE invoice_lines (
             id INTEGER PRIMARY KEY,
@@ -579,7 +589,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE credit_notes (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             invoice_id INTEGER REFERENCES invoices(id),
             ncr_id INTEGER REFERENCES nonconformances(id),
@@ -587,17 +597,17 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             amount_cents INTEGER NOT NULL,
             reason TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'issued',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE payments (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             amount_cents INTEGER NOT NULL,
             method TEXT NOT NULL DEFAULT 'bank_transfer',
             reference TEXT NOT NULL DEFAULT '',
             received_at TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE payment_allocations (
             id INTEGER PRIMARY KEY,
@@ -610,10 +620,10 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         14,
-        """
+        f"""
         CREATE TABLE schedule_entries (
             id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_CODE}
             kind TEXT NOT NULL,
             asset_kind TEXT NOT NULL,
             asset_code TEXT NOT NULL,
@@ -624,7 +634,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             starts_at TEXT NOT NULL,
             ends_at TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'planned',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE schedule_changes (
             id INTEGER PRIMARY KEY,
@@ -635,13 +645,13 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             new_ends_at TEXT NOT NULL,
             reason TEXT NOT NULL,
             actor TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
     (
         15,
-        """
+        f"""
         CREATE TABLE scrap_events (
             id INTEGER PRIMARY KEY,
             lot_id INTEGER NOT NULL REFERENCES lots(id),
@@ -649,15 +659,15 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             reason_code TEXT NOT NULL,
             step TEXT NOT NULL DEFAULT '',
             actor TEXT NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         """,
     ),
     (
         16,
-        """
+        f"""
         CREATE TABLE sand_batches (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
             stock_g INTEGER NOT NULL DEFAULT 0,
@@ -667,24 +677,24 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             green_strength_min_dkpa INTEGER NOT NULL,
             green_strength_max_dkpa INTEGER NOT NULL,
             clay_min_bp INTEGER NOT NULL, clay_max_bp INTEGER NOT NULL,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE sand_tests (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
             moisture_bp INTEGER NOT NULL, permeability INTEGER NOT NULL,
             green_strength_dkpa INTEGER NOT NULL, clay_bp INTEGER NOT NULL,
             verdict TEXT NOT NULL, tested_at TEXT NOT NULL,
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE sand_events (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
             kind TEXT NOT NULL, mass_g INTEGER NOT NULL,
             mold_id INTEGER REFERENCES molds(id),
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE mold_sand_consumption (
             id INTEGER PRIMARY KEY,
@@ -692,19 +702,19 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
             mass_g INTEGER NOT NULL, cost_milli_cents INTEGER NOT NULL,
             test_code TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         """,
     ),
     (
         17,
-        """
+        f"""
         CREATE TABLE spectrometer_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             sample_kind TEXT NOT NULL, taken_at TEXT NOT NULL,
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE reading_elements (
             id INTEGER PRIMARY KEY,
@@ -713,31 +723,31 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             UNIQUE (reading_id, element)
         );
         CREATE TABLE heat_decisions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             reading_id INTEGER REFERENCES spectrometer_readings(id),
             decision TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         CREATE TABLE correction_additions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             heat_id INTEGER NOT NULL REFERENCES heats(id),
             element TEXT NOT NULL, grams INTEGER NOT NULL,
             grade_bp INTEGER NOT NULL, recovery_bp INTEGER NOT NULL,
             predicted_ppm INTEGER NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         """,
     ),
     (
         18,
-        """
+        f"""
         CREATE TABLE employees (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, role TEXT NOT NULL,
             rate_cents_per_minute INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'active', hired_on TEXT,
-            created_at TEXT NOT NULL
+            {_CREATED}
         );
         CREATE TABLE employee_skills (
             id INTEGER PRIMARY KEY,
@@ -746,19 +756,19 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             certified_until TEXT, UNIQUE (employee_id, skill)
         );
         CREATE TABLE shifts (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, start_minute INTEGER NOT NULL,
-            end_minute INTEGER NOT NULL, created_at TEXT NOT NULL
+            end_minute INTEGER NOT NULL, {_CREATED}
         );
         CREATE TABLE shift_rosters (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             employee_id INTEGER NOT NULL REFERENCES employees(id),
             shift_id INTEGER NOT NULL REFERENCES shifts(id),
             work_date TEXT NOT NULL,
             UNIQUE (employee_id, shift_id, work_date)
         );
         CREATE TABLE labour_bookings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             employee_id INTEGER NOT NULL REFERENCES employees(id),
             target_kind TEXT NOT NULL,
             heat_id INTEGER REFERENCES heats(id),
@@ -769,58 +779,58 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             regular_minutes INTEGER NOT NULL, overtime_minutes INTEGER NOT NULL,
             rate_cents_per_minute INTEGER NOT NULL,
             cost_milli_cents INTEGER NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         """,
     ),
     (
         19,
-        """
+        f"""
         CREATE TABLE incidents (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             kind TEXT NOT NULL, severity TEXT NOT NULL,
             occurred_at TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
             description TEXT NOT NULL, employee_code TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'open',
             corrective_action TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, closed_at TEXT, created_at TEXT NOT NULL
+            actor TEXT NOT NULL, closed_at TEXT, {_CREATED}
         );
         CREATE TABLE permits (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             issuer TEXT NOT NULL DEFAULT '',
             valid_from TEXT NOT NULL, expires_on TEXT NOT NULL,
             asset_kind TEXT NOT NULL DEFAULT '', asset_code TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL
+            status TEXT NOT NULL DEFAULT 'active', {_CREATED}
         );
         CREATE TABLE emissions_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             permit_id INTEGER REFERENCES permits(id),
             pollutant TEXT NOT NULL, measured_milli INTEGER NOT NULL,
             limit_milli INTEGER NOT NULL, unit TEXT NOT NULL DEFAULT 'mg/m3',
             verdict TEXT NOT NULL, taken_at TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         CREATE TABLE equipment_inspections (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             equipment_kind TEXT NOT NULL, equipment_code TEXT NOT NULL,
             due_on TEXT NOT NULL, inspected_on TEXT,
             result TEXT, inspector TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+            notes TEXT NOT NULL DEFAULT '', {_CREATED}
         );
         """,
     ),
     (
         20,
-        """
+        f"""
         CREATE TABLE customer_returns (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             customer_id INTEGER NOT NULL REFERENCES customers(id),
             shipment_id INTEGER NOT NULL REFERENCES shipments(id),
             invoice_id INTEGER REFERENCES invoices(id),
             status TEXT NOT NULL DEFAULT 'authorised',
             reason_code TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            received_at TEXT, actor TEXT NOT NULL, created_at TEXT NOT NULL
+            received_at TEXT, {_ACTOR_CREATED}
         );
         CREATE TABLE return_lines (
             id INTEGER PRIMARY KEY,
@@ -921,7 +931,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         22,
-        """
+        f"""
         CREATE TABLE tooling_profiles (
             tooling_id INTEGER PRIMARY KEY REFERENCES tooling(id),
             storage_location TEXT NOT NULL DEFAULT '',
@@ -929,37 +939,37 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             expected_castings INTEGER, acquired_on TEXT,
             notes TEXT NOT NULL DEFAULT '');
         CREATE TABLE tooling_inspections (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             tooling_id INTEGER NOT NULL REFERENCES tooling(id),
             kind TEXT NOT NULL, result TEXT NOT NULL,
             inspected_on TEXT NOT NULL, next_due_on TEXT,
             inspector TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+            notes TEXT NOT NULL DEFAULT '', {_CREATED});
         CREATE TABLE tooling_repairs (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             tooling_id INTEGER NOT NULL REFERENCES tooling(id),
             description TEXT NOT NULL, cost_cents INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'open', started_on TEXT NOT NULL,
             completed_on TEXT, vendor TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE TABLE tooling_dimensions (
             id INTEGER PRIMARY KEY,
             tooling_id INTEGER NOT NULL REFERENCES tooling(id),
             name TEXT NOT NULL, nominal_um INTEGER NOT NULL,
             tolerance_um INTEGER NOT NULL, UNIQUE (tooling_id, name));
         CREATE TABLE tooling_dimension_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             dimension_id INTEGER NOT NULL REFERENCES tooling_dimensions(id),
             measured_um INTEGER NOT NULL, verdict TEXT NOT NULL,
             measured_on TEXT NOT NULL, actor TEXT NOT NULL,
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE TABLE tooling_usage (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             tooling_id INTEGER NOT NULL REFERENCES tooling(id),
             mold_id INTEGER REFERENCES molds(id),
             castings INTEGER NOT NULL, used_on TEXT NOT NULL,
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE INDEX idx_tooling_inspections_tool
             ON tooling_inspections (tooling_id, inspected_on);
         CREATE INDEX idx_tooling_repairs_tool ON tooling_repairs (tooling_id, status);
@@ -971,21 +981,21 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         23,
-        """
+        f"""
         CREATE TABLE core_machines (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'available',
             capacity_per_hour INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE TABLE core_recipes (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, binder_kind TEXT NOT NULL,
             binder_bp INTEGER NOT NULL, moisture_bp INTEGER NOT NULL DEFAULT 0,
             cure_temp_c INTEGER, cure_minutes INTEGER,
-            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL);
+            status TEXT NOT NULL DEFAULT 'active', {_CREATED});
         CREATE TABLE core_production (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             machine_id INTEGER REFERENCES core_machines(id),
             recipe_id INTEGER REFERENCES core_recipes(id),
             core_box_id INTEGER REFERENCES tooling(id),
@@ -993,26 +1003,26 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             quantity_scrap INTEGER NOT NULL DEFAULT 0,
             sand_g INTEGER NOT NULL DEFAULT 0,
             produced_on TEXT NOT NULL, actor TEXT NOT NULL,
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE TABLE core_defects (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             production_id INTEGER NOT NULL REFERENCES core_production(id),
             reason TEXT NOT NULL, quantity INTEGER NOT NULL,
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+            notes TEXT NOT NULL DEFAULT '', {_CREATED});
         CREATE TABLE core_issues (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL,
             mold_id INTEGER NOT NULL REFERENCES molds(id),
             quantity INTEGER NOT NULL, issued_on TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE core_assembly_checks (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             mold_id INTEGER NOT NULL REFERENCES molds(id),
             part_number TEXT NOT NULL DEFAULT '',
             required_cores INTEGER NOT NULL, found_cores INTEGER NOT NULL,
             verdict TEXT NOT NULL, checked_on TEXT NOT NULL,
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE INDEX idx_core_production_part
             ON core_production (part_number, produced_on);
         CREATE INDEX idx_core_production_machine ON core_production (machine_id);
@@ -1024,42 +1034,42 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         24,
-        """
+        f"""
         CREATE TABLE refractory_materials (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL);
+            status TEXT NOT NULL DEFAULT 'active', {_CREATED});
         CREATE TABLE furnace_campaigns (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
             status TEXT NOT NULL DEFAULT 'active',
             started_on TEXT NOT NULL, ended_on TEXT, end_reason TEXT,
             start_lining_heats INTEGER NOT NULL DEFAULT 0,
             end_lining_heats INTEGER, heat_limit INTEGER,
             min_thickness_tenth_mm INTEGER, max_days INTEGER,
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+            notes TEXT NOT NULL DEFAULT '', {_CREATED});
         CREATE TABLE refractory_consumption (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             campaign_id INTEGER NOT NULL REFERENCES furnace_campaigns(id),
             material_id INTEGER NOT NULL REFERENCES refractory_materials(id),
             use_kind TEXT NOT NULL, mass_g INTEGER NOT NULL,
             cost_cents INTEGER NOT NULL, used_on TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE lining_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             campaign_id INTEGER NOT NULL REFERENCES furnace_campaigns(id),
             location TEXT NOT NULL, thickness_tenth_mm INTEGER NOT NULL,
             measured_on TEXT NOT NULL, actor TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+            notes TEXT NOT NULL DEFAULT '', {_CREATED});
         CREATE TABLE power_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
             heat_id INTEGER REFERENCES heats(id), kind TEXT NOT NULL,
             voltage_v INTEGER, current_tenth_a INTEGER,
             power_tenth_kw INTEGER, frequency_hz INTEGER,
             recorded_at TEXT NOT NULL, actor TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+            notes TEXT NOT NULL DEFAULT '', {_CREATED});
         CREATE INDEX idx_campaigns_furnace ON furnace_campaigns (furnace_id, status);
         CREATE INDEX idx_refractory_use_campaign
             ON refractory_consumption (campaign_id, used_on);
@@ -1071,22 +1081,22 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         25,
-        """
+        f"""
         CREATE TABLE spc_series (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             alloy_id INTEGER REFERENCES alloys(id),
             part_number TEXT NOT NULL DEFAULT '',
             unit TEXT NOT NULL DEFAULT '',
             lsl_milli INTEGER, usl_milli INTEGER, target_milli INTEGER,
-            created_at TEXT NOT NULL,
+            {_CREATED},
             status TEXT NOT NULL DEFAULT 'active');
         CREATE TABLE spc_points (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             series_id INTEGER NOT NULL REFERENCES spc_series(id),
             value_milli INTEGER NOT NULL, measured_at TEXT NOT NULL,
             source_ref TEXT NOT NULL DEFAULT '', actor TEXT NOT NULL,
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE INDEX idx_spc_points_series ON spc_points (series_id, measured_at);
         CREATE INDEX idx_spc_series_alloy ON spc_series (alloy_id, kind);
         CREATE INDEX idx_spc_series_part ON spc_series (part_number, kind);
@@ -1094,12 +1104,12 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         26,
-        """
+        f"""
         CREATE TABLE count_sessions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'scheduled',
             scheduled_on TEXT NOT NULL, counted_by TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '', {_CREATED},
             closed_at TEXT);
         CREATE TABLE count_lines (
             id INTEGER PRIMARY KEY,
@@ -1112,11 +1122,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             approved_by TEXT NOT NULL DEFAULT '',
             UNIQUE (session_id, item_kind, item_code));
         CREATE TABLE inventory_adjustments (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             item_kind TEXT NOT NULL, item_code TEXT NOT NULL,
             delta_qty INTEGER NOT NULL, reason TEXT NOT NULL,
             approved_by TEXT NOT NULL, actor TEXT NOT NULL,
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE INDEX idx_count_lines_session ON count_lines (session_id, status);
         CREATE INDEX idx_inventory_adjustments_item
             ON inventory_adjustments (item_kind, item_code);
@@ -1124,9 +1134,9 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         27,
-        """
+        f"""
         CREATE TABLE standard_costs (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL,
             alloy_id INTEGER REFERENCES alloys(id),
             material_cents INTEGER NOT NULL DEFAULT 0,
@@ -1136,45 +1146,45 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             energy_cents INTEGER NOT NULL DEFAULT 0,
             tooling_cents INTEGER NOT NULL DEFAULT 0,
             overhead_bp INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL);
+            status TEXT NOT NULL DEFAULT 'active', {_CREATED});
         CREATE TABLE cost_rates (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             lab_reading_cents INTEGER NOT NULL DEFAULT 0,
             overhead_bp INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL);
+            status TEXT NOT NULL DEFAULT 'active', {_CREATED});
         CREATE INDEX idx_standard_costs_part
             ON standard_costs (part_number, status);
         """,
     ),
     (
         28,
-        """
+        f"""
         CREATE TABLE count_schedules (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             item_kind TEXT NOT NULL, interval_days INTEGER NOT NULL,
             next_due_on TEXT NOT NULL, last_session_code TEXT,
             status TEXT NOT NULL DEFAULT 'active',
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL);
+            {_CREATED});
         CREATE INDEX idx_count_schedules_due
             ON count_schedules (status, next_due_on);
         """,
     ),
     (
         29,
-        """
+        f"""
         CREATE TABLE part_revisions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL, revision TEXT NOT NULL,
             description TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'draft',
             effective_from TEXT, effective_to TEXT,
             serial_cut_in TEXT NOT NULL DEFAULT '',
             superseded_by TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR_CREATED},
             UNIQUE (part_number, revision));
         CREATE TABLE engineering_changes (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             kind TEXT NOT NULL DEFAULT 'request',
             title TEXT NOT NULL, part_number TEXT NOT NULL,
             from_revision TEXT NOT NULL DEFAULT '',
@@ -1184,16 +1194,16 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             decision_reason TEXT NOT NULL DEFAULT '',
             effective_from TEXT, serial_cut_in TEXT NOT NULL DEFAULT '',
             decided_at TEXT, implemented_at TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE change_impacts (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             change_id INTEGER NOT NULL REFERENCES engineering_changes(id),
             area TEXT NOT NULL, detail TEXT NOT NULL,
             disposition TEXT NOT NULL DEFAULT 'none',
             owner TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'open',
             completed_by TEXT NOT NULL DEFAULT '', completed_at TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_part_revisions_part
             ON part_revisions (part_number, status);
         CREATE INDEX idx_changes_part
@@ -1204,16 +1214,16 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         30,
-        """
+        f"""
         CREATE TABLE warehouse_bins (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             zone TEXT NOT NULL DEFAULT '', aisle TEXT NOT NULL DEFAULT '',
             level INTEGER NOT NULL DEFAULT 0,
             capacity_units INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE finished_stock (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             lot_id INTEGER REFERENCES lots(id),
             part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
             bin_id INTEGER NOT NULL REFERENCES warehouse_bins(id),
@@ -1221,23 +1231,23 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             unit_cost_cents INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'available',
             received_on TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE stock_movements (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             stock_id INTEGER NOT NULL REFERENCES finished_stock(id),
             kind TEXT NOT NULL, quantity INTEGER NOT NULL,
             from_bin TEXT NOT NULL DEFAULT '', to_bin TEXT NOT NULL DEFAULT '',
             shipment_code TEXT NOT NULL DEFAULT '',
             notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE dispatch_staging (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             shipment_id INTEGER NOT NULL REFERENCES shipments(id),
             stock_id INTEGER NOT NULL REFERENCES finished_stock(id),
             quantity INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'staged',
             staged_on TEXT NOT NULL, dispatched_at TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_stock_bin ON finished_stock (bin_id, status);
         CREATE INDEX idx_stock_part ON finished_stock (part_number, revision);
         CREATE INDEX idx_movements_stock ON stock_movements (stock_id, created_at);
@@ -1246,9 +1256,9 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         31,
-        """
+        f"""
         CREATE TABLE instruments (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             serial TEXT NOT NULL DEFAULT '',
             location TEXT NOT NULL DEFAULT '',
@@ -1257,9 +1267,9 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             interval_days INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
             last_calibrated_on TEXT, next_due_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE calibrations (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             instrument_id INTEGER NOT NULL REFERENCES instruments(id),
             calibrated_on TEXT NOT NULL, due_on TEXT NOT NULL,
             reference_milli INTEGER NOT NULL,
@@ -1269,7 +1279,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             provider TEXT NOT NULL DEFAULT '',
             certificate TEXT NOT NULL DEFAULT '',
             notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_instruments_due ON instruments (status, next_due_on);
         CREATE INDEX idx_calibrations_instrument
             ON calibrations (instrument_id, calibrated_on);
@@ -1277,25 +1287,25 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         32,
-        """
+        f"""
         CREATE TABLE supplier_audits (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             audited_on TEXT NOT NULL, auditor TEXT NOT NULL DEFAULT '',
             score_bp INTEGER NOT NULL, result TEXT NOT NULL,
             findings TEXT NOT NULL DEFAULT '', next_due_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE supplier_approvals (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             scope TEXT NOT NULL DEFAULT 'all',
             status TEXT NOT NULL DEFAULT 'approved',
             approved_on TEXT NOT NULL, expires_on TEXT,
             approved_by TEXT NOT NULL DEFAULT '',
             reason TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE supplier_corrective_actions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
             title TEXT NOT NULL, issue TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'open',
@@ -1305,7 +1315,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             root_cause TEXT NOT NULL DEFAULT '',
             action TEXT NOT NULL DEFAULT '',
             verification TEXT NOT NULL DEFAULT '',
-            closed_on TEXT, actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            closed_on TEXT, {_ACTOR_CREATED});
         CREATE INDEX idx_supplier_audits_supplier
             ON supplier_audits (supplier_id, audited_on);
         CREATE INDEX idx_supplier_approvals_supplier
@@ -1316,28 +1326,28 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         33,
-        """
+        f"""
         CREATE TABLE training_courses (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             title TEXT NOT NULL, skill TEXT NOT NULL,
             validity_days INTEGER NOT NULL,
             provider TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'active',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE training_records (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             employee_id INTEGER NOT NULL REFERENCES employees(id),
             course_id INTEGER NOT NULL REFERENCES training_courses(id),
             completed_on TEXT NOT NULL, expires_on TEXT,
             result TEXT NOT NULL DEFAULT 'pass',
             score_bp INTEGER, trainer TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE competency_requirements (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             operation TEXT NOT NULL,
             course_id INTEGER NOT NULL REFERENCES training_courses(id),
             status TEXT NOT NULL DEFAULT 'active',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR_CREATED},
             UNIQUE (operation, course_id));
         CREATE INDEX idx_training_records_employee
             ON training_records (employee_id, expires_on);
@@ -1349,34 +1359,34 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         34,
-        """
+        f"""
         CREATE TABLE controlled_documents (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             document_number TEXT NOT NULL, revision TEXT NOT NULL,
             title TEXT NOT NULL, kind TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'draft',
             owner TEXT NOT NULL DEFAULT '',
             effective_from TEXT, review_due_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR_CREATED},
             UNIQUE (document_number, revision));
         CREATE TABLE document_approvals (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             document_id INTEGER NOT NULL REFERENCES controlled_documents(id),
             approver TEXT NOT NULL, decision TEXT NOT NULL,
             decided_on TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE document_links (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             document_id INTEGER NOT NULL REFERENCES controlled_documents(id),
             link_kind TEXT NOT NULL, link_ref TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR_CREATED},
             UNIQUE (document_id, link_kind, link_ref));
         CREATE TABLE document_usage (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             document_id INTEGER NOT NULL REFERENCES controlled_documents(id),
             used_by TEXT NOT NULL, used_on TEXT NOT NULL,
             context TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_documents_number
             ON controlled_documents (document_number, status);
         CREATE INDEX idx_document_links_ref
@@ -1387,30 +1397,30 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         35,
-        """
+        f"""
         CREATE TABLE waste_records (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             stream TEXT NOT NULL, quantity_g INTEGER NOT NULL,
             disposal_method TEXT NOT NULL,
             disposal_cost_cents INTEGER NOT NULL DEFAULT 0,
             contractor TEXT NOT NULL DEFAULT '',
             manifest_ref TEXT NOT NULL DEFAULT '',
             recorded_on TEXT NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE utility_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             utility TEXT NOT NULL, quantity_milli INTEGER NOT NULL,
             unit TEXT NOT NULL, period_start TEXT NOT NULL,
             period_end TEXT NOT NULL,
             cost_cents INTEGER NOT NULL DEFAULT 0,
             meter TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE environmental_targets (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             metric TEXT NOT NULL, limit_milli INTEGER NOT NULL,
             unit TEXT NOT NULL DEFAULT '',
             period TEXT NOT NULL DEFAULT 'monthly',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL,
+            {_ACTOR_CREATED},
             UNIQUE (metric, period));
         CREATE INDEX idx_waste_records_stream
             ON waste_records (stream, recorded_on);
@@ -1420,9 +1430,9 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         36,
-        """
+        f"""
         CREATE TABLE recall_drills (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             scope_kind TEXT NOT NULL, scope_ref TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'open',
             started_at TEXT NOT NULL, completed_at TEXT,
@@ -1431,22 +1441,22 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             quantity_stocked INTEGER NOT NULL DEFAULT 0,
             quantity_unaccounted INTEGER NOT NULL DEFAULT 0,
             findings TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_recall_drills_scope
             ON recall_drills (scope_kind, scope_ref);
         """,
     ),
     (
         37,
-        """
+        f"""
         CREATE TABLE fmea_studies (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
             title TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
             owner TEXT NOT NULL DEFAULT '', approved_by TEXT NOT NULL DEFAULT '',
-            approved_on TEXT, actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            approved_on TEXT, {_ACTOR_CREATED});
         CREATE TABLE fmea_items (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             study_id INTEGER NOT NULL REFERENCES fmea_studies(id),
             process_step TEXT NOT NULL, failure_mode TEXT NOT NULL,
             effect TEXT NOT NULL, cause TEXT NOT NULL,
@@ -1458,15 +1468,15 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             action_owner TEXT NOT NULL DEFAULT '', action_due_on TEXT,
             action_status TEXT NOT NULL DEFAULT 'open',
             revised_severity INTEGER, revised_occurrence INTEGER,
-            revised_detection INTEGER, actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            revised_detection INTEGER, {_ACTOR_CREATED});
         CREATE TABLE control_plans (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, part_number TEXT NOT NULL,
+            {_ID_CODE} part_number TEXT NOT NULL,
             revision TEXT NOT NULL DEFAULT '', title TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'draft', owner TEXT NOT NULL DEFAULT '',
             approved_by TEXT NOT NULL DEFAULT '', approved_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE control_plan_lines (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             plan_id INTEGER NOT NULL REFERENCES control_plans(id),
             process_step TEXT NOT NULL, characteristic TEXT NOT NULL,
             specification TEXT NOT NULL, method TEXT NOT NULL,
@@ -1474,34 +1484,34 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             frequency TEXT NOT NULL DEFAULT '',
             reaction_plan TEXT NOT NULL DEFAULT 'stop_and_contain',
             fmea_item_id INTEGER REFERENCES fmea_items(id),
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_fmea_items_study ON fmea_items (study_id, severity);
         CREATE INDEX idx_control_lines_plan ON control_plan_lines (plan_id);
         """,
     ),
     (
         38,
-        """
+        f"""
         CREATE TABLE pack_specs (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, part_number TEXT NOT NULL,
+            {_ID_CODE} part_number TEXT NOT NULL,
             customer_code TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL,
             units_per_pack INTEGER NOT NULL, tare_g INTEGER NOT NULL DEFAULT 0,
             max_gross_g INTEGER NOT NULL DEFAULT 0, label_template TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'active', actor TEXT NOT NULL,
             created_at TEXT NOT NULL);
         CREATE TABLE packed_units (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, spec_id INTEGER NOT NULL
+            {_ID_CODE} spec_id INTEGER NOT NULL
                 REFERENCES pack_specs(id), lot_id INTEGER REFERENCES lots(id),
             quantity INTEGER NOT NULL, gross_g INTEGER NOT NULL DEFAULT 0,
             label_serial TEXT NOT NULL UNIQUE, status TEXT NOT NULL DEFAULT 'open',
             packed_on TEXT NOT NULL, shipment_code TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE label_checks (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, packed_unit_id INTEGER
+            {_ID_CODE} packed_unit_id INTEGER
                 NOT NULL REFERENCES packed_units(id), result TEXT NOT NULL,
             scanned_serial TEXT NOT NULL DEFAULT '', checked_by TEXT NOT NULL DEFAULT '',
             checked_on TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         CREATE INDEX idx_packed_units_lot ON packed_units (lot_id, status);
         CREATE INDEX idx_label_checks_unit ON label_checks (packed_unit_id, result);
@@ -1509,73 +1519,73 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         39,
-        """
+        f"""
         CREATE TABLE internal_audits (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, area TEXT NOT NULL,
+            {_ID_CODE} area TEXT NOT NULL,
             title TEXT NOT NULL, auditor TEXT NOT NULL, auditee TEXT NOT NULL DEFAULT '',
             scheduled_on TEXT NOT NULL, completed_on TEXT,
             status TEXT NOT NULL DEFAULT 'scheduled', scope TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE audit_findings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             audit_id INTEGER NOT NULL REFERENCES internal_audits(id),
             grade TEXT NOT NULL, clause TEXT NOT NULL DEFAULT '',
             description TEXT NOT NULL, evidence TEXT NOT NULL DEFAULT '',
             action TEXT NOT NULL DEFAULT '', owner TEXT NOT NULL DEFAULT '',
             due_on TEXT, status TEXT NOT NULL DEFAULT 'open',
             verified_by TEXT NOT NULL DEFAULT '', verified_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_internal_audits_area ON internal_audits (area, scheduled_on);
         CREATE INDEX idx_audit_findings_audit ON audit_findings (audit_id, status);
         """,
     ),
     (
         40,
-        """
+        f"""
         CREATE TABLE msa_studies (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             instrument_code TEXT NOT NULL, characteristic TEXT NOT NULL,
             kind TEXT NOT NULL DEFAULT 'gage_rr',
             tolerance_milli INTEGER NOT NULL, unit TEXT NOT NULL DEFAULT '',
             studied_on TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
             verdict TEXT, grr_bp INTEGER,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE msa_readings (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             study_id INTEGER NOT NULL REFERENCES msa_studies(id),
             part_ref TEXT NOT NULL, operator TEXT NOT NULL,
             trial INTEGER NOT NULL, reading_milli INTEGER NOT NULL,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_msa_readings_study ON msa_readings (study_id, part_ref);
         """,
     ),
     (
         41,
-        """
+        f"""
         CREATE TABLE ppap_submissions (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
             customer_code TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 3,
             reason TEXT NOT NULL DEFAULT '', submitted_on TEXT,
             disposition TEXT NOT NULL DEFAULT 'draft',
             disposition_by TEXT NOT NULL DEFAULT '', disposition_on TEXT,
             interim_until TEXT, notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE TABLE ppap_elements (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             submission_id INTEGER NOT NULL REFERENCES ppap_submissions(id),
             element TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
             reference TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_ppap_elements_sub ON ppap_elements (submission_id, element);
         CREATE INDEX idx_ppap_part ON ppap_submissions (part_number, customer_code);
         """,
     ),
     (
         42,
-        """
+        f"""
         CREATE TABLE customer_complaints (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             customer_code TEXT NOT NULL, part_number TEXT NOT NULL DEFAULT '',
             lot_code TEXT NOT NULL DEFAULT '', source TEXT NOT NULL,
             severity TEXT NOT NULL, title TEXT NOT NULL,
@@ -1585,26 +1595,27 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             containment TEXT NOT NULL DEFAULT '', root_cause TEXT NOT NULL DEFAULT '',
             corrective_action TEXT NOT NULL DEFAULT '',
             verification TEXT NOT NULL DEFAULT '', closed_on TEXT,
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_complaints_customer
             ON customer_complaints (customer_code, status);
         """,
     ),
     (
         43,
-        """
+        f"""
         CREATE TABLE lpa_checks (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             layer TEXT NOT NULL, area TEXT NOT NULL, auditor TEXT NOT NULL,
             checked_on TEXT NOT NULL, actor TEXT NOT NULL,
             created_at TEXT NOT NULL);
         CREATE TABLE lpa_items (
-            id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             check_id INTEGER NOT NULL REFERENCES lpa_checks(id),
             question TEXT NOT NULL, result TEXT NOT NULL,
             correction TEXT NOT NULL DEFAULT '',
-            actor TEXT NOT NULL, created_at TEXT NOT NULL);
+            {_ACTOR_CREATED});
         CREATE INDEX idx_lpa_items_check ON lpa_items (check_id, result);
         """,
     ),
+    *LAUNCH_MIGRATIONS,
 )

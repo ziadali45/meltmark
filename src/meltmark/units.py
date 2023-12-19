@@ -195,6 +195,21 @@ def parse_moment(text: str, what: str) -> datetime:
     return parsed
 
 
+def clean_period(period: str) -> str:
+    """Validate a YYYY-MM reporting period."""
+    cleaned = period.strip()
+    parts = cleaned.split("-")
+    if len(parts) != 2 or len(parts[0]) != 4 or len(parts[1]) != 2:
+        raise ValidationError(f"period must be YYYY-MM, got {period!r}")
+    try:
+        year, month = int(parts[0]), int(parts[1])
+    except ValueError as exc:
+        raise ValidationError(f"period must be YYYY-MM, got {period!r}") from exc
+    if not 1 <= month <= 12 or year < 1:
+        raise ValidationError(f"period must be YYYY-MM, got {period!r}")
+    return cleaned
+
+
 def parse_date(text: str, what: str) -> date:
     """Parse a YYYY-MM-DD calendar date, refusing timestamps and free text."""
     try:

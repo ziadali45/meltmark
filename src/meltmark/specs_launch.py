@@ -1,0 +1,187 @@
+"""Launch and improvement vocabularies: APQP, cost of quality,
+energy management, supplier development and the operations added
+alongside them. Split from specs.py; specs re-exports every name so
+callers keep one import home."""
+
+# Advanced product quality planning: a programme walks five phases,
+# each closed by a gate review. A gate approves only when every
+# deliverable of the phase is complete or formally waived; launch
+# readiness items gate the move from validation into production.
+APQP_PHASES = ("planning", "product_design", "process_design", "validation", "launch")
+APQP_STATUSES = ("active", "on_hold", "completed", "cancelled")
+APQP_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "active": ("on_hold", "completed", "cancelled"),
+    "on_hold": ("active", "cancelled"),
+    "completed": (),
+    "cancelled": (),
+}
+DELIVERABLE_STATUSES = ("pending", "in_progress", "complete", "waived")
+GATE_DECISIONS = ("approved", "conditional", "rejected")
+READINESS_AREAS = ("tooling", "process", "quality", "supply", "training", "documentation")
+READINESS_STATUSES = ("open", "ready", "waived")
+
+# Cost of quality: every quality pound lands in one of four buckets.
+# Prevention and appraisal are the cost of conformance; internal and
+# external failure are the cost of nonconformance. Entries are exact
+# cents, voided with a reason rather than deleted, and monthly
+# targets judge each bucket on its own.
+COQ_CATEGORIES = ("prevention", "appraisal", "internal_failure", "external_failure")
+COQ_CONFORMANCE = ("prevention", "appraisal")
+COQ_SUBCATEGORIES = (
+    "training",
+    "process_design",
+    "supplier_assurance",
+    "inspection",
+    "calibration",
+    "lab_testing",
+    "scrap",
+    "rework",
+    "sorting",
+    "downtime",
+    "warranty",
+    "returns",
+    "complaints",
+    "recall",
+    "other",
+)
+COQ_ENTRY_STATUSES = ("recorded", "voided")
+
+# Energy management: a monthly budget per asset judged against the
+# metered entries already recorded, an intensity target in milli-kWh
+# per tonne of charge, and a periodic review whose actions carry an
+# owner, a due date and the saving they are meant to deliver.
+ENERGY_REVIEW_STATUSES = ("open", "closed")
+ENERGY_ACTION_STATUSES = ("open", "done", "waived")
+ENERGY_BUDGET_WARN_BP = 9_000
+
+# Supplier development: a plan per supplier worth improving, visits
+# that record what was actually seen, improvement projects with a
+# baseline and a target, and a phase-out workflow for suppliers the
+# foundry is leaving — notice, last order, replacement and stock
+# cover, so an exit never becomes a surprise stoppage.
+DEVELOPMENT_PLAN_STATUSES = ("draft", "active", "completed", "cancelled")
+VISIT_PURPOSES = ("assessment", "follow_up", "problem_solving", "qualification", "exit")
+VISIT_OUTCOMES = ("positive", "mixed", "negative")
+IMPROVEMENT_STATUSES = ("open", "in_progress", "completed", "cancelled")
+PHASE_OUT_STATUSES = ("planned", "in_progress", "completed", "cancelled")
+PHASE_OUT_REASONS = ("quality", "delivery", "cost", "consolidation", "supplier_exit", "other")
+
+
+# Production planning: a charge profile per part states the charge
+# mass per good casting, the melt yield and cores per casting, split
+# across charge-material kinds by share. An MRP run explodes open
+# orders inside its horizon against material-lot and core stock;
+# shortages are exact grams and units, never rounded away.
+MRP_RUN_STATUSES = ("draft", "firmed", "cancelled")
+REQUIREMENT_KINDS = ("charge_material", "core")
+
+# Capacity simulation: routings state minutes per casting by resource
+# kind; resource calendars state hours, working days and efficiency.
+# A scenario is a named demand set over a horizon; evaluating it
+# snapshots required against available minutes per resource and names
+# the bottleneck. Scenarios clone with a demand scale for what-if.
+RESOURCE_KINDS = ("melting", "molding", "core_making", "finishing", "inspection", "heat_treatment")
+SCENARIO_STATUSES = ("draft", "evaluated", "archived")
+
+# Customer scorecards: one card per customer per month, weighted
+# metric scores in basis points. Weights must sum to the whole before
+# publishing; the weighted score maps to a letter grade. Actions from
+# a published card are tracked to closure.
+SCORECARD_METRICS = ("delivery", "quality", "price", "service", "responsiveness")
+SCORECARD_STATUSES = ("draft", "published")
+SCORECARD_ACTION_STATUSES = ("open", "done", "waived")
+
+# Warranty claims: customer-reported field failures investigated to
+# acceptance or rejection. Confirmed quantity never exceeds claimed;
+# cost lands only on accepted claims. Pareto by failure mode and
+# cost by part/customer drive the analysis.
+WARRANTY_STATUSES = ("open", "investigating", "accepted", "rejected", "closed")
+FAILURE_MODES = (
+    "porosity",
+    "crack",
+    "inclusion",
+    "dimensional",
+    "surface",
+    "leakage",
+    "mechanical",
+    "other",
+)
+
+# Safe-launch containment: 100% inspection of a part for a customer
+# after a launch or escape, with explicit exit criteria (inspected
+# quantity and defect ceiling). Exit is gated on the recorded
+# inspections, extension needs a reason, escapes are counted apart.
+CONTAINMENT_STATUSES = ("active", "exited", "extended")
+CONTAINMENT_REASONS = ("new_launch", "customer_escape", "process_change", "supplier_issue")
+
+# OEE: shift records carry planned minutes, ideal cycle and counts;
+# downtime events carry planned/unplanned stops by reason. OEE is
+# availability x performance x quality in basis points, computed from
+# the recorded numbers only.
+DOWNTIME_CATEGORIES = ("planned", "unplanned")
+DOWNTIME_REASONS = (
+    "breakdown",
+    "changeover",
+    "waiting_material",
+    "waiting_cores",
+    "quality_hold",
+    "no_operator",
+    "planned_maintenance",
+    "other",
+)
+
+# Layered process audit scheduling: each layer/area pair has a
+# frequency and a next-due date; completing a check advances the
+# schedule. Overdue beyond the grace window escalates. The question
+# bank keeps standard questions per layer and area.
+LPA_GRACE_DAYS = 3
+
+# Heat-treatment qualification: a furnace is qualified for a cycle
+# type until an expiry date; temperature-uniformity (TUS) and
+# system-accuracy (SAT) surveys pass only inside tolerance, and a
+# failed survey suspends the qualification until a passing re-survey.
+HT_CYCLE_TYPES = ("anneal", "normalize", "quench_temper", "stress_relieve", "austemper")
+HT_SURVEY_KINDS = ("tus", "sat")
+HT_QUAL_STATUSES = ("qualified", "suspended", "expired", "withdrawn")
+
+# Refractory lining campaigns: a furnace or ladle lining lives for a
+# rated number of heats; wear inspections measure remaining thickness
+# against a minimum, patches extend life by a declared number of
+# heats, and a campaign ends by reline, failure, or withdrawal.
+LINING_ASSET_KINDS = ("furnace", "ladle")
+LINING_MATERIALS = ("silica", "alumina", "magnesia", "zircon", "castable", "ramming_mix")
+LINING_CAMPAIGN_STATUSES = ("active", "relined", "failed", "withdrawn")
+LINING_END_REASONS = ("scheduled", "wear_limit", "breakout", "cracking", "contamination")
+WEAR_ZONES = ("slag_line", "belly_band", "bottom", "spout", "roof", "sidewall")
+PATCH_KINDS = ("gunning", "trowel", "cast_patch", "brick_replacement")
+
+# Process validation: a protocol (IQ/OQ/PQ or run-at-rate) declares
+# acceptance criteria before any run; a run records measured values
+# against those criteria and passes only when every criterion holds.
+# Approval expires, and revalidation is due before the expiry date.
+VALIDATION_KINDS = ("iq", "oq", "pq", "run_at_rate")
+VALIDATION_STATUSES = ("draft", "approved", "expired", "superseded", "withdrawn")
+CRITERION_KINDS = ("min", "max", "range", "equals")
+VALIDATION_RUN_RESULTS = ("pass", "fail")
+
+# Shift handover: the outgoing shift records open items by area and
+# severity; the incoming shift acknowledges each item or carries it
+# forward, and a handover closes only when every item is resolved or
+# explicitly carried into the next handover.
+HANDOVER_AREAS = (
+    "melting",
+    "moulding",
+    "core_shop",
+    "pouring",
+    "finishing",
+    "quality",
+    "maintenance",
+)
+HANDOVER_SEVERITIES = ("info", "attention", "urgent")
+HANDOVER_ITEM_STATUSES = ("open", "acknowledged", "resolved", "carried")
+HANDOVER_STATUSES = ("open", "acknowledged", "closed")
+
+# Carbon accounting: each energy source carries a dated emission
+# factor in grams of CO2 per kWh; period reports price recorded
+# milli-kWh at the factor in force and divide by good tonnes poured.
+CARBON_SOURCES = ("grid", "natural_gas", "diesel", "coke", "renewable")

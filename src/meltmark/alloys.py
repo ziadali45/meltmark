@@ -4,7 +4,7 @@ from typing import Any
 
 from meltmark import specs, transitions
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, like_pattern
 
 
@@ -56,7 +56,7 @@ def require_alloy(store: Store, code: str, *, active: bool = False) -> dict[str,
 
 def list_alloys(
     store: Store, search: str | None = None, family: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     fam = specs.check_member(family, specs.ALLOY_FAMILIES, "family") if family else None
     return store.rows(
         "SELECT a.*, COUNT(c.element) AS elements FROM alloys a "
@@ -68,11 +68,7 @@ def list_alloys(
     )
 
 
-def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    status = specs.check_member(status, specs.ALLOY_STATUSES, "status")
-    return transitions.change_status(
-        store, actor, "alloy", code, "alloys", "alloy", get_alloy, status
-    )
+set_status = transitions.status_setter("alloy", "alloys", "alloy", get_alloy, specs.ALLOY_STATUSES)
 
 
 def set_hardness_spec(

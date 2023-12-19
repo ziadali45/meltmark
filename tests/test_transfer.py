@@ -34,7 +34,7 @@ def seed(store: Store) -> None:
 def test_export_bundle_uses_codes(store: Store) -> None:
     seed(store)
     bundle = exporting.export_bundle(store)
-    assert bundle["version"] == 6
+    assert bundle["version"] == 7
     assert bundle["alloys"][0]["chemistry"] == [
         {"element": "C", "min_bp": 320, "max_bp": 360, "target_bp": 340}
     ]
@@ -167,6 +167,53 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "customer_complaints": 0,
             "lpa_checks": 0,
             "lpa_items": 0,
+            "apqp_programmes": 0,
+            "apqp_deliverables": 0,
+            "apqp_gates": 0,
+            "apqp_milestones": 0,
+            "launch_readiness_items": 0,
+            "quality_cost_entries": 0,
+            "quality_cost_targets": 0,
+            "energy_budgets": 0,
+            "energy_reviews": 0,
+            "energy_review_actions": 0,
+            "supplier_development_plans": 0,
+            "supplier_visits": 0,
+            "supplier_improvement_projects": 0,
+            "supplier_phase_outs": 0,
+            "charge_profiles": 0,
+            "charge_profile_lines": 0,
+            "mrp_runs": 0,
+            "mrp_requirements": 0,
+            "capacity_resources": 0,
+            "part_routings": 0,
+            "capacity_scenarios": 0,
+            "capacity_demands": 0,
+            "capacity_evaluations": 0,
+            "customer_scorecards": 0,
+            "scorecard_metrics": 0,
+            "scorecard_actions": 0,
+            "warranty_claims": 0,
+            "containment_plans": 0,
+            "containment_inspections": 0,
+            "shift_records": 0,
+            "downtime_events": 0,
+            "lpa_schedules": 0,
+            "lpa_questions": 0,
+            "lpa_completions": 0,
+            "ht_qualifications": 0,
+            "ht_surveys": 0,
+            "lining_campaigns": 0,
+            "lining_wear_checks": 0,
+            "lining_patches": 0,
+            "validation_protocols": 0,
+            "validation_criteria": 0,
+            "validation_runs": 0,
+            "validation_measurements": 0,
+            "shift_handovers": 0,
+            "handover_items": 0,
+            "emission_factors": 0,
+            "carbon_targets": 0,
         }
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
@@ -293,12 +340,12 @@ def test_bundle_v2_production_round_trip(store: Store, tmp_path: Path) -> None:
     maintenance.create_plan(
         store,
         "sam",
-        "PM-1",
+        "PM-FURNACE-WEEKLY",
         "furnace",
         "F1",
-        "Inspect",
-        interval_days=30,
-        at="2026-12-01T08:00:00+00:00",
+        "Inspect lining and coils",
+        interval_days=7,
+        at="2026-11-15T06:30:00+00:00",
     )
     maintenance.create_work_order(store, "sam", "WO-1", "ladle", "L-1", "preventive", "Ladle check")
     bundle = exporting.export_bundle(store)
@@ -327,5 +374,39 @@ def test_bundle_v2_production_round_trip(store: Store, tmp_path: Path) -> None:
             k: v for k, v in bundle.items() if k != "audit"
         }
         assert materials.get_lot(fresh, "SCR-1")["remaining_g"] == 399_000
+    finally:
+        fresh.close()
+
+
+def test_bundle_v6_imports_without_launch_sections(store: Store, tmp_path: Path) -> None:
+    bundle = exporting.export_bundle(store)
+    assert bundle["version"] == 7
+    launch_sections = (
+        "apqp_programmes",
+        "quality_cost_entries",
+        "energy_budgets",
+        "supplier_development_plans",
+        "charge_profiles",
+        "capacity_scenarios",
+        "customer_scorecards",
+        "warranty_claims",
+        "containment_plans",
+        "shift_records",
+        "lpa_schedules",
+        "ht_qualifications",
+        "lining_campaigns",
+        "validation_protocols",
+        "shift_handovers",
+        "emission_factors",
+    )
+    for section in launch_sections:
+        bundle.pop(section, None)
+    bundle["version"] = 6
+    fresh = Store(tmp_path / "fresh.db")
+    try:
+        result = transfer.import_bundle(fresh, "sam", bundle)
+        assert result["errors"] == []
+        for section in launch_sections:
+            assert result["imported"][section] == 0, section
     finally:
         fresh.close()

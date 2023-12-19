@@ -150,6 +150,53 @@ TABLES = {
     "customer_complaint": "customer_complaints",
     "lpa_check": "lpa_checks",
     "lpa_item": "lpa_items",
+    "apqp_programme": "apqp_programmes",
+    "apqp_deliverable": "apqp_deliverables",
+    "apqp_gate": "apqp_gates",
+    "apqp_milestone": "apqp_milestones",
+    "launch_readiness_item": "launch_readiness_items",
+    "quality_cost_entry": "quality_cost_entries",
+    "quality_cost_target": "quality_cost_targets",
+    "energy_budget": "energy_budgets",
+    "energy_review": "energy_reviews",
+    "energy_review_action": "energy_review_actions",
+    "supplier_development_plan": "supplier_development_plans",
+    "supplier_visit": "supplier_visits",
+    "supplier_improvement_project": "supplier_improvement_projects",
+    "supplier_phase_out": "supplier_phase_outs",
+    "charge_profile": "charge_profiles",
+    "charge_profile_line": "charge_profile_lines",
+    "mrp_run": "mrp_runs",
+    "mrp_requirement": "mrp_requirements",
+    "capacity_resource": "capacity_resources",
+    "part_routing": "part_routings",
+    "capacity_scenario": "capacity_scenarios",
+    "capacity_demand": "capacity_demands",
+    "capacity_evaluation": "capacity_evaluations",
+    "customer_scorecard": "customer_scorecards",
+    "scorecard_metric": "scorecard_metrics",
+    "scorecard_action": "scorecard_actions",
+    "warranty_claim": "warranty_claims",
+    "containment_plan": "containment_plans",
+    "containment_inspection": "containment_inspections",
+    "shift_record": "shift_records",
+    "downtime_event": "downtime_events",
+    "lpa_schedule": "lpa_schedules",
+    "lpa_question": "lpa_questions",
+    "lpa_completion": "lpa_completions",
+    "ht_qualification": "ht_qualifications",
+    "ht_survey": "ht_surveys",
+    "lining_campaign": "lining_campaigns",
+    "lining_wear_check": "lining_wear_checks",
+    "lining_patch": "lining_patches",
+    "validation_protocol": "validation_protocols",
+    "validation_criterion": "validation_criteria",
+    "validation_run": "validation_runs",
+    "validation_measurement": "validation_measurements",
+    "shift_handover": "shift_handovers",
+    "handover_item": "handover_items",
+    "emission_factor": "emission_factors",
+    "carbon_target": "carbon_targets",
 }
 
 
@@ -228,6 +275,10 @@ NOTES_FIELD: Field = ("notes", "text0")
 # The customer reference every commercial section carries.
 CUSTOMER_FIELD: Field = ("customer_id", "ref", "customer", "customer_code")
 LOT_FIELD: Field = ("lot_id", "ref", "lot", "lot_code")
+# The part number and heat reference production/quality sections carry.
+PART_FIELD: Field = ("part_number", "text")
+HEAT_FIELD: Field = ("heat_id", "ref", "heat", "heat_code")
+OPT_HEAT_FIELD: Field = ("heat_id", "opt_ref", "heat", "heat_code")
 # (bundle field, table key, foreign-key column, fields)
 Nested = tuple[str, str, str, tuple[Field, ...]]
 # Nested tables that carry their own created_at column.

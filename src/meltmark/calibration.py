@@ -80,6 +80,10 @@ def get_instrument(store: Store, code: str, as_of: str | None = None) -> dict[st
     row = store.by_code(
         "SELECT * FROM instruments WHERE code = ?", code, "instrument", "instrument code"
     )
+    return _with_state(row, as_of)
+
+
+def _with_state(row: dict[str, Any], as_of: str | None = None) -> dict[str, Any]:
     row["state"] = instrument_state(row, as_of)
     day = as_of_date(as_of)
     row["days_overdue"] = (
@@ -101,17 +105,13 @@ def list_instruments(
         ],
         "next_due_on IS NULL DESC, next_due_on, code",
     )
-    return [get_instrument(store, row["code"], as_of) for row in rows]
+    return [_with_state(row, as_of) for row in rows]
 
 
-def set_instrument_status(
-    store: Store, actor: str | None, code: str, status: str
-) -> dict[str, Any]:
-    status = specs.check_member(status, specs.INSTRUMENT_STATUSES, "status")
-    return transitions.change_status(
-        store, actor, "instrument", code, "instruments", "instrument",
-        get_instrument, status, final=("retired",),
-    )  # fmt: skip
+set_instrument_status = transitions.status_setter(
+    "instrument", "instruments", "instrument", get_instrument,
+    specs.INSTRUMENT_STATUSES, final=("retired",),
+)  # fmt: skip
 
 
 def record_calibration(

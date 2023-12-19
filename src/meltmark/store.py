@@ -15,6 +15,9 @@ from meltmark.errors import ConflictError, NotFoundError, StoreError
 from meltmark.migrations import MIGRATIONS
 from meltmark.units import clean_actor, clean_code
 
+Row = dict[str, Any]
+Rows = list[Row]
+
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -145,6 +148,44 @@ class Store:
         except sqlite3.IntegrityError as exc:
             raise ConflictError(f"{what} code already exists: {code}") from exc
         return int(cursor.lastrowid or 0)
+
+    def insert_audited(
+        self,
+        actor: str | None,
+        entity: str,
+        code: str,
+        detail: str,
+        table: str,
+        values: dict[str, Any],
+        what: str,
+    ) -> int:
+        """Create one coded row under audit: the actor and timestamp are
+        stamped here, column names are the caller's internal constants,
+        and values stay bound parameters. Returns the new row id."""
+        with self.audited(actor, "create", entity, code) as entry:
+            entry.detail = detail
+            return self.insert_audited_row(entry, table, values, what, code)
+
+    def insert_audited_row(
+        self,
+        entry: AuditEntry,
+        table: str,
+        values: dict[str, Any],
+        what: str,
+        code: str,
+    ) -> int:
+        """Insert one coded row inside an audited block the caller
+        already opened, stamping actor and timestamp from the entry.
+        Column names are the caller's internal constants."""
+        stamped = {**values, "actor": entry.actor, "created_at": utc_now()}
+        columns = ", ".join(stamped)
+        marks = ", ".join("?" for _ in stamped)
+        return self.insert_unique(
+            f"INSERT INTO {table} ({columns}) VALUES ({marks})",
+            tuple(stamped.values()),
+            what,
+            code,
+        )
 
     def audit(self, actor: str, action: str, entity: str, code: str, detail: str = "") -> None:
         # Join the caller's transaction when there is one; standalone audit

@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common, complaints, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -38,11 +38,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         ("--evidence", _R), "--closed-on",
     )  # fmt: skip
     add_command(grp, "report", "complaint report", "--as-of")
-    return {_GROUP: _dispatch}
-
-
-def _dispatch(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
-    return _ACTIONS[args.complaint_command](store, config, args)
+    return {_GROUP: dispatcher(_ACTIONS, "complaint_command")}
 
 
 def _raise(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
@@ -72,7 +68,7 @@ def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return report, 1 if bad else 0
 
 
-_ACTIONS: dict[str, Action] = {
+_ACTIONS: Actions = {
     "raise": _raise,
     "list": lambda s, c, a: ok(
         {"complaints": complaints.list_complaints(s, a.customer, a.status, a.severity)}
