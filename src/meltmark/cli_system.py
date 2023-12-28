@@ -12,6 +12,7 @@ from meltmark import (
     backup,
     exporting,
     health,
+    metrics,
     production_reports,
     reports,
     scrap_costs,
@@ -27,6 +28,7 @@ from meltmark.store import Store
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
     sub.add_parser("init", help="create the database if needed and report its state")
     sub.add_parser("health", help="integrity, foreign keys, schema and file mode check")
+    sub.add_parser("metrics", help="Prometheus text exposition of recorded foundry state")
 
     report_sub = group_subparsers(sub, "report", "aggregation reports", "report_command")
     report_sub.add_parser("summary", help="counts, open order value, yield by alloy, furnace use")
@@ -78,6 +80,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     return {
         "init": _init,
         "health": _health,
+        "metrics": lambda store, config, args: ok(metrics.exposition(store)),
         "report": _report,
         "audit": _audit,
         "export": _export,
