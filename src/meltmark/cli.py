@@ -74,7 +74,13 @@ from meltmark import (
 from meltmark.cli_common import Handler
 from meltmark.config import Config
 from meltmark.errors import MeltmarkError
-from meltmark.observability import LOG_LEVELS, configure_logging, get_logger
+from meltmark.observability import (
+    LOG_LEVELS,
+    capture_unexpected,
+    configure_error_tracking,
+    configure_logging,
+    get_logger,
+)
 from meltmark.render import render
 from meltmark.store import Store
 
@@ -177,9 +183,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     config = Config(
-        db_path=Path(args.db), actor=args.actor, json_output=args.json, log_level=args.log_level
+        db_path=Path(args.db),
+        actor=args.actor,
+        json_output=args.json,
+        log_level=args.log_level,
+        sentry_dsn=os.environ.get("MELTMARK_SENTRY_DSN") or None,
     )
     configure_logging(config.log_level)
+    configure_error_tracking(config.sentry_dsn)
     log = get_logger()
     started = time.monotonic()
     log.info("command_started", command=args.command, actor=config.actor)
@@ -205,6 +216,11 @@ def main(argv: list[str] | None = None) -> int:
         error = {"error": exc.message, "code": exc.code}
         print(render(error, config.json_output), file=sys.stderr)
         return exc.exit_code
+    except Exception as exc:
+        # A bug, not a domain answer: report it if the operator opted
+        # into error tracking, then let the traceback stand.
+        capture_unexpected(exc)
+        raise
     log.info(
         "command_completed",
         command=args.command,
