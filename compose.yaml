@@ -1,0 +1,28 @@
+# Run Meltmark in a container with a persistent data volume.
+#
+#   docker compose run --rm meltmark init
+#   docker compose run --rm meltmark --actor sam alloy list
+#   docker compose run --rm meltmark health
+#
+# The image's entrypoint is the meltmark CLI and its healthcheck runs
+# `meltmark health` against /data/meltmark.db (see Dockerfile). The
+# database lives in the named volume below, created 0600 by the tool.
+services:
+  meltmark:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: meltmark:local
+    environment:
+      MELTMARK_DB: /data/meltmark.db
+      MELTMARK_LOG_LEVEL: ${MELTMARK_LOG_LEVEL:-INFO}
+      # Optional Sentry DSN; empty keeps error tracking off.
+      MELTMARK_SENTRY_DSN: ${MELTMARK_SENTRY_DSN:-}
+    volumes:
+      - meltmark-data:/data
+    # No ports: Meltmark is a CLI, not a server. `metrics` prints the
+    # Prometheus exposition to stdout for a scraper or textfile
+    # collector to pick up.
+
+volumes:
+  meltmark-data:
