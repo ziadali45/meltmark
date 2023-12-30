@@ -37,8 +37,10 @@ to rework, scrap, restock or a linked credit note, and reported as
 return rates by customer and alloy. Data lives in a single SQLite
 database; every mutation is audited with a required actor.
 
-Requires Python 3.10 or newer. The only runtime dependency is structlog,
-for structured JSON logging on stderr.
+Requires Python 3.10 or newer. Runtime dependencies are structlog
+(structured JSON logging on stderr), prometheus-client (the `metrics`
+exposition) and sentry-sdk (optional error tracking, off unless
+`MELTMARK_SENTRY_DSN` is set; see `SECURITY.md`).
 
 ## Quick start
 
@@ -50,9 +52,32 @@ $ meltmark --db foundry.db health
 ```
 
 Configuration can come from the environment (`MELTMARK_DB`,
-`MELTMARK_ACTOR`, `MELTMARK_LOG_LEVEL`; see `.env.example`), and
-`--log-level INFO` turns on structured JSON logs on stderr while stdout
-keeps carrying only the payload.
+`MELTMARK_ACTOR`, `MELTMARK_LOG_LEVEL`, `MELTMARK_SENTRY_DSN`; see
+`.env.example`), and `--log-level INFO` turns on structured JSON logs on
+stderr while stdout keeps carrying only the payload.
+
+## A worked example
+
+From an empty database to a planned heat for a confirmed order. Every
+mutation names its actor; reads do not need one.
+
+```console
+$ meltmark --db foundry.db init
+$ meltmark --db foundry.db --actor sam alloy add --code GJL250 --name "Grey iron 250" --family iron
+$ meltmark --db foundry.db --actor sam customer add --code ACME --name "Acme Castings"
+$ meltmark --db foundry.db --actor sam furnace add --code F1 --name "Induction 1" --kind induction --capacity-kg 1000
+$ meltmark --db foundry.db --actor sam order add --code ORD-1 --customer ACME --alloy GJL250 --part PH-100 --quantity 40 --casting-weight-kg 12.5 --unit-price 45.99
+$ meltmark --db foundry.db --actor sam order transition ORD-1 confirmed
+$ meltmark --db foundry.db --actor sam heat add --code H-1 --furnace F1 --alloy GJL250
+$ meltmark --db foundry.db --actor sam heat charge-add H-1 --kind pig_iron --description "Pig iron" --mass-kg 800
+$ meltmark --db foundry.db report summary
+$ meltmark --db foundry.db metrics
+```
+
+Add `--json` before the command for machine-readable output; the exit
+code contract below holds either way. Invalid input fails loudly with a
+typed error code on stderr — values are never silently clamped,
+rounded or skipped.
 
 See `docs/commands.md` for the full command reference (612 commands),
 `docs/architecture.md` for the design, `docs/commercial.md`,
