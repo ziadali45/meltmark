@@ -100,7 +100,61 @@ $ docker run --rm -v meltmark-data:/data -e MELTMARK_ACTOR=sam meltmark alloy li
 
 The image installs locked dependencies, runs as a non-root user, stores
 the database on the `/data` volume, and healthchecks with `meltmark
-health`.
+health`. `compose.yaml` wraps the same image with a named volume:
+
+```console
+$ docker compose run --rm meltmark init
+$ docker compose run --rm meltmark --actor sam alloy list
+```
+
+For development, `.devcontainer/devcontainer.json` opens the locked
+uv toolchain with the database initialised and health-checked.
+
+## Observability
+
+Three signals, all opt-in or stdout-clean:
+
+- **Logs.** `--log-level INFO` (or `MELTMARK_LOG_LEVEL`) emits one JSON
+  object per line on stderr at each command boundary, with the command,
+  actor, exit code and duration. Stdout always carries only the
+  payload, so `--json` output stays parseable.
+- **Metrics.** `meltmark metrics` prints Prometheus text exposition:
+  orders, heats, lots, purchase orders and work orders by status, open
+  nonconformances and complaints, audit volume, schema version and
+  build info. Scrape it, or write it to a node-exporter textfile
+  collector directory on a timer. Nothing is pushed anywhere.
+- **Error tracking.** Set `MELTMARK_SENTRY_DSN` to report unexpected
+  exceptions to a Sentry project. Off by default; with a DSN only the
+  exception and stack trace leave the machine — tracing and default
+  PII collection are disabled and no database content is attached.
+  Typed domain errors are answers, not bugs, and are never reported.
+
+`meltmark health` checks SQLite integrity, foreign keys, schema
+version and database file permissions, exiting 1 when unhealthy; it is
+the container healthcheck.
+
+## Data, backup and transfer
+
+All state is one SQLite file, created `0600`, with append-only
+migrations applied atomically on open. `backup PATH` writes a
+consistent copy (refusing to overwrite) and `restore PATH` puts one
+back onto a `--db` path that must not exist. `export` writes a
+versioned JSON bundle of every recorded entity by business code and
+`import` restores it into another database, reporting rejected rows
+and exiting 1 on a partial import; older bundle versions still import.
+Every mutation is audited with its actor in the same transaction, and
+`audit list` reads that trail back.
+
+## Configuration
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `MELTMARK_DB` | SQLite database path | `meltmark.db` |
+| `MELTMARK_ACTOR` | Actor recorded for mutations | unset (mutations refuse) |
+| `MELTMARK_LOG_LEVEL` | Structured log level on stderr | `WARNING` |
+| `MELTMARK_SENTRY_DSN` | Optional Sentry DSN for unexpected errors | unset (off) |
+
+Command-line flags win over the environment. See `.env.example`.
 
 ## Exit codes
 
