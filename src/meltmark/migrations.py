@@ -5,6 +5,7 @@ and applies each migration in its own transaction together with its
 schema_migrations record. Later migrations live in
 migrations_launch.py and continue the sequence."""
 
+from meltmark.migrations_depth import DEPTH_MIGRATIONS
 from meltmark.migrations_launch import LAUNCH_MIGRATIONS
 
 _CODE = "code TEXT NOT NULL UNIQUE,"
@@ -1618,4 +1619,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         """,
     ),
     *LAUNCH_MIGRATIONS,
+    *DEPTH_MIGRATIONS,
 )
