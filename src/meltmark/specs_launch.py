@@ -185,3 +185,27 @@ HANDOVER_STATUSES = ("open", "acknowledged", "closed")
 # factor in grams of CO2 per kWh; period reports price recorded
 # milli-kWh at the factor in force and divide by good tonnes poured.
 CARBON_SOURCES = ("grid", "natural_gas", "diesel", "coke", "renewable")
+
+# Customer quality agreements: a signed agreement per customer (and
+# optionally part) carries clauses with numeric limits where the
+# clause is measurable, and periodic reviews judge measured quality
+# against those limits. Only an active agreement covers a shipment.
+AGREEMENT_STATUSES = ("draft", "active", "expired", "superseded")
+AGREEMENT_TRANSITIONS = {
+    "draft": ("active", "superseded"),
+    "active": ("expired", "superseded"),
+    "expired": (),
+    "superseded": (),
+}
+CLAUSE_KINDS = (
+    "ppm_limit",
+    "response_hours",
+    "containment_hours",
+    "certification",
+    "traceability",
+    "audit_right",
+    "change_notification_days",
+)
+# Clause kinds whose limit is a number the review can judge against.
+MEASURABLE_CLAUSES = ("ppm_limit", "response_hours", "containment_hours")
+REVIEW_OUTCOMES = ("compliant", "action_required", "breach")
