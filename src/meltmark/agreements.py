@@ -10,7 +10,7 @@ from typing import Any
 from meltmark import customers, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, clean_text, parse_date
+from meltmark.units import as_of_date, clean_code, clean_text, parse_date
 
 _SELECT = (
     "SELECT a.*, c.code AS customer_code FROM quality_agreements a "
@@ -145,3 +145,132 @@ def add_clause(
             code,
         )
     return get_agreement(store, agreement_code)
+
+
+def transition(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    """Move an agreement through draft -> active -> expired/superseded.
+    Activation refuses an agreement with no clauses: signed terms with
+    no terms cover nothing."""
+    wanted = specs.check_member(status, specs.AGREEMENT_STATUSES, "status")
+    with store.audited(actor, "transition", "quality_agreement", code) as entry:
+        agreement = get_agreement(store, code)
+        entry.code = agreement["code"]
+        entry.detail = f"{agreement['status']}->{wanted}"
+        specs.check_transition(
+            "quality agreement",
+            agreement["code"],
+            agreement["status"],
+            wanted,
+            specs.AGREEMENT_TRANSITIONS,
+        )
+        if wanted == "active" and not agreement["clauses"]:
+            raise ConflictError(
+                f"agreement {agreement['code']} has no clauses; add one before activating"
+            )
+        store.conn.execute(
+            "UPDATE quality_agreements SET status = ? WHERE id = ?",
+            (wanted, agreement["id"]),
+        )
+    return get_agreement(store, code)
+
+
+def record_review(
+    store: Store,
+    actor: str | None,
+    code: str,
+    agreement_code: str,
+    reviewed_on: str,
+    reviewer: str,
+    outcome: str,
+    measured_ppm: int | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record a periodic review of an active agreement. Measured ppm
+    above the ppm clause cannot be called compliant, and a breach
+    outcome with ppm inside the limit is refused as inconsistent."""
+    code = clean_code(code, "review code")
+    reviewer = clean_text(reviewer, "reviewer")
+    judged = specs.check_member(outcome, specs.REVIEW_OUTCOMES, "outcome")
+    day = parse_date(reviewed_on, "reviewed on")
+    if measured_ppm is not None and measured_ppm < 0:
+        raise ValidationError(f"measured ppm must be 0 or more, got {measured_ppm}")
+    with store.audited(actor, "record_review", "quality_agreement", agreement_code) as entry:
+        agreement = get_agreement(store, agreement_code)
+        entry.code = agreement["code"]
+        entry.detail = f"review={code} outcome={judged} ppm={measured_ppm}"
+        if agreement["status"] != "active":
+            raise ConflictError(
+                f"agreement {agreement['code']} is {agreement['status']}; "
+                "only active agreements are reviewed"
+            )
+        ppm_clause = next(
+            (c for c in agreement["clauses"] if c["clause_kind"] == "ppm_limit"), None
+        )
+        if ppm_clause is not None and measured_ppm is not None:
+            limit = int(ppm_clause["limit_value"])
+            if measured_ppm > limit and judged == "compliant":
+                raise ValidationError(
+                    f"measured {measured_ppm} ppm exceeds the {limit} ppm clause; "
+                    "the review cannot be compliant"
+                )
+            if measured_ppm <= limit and judged == "breach":
+                raise ValidationError(
+                    f"measured {measured_ppm} ppm is within the {limit} ppm clause; "
+                    "record the breach reason in notes with action_required, "
+                    "or correct the measurement"
+                )
+        store.insert_unique(
+            "INSERT INTO agreement_reviews (code, agreement_id, reviewed_on, reviewer, "
+            "outcome, measured_ppm, notes, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                agreement["id"],
+                day.isoformat(),
+                reviewer,
+                judged,
+                measured_ppm,
+                notes.strip(),
+                entry.actor,
+                utc_now(),
+            ),
+            "agreement review",
+            code,
+        )
+    return get_agreement(store, agreement_code)
+
+
+def coverage(
+    store: Store, customer_code: str, part_number: str = "", on: str | None = None
+) -> dict[str, Any]:
+    """Whether an active agreement covers this customer (and part, when
+    named) on a day. A part-specific agreement wins over a general
+    one; the ppm limit in force is reported either way."""
+    day = as_of_date(on)
+    customer = customers.get_customer(store, customer_code)
+    rows = store.rows(
+        _SELECT + " WHERE a.customer_id = ? AND a.status = 'active' "
+        "AND a.effective_from <= ? AND (a.effective_to IS NULL OR a.effective_to >= ?) "
+        "AND (a.part_number = '' OR a.part_number = ?) "
+        "ORDER BY (a.part_number != '') DESC, a.effective_from DESC",
+        (customer["id"], day.isoformat(), day.isoformat(), part_number.strip()),
+    )
+    if not rows:
+        return {
+            "customer_code": customer["code"],
+            "part_number": part_number.strip(),
+            "on": day.isoformat(),
+            "covered": False,
+            "agreement_code": None,
+            "ppm_limit": None,
+        }
+    agreement = get_agreement(store, rows[0]["code"])
+    ppm_clause = next((c for c in agreement["clauses"] if c["clause_kind"] == "ppm_limit"), None)
+    return {
+        "customer_code": customer["code"],
+        "part_number": part_number.strip(),
+        "on": day.isoformat(),
+        "covered": True,
+        "agreement_code": agreement["code"],
+        "ppm_limit": int(ppm_clause["limit_value"]) if ppm_clause else None,
+    }
