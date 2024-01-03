@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (612)
+## Commands (620)
 
 | Command | Purpose |
 | --- | --- |
@@ -639,6 +639,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `carbon factor-list [--asset-kind]` | List emission factors |
 | `carbon target-set --code --period --target-kg-per-tonne [--note]` | Set a monthly intensity target |
 | `carbon report --period` | Monthly CO2 report |
+| `agreement add --code --customer --title --effective-from [--effective-to] [--part] [--review-due-on] [--owner]` | Draft a customer quality agreement |
+| `agreement show CODE` | Show one agreement with clauses and reviews |
+| `agreement list [--customer] [--status]` | List agreements with clause and review counts |
+| `agreement clause-add CODE --clause-code --kind [--limit] [--description]` | Add a clause to a draft agreement; measurable kinds need a limit |
+| `agreement transition CODE draft\|active\|expired\|superseded` | Activate (needs a clause), expire or supersede an agreement |
+| `agreement review CODE --review-code --reviewed-on --reviewer --outcome [--measured-ppm] [--notes]` | Record a review judged against the ppm clause |
+| `agreement coverage --customer [--part] [--on]` | Whether an active agreement covers the customer/part; exit 1 if not |
+| `agreement report [--as-of] [--within-days]` | Expiring agreements, reviews due, breaches, uncovered customers; exit 1 if flagged |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
