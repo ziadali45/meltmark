@@ -18,6 +18,7 @@ from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
 from meltmark.importing_depth import (
+    AGREEMENT_SECTIONS,
     CREW_SECTIONS,
     DEPTH_SECTIONS,
     RETURN_SECTIONS,
@@ -357,6 +358,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *VALIDATION_SECTIONS,
     *HANDOVER_SECTIONS,
     *CARBON_SECTIONS,
+    *AGREEMENT_SECTIONS,
 )
 
 

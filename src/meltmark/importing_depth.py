@@ -357,3 +357,49 @@ def _import_customer_return(store: Store, actor: str, raw: Any, index: int) -> N
 
 
 RETURN_SECTIONS: tuple[tuple[str, Handler], ...] = (("customer_returns", _import_customer_return),)
+
+
+AGREEMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "quality_agreements",
+        "quality_agreement",
+        (
+            _CODE,
+            ("customer_id", "ref", "customer", "customer_code"),
+            ("part_number", "text0"),
+            ("title", "text"),
+            ("status", "member", specs.AGREEMENT_STATUSES, "draft"),
+            ("effective_from", "text"),
+            ("effective_to", "opt_text"),
+            ("review_due_on", "opt_text"),
+            ("owner", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "agreement_clauses",
+        "agreement_clause",
+        (
+            _CODE,
+            ("agreement_id", "ref", "quality_agreement", "agreement_code"),
+            ("clause_kind", "member", specs.CLAUSE_KINDS, None),
+            ("limit_value", "opt_int"),
+            ("description", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "agreement_reviews",
+        "agreement_review",
+        (
+            _CODE,
+            ("agreement_id", "ref", "quality_agreement", "agreement_code"),
+            ("reviewed_on", "text"),
+            ("reviewer", "text"),
+            ("outcome", "member", specs.REVIEW_OUTCOMES, None),
+            ("measured_ppm", "opt_int"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
