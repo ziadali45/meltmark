@@ -197,6 +197,9 @@ TABLES = {
     "handover_item": "handover_items",
     "emission_factor": "emission_factors",
     "carbon_target": "carbon_targets",
+    "quality_agreement": "quality_agreements",
+    "agreement_clause": "agreement_clauses",
+    "agreement_review": "agreement_reviews",
 }
 
 
