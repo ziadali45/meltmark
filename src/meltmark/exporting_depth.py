@@ -141,3 +141,26 @@ def safety_rma_sections(store: Store) -> dict[str, Any]:
         ),
         "customer_returns": returns,
     }
+
+
+def agreement_sections(store: Store) -> dict[str, Any]:
+    return {
+        "quality_agreements": store.rows(
+            "SELECT a.code, c.code AS customer_code, a.part_number, a.title, "
+            "a.status, a.effective_from, a.effective_to, a.review_due_on, "
+            "a.owner, a.actor, a.created_at FROM quality_agreements a "
+            "JOIN customers c ON c.id = a.customer_id ORDER BY a.code"
+        ),
+        "agreement_clauses": store.rows(
+            "SELECT cl.code, a.code AS agreement_code, cl.clause_kind, "
+            "cl.limit_value, cl.description, cl.actor, cl.created_at "
+            "FROM agreement_clauses cl "
+            "JOIN quality_agreements a ON a.id = cl.agreement_id ORDER BY cl.code"
+        ),
+        "agreement_reviews": store.rows(
+            "SELECT r.code, a.code AS agreement_code, r.reviewed_on, r.reviewer, "
+            "r.outcome, r.measured_ppm, r.notes, r.actor, r.created_at "
+            "FROM agreement_reviews r "
+            "JOIN quality_agreements a ON a.id = r.agreement_id ORDER BY r.code"
+        ),
+    }
