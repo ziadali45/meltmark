@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (620)
+## Commands (623)
 
 | Command | Purpose |
 | --- | --- |
@@ -647,6 +647,9 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `agreement review CODE --review-code --reviewed-on --reviewer --outcome [--measured-ppm] [--notes]` | Record a review judged against the ppm clause |
 | `agreement coverage --customer [--part] [--on]` | Whether an active agreement covers the customer/part; exit 1 if not |
 | `agreement report [--as-of] [--within-days]` | Expiring agreements, reviews due, breaches, uncovered customers; exit 1 if flagged |
+| `pareto scrap [--group-by reason\|step\|alloy\|part\|customer] [--since] [--until]` | Scrap Pareto with share/cumulative bp and vital few |
+| `pareto rework [--group-by step\|reason] [--since] [--until]` | Rework Pareto ranked by minutes |
+| `pareto trend [--months]` | Monthly scrap by reason, share movement between window halves |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
