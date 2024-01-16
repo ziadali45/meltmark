@@ -139,3 +139,36 @@ def add_component(
             code,
         )
     return get_budget(store, budget_code)
+
+
+def uncertainty_report(store: Store) -> dict[str, Any]:
+    """Latest budget per instrument judged for adequacy, plus active
+    instruments with no budget at all. A stale budget does not hide a
+    newer one: only the latest per instrument is judged."""
+    budgets = list_budgets(store)
+    latest: dict[str, dict[str, Any]] = {}
+    for budget in budgets:
+        latest.setdefault(str(budget["instrument_code"]), budget)
+    judged = [
+        {
+            "instrument_code": code,
+            "budget_code": budget["code"],
+            "measurand": budget["measurand"],
+            "expanded_milli": budget["expanded_milli"],
+            "tolerance_milli": budget["tolerance_milli"],
+            "tur_bp": budget["tur_bp"],
+            "adequate": budget["adequate"],
+        }
+        for code, budget in sorted(latest.items())
+    ]
+    without = store.rows(
+        "SELECT code, name, kind FROM instruments WHERE status = 'active' "
+        "AND id NOT IN (SELECT instrument_id FROM uncertainty_budgets) ORDER BY code"
+    )
+    return {
+        "instruments_judged": len(judged),
+        "adequate": sum(1 for row in judged if row["adequate"]),
+        "inadequate": [row for row in judged if not row["adequate"]],
+        "without_budget": without,
+        "budgets": judged,
+    }
