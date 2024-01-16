@@ -43,4 +43,30 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON agreement_reviews (agreement_id, reviewed_on);
         """,
     ),
+    (
+        61,
+        f"""
+        CREATE TABLE uncertainty_budgets (
+            {_ID_CODE}
+            instrument_id INTEGER NOT NULL REFERENCES instruments(id),
+            measured_on TEXT NOT NULL,
+            measurand TEXT NOT NULL,
+            coverage_k INTEGER NOT NULL DEFAULT 2,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE uncertainty_components (
+            {_ID_CODE}
+            budget_id INTEGER NOT NULL REFERENCES uncertainty_budgets(id),
+            source TEXT NOT NULL,
+            distribution TEXT NOT NULL,
+            half_width_milli INTEGER NOT NULL,
+            basis TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (budget_id, source));
+        CREATE INDEX idx_budgets_instrument
+            ON uncertainty_budgets (instrument_id, measured_on);
+        CREATE INDEX idx_components_budget
+            ON uncertainty_components (budget_id, source);
+        """,
+    ),
 )
