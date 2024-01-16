@@ -209,3 +209,26 @@ CLAUSE_KINDS = (
 # Clause kinds whose limit is a number the review can judge against.
 MEASURABLE_CLAUSES = ("ppm_limit", "response_hours", "containment_hours")
 REVIEW_OUTCOMES = ("compliant", "action_required", "breach")
+
+# Calibration uncertainty budgets (GUM): each component carries a
+# half-width in the instrument's milli-units and a distribution whose
+# divisor turns it into a standard uncertainty. Normal components are
+# quoted at k=2, rectangular and triangular bounds divide by sqrt(3)
+# and sqrt(6). The expanded uncertainty (k=2) is judged against the
+# instrument tolerance as a test uncertainty ratio.
+UNCERTAINTY_SOURCES = (
+    "reference_standard",
+    "repeatability",
+    "resolution",
+    "temperature",
+    "drift",
+    "operator",
+    "linearity",
+    "hysteresis",
+)
+UNCERTAINTY_DISTRIBUTIONS = ("normal", "rectangular", "triangular")
+# Squared divisors as exact fractions (numerator, denominator):
+# normal k=2 -> 4, rectangular -> 3, triangular -> 6.
+DISTRIBUTION_DIVISOR_SQUARED = {"normal": 4, "rectangular": 3, "triangular": 6}
+# A TUR of 4:1 or better is the conventional adequacy line.
+TUR_ADEQUATE_BP = 40_000
