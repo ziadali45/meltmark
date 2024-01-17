@@ -403,3 +403,33 @@ AGREEMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+UNCERTAINTY_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "uncertainty_budgets",
+        "uncertainty_budget",
+        (
+            _CODE,
+            ("instrument_id", "ref", "instrument", "instrument_code"),
+            ("measured_on", "text"),
+            ("measurand", "text"),
+            ("coverage_k", "int"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "uncertainty_components",
+        "uncertainty_component",
+        (
+            _CODE,
+            ("budget_id", "ref", "uncertainty_budget", "budget_code"),
+            ("source", "member", specs.UNCERTAINTY_SOURCES, None),
+            ("distribution", "member", specs.UNCERTAINTY_DISTRIBUTIONS, None),
+            ("half_width_milli", "int"),
+            ("basis", "text0"),
+            _ACTOR,
+        ),
+    ),
+)

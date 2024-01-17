@@ -200,6 +200,8 @@ TABLES = {
     "quality_agreement": "quality_agreements",
     "agreement_clause": "agreement_clauses",
     "agreement_review": "agreement_reviews",
+    "uncertainty_budget": "uncertainty_budgets",
+    "uncertainty_component": "uncertainty_components",
 }
 
 
