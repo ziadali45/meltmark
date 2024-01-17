@@ -23,6 +23,7 @@ from meltmark.importing_depth import (
     DEPTH_SECTIONS,
     RETURN_SECTIONS,
     SAFETY_RMA_SECTIONS,
+    UNCERTAINTY_SECTIONS,
 )
 from meltmark.importing_launch import (
     APQP_SECTIONS,
@@ -359,6 +360,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *HANDOVER_SECTIONS,
     *CARBON_SECTIONS,
     *AGREEMENT_SECTIONS,
+    *UNCERTAINTY_SECTIONS,
 )
 
 
