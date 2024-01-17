@@ -164,3 +164,20 @@ def agreement_sections(store: Store) -> dict[str, Any]:
             "JOIN quality_agreements a ON a.id = r.agreement_id ORDER BY r.code"
         ),
     }
+
+
+def uncertainty_sections(store: Store) -> dict[str, Any]:
+    return {
+        "uncertainty_budgets": store.rows(
+            "SELECT b.code, i.code AS instrument_code, b.measured_on, b.measurand, "
+            "b.coverage_k, b.notes, b.actor, b.created_at "
+            "FROM uncertainty_budgets b JOIN instruments i ON i.id = b.instrument_id "
+            "ORDER BY b.code"
+        ),
+        "uncertainty_components": store.rows(
+            "SELECT c.code, b.code AS budget_code, c.source, c.distribution, "
+            "c.half_width_milli, c.basis, c.actor, c.created_at "
+            "FROM uncertainty_components c "
+            "JOIN uncertainty_budgets b ON b.id = c.budget_id ORDER BY c.code"
+        ),
+    }
