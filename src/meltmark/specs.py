@@ -377,10 +377,10 @@ SPC_STATUSES = ("active", "retired")
 SPC_RULES = ("beyond_3sigma", "run_8", "trend_6", "two_of_three_2sigma")
 # Cycle counts. Expected quantities snapshot at session creation;
 # variances are investigated and adjustments approved by a second actor.
-COUNT_KINDS = ("material", "tooling", "core", "all")
+COUNT_KINDS = ("material", "tooling", "core", "finished", "all")
 COUNT_SESSION_STATUSES = ("scheduled", "counting", "investigating", "closed")
 COUNT_LINE_STATUSES = ("pending", "counted", "variance", "adjusted", "accepted")
-COUNT_ITEM_KINDS = ("material_lot", "tooling", "core_part")
+COUNT_ITEM_KINDS = ("material_lot", "tooling", "core_part", "finished_stock")
 # Cost roll-up. Standard costs are per good casting in cents by
 # component; actuals are exact milli-cents allocated from heats, sand,
 # lab readings, labour, energy and tooling amortisation.
