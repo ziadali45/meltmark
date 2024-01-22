@@ -139,6 +139,35 @@ def adjust_line(
                 "inventory adjustment",
                 line["item_code"],
             )
+        elif line["item_kind"] == "finished_stock":
+            stock = store.one_or_raise(
+                "SELECT f.id, f.quantity, b.code AS bin_code FROM finished_stock f "
+                "JOIN warehouse_bins b ON b.id = f.bin_id WHERE f.code = ?",
+                (line["item_code"],),
+                "finished stock",
+                line["item_code"],
+            )
+            store.conn.execute(
+                "UPDATE finished_stock SET quantity = ? WHERE id = ?",
+                (int(line["counted_qty"]), stock["id"]),
+            )
+            store.insert_unique(
+                "INSERT INTO stock_movements (code, stock_id, kind, quantity, "
+                "from_bin, to_bin, shipment_code, notes, actor, created_at) "
+                "VALUES (?, ?, 'adjust', ?, ?, ?, '', ?, ?, ?)",
+                (
+                    f"MOV-{session['code']}-{line['item_code']}",
+                    stock["id"],
+                    delta,
+                    stock["bin_code"],
+                    stock["bin_code"],
+                    f"cycle count {session['code']}: {line['investigation']}",
+                    entry.actor,
+                    utc_now(),
+                ),
+                "stock movement",
+                line["item_code"],
+            )
         elif delta < 0:
             tool = tooling.get_tooling(store, line["item_code"])
             if tool["status"] == "available":
