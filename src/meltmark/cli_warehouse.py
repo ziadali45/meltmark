@@ -7,7 +7,7 @@ import argparse
 from collections.abc import Callable
 from typing import Any
 
-from meltmark import specs, warehouse
+from meltmark import specs, warehouse, warehouse_abc
 from meltmark.cli_common import Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -52,6 +52,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(wh, "staging-dispatch", "dispatch staged castings off the shelf", "code")
     add_command(wh, "ageing", "finished stock ageing buckets", "--as-of")
     add_command(wh, "report", "warehouse capacity and stock report", "--as-of")
+    add_command(wh, "abc", "ABC value classification for cycle-count targeting")
     return {"warehouse": dispatcher(_ACTIONS, "warehouse_command")}
 
 
@@ -101,4 +102,5 @@ _ACTIONS: dict[str, _Action] = {
     "staging-dispatch": lambda s, c, a: ok(warehouse.dispatch_staging(s, c.actor, a.code)),
     "ageing": lambda s, c, a: ok(warehouse.stock_ageing(s, a.as_of)),
     "report": lambda s, c, a: ok(warehouse.warehouse_report(s, a.as_of)),
+    "abc": lambda s, c, a: ok(warehouse_abc.abc_report(s)),
 }

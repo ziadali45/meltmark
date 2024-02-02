@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (628)
+## Commands (629)
 
 | Command | Purpose |
 | --- | --- |
@@ -108,7 +108,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `spc import-inspection CODE --check` | Import inspection points |
 | `spc drift CODE [--recent]` | Drift halves, slope and recent-window mean |
 | `spc drift-report [--kind]` | Drift by series, largest shift first |
-| `count create --code --kind --scheduled-on` | Schedule a count, snapshot expected |
+| `count create --code --kind material\|tooling\|core\|finished\|all --scheduled-on` | Schedule a count, snapshot expected quantities |
 | `count show CODE` | Show a count session with lines |
 | `count list [--status] [--kind]` | List count sessions |
 | `count record CODE --item --counted` | Record a counted quantity |
@@ -394,6 +394,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `warehouse staging-dispatch CODE` | Dispatch staged castings off the shelf |
 | `warehouse ageing [--as-of]` | Finished stock ageing buckets |
 | `warehouse report [--as-of]` | Warehouse capacity and stock report |
+| `warehouse abc` | ABC value classification of finished stock for cycle-count targeting |
 | `calibration instrument-add --code --name --kind --tolerance --interval-days [--unit] [--serial] [--location] [--last-calibrated-on]` | Register an instrument |
 | `calibration instrument-list [--kind] [--status] [--as-of]` | List instruments with due states |
 | `calibration instrument-show CODE [--as-of]` | Show one instrument |
