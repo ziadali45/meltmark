@@ -232,3 +232,18 @@ UNCERTAINTY_DISTRIBUTIONS = ("normal", "rectangular", "triangular")
 DISTRIBUTION_DIVISOR_SQUARED = {"normal": 4, "rectangular": 3, "triangular": 6}
 # A TUR of 4:1 or better is the conventional adequacy line.
 TUR_ADEQUATE_BP = 40_000
+
+# Moulding line balancing: stations carry a cycle time and crew; the
+# balance judges station load against takt (available seconds over
+# demanded molds) and names the bottleneck. A station loaded past
+# takt cannot meet demand however the rest of the line performs.
+LINE_STATUSES = ("active", "maintenance", "retired")
+STATION_KINDS = (
+    "pattern_change",
+    "sand_fill",
+    "compaction",
+    "core_setting",
+    "closing",
+    "inspection",
+    "transfer",
+)
