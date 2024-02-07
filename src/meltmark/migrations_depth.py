@@ -69,4 +69,28 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON uncertainty_components (budget_id, source);
         """,
     ),
+    (
+        62,
+        f"""
+        CREATE TABLE moulding_lines (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            shift_minutes INTEGER NOT NULL DEFAULT 450,
+            planned_downtime_minutes INTEGER NOT NULL DEFAULT 30,
+            {_ACTOR});
+        CREATE TABLE line_stations (
+            {_ID_CODE}
+            line_id INTEGER NOT NULL REFERENCES moulding_lines(id),
+            sequence INTEGER NOT NULL,
+            station_kind TEXT NOT NULL,
+            cycle_seconds INTEGER NOT NULL,
+            operators INTEGER NOT NULL DEFAULT 1,
+            parallel_units INTEGER NOT NULL DEFAULT 1,
+            {_ACTOR},
+            UNIQUE (line_id, sequence));
+        CREATE INDEX idx_stations_line
+            ON line_stations (line_id, sequence);
+        """,
+    ),
 )
