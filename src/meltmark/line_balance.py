@@ -120,3 +120,88 @@ def add_station(
             code,
         )
     return get_line(store, line_code)
+
+
+def balance(store: Store, line_code: str, demand_molds: int) -> dict[str, Any]:
+    """Judge a line against demand: takt, station loads, bottleneck,
+    capacity per shift, balance efficiency and crew needed.
+
+    Effective cycle per station is cycle_seconds / parallel_units,
+    kept in milli-seconds so loads stay exact integers.
+    """
+    require_positive(demand_molds, "demand molds")
+    line = get_line(store, line_code)
+    if not line["stations"]:
+        raise ConflictError(f"line {line['code']} has no stations to balance")
+    available_seconds = int(line["available_minutes"]) * 60
+    takt_milli = available_seconds * 1000 // demand_molds
+    stations = []
+    for station in line["stations"]:
+        effective_milli = int(station["cycle_seconds"]) * 1000 // int(station["parallel_units"])
+        stations.append(
+            {
+                "code": station["code"],
+                "sequence": int(station["sequence"]),
+                "station_kind": station["station_kind"],
+                "cycle_seconds": int(station["cycle_seconds"]),
+                "operators": int(station["operators"]),
+                "parallel_units": int(station["parallel_units"]),
+                "effective_cycle_milli": effective_milli,
+                "load_bp": effective_milli * 10_000 // takt_milli if takt_milli else 0,
+                "over_takt": effective_milli > takt_milli,
+            }
+        )
+    bottleneck = max(stations, key=lambda s: int(s["effective_cycle_milli"]))
+    bottleneck_milli = int(bottleneck["effective_cycle_milli"])
+    capacity = available_seconds * 1000 // bottleneck_milli if bottleneck_milli else 0
+    total_work_milli = sum(int(s["effective_cycle_milli"]) for s in stations)
+    efficiency_bp = (
+        total_work_milli * 10_000 // (len(stations) * bottleneck_milli) if bottleneck_milli else 0
+    )
+    operators = sum(int(s["operators"]) for s in stations)
+    return {
+        "line_code": line["code"],
+        "status": line["status"],
+        "demand_molds": demand_molds,
+        "available_minutes": int(line["available_minutes"]),
+        "takt_milli_seconds": takt_milli,
+        "capacity_molds_per_shift": capacity,
+        "meets_demand": capacity >= demand_molds,
+        "shortfall_molds": max(0, demand_molds - capacity),
+        "bottleneck_station": bottleneck["code"],
+        "bottleneck_kind": bottleneck["station_kind"],
+        "balance_efficiency_bp": efficiency_bp,
+        "operators": operators,
+        "stations": stations,
+    }
+
+
+def line_report(store: Store, demand_molds: int) -> dict[str, Any]:
+    """Every active line balanced against the same demand, worst
+    shortfall first; lines without stations are named, not hidden."""
+    require_positive(demand_molds, "demand molds")
+    balanced: list[dict[str, Any]] = []
+    without_stations: list[str] = []
+    for line in list_lines(store, "active"):
+        if not line["station_count"]:
+            without_stations.append(str(line["code"]))
+            continue
+        result = balance(store, str(line["code"]), demand_molds)
+        balanced.append(
+            {
+                "line_code": result["line_code"],
+                "capacity_molds_per_shift": result["capacity_molds_per_shift"],
+                "meets_demand": result["meets_demand"],
+                "shortfall_molds": result["shortfall_molds"],
+                "bottleneck_station": result["bottleneck_station"],
+                "balance_efficiency_bp": result["balance_efficiency_bp"],
+                "operators": result["operators"],
+            }
+        )
+    balanced.sort(key=lambda row: (-int(row["shortfall_molds"]), str(row["line_code"])))
+    return {
+        "demand_molds": demand_molds,
+        "lines": balanced,
+        "without_stations": without_stations,
+        "total_capacity": sum(int(row["capacity_molds_per_shift"]) for row in balanced),
+    }
