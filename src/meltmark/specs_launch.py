@@ -247,3 +247,62 @@ STATION_KINDS = (
     "inspection",
     "transfer",
 )
+
+# Commercial vocabularies. Quotations move draft -> sent -> a decision;
+# expiry is a decision the calendar makes, recorded like any other.
+RATE_CARD_STATUSES = ("active", "retired")
+QUOTE_STATUSES = ("draft", "sent", "accepted", "rejected", "expired", "cancelled")
+QUOTE_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("sent", "cancelled"),
+    "sent": ("accepted", "rejected", "expired", "cancelled"),
+    "accepted": (),
+    "rejected": (),
+    "expired": (),
+    "cancelled": (),
+}
+
+SUPPLIER_STATUSES = ("active", "inactive")
+PURCHASE_ORDER_STATUSES = ("draft", "sent", "partially_received", "received", "cancelled")
+# Receipts drive partially_received/received; the manual transitions are
+# sending a draft and cancelling before anything has arrived.
+PURCHASE_ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("sent", "cancelled"),
+    "sent": ("partially_received", "received", "cancelled"),
+    "partially_received": ("received",),
+    "received": (),
+    "cancelled": (),
+}
+
+SHIPMENT_STATUSES = ("draft", "dispatched", "delivered", "cancelled")
+SHIPMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("dispatched", "cancelled"),
+    "dispatched": ("delivered",),
+    "delivered": (),
+    "cancelled": (),
+}
+
+INVOICE_STATUSES = ("draft", "issued", "partially_paid", "paid", "void")
+CREDIT_NOTE_STATUSES = ("issued", "applied", "void")
+PAYMENT_METHODS = ("bank_transfer", "card", "cash", "cheque", "other")
+ALLOCATION_MODES = ("oldest", "proportional")
+
+# Calendar entries book one asset for one window. A maintenance entry is a
+# window that blocks production bookings on that asset, not work itself.
+SCHEDULE_KINDS = ("heat", "treatment", "pour", "maintenance")
+SCHEDULE_STATUSES = ("planned", "done", "cancelled")
+
+# Molding sand. A batch is judged by its latest test against the ranges it
+# declares; moisture and clay are basis points, permeability is the AFS
+# number, green strength is deci-kPa so every value stays an integer.
+SAND_KINDS = ("green", "resin", "silicate", "core", "facing", "backing")
+SAND_BATCH_STATUSES = ("active", "quarantined", "retired")
+SAND_EVENT_KINDS = ("prepare", "reclaim", "discard", "adjust")
+SAND_VERDICTS = ("in_spec", "out_of_spec")
+
+# Melt chemistry lab. Spectrometer readings are integer ppm per element
+# (100 ppm = 1 bp); a heat with a final reading needs a release decision
+# before pouring, and an explicit hold always blocks the pour.
+SAMPLE_KINDS = ("preliminary", "final")
+HEAT_DECISIONS = ("released", "held")
+# A single correction addition may not exceed this share of the melt mass.
+MAX_CORRECTION_BP = 500
