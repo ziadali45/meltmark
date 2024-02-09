@@ -433,3 +433,33 @@ UNCERTAINTY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "moulding_lines",
+        "moulding_line",
+        (
+            _CODE,
+            ("name", "text"),
+            ("status", "member", specs.LINE_STATUSES, "active"),
+            ("shift_minutes", "int"),
+            ("planned_downtime_minutes", "int"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "line_stations",
+        "line_station",
+        (
+            _CODE,
+            ("line_id", "ref", "moulding_line", "line_code"),
+            ("sequence", "int"),
+            ("station_kind", "member", specs.STATION_KINDS, None),
+            ("cycle_seconds", "int"),
+            ("operators", "int"),
+            ("parallel_units", "int"),
+            _ACTOR,
+        ),
+    ),
+)
