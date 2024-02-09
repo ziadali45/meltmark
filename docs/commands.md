@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (629)
+## Commands (636)
 
 | Command | Purpose |
 | --- | --- |
@@ -656,6 +656,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `uncertainty list [--instrument]` | List budgets evaluated, newest first |
 | `uncertainty component-add CODE --component-code --source --distribution --half-width-milli [--basis]` | Add one component; one per source |
 | `uncertainty report` | Latest budget per instrument judged; exit 1 if inadequate or missing |
+| `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
+| `line show CODE` | Show one line with stations |
+| `line list [--status]` | List lines with station and operator counts |
+| `line set-status CODE active\|maintenance\|retired` | Set line status |
+| `line station-add CODE --station-code --sequence --kind --cycle-seconds [--operators] [--parallel-units]` | Add a station at a sequence position |
+| `line balance CODE --demand` | Takt, station loads, bottleneck, capacity; exit 1 if short |
+| `line report --demand` | Every active line against one demand; exit 1 if flagged |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
