@@ -202,6 +202,8 @@ TABLES = {
     "agreement_review": "agreement_reviews",
     "uncertainty_budget": "uncertainty_budgets",
     "uncertainty_component": "uncertainty_components",
+    "moulding_line": "moulding_lines",
+    "line_station": "line_stations",
 }
 
 
