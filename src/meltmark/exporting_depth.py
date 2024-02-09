@@ -181,3 +181,18 @@ def uncertainty_sections(store: Store) -> dict[str, Any]:
             "JOIN uncertainty_budgets b ON b.id = c.budget_id ORDER BY c.code"
         ),
     }
+
+
+def line_sections(store: Store) -> dict[str, Any]:
+    return {
+        "moulding_lines": store.rows(
+            "SELECT code, name, status, shift_minutes, planned_downtime_minutes, "
+            "actor, created_at FROM moulding_lines ORDER BY code"
+        ),
+        "line_stations": store.rows(
+            "SELECT s.code, l.code AS line_code, s.sequence, s.station_kind, "
+            "s.cycle_seconds, s.operators, s.parallel_units, s.actor, s.created_at "
+            "FROM line_stations s JOIN moulding_lines l ON l.id = s.line_id "
+            "ORDER BY s.code"
+        ),
+    }
