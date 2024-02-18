@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import core_forecast, core_inventory, core_shop, specs
+from meltmark import core_capacity, core_forecast, core_inventory, core_shop, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Handler, add_command, group_subparsers, ok
@@ -66,6 +66,12 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 ("--by", {"required": True, "choices": ("machine", "recipe"),
                           "dest": "dimension"}))  # fmt: skip
     add_command(ssub, "pass-rate", "assembly check pass rate by part")
+    add_command(ssub, "capacity", "yield-adjusted capacity against demanded cores",
+                ("--demand", {"required": True, "type": int}),
+                ("--shift-hours", {"type": int, "default": 8}),
+                ("--shifts", {"type": int, "default": 1}))  # fmt: skip
+    add_command(ssub, "demand", "core demand implied by open orders",
+                ("--cores-per-casting", {"type": int, "default": 1}))  # fmt: skip
     return {"core-shop": _core_shop}
 
 
@@ -165,4 +171,9 @@ def _core_shop(store: Store, config: Config, args: argparse.Namespace) -> tuple[
         return cover, 1 if cover["low_cover_count"] else 0
     if command == "yield-by":
         return ok(core_forecast.yield_by(store, args.dimension))
+    if command == "capacity":
+        plan = core_capacity.capacity_plan(store, args.demand, args.shift_hours, args.shifts)
+        return plan, 0 if plan["meets_demand"] else 1
+    if command == "demand":
+        return ok(core_capacity.demand_from_orders(store, args.cores_per_casting))
     return ok(core_forecast.assembly_pass_rate(store))
