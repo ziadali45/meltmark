@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (636)
+## Commands (638)
 
 | Command | Purpose |
 | --- | --- |
@@ -82,6 +82,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `core-shop cover --as-of [--warn-days]` | Core stock cover at issue rate; exit 1 on low cover |
 | `core-shop yield-by --by` | Core yield by machine or recipe, worst first |
 | `core-shop pass-rate` | Assembly check pass rate by part |
+| `core-shop capacity --demand [--shift-hours] [--shifts]` | Yield-adjusted machine capacity against demand; exit 1 if short |
+| `core-shop demand [--cores-per-casting]` | Core demand implied by open orders vs on hand |
 | `campaign refractory-add --code --name --kind [--cost-per-kg]` | Add a refractory material |
 | `campaign refractory-list [--status]` | List refractory materials |
 | `campaign refractory-retire CODE` | Retire a refractory material |
