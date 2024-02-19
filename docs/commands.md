@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (638)
+## Commands (640)
 
 | Command | Purpose |
 | --- | --- |
@@ -353,6 +353,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `schedule cancel CODE` | Cancel a planned booking, freeing the window |
 | `schedule done CODE` | Mark a booking done |
 | `schedule risk [--as-of] [--steps-per-day] [--melt-lead-days]` | Due-date risk for open orders |
+| `schedule heat-sequence [--furnace]` | Planned heats reordered to cut alloy changeovers, minutes saved |
+| `schedule campaign --furnace --heats-per-day` | Days to clear planned heats; exit 1 on lining shortfall |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `report yield-scrap [--since] [--until]` | Good vs scrap castings and mass by alloy, lots shaken out in `[since, until)` |
 | `report wip` | Lots and good castings waiting at each finishing route step |
