@@ -248,6 +248,13 @@ STATION_KINDS = (
     "transfer",
 )
 
+# Supplier PPAP linkage: a supplier's material or process feeding a
+# part needs its own PPAP evidence linked to the customer submission.
+# A supplier with open purchase orders and no approved link is a
+# launch risk the report names.
+SUPPLIER_PPAP_STATUSES = ("required", "received", "approved", "rejected", "expired")
+SUPPLIER_PPAP_SCOPES = ("material", "process", "subcomponent", "service")
+
 # Commercial vocabularies. Quotations move draft -> sent -> a decision;
 # expiry is a decision the calendar makes, recorded like any other.
 RATE_CARD_STATUSES = ("active", "retired")
