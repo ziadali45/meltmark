@@ -9,6 +9,7 @@ order against the proposed sequence in changeover minutes and checks
 lining life and furnace capacity along the way.
 """
 
+from itertools import pairwise
 from typing import Any
 
 from meltmark.errors import ValidationError
@@ -39,7 +40,7 @@ def _sequence_cost(heats: list[dict[str, Any]]) -> dict[str, int]:
     """Changeovers and swing minutes for one furnace's heat order."""
     changeovers = 0
     swing_minutes = 0
-    for previous, current in zip(heats, heats[1:], strict=False):
+    for previous, current in pairwise(heats):
         if previous["alloy_code"] != current["alloy_code"]:
             changeovers += 1
             prev_temp = previous["melt_temp_c"] or 0
@@ -59,7 +60,7 @@ def sequence_report(store: Store, furnace_code: str | None = None) -> dict[str, 
     by_furnace: dict[str, list[dict[str, Any]]] = {}
     for heat in heats:
         by_furnace.setdefault(str(heat["furnace_code"]), []).append(heat)
-    furnaces = []
+    furnaces: list[dict[str, Any]] = []
     for code in sorted(by_furnace):
         current = by_furnace[code]
         proposed = sorted(
