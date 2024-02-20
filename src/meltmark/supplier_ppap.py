@@ -8,6 +8,7 @@ The risk report names suppliers with open purchase orders and no
 approved, unexpired link.
 """
 
+from datetime import timedelta
 from typing import Any
 
 from meltmark import ppap, specs, suppliers
@@ -133,3 +134,42 @@ def set_link_status(
             (wanted, wanted, day.isoformat(), expires.isoformat() if expires else None, link["id"]),
         )
     return get_link(store, code)
+
+
+def supplier_ppap_report(
+    store: Store, as_of: str | None = None, within_days: int = 90
+) -> dict[str, Any]:
+    """Overdue evidence, approvals expiring in the horizon, and
+    suppliers with open purchase orders but no covering link."""
+    if within_days < 0:
+        raise ValidationError(f"within days must be 0 or more, got {within_days}")
+    day = as_of_date(as_of)
+    horizon = (day + timedelta(days=within_days)).isoformat()
+    links = list_links(store, as_of=day.isoformat())
+    overdue = [link for link in links if link["overdue"]]
+    expiring = [
+        link
+        for link in links
+        if link["status"] == "approved"
+        and link["expires_on"]
+        and day.isoformat() <= link["expires_on"] <= horizon
+    ]
+    uncovered = store.rows(
+        "SELECT s.code AS supplier_code, COUNT(po.id) AS open_orders "
+        "FROM suppliers s JOIN purchase_orders po ON po.supplier_id = s.id "
+        "AND po.status IN ('sent', 'partially_received') "
+        "WHERE NOT EXISTS (SELECT 1 FROM supplier_ppap_links l "
+        "WHERE l.supplier_id = s.id AND l.status = 'approved' "
+        "AND (l.expires_on IS NULL OR l.expires_on >= ?)) "
+        "GROUP BY s.id ORDER BY s.code",
+        (day.isoformat(),),
+    )
+    return {
+        "as_of": day.isoformat(),
+        "within_days": within_days,
+        "links": len(links),
+        "covering": sum(1 for link in links if link["covers"]),
+        "overdue": overdue,
+        "expiring": expiring,
+        "uncovered_suppliers": uncovered,
+    }
