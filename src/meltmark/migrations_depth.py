@@ -93,4 +93,25 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON line_stations (line_id, sequence);
         """,
     ),
+    (
+        63,
+        f"""
+        CREATE TABLE supplier_ppap_links (
+            {_ID_CODE}
+            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            submission_id INTEGER REFERENCES ppap_submissions(id),
+            part_number TEXT NOT NULL DEFAULT '',
+            scope TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'required',
+            due_on TEXT,
+            approved_on TEXT,
+            expires_on TEXT,
+            reference TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_supplier_ppap_supplier
+            ON supplier_ppap_links (supplier_id, status);
+        CREATE INDEX idx_supplier_ppap_submission
+            ON supplier_ppap_links (submission_id);
+        """,
+    ),
 )
