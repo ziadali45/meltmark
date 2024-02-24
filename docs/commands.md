@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (640)
+## Commands (644)
 
 | Command | Purpose |
 | --- | --- |
@@ -494,6 +494,10 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `ppap submit CODE [--submitted-on]` | Submit to the customer |
 | `ppap disposition CODE --verdict --by [--on] [--interim-until] [--notes]` | Record the customer disposition |
 | `ppap report [--as-of]` | PPAP report |
+| `ppap supplier-link --code --supplier --scope [--submission] [--part] [--due-on] [--reference]` | Require supplier PPAP evidence |
+| `ppap supplier-links [--supplier] [--status] [--as-of]` | List supplier PPAP links with cover state |
+| `ppap supplier-link-status CODE STATUS [--on] [--expires-on]` | Move a supplier link; approval needs receipt first |
+| `ppap supplier-report [--as-of] [--within-days]` | Overdue, expiring, uncovered suppliers; exit 1 if flagged |
 | `complaint raise --code --customer --title [--source] [--severity] [--part] [--lot] [--description] [--quantity] [--received-on] [--response-due-on] [--owner]` | Raise a customer complaint |
 | `complaint list [--customer] [--status] [--severity]` | List customer complaints |
 | `complaint show CODE` | Show one complaint |
