@@ -196,3 +196,15 @@ def line_sections(store: Store) -> dict[str, Any]:
             "ORDER BY s.code"
         ),
     }
+
+
+def supplier_ppap_sections(store: Store) -> dict[str, Any]:
+    return {
+        "supplier_ppap_links": store.rows(
+            "SELECT l.code, s.code AS supplier_code, p.code AS submission_code, "
+            "l.part_number, l.scope, l.status, l.due_on, l.approved_on, "
+            "l.expires_on, l.reference, l.actor, l.created_at "
+            "FROM supplier_ppap_links l JOIN suppliers s ON s.id = l.supplier_id "
+            "LEFT JOIN ppap_submissions p ON p.id = l.submission_id ORDER BY l.code"
+        ),
+    }
