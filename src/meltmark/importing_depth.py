@@ -463,3 +463,24 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+SUPPLIER_PPAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "supplier_ppap_links",
+        "supplier_ppap_link",
+        (
+            _CODE,
+            ("supplier_id", "ref", "supplier", "supplier_code"),
+            ("submission_id", "opt_ref", "ppap_submission", "submission_code"),
+            ("part_number", "text0"),
+            ("scope", "member", specs.SUPPLIER_PPAP_SCOPES, None),
+            ("status", "member", specs.SUPPLIER_PPAP_STATUSES, "required"),
+            ("due_on", "opt_text"),
+            ("approved_on", "opt_text"),
+            ("expires_on", "opt_text"),
+            ("reference", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
