@@ -204,6 +204,7 @@ TABLES = {
     "uncertainty_component": "uncertainty_components",
     "moulding_line": "moulding_lines",
     "line_station": "line_stations",
+    "supplier_ppap_link": "supplier_ppap_links",
 }
 
 
