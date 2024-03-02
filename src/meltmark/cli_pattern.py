@@ -5,7 +5,14 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import pattern_dimensions, pattern_shop, specs, tooling_forecast, tooling_life
+from meltmark import (
+    pattern_dimensions,
+    pattern_shop,
+    specs,
+    tooling_costs,
+    tooling_forecast,
+    tooling_life,
+)
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Handler, add_command, group_subparsers, ok
@@ -67,6 +74,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 ("--within-days", {"type": int, "default": 180}))  # fmt: skip
     add_command(psub, "overdue-inspections", "tools owing an inspection", ("--as-of", _REQ))
     add_command(psub, "repair-burden", "repair spend against purchase price")
+    add_command(psub, "fleet-costs", "fleet cost per casting and replacement shortlist")
+    add_command(psub, "repair-by-kind", "repair spend concentrated by tool kind")
     return {"pattern": _pattern}
 
 
@@ -134,6 +143,11 @@ def _pattern_dimensions_usage(
     if command == "repair-burden":
         burden = tooling_forecast.repair_burden(store)
         return burden, 1 if burden["exceeding_count"] else 0
+    if command == "fleet-costs":
+        fleet = tooling_costs.fleet_costs(store)
+        return fleet, 1 if fleet["replacement_candidates"] else 0
+    if command == "repair-by-kind":
+        return ok(tooling_costs.repair_burden_by_kind(store))
     return None
 
 
