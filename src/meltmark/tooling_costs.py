@@ -58,7 +58,12 @@ def fleet_costs(store: Store) -> dict[str, Any]:
     total_cost = sum(int(row["total_cost_cents"]) for row in rows)
     total_castings = sum(int(row["castings_made"]) for row in rows)
     costs = sorted(int(row["cost_per_casting_milli_cents"]) for row in rows)
-    median = costs[len(costs) // 2] if costs else 0
+    if not costs:
+        median = 0
+    elif len(costs) % 2:
+        median = costs[len(costs) // 2]
+    else:
+        median = (costs[len(costs) // 2 - 1] + costs[len(costs) // 2]) // 2
     replacement = [
         row
         for row in rows
