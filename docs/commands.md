@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (646)
+## Commands (648)
 
 | Command | Purpose |
 | --- | --- |
@@ -517,6 +517,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lpa question-add --code --layer --question [--area]` | Add a standard audit question |
 | `lpa question-list [--layer] [--area]` | List standard audit questions |
 | `lpa schedule-report [--as-of]` | Schedule compliance and escalation |
+| `lpa effectiveness` | Correction effectiveness and repeat failures; exit 1 if still failing |
+| `lpa detection [--as-of]` | Findings by layer and area, silent layers named |
 | `apqp programme-add --code --part --customer --title [--revision] [--owner] [--sop-on]` | Open an APQP programme |
 | `apqp programme-list [--status] [--phase] [--customer]` | List APQP programmes |
 | `apqp programme-show CODE` | Show a programme with phase progress |
