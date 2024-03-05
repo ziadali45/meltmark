@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import cli_common, lpa, lpa_scheduling, specs
+from meltmark import cli_common, lpa, lpa_effectiveness, lpa_scheduling, specs
 from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -64,6 +64,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         ("--area", {"choices": specs.AUDIT_AREAS}),
     )  # fmt: skip
     add_command(grp, "schedule-report", "schedule compliance and escalation", "--as-of")
+    add_command(grp, "effectiveness", "do corrections stick; repeat failures")
+    add_command(grp, "detection", "findings by layer and area", "--as-of")
     return {_GROUP: dispatcher(_ACTIONS, "lpa_command")}
 
 
@@ -75,6 +77,11 @@ def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
 def _schedule_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = lpa_scheduling.schedule_report(s, a.as_of)
     return report, 1 if report["escalated"] else 0
+
+
+def _effectiveness(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    report = lpa_effectiveness.correction_effectiveness(s)
+    return report, 1 if report["currently_failing"] else 0
 
 
 _ACTIONS: Actions = {
@@ -129,4 +136,6 @@ _ACTIONS: Actions = {
         {"questions": lpa_scheduling.list_questions(s, a.layer, a.area)}
     ),
     "schedule-report": _schedule_report,
+    "effectiveness": _effectiveness,
+    "detection": lambda s, c, a: ok(lpa_effectiveness.layer_detection(s, a.as_of)),
 }
