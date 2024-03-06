@@ -144,9 +144,9 @@ basis and never write.
 
 ## Bundle transfer
 
-Bundle version 5 covers all shop-floor sections above by business
+Bundle version 8 covers all shop-floor sections above by business
 code, with nested children (dimension readings, core defects, SPC
 points, count lines). Import restores recorded state without
 re-applying effects, and the audit trail stays append-only. Older
-bundle versions 1 to 4 still import. See `docs/operator-guide.md`
+bundle versions 1 to 7 still import. See `docs/operator-guide.md`
 for the transfer workflow.
