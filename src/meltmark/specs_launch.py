@@ -313,3 +313,58 @@ SAMPLE_KINDS = ("preliminary", "final")
 HEAT_DECISIONS = ("released", "held")
 # A single correction addition may not exceed this share of the melt mass.
 MAX_CORRECTION_BP = 500
+
+ALLOY_FAMILIES = ("iron", "steel", "aluminium", "copper", "zinc", "magnesium", "nickel", "other")
+ALLOY_STATUSES = ("active", "retired")
+
+# Element symbols that may appear in a chemistry specification. A closed list
+# keeps typos ("SI" vs "Si") from becoming two different elements.
+ELEMENTS = (
+    "C",
+    "Si",
+    "Mn",
+    "P",
+    "S",
+    "Cr",
+    "Ni",
+    "Mo",
+    "Cu",
+    "Al",
+    "Mg",
+    "Zn",
+    "Ti",
+    "V",
+    "Nb",
+    "W",
+    "Co",
+    "Sn",
+    "Pb",
+    "Fe",
+    "B",
+    "N",
+    "Ca",
+    "Ce",
+)
+
+TOOLING_KINDS = ("pattern", "core_box")
+TOOLING_STATUSES = ("available", "maintenance", "retired")
+TOOLING_MATERIALS = ("wood", "aluminium", "steel", "resin", "other")
+# Pattern-shop lifecycle. A conditional inspection keeps the tool in
+# service with a repair expected; a failed one puts it in maintenance.
+TOOLING_INSPECTION_KINDS = ("visual", "dimensional", "trial_casting", "storage_audit")
+TOOLING_INSPECTION_RESULTS = ("pass", "conditional", "fail")
+TOOLING_REPAIR_STATUSES = ("open", "completed", "cancelled")
+TOOLING_RETIREMENT_REASONS = ("worn_out", "damaged", "superseded", "part_discontinued", "other")
+
+FURNACE_KINDS = ("induction", "cupola", "arc", "crucible", "reverberatory")
+FURNACE_STATUSES = ("available", "maintenance", "relining", "retired")
+# Furnace campaigns and refractory. Lining thickness is integer tenths
+# of a millimetre; a campaign ends on heats, thickness, age, damage or
+# a planned reline, whichever the shop records first.
+REFRACTORY_KINDS = ("brick", "castable", "ramming", "mortar", "insulation", "other")
+REFRACTORY_STATUSES = ("active", "retired")
+CAMPAIGN_STATUSES = ("active", "ended")
+CAMPAIGN_END_REASONS = ("heat_limit", "lining_thin", "age", "damage", "planned_reline", "other")
+REFRACTORY_USE_KINDS = ("reline", "patch", "repair", "top_up")
+LINING_LOCATIONS = ("sidewall", "bottom", "slag_line", "roof", "spout", "other")
+POWER_READING_KINDS = ("coil", "power_supply", "busbar", "cooling")

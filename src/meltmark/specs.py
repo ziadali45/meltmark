@@ -6,9 +6,13 @@ from meltmark.specs_launch import (
     AGREEMENT_STATUSES,
     AGREEMENT_TRANSITIONS,
     ALLOCATION_MODES,
+    ALLOY_FAMILIES,
+    ALLOY_STATUSES,
     APQP_PHASES,
     APQP_STATUSES,
     APQP_TRANSITIONS,
+    CAMPAIGN_END_REASONS,
+    CAMPAIGN_STATUSES,
     CARBON_SOURCES,
     CLAUSE_KINDS,
     CONTAINMENT_REASONS,
@@ -24,10 +28,13 @@ from meltmark.specs_launch import (
     DISTRIBUTION_DIVISOR_SQUARED,
     DOWNTIME_CATEGORIES,
     DOWNTIME_REASONS,
+    ELEMENTS,
     ENERGY_ACTION_STATUSES,
     ENERGY_BUDGET_WARN_BP,
     ENERGY_REVIEW_STATUSES,
     FAILURE_MODES,
+    FURNACE_KINDS,
+    FURNACE_STATUSES,
     GATE_DECISIONS,
     HANDOVER_AREAS,
     HANDOVER_ITEM_STATUSES,
@@ -43,6 +50,7 @@ from meltmark.specs_launch import (
     LINING_ASSET_KINDS,
     LINING_CAMPAIGN_STATUSES,
     LINING_END_REASONS,
+    LINING_LOCATIONS,
     LINING_MATERIALS,
     LPA_GRACE_DAYS,
     MAX_CORRECTION_BP,
@@ -52,6 +60,7 @@ from meltmark.specs_launch import (
     PAYMENT_METHODS,
     PHASE_OUT_REASONS,
     PHASE_OUT_STATUSES,
+    POWER_READING_KINDS,
     PURCHASE_ORDER_STATUSES,
     PURCHASE_ORDER_TRANSITIONS,
     QUOTE_STATUSES,
@@ -59,6 +68,9 @@ from meltmark.specs_launch import (
     RATE_CARD_STATUSES,
     READINESS_AREAS,
     READINESS_STATUSES,
+    REFRACTORY_KINDS,
+    REFRACTORY_STATUSES,
+    REFRACTORY_USE_KINDS,
     REQUIREMENT_KINDS,
     RESOURCE_KINDS,
     REVIEW_OUTCOMES,
@@ -79,6 +91,13 @@ from meltmark.specs_launch import (
     SUPPLIER_PPAP_SCOPES,
     SUPPLIER_PPAP_STATUSES,
     SUPPLIER_STATUSES,
+    TOOLING_INSPECTION_KINDS,
+    TOOLING_INSPECTION_RESULTS,
+    TOOLING_KINDS,
+    TOOLING_MATERIALS,
+    TOOLING_REPAIR_STATUSES,
+    TOOLING_RETIREMENT_REASONS,
+    TOOLING_STATUSES,
     TUR_ADEQUATE_BP,
     UNCERTAINTY_DISTRIBUTIONS,
     UNCERTAINTY_SOURCES,
@@ -95,9 +114,13 @@ __all__ = [
     "AGREEMENT_STATUSES",
     "AGREEMENT_TRANSITIONS",
     "ALLOCATION_MODES",
+    "ALLOY_FAMILIES",
+    "ALLOY_STATUSES",
     "APQP_PHASES",
     "APQP_STATUSES",
     "APQP_TRANSITIONS",
+    "CAMPAIGN_END_REASONS",
+    "CAMPAIGN_STATUSES",
     "CARBON_SOURCES",
     "CLAUSE_KINDS",
     "CONTAINMENT_REASONS",
@@ -113,10 +136,13 @@ __all__ = [
     "DISTRIBUTION_DIVISOR_SQUARED",
     "DOWNTIME_CATEGORIES",
     "DOWNTIME_REASONS",
+    "ELEMENTS",
     "ENERGY_ACTION_STATUSES",
     "ENERGY_BUDGET_WARN_BP",
     "ENERGY_REVIEW_STATUSES",
     "FAILURE_MODES",
+    "FURNACE_KINDS",
+    "FURNACE_STATUSES",
     "GATE_DECISIONS",
     "HANDOVER_AREAS",
     "HANDOVER_ITEM_STATUSES",
@@ -132,6 +158,7 @@ __all__ = [
     "LINING_ASSET_KINDS",
     "LINING_CAMPAIGN_STATUSES",
     "LINING_END_REASONS",
+    "LINING_LOCATIONS",
     "LINING_MATERIALS",
     "LPA_GRACE_DAYS",
     "MAX_CORRECTION_BP",
@@ -141,6 +168,7 @@ __all__ = [
     "PAYMENT_METHODS",
     "PHASE_OUT_REASONS",
     "PHASE_OUT_STATUSES",
+    "POWER_READING_KINDS",
     "PURCHASE_ORDER_STATUSES",
     "PURCHASE_ORDER_TRANSITIONS",
     "QUOTE_STATUSES",
@@ -148,6 +176,9 @@ __all__ = [
     "RATE_CARD_STATUSES",
     "READINESS_AREAS",
     "READINESS_STATUSES",
+    "REFRACTORY_KINDS",
+    "REFRACTORY_STATUSES",
+    "REFRACTORY_USE_KINDS",
     "REQUIREMENT_KINDS",
     "RESOURCE_KINDS",
     "REVIEW_OUTCOMES",
@@ -168,6 +199,13 @@ __all__ = [
     "SUPPLIER_PPAP_SCOPES",
     "SUPPLIER_PPAP_STATUSES",
     "SUPPLIER_STATUSES",
+    "TOOLING_INSPECTION_KINDS",
+    "TOOLING_INSPECTION_RESULTS",
+    "TOOLING_KINDS",
+    "TOOLING_MATERIALS",
+    "TOOLING_REPAIR_STATUSES",
+    "TOOLING_RETIREMENT_REASONS",
+    "TOOLING_STATUSES",
     "TUR_ADEQUATE_BP",
     "UNCERTAINTY_DISTRIBUTIONS",
     "UNCERTAINTY_SOURCES",
@@ -179,61 +217,6 @@ __all__ = [
     "WARRANTY_STATUSES",
     "WEAR_ZONES",
 ]
-
-ALLOY_FAMILIES = ("iron", "steel", "aluminium", "copper", "zinc", "magnesium", "nickel", "other")
-ALLOY_STATUSES = ("active", "retired")
-
-# Element symbols that may appear in a chemistry specification. A closed list
-# keeps typos ("SI" vs "Si") from becoming two different elements.
-ELEMENTS = (
-    "C",
-    "Si",
-    "Mn",
-    "P",
-    "S",
-    "Cr",
-    "Ni",
-    "Mo",
-    "Cu",
-    "Al",
-    "Mg",
-    "Zn",
-    "Ti",
-    "V",
-    "Nb",
-    "W",
-    "Co",
-    "Sn",
-    "Pb",
-    "Fe",
-    "B",
-    "N",
-    "Ca",
-    "Ce",
-)
-
-TOOLING_KINDS = ("pattern", "core_box")
-TOOLING_STATUSES = ("available", "maintenance", "retired")
-TOOLING_MATERIALS = ("wood", "aluminium", "steel", "resin", "other")
-# Pattern-shop lifecycle. A conditional inspection keeps the tool in
-# service with a repair expected; a failed one puts it in maintenance.
-TOOLING_INSPECTION_KINDS = ("visual", "dimensional", "trial_casting", "storage_audit")
-TOOLING_INSPECTION_RESULTS = ("pass", "conditional", "fail")
-TOOLING_REPAIR_STATUSES = ("open", "completed", "cancelled")
-TOOLING_RETIREMENT_REASONS = ("worn_out", "damaged", "superseded", "part_discontinued", "other")
-
-FURNACE_KINDS = ("induction", "cupola", "arc", "crucible", "reverberatory")
-FURNACE_STATUSES = ("available", "maintenance", "relining", "retired")
-# Furnace campaigns and refractory. Lining thickness is integer tenths
-# of a millimetre; a campaign ends on heats, thickness, age, damage or
-# a planned reline, whichever the shop records first.
-REFRACTORY_KINDS = ("brick", "castable", "ramming", "mortar", "insulation", "other")
-REFRACTORY_STATUSES = ("active", "retired")
-CAMPAIGN_STATUSES = ("active", "ended")
-CAMPAIGN_END_REASONS = ("heat_limit", "lining_thin", "age", "damage", "planned_reline", "other")
-REFRACTORY_USE_KINDS = ("reline", "patch", "repair", "top_up")
-LINING_LOCATIONS = ("sidewall", "bottom", "slag_line", "roof", "spout", "other")
-POWER_READING_KINDS = ("coil", "power_supply", "busbar", "cooling")
 
 ORDER_STATUSES = ("draft", "confirmed", "in_production", "completed", "cancelled")
 # The order state machine. Terminal states map to the empty tuple.
