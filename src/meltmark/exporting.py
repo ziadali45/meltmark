@@ -65,7 +65,7 @@ from meltmark.exporting_shop import (
 )
 from meltmark.store import Store
 
-BUNDLE_VERSION = 7
+BUNDLE_VERSION = 8
 # Version 1 bundles (reference data, orders, heats), version 2 bundles
 # (production, inventory, operations), version 3 bundles (commercial),
 # version 4 bundles (sand, lab, crew, safety, returns), version 5
@@ -74,8 +74,10 @@ BUNDLE_VERSION = 7
 # Version 7 adds the launch and operations sections: APQP, cost of
 # quality, energy management, supplier development, planning, capacity,
 # scorecards, warranty, containment, OEE, LPA scheduling and
-# heat-treatment qualification.
-SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3, 4, 5, 6, 7)
+# heat-treatment qualification. Version 8 adds customer quality
+# agreements, calibration uncertainty budgets, moulding line
+# balancing and supplier PPAP linkage.
+SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8)
 
 
 def export_bundle(store: Store) -> dict[str, Any]:
