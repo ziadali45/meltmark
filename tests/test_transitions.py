@@ -10,6 +10,12 @@ from meltmark.store import Store
 from seed import ACTOR
 
 
+def _change_alloy(store: Store, code: str, status: str, **kwargs: object) -> dict:
+    return transitions.change_status(
+        store, ACTOR, "alloy", code, "alloys", "alloy", alloys.get_alloy, status, **kwargs
+    )
+
+
 def test_status_setter_moves_and_audits(foundry: Store) -> None:
     setter = transitions.status_setter(
         "alloy", "alloys", "alloy", alloys.get_alloy, specs.ALLOY_STATUSES
@@ -36,47 +42,19 @@ def test_status_setter_refuses_unknown_status(foundry: Store) -> None:
 
 def test_change_status_refuses_noop(foundry: Store) -> None:
     with pytest.raises(ConflictError, match="already active"):
-        transitions.change_status(
-            foundry,
-            ACTOR,
-            "alloy",
-            "GJL250",
-            "alloys",
-            "alloy",
-            alloys.get_alloy,
-            "active",
-        )
+        _change_alloy(foundry, "GJL250", "active")
 
 
 def test_change_status_refuses_final(foundry: Store) -> None:
     alloys.set_status(foundry, ACTOR, "GJL250", "retired")
     with pytest.raises(ConflictError, match="is retired"):
-        transitions.change_status(
-            foundry,
-            ACTOR,
-            "alloy",
-            "GJL250",
-            "alloys",
-            "alloy",
-            alloys.get_alloy,
-            "active",
-            final=("retired",),
-        )
+        _change_alloy(foundry, "GJL250", "active", final=("retired",))
     assert alloys.get_alloy(foundry, "GJL250")["status"] == "retired"
 
 
 def test_change_status_missing_row(foundry: Store) -> None:
     with pytest.raises(NotFoundError, match="NOPE"):
-        transitions.change_status(
-            foundry,
-            ACTOR,
-            "alloy",
-            "NOPE",
-            "alloys",
-            "alloy",
-            alloys.get_alloy,
-            "retired",
-        )
+        _change_alloy(foundry, "NOPE", "retired")
 
 
 def test_detail_is_status_variant(foundry: Store) -> None:
