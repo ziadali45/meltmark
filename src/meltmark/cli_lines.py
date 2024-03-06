@@ -6,8 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import line_balance, specs
-from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
+from meltmark.cli_common import REQUIRED, Actions, Command, group_register, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -15,8 +14,8 @@ _COMMANDS: tuple[Command, ...] = (
     (
         "add",
         "create a moulding line",
-        ("--code", _REQ),
-        ("--name", _REQ),
+        ("--code", REQUIRED),
+        ("--name", REQUIRED),
         ("--shift-minutes", {"type": int, "default": 450}),
         ("--downtime-minutes", {"type": int, "default": 30}),
     ),
@@ -32,7 +31,7 @@ _COMMANDS: tuple[Command, ...] = (
         "station-add",
         "add a station to a line",
         "code",
-        ("--station-code", _REQ),
+        ("--station-code", REQUIRED),
         ("--sequence", {"required": True, "type": int}),
         ("--kind", {"required": True, "choices": specs.STATION_KINDS}),
         ("--cycle-seconds", {"required": True, "type": int}),

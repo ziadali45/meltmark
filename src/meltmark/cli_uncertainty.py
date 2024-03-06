@@ -6,9 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import specs, uncertainty
-from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
-from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
+from meltmark.cli_common import (
+    EMPTY_DEFAULT,
+    REQUIRED,
+    Actions,
+    Command,
+    group_register,
+    ok,
+)
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -16,24 +21,24 @@ _COMMANDS: tuple[Command, ...] = (
     (
         "add",
         "open an uncertainty budget for an instrument",
-        ("--code", _REQ),
-        ("--instrument", _REQ),
-        ("--measurand", _REQ),
-        ("--measured-on", _REQ),
+        ("--code", REQUIRED),
+        ("--instrument", REQUIRED),
+        ("--measurand", REQUIRED),
+        ("--measured-on", REQUIRED),
         ("--coverage-k", {"type": int, "default": 2}),
-        ("--notes", _EMPTY),
+        ("--notes", EMPTY_DEFAULT),
     ),
     ("show", "show one budget evaluated", "code"),
-    ("list", "list budgets evaluated, newest first", ("--instrument", _EMPTY)),
+    ("list", "list budgets evaluated, newest first", ("--instrument", EMPTY_DEFAULT)),
     (
         "component-add",
         "add one uncertainty component to a budget",
         "code",
-        ("--component-code", _REQ),
+        ("--component-code", REQUIRED),
         ("--source", {"required": True, "choices": specs.UNCERTAINTY_SOURCES}),
         ("--distribution", {"required": True, "choices": specs.UNCERTAINTY_DISTRIBUTIONS}),
         ("--half-width-milli", {"required": True, "type": int}),
-        ("--basis", _EMPTY),
+        ("--basis", EMPTY_DEFAULT),
     ),
     ("report", "latest budget per instrument judged, gaps named"),
 )
