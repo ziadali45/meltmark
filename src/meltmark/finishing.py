@@ -71,7 +71,7 @@ def finishing_queue(store: Store, as_of: str | None = None) -> dict[str, Any]:
     by_step: dict[str, list[int]] = {}
     for row in durations:
         by_step.setdefault(str(row["step"]), []).append(int(row["duration_minutes"]))
-    step_rows = []
+    step_rows: list[dict[str, Any]] = []
     for step_name in specs.ROUTE_STEPS:
         waiting = queue[step_name]
         minutes = by_step.get(step_name, [])
