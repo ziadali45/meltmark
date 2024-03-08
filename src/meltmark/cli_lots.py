@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import lots, route, specs
+from meltmark import finishing, lots, route, specs
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -42,6 +42,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     scrap.add_argument("code")
     scrap.add_argument("--quantity", required=True, type=int)
     scrap.add_argument("--reason", required=True, choices=specs.REASON_CODES)
+    queue = lot_sub.add_parser("queue", help="finishing queue depth, ageing, bottleneck")
+    queue.add_argument("--as-of", help="YYYY-MM-DD")
 
     return {"lot": _lot}
 
@@ -82,4 +84,6 @@ def _lot(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
         )
     if args.lot_command == "rework":
         return ok(route.rework_lot(store, config.actor, args.code, args.step, args.reason))
+    if args.lot_command == "queue":
+        return ok(finishing.finishing_queue(store, args.as_of))
     return ok(route.scrap_from_lot(store, config.actor, args.code, args.quantity, args.reason))
