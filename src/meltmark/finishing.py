@@ -48,19 +48,19 @@ def finishing_queue(store: Store, as_of: str | None = None) -> dict[str, Any]:
     queue: dict[str, list[dict[str, Any]]] = {step: [] for step in specs.ROUTE_STEPS}
     unrouted: list[str] = []
     for lot in lots:
-        step = current.get(str(lot["lot_code"]))
-        if step is None:
+        current_step = current.get(str(lot["lot_code"]))
+        if current_step is None:
             unrouted.append(str(lot["lot_code"]))
             continue
         entered = parse_date(str(lot["created_at"])[:10], "lot created")
-        queue[str(step["step"])].append(
+        queue[str(current_step["step"])].append(
             {
                 "lot_code": lot["lot_code"],
                 "order_code": lot["order_code"],
                 "due_date": lot["due_date"],
                 "quantity_good": lot["quantity_good"],
-                "step_status": step["status"],
-                "attempt": step["attempt"],
+                "step_status": current_step["status"],
+                "attempt": current_step["attempt"],
                 "age_days": (day - entered).days,
             }
         )
@@ -72,12 +72,12 @@ def finishing_queue(store: Store, as_of: str | None = None) -> dict[str, Any]:
     for row in durations:
         by_step.setdefault(str(row["step"]), []).append(int(row["duration_minutes"]))
     step_rows = []
-    for step in specs.ROUTE_STEPS:
-        waiting = queue[step]
-        minutes = by_step.get(step, [])
+    for step_name in specs.ROUTE_STEPS:
+        waiting = queue[step_name]
+        minutes = by_step.get(step_name, [])
         step_rows.append(
             {
-                "step": step,
+                "step": step_name,
                 "lots_waiting": len(waiting),
                 "castings_waiting": sum(int(lot["quantity_good"]) for lot in waiting),
                 "oldest_age_days": max((int(lot["age_days"]) for lot in waiting), default=None),
