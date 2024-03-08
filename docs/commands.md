@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (649)
+## Commands (650)
 
 | Command | Purpose |
 | --- | --- |
@@ -273,6 +273,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lot step-complete CODE STEP [--at] [--duration-minutes]` | Complete an in-progress step |
 | `lot rework CODE --step STEP --reason REASON` | Send a lot back to a completed step |
 | `lot scrap CODE --quantity N --reason REASON` | Scrap castings during finishing |
+| `lot queue [--as-of]` | Finishing queue depth, ageing and bottleneck step |
 | `treatment-unit add --code --name --kind --capacity-kg` | Register a furnace, oven or quench tank |
 | `treatment-unit list` | List treatment units with cycle counts |
 | `treatment-unit set-status CODE STATUS` | Set a unit available, maintenance or retired |
