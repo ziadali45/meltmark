@@ -5,110 +5,26 @@ and applies each migration in its own transaction together with its
 schema_migrations record. Later migrations live in
 migrations_launch.py and continue the sequence."""
 
+from meltmark.migrations_core import (
+    ACTOR_CREATED as _ACTOR_CREATED,
+)
+from meltmark.migrations_core import (
+    CODE as _CODE,
+)
+from meltmark.migrations_core import (
+    CORE_MIGRATIONS,
+)
+from meltmark.migrations_core import (
+    CREATED as _CREATED,
+)
+from meltmark.migrations_core import (
+    ID_CODE as _ID_CODE,
+)
 from meltmark.migrations_depth import DEPTH_MIGRATIONS
 from meltmark.migrations_launch import LAUNCH_MIGRATIONS
 
-_CODE = "code TEXT NOT NULL UNIQUE,"
-_CREATED = "created_at TEXT NOT NULL"
-_ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
-_ACTOR_CREATED = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
-
 MIGRATIONS: tuple[tuple[int, str], ...] = (
-    (
-        1,
-        f"""
-        CREATE TABLE alloys (
-            id INTEGER PRIMARY KEY,
-            {_CODE}
-            name TEXT NOT NULL,
-            family TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'active',
-            melt_temp_c INTEGER,
-            pour_temp_c INTEGER,
-            {_CREATED}
-        );
-        CREATE TABLE chemistry (
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
-            element TEXT NOT NULL,
-            min_bp INTEGER NOT NULL,
-            max_bp INTEGER NOT NULL,
-            target_bp INTEGER,
-            PRIMARY KEY (alloy_id, element)
-        );
-        CREATE TABLE customers (
-            id INTEGER PRIMARY KEY,
-            {_CODE}
-            name TEXT NOT NULL,
-            contact TEXT NOT NULL DEFAULT '',
-            {_CREATED}
-        );
-        CREATE TABLE tooling (
-            id INTEGER PRIMARY KEY,
-            {_CODE}
-            kind TEXT NOT NULL,
-            name TEXT NOT NULL,
-            alloy_id INTEGER REFERENCES alloys(id),
-            cavities INTEGER NOT NULL DEFAULT 1,
-            material TEXT NOT NULL DEFAULT 'other',
-            status TEXT NOT NULL DEFAULT 'available',
-            {_CREATED}
-        );
-        CREATE TABLE furnaces (
-            id INTEGER PRIMARY KEY,
-            {_CODE}
-            name TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            capacity_g INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'available',
-            lining_heats INTEGER NOT NULL DEFAULT 0,
-            lining_limit INTEGER,
-            {_CREATED}
-        );
-        CREATE TABLE orders (
-            id INTEGER PRIMARY KEY,
-            {_CODE}
-            customer_id INTEGER NOT NULL REFERENCES customers(id),
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
-            tooling_id INTEGER REFERENCES tooling(id),
-            part_number TEXT NOT NULL,
-            revision TEXT NOT NULL DEFAULT 'A',
-            quantity INTEGER NOT NULL,
-            casting_weight_g INTEGER NOT NULL,
-            unit_price_cents INTEGER NOT NULL,
-            due_date TEXT,
-            status TEXT NOT NULL DEFAULT 'draft',
-            {_CREATED}
-        );
-        CREATE TABLE heats (
-            id INTEGER PRIMARY KEY,
-            {_CODE}
-            furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
-            status TEXT NOT NULL DEFAULT 'planned',
-            poured_g INTEGER,
-            good_g INTEGER,
-            returns_g INTEGER,
-            {_CREATED}
-        );
-        CREATE TABLE charge_lines (
-            id INTEGER PRIMARY KEY,
-            heat_id INTEGER NOT NULL REFERENCES heats(id),
-            kind TEXT NOT NULL,
-            description TEXT NOT NULL,
-            mass_g INTEGER NOT NULL,
-            cost_cents_per_kg INTEGER NOT NULL DEFAULT 0
-        );
-        CREATE TABLE audit (
-            id INTEGER PRIMARY KEY,
-            actor TEXT NOT NULL,
-            action TEXT NOT NULL,
-            entity TEXT NOT NULL,
-            entity_code TEXT NOT NULL,
-            detail TEXT NOT NULL DEFAULT '',
-            {_CREATED}
-        );
-        """,
-    ),
+    *CORE_MIGRATIONS,
     (
         2,
         f"""
