@@ -191,4 +191,68 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        4,
+        f"""
+        CREATE TABLE lots (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            mold_id INTEGER NOT NULL UNIQUE REFERENCES molds(id),
+            order_id INTEGER NOT NULL REFERENCES orders(id),
+            heat_id INTEGER REFERENCES heats(id),
+            quantity_good INTEGER NOT NULL,
+            quantity_scrap INTEGER NOT NULL DEFAULT 0,
+            scrap_reason TEXT,
+            status TEXT NOT NULL DEFAULT 'in_route',
+            {CREATED}
+        );
+        CREATE TABLE route_steps (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            step TEXT NOT NULL,
+            sequence INTEGER NOT NULL,
+            attempt INTEGER NOT NULL DEFAULT 1,
+            status TEXT NOT NULL DEFAULT 'pending',
+            operator TEXT,
+            started_at TEXT,
+            completed_at TEXT,
+            duration_minutes INTEGER,
+            reason_code TEXT,
+            UNIQUE (lot_id, step, attempt)
+        );
+        """,
+    ),
+    (
+        5,
+        f"""
+        ALTER TABLE alloys ADD COLUMN hardness_min_hb INTEGER;
+        ALTER TABLE alloys ADD COLUMN hardness_max_hb INTEGER;
+        CREATE TABLE treatment_units (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            max_load_g INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'available',
+            {CREATED}
+        );
+        CREATE TABLE treatment_cycles (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            unit_id INTEGER NOT NULL REFERENCES treatment_units(id),
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'planned',
+            planned_start TEXT NOT NULL,
+            planned_end TEXT NOT NULL,
+            actual_start TEXT,
+            actual_end TEXT,
+            peak_temp_c INTEGER NOT NULL,
+            soak_minutes INTEGER NOT NULL,
+            load_g INTEGER NOT NULL,
+            hardness_hb INTEGER,
+            {CREATED}
+        );
+        """,
+    ),
 )
