@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (650)
+## Commands (655)
 
 | Command | Purpose |
 | --- | --- |
@@ -670,6 +670,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `uncertainty list [--instrument]` | List budgets evaluated, newest first |
 | `uncertainty component-add CODE --component-code --source --distribution --half-width-milli [--basis]` | Add one component; one per source |
 | `uncertainty report` | Latest budget per instrument judged; exit 1 if inadequate or missing |
+| `characteristic add --code --part --name --class --control-method --reaction-plan [--specification] [--source]` | Declare a special characteristic |
+| `characteristic show CODE` | Show one special characteristic |
+| `characteristic list [--part] [--class] [--status]` | List special characteristics |
+| `characteristic set-status CODE STATUS` | Activate or retire a characteristic |
+| `characteristic report` | Coverage by part/class; ordered parts without critical; exit 1 if any |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
