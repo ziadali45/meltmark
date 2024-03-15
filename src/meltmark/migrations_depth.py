@@ -114,4 +114,22 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON supplier_ppap_links (submission_id);
         """,
     ),
+    (
+        64,
+        f"""
+        CREATE TABLE special_characteristics (
+            {_ID_CODE}
+            part_number TEXT NOT NULL,
+            name TEXT NOT NULL,
+            class TEXT NOT NULL,
+            control_method TEXT NOT NULL,
+            reaction_plan TEXT NOT NULL,
+            specification TEXT NOT NULL DEFAULT '',
+            source TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'active',
+            {_ACTOR});
+        CREATE INDEX idx_special_characteristics_part
+            ON special_characteristics (part_number, status);
+        """,
+    ),
 )
