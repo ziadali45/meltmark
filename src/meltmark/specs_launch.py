@@ -368,3 +368,11 @@ CAMPAIGN_END_REASONS = ("heat_limit", "lining_thin", "age", "damage", "planned_r
 REFRACTORY_USE_KINDS = ("reline", "patch", "repair", "top_up")
 LINING_LOCATIONS = ("sidewall", "bottom", "slag_line", "roof", "spout", "other")
 POWER_READING_KINDS = ("coil", "power_supply", "busbar", "cooling")
+
+# Special characteristics: the product/process features whose
+# variation can affect safety, compliance, fit or function. Critical
+# (CC) and significant (SC) characteristics need a declared control
+# method and a reaction plan; the register is what PPAP and control
+# plans are checked against.
+CHARACTERISTIC_CLASSES = ("critical", "significant", "major", "minor")
+CHARACTERISTIC_STATUSES = ("active", "retired")
