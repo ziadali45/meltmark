@@ -205,6 +205,7 @@ TABLES = {
     "moulding_line": "moulding_lines",
     "line_station": "line_stations",
     "supplier_ppap_link": "supplier_ppap_links",
+    "special_characteristic": "special_characteristics",
 }
 
 

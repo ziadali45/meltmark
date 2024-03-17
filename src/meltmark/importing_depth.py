@@ -465,6 +465,26 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+CHARACTERISTIC_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "special_characteristics",
+        "special_characteristic",
+        (
+            _CODE,
+            ("part_number", "text"),
+            ("name", "text"),
+            ("class", "member", specs.CHARACTERISTIC_CLASSES, None),
+            ("control_method", "member", specs.CONTROL_METHODS, None),
+            ("reaction_plan", "member", specs.REACTION_PLANS, None),
+            ("specification", "text0"),
+            ("source", "text0"),
+            ("status", "member", specs.CHARACTERISTIC_STATUSES, "active"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 SUPPLIER_PPAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
         "supplier_ppap_links",
