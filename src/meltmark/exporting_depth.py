@@ -198,6 +198,16 @@ def line_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def characteristic_sections(store: Store) -> dict[str, Any]:
+    return {
+        "special_characteristics": store.rows(
+            "SELECT code, part_number, name, class, control_method, "
+            "reaction_plan, specification, source, status, actor, created_at "
+            "FROM special_characteristics ORDER BY code"
+        ),
+    }
+
+
 def supplier_ppap_sections(store: Store) -> dict[str, Any]:
     return {
         "supplier_ppap_links": store.rows(

@@ -13,6 +13,7 @@ from meltmark.exporting_commercial import (
 )
 from meltmark.exporting_depth import (
     agreement_sections,
+    characteristic_sections,
     crew_sections,
     line_sections,
     safety_rma_sections,
@@ -188,6 +189,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **uncertainty_sections(store),
         **line_sections(store),
         **supplier_ppap_sections(store),
+        **characteristic_sections(store),
     }
 
 
