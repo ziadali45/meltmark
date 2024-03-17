@@ -19,6 +19,7 @@ from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
 from meltmark.importing_depth import (
     AGREEMENT_SECTIONS,
+    CHARACTERISTIC_SECTIONS,
     CREW_SECTIONS,
     DEPTH_SECTIONS,
     LINE_SECTIONS,
@@ -365,6 +366,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *UNCERTAINTY_SECTIONS,
     *LINE_SECTIONS,
     *SUPPLIER_PPAP_SECTIONS,
+    *CHARACTERISTIC_SECTIONS,
 )
 
 
