@@ -6,49 +6,31 @@ import argparse
 from typing import Any
 
 from meltmark import characteristics, specs
-from meltmark.cli_common import (
-    EMPTY_DEFAULT,
-    REQUIRED,
-    Actions,
-    Command,
-    group_register,
-    ok,
-)
+from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import REQUIRED as _REQ
+from meltmark.cli_common import Actions, SubParsers, add_command, group_builder, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
-_COMMANDS: tuple[Command, ...] = (
-    (
-        "add",
-        "declare a special characteristic for a part",
-        ("--code", REQUIRED),
-        ("--part", REQUIRED),
-        ("--name", REQUIRED),
-        (
-            "--class",
-            {"required": True, "dest": "char_class", "choices": specs.CHARACTERISTIC_CLASSES},
-        ),
-        ("--control-method", {"required": True, "choices": specs.CONTROL_METHODS}),
-        ("--reaction-plan", {"required": True, "choices": specs.REACTION_PLANS}),
-        ("--specification", EMPTY_DEFAULT),
-        ("--source", EMPTY_DEFAULT),
-    ),
-    ("show", "show one special characteristic", "code"),
-    (
-        "list",
-        "list special characteristics",
-        ("--part", EMPTY_DEFAULT),
-        ("--class", {"dest": "char_class", "choices": specs.CHARACTERISTIC_CLASSES}),
-        ("--status", {"choices": specs.CHARACTERISTIC_STATUSES}),
-    ),
-    (
-        "set-status",
-        "activate or retire a characteristic",
-        "code",
-        ("status", {"choices": specs.CHARACTERISTIC_STATUSES}),
-    ),
-    ("report", "coverage by part and class; ordered parts without critical named"),
-)
+
+def _build(grp: SubParsers) -> None:
+    add_command(grp, "add", "declare a special characteristic for a part",
+                ("--code", _REQ), ("--part", _REQ), ("--name", _REQ),
+                ("--class", {"required": True, "dest": "char_class",
+                             "choices": specs.CHARACTERISTIC_CLASSES}),
+                ("--control-method",
+                 {"required": True, "choices": specs.CONTROL_METHODS}),
+                ("--reaction-plan",
+                 {"required": True, "choices": specs.REACTION_PLANS}),
+                ("--specification", _EMPTY), ("--source", _EMPTY))  # fmt: skip
+    add_command(grp, "show", "show one special characteristic", "code")
+    add_command(grp, "list", "list special characteristics", ("--part", _EMPTY),
+                ("--class", {"dest": "char_class",
+                             "choices": specs.CHARACTERISTIC_CLASSES}),
+                ("--status", {"choices": specs.CHARACTERISTIC_STATUSES}))  # fmt: skip
+    add_command(grp, "set-status", "activate or retire a characteristic", "code",
+                ("status", {"choices": specs.CHARACTERISTIC_STATUSES}))  # fmt: skip
+    add_command(grp, "report", "coverage by part and class")
 
 
 def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
@@ -83,10 +65,10 @@ _ACTIONS: Actions = {
     "report": _report,
 }
 
-register = group_register(
+register = group_builder(
     "characteristic",
     "special characteristics register",
     "characteristic_command",
-    _COMMANDS,
+    _build,
     _ACTIONS,
 )
