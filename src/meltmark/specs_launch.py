@@ -376,3 +376,19 @@ POWER_READING_KINDS = ("coil", "power_supply", "busbar", "cooling")
 # plans are checked against.
 CHARACTERISTIC_CLASSES = ("critical", "significant", "major", "minor")
 CHARACTERISTIC_STATUSES = ("active", "retired")
+
+# Customer-specific requirements: each customer's additions to the
+# quality system, where they are implemented, and when they were last
+# reviewed against the customer's current manual. An unimplemented
+# or overdue CSR is an audit finding in waiting.
+CSR_CATEGORIES = (
+    "quality_system",
+    "ppap",
+    "traceability",
+    "labelling",
+    "packaging",
+    "audit",
+    "notification",
+    "other",
+)
+CSR_STATUSES = ("identified", "implemented", "verified", "waived")
