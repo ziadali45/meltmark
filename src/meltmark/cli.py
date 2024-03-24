@@ -60,6 +60,7 @@ from meltmark import (
     cli_recall,
     cli_reference,
     cli_refractory,
+    cli_requirements,
     cli_rma,
     cli_safety,
     cli_sand,
@@ -154,6 +155,7 @@ _GROUPS = (
     cli_uncertainty,
     cli_lines,
     cli_characteristics,
+    cli_requirements,
     cli_audit,
 )
 _HANDLERS: dict[str, Handler] = {}
