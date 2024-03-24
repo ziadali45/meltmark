@@ -132,4 +132,22 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON special_characteristics (part_number, status);
         """,
     ),
+    (
+        65,
+        f"""
+        CREATE TABLE customer_requirements (
+            {_ID_CODE}
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            category TEXT NOT NULL,
+            requirement TEXT NOT NULL,
+            source_document TEXT NOT NULL DEFAULT '',
+            implementation TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'identified',
+            review_due_on TEXT,
+            last_reviewed_on TEXT,
+            {_ACTOR});
+        CREATE INDEX idx_customer_requirements_customer
+            ON customer_requirements (customer_id, status);
+        """,
+    ),
 )
