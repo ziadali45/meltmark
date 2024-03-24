@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (655)
+## Commands (660)
 
 | Command | Purpose |
 | --- | --- |
@@ -675,6 +675,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `characteristic list [--part] [--class] [--status]` | List special characteristics |
 | `characteristic set-status CODE STATUS` | Activate or retire a characteristic |
 | `characteristic report` | Coverage by part/class; ordered parts without critical; exit 1 if any |
+| `csr add --code --customer --category --requirement [--source-document] [--review-due-on]` | Record a customer-specific requirement |
+| `csr show CODE` | Show one requirement |
+| `csr list [--customer] [--status]` | List requirements |
+| `csr advance CODE STATUS [--implementation] [--reviewed-on]` | Implement, verify or waive |
+| `csr report [--as-of]` | Unimplemented and overdue CSRs; exit 1 if any |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
