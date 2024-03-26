@@ -198,6 +198,18 @@ def line_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def requirement_sections(store: Store) -> dict[str, Any]:
+    return {
+        "customer_requirements": store.rows(
+            "SELECT r.code, c.code AS customer_code, r.category, r.requirement, "
+            "r.source_document, r.implementation, r.status, r.review_due_on, "
+            "r.last_reviewed_on, r.actor, r.created_at "
+            "FROM customer_requirements r JOIN customers c ON c.id = r.customer_id "
+            "ORDER BY r.code"
+        ),
+    }
+
+
 def characteristic_sections(store: Store) -> dict[str, Any]:
     return {
         "special_characteristics": store.rows(
