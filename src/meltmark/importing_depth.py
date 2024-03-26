@@ -465,6 +465,26 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+REQUIREMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "customer_requirements",
+        "customer_requirement",
+        (
+            _CODE,
+            ("customer_id", "ref", "customer", "customer_code"),
+            ("category", "member", specs.CSR_CATEGORIES, None),
+            ("requirement", "text"),
+            ("source_document", "text0"),
+            ("implementation", "text0"),
+            ("status", "member", specs.CSR_STATUSES, "identified"),
+            ("review_due_on", "opt_text"),
+            ("last_reviewed_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 CHARACTERISTIC_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
         "special_characteristics",
