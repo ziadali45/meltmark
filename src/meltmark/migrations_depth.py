@@ -150,4 +150,30 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON customer_requirements (customer_id, status);
         """,
     ),
+    (
+        66,
+        f"""
+        CREATE TABLE first_article_inspections (
+            {_ID_CODE}
+            part_number TEXT NOT NULL,
+            tooling_id INTEGER REFERENCES tooling(id),
+            reason TEXT NOT NULL,
+            disposition TEXT NOT NULL DEFAULT 'open',
+            disposition_by TEXT NOT NULL DEFAULT '',
+            disposition_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE fai_dimensions (
+            {_ID_CODE}
+            fai_id INTEGER NOT NULL REFERENCES first_article_inspections(id),
+            characteristic_id INTEGER REFERENCES special_characteristics(id),
+            name TEXT NOT NULL,
+            nominal_um INTEGER NOT NULL,
+            tolerance_um INTEGER NOT NULL,
+            measured_um INTEGER,
+            {_ACTOR});
+        CREATE INDEX idx_fai_dimensions_fai
+            ON fai_dimensions (fai_id);
+        """,
+    ),
 )
