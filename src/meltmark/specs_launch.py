@@ -392,3 +392,10 @@ CSR_CATEGORIES = (
     "other",
 )
 CSR_STATUSES = ("identified", "implemented", "verified", "waived")
+
+# First-article inspection: a full dimensional layout of the first
+# casting off a new or changed pattern, judged dimension by
+# dimension in micrometres. Disposition needs every dimension
+# measured; a failed dimension blocks acceptance.
+FAI_REASONS = ("new_pattern", "pattern_change", "process_change", "periodic", "customer_request")
+FAI_DISPOSITIONS = ("open", "accepted", "rejected", "conditional")
