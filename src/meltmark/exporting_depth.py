@@ -198,6 +198,25 @@ def line_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def fai_sections(store: Store) -> dict[str, Any]:
+    return {
+        "first_article_inspections": store.rows(
+            "SELECT f.code, f.part_number, t.code AS tooling_code, f.reason, "
+            "f.disposition, f.disposition_by, f.disposition_on, f.notes, "
+            "f.actor, f.created_at FROM first_article_inspections f "
+            "LEFT JOIN tooling t ON t.id = f.tooling_id ORDER BY f.code"
+        ),
+        "fai_dimensions": store.rows(
+            "SELECT d.code, f.code AS fai_code, c.code AS characteristic_code, "
+            "d.name, d.nominal_um, d.tolerance_um, d.measured_um, "
+            "d.actor, d.created_at FROM fai_dimensions d "
+            "JOIN first_article_inspections f ON f.id = d.fai_id "
+            "LEFT JOIN special_characteristics c ON c.id = d.characteristic_id "
+            "ORDER BY d.code"
+        ),
+    }
+
+
 def requirement_sections(store: Store) -> dict[str, Any]:
     return {
         "customer_requirements": store.rows(
