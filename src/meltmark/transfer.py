@@ -22,6 +22,7 @@ from meltmark.importing_depth import (
     CHARACTERISTIC_SECTIONS,
     CREW_SECTIONS,
     DEPTH_SECTIONS,
+    FAI_SECTIONS,
     LINE_SECTIONS,
     REQUIREMENT_SECTIONS,
     RETURN_SECTIONS,
@@ -369,6 +370,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *SUPPLIER_PPAP_SECTIONS,
     *CHARACTERISTIC_SECTIONS,
     *REQUIREMENT_SECTIONS,
+    *FAI_SECTIONS,
 )
 
 
