@@ -207,6 +207,8 @@ TABLES = {
     "supplier_ppap_link": "supplier_ppap_links",
     "special_characteristic": "special_characteristics",
     "customer_requirement": "customer_requirements",
+    "first_article_inspection": "first_article_inspections",
+    "fai_dimension": "fai_dimensions",
 }
 
 
