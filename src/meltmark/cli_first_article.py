@@ -6,9 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import first_article, first_article_disposition, specs
-from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
-from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
+from meltmark.cli_common import EMPTY_DEFAULT, REQUIRED, Actions, Command, group_register, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -16,22 +14,22 @@ _COMMANDS: tuple[Command, ...] = (
     (
         "add",
         "open a first-article inspection",
-        ("--code", _REQ),
-        ("--part", _REQ),
+        ("--code", REQUIRED),
+        ("--part", REQUIRED),
         ("--reason", {"required": True, "choices": specs.FAI_REASONS}),
-        ("--tooling", _EMPTY),
-        ("--notes", _EMPTY),
+        ("--tooling", EMPTY_DEFAULT),
+        ("--notes", EMPTY_DEFAULT),
     ),
     ("show", "show an inspection with dimension verdicts", "code"),
     (
         "dimension-add",
         "declare a dimension (micrometres)",
         "code",
-        ("--dimension-code", _REQ),
-        ("--name", _REQ),
+        ("--dimension-code", REQUIRED),
+        ("--name", REQUIRED),
         ("--nominal-um", {"required": True, "type": int}),
         ("--tolerance-um", {"required": True, "type": int}),
-        ("--characteristic", _EMPTY),
+        ("--characteristic", EMPTY_DEFAULT),
     ),
     (
         "measure",
@@ -44,9 +42,9 @@ _COMMANDS: tuple[Command, ...] = (
         "accept, reject or conditionally accept",
         "code",
         ("disposition", {"choices": specs.FAI_DISPOSITIONS}),
-        ("--by", _REQ),
-        ("--on", _EMPTY),
-        ("--notes", _EMPTY),
+        ("--by", REQUIRED),
+        ("--on", EMPTY_DEFAULT),
+        ("--notes", EMPTY_DEFAULT),
     ),
     ("report", "open inspections and parts without accepted FAI"),
 )
