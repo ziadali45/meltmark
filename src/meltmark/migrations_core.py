@@ -317,4 +317,74 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        7,
+        f"""
+        CREATE TABLE material_lots (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            kind TEXT NOT NULL,
+            supplier TEXT NOT NULL,
+            grade TEXT NOT NULL DEFAULT '',
+            alloy_id INTEGER REFERENCES alloys(id),
+            received_g INTEGER NOT NULL,
+            remaining_g INTEGER NOT NULL,
+            cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
+            reorder_g INTEGER NOT NULL DEFAULT 0,
+            received_at TEXT NOT NULL,
+            {CREATED}
+        );
+        CREATE TABLE material_chemistry (
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            element TEXT NOT NULL,
+            bp INTEGER NOT NULL,
+            PRIMARY KEY (lot_id, element)
+        );
+        CREATE TABLE material_consumptions (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            mass_g INTEGER NOT NULL,
+            mode TEXT NOT NULL,
+            {CREATED}
+        );
+        CREATE TABLE material_adjustments (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            delta_g INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            {CREATED}
+        );
+        ALTER TABLE charge_lines ADD COLUMN material_lot_id INTEGER
+            REFERENCES material_lots(id);
+        """,
+    ),
+    (
+        8,
+        f"""
+        CREATE TABLE meter_readings (
+            id INTEGER PRIMARY KEY,
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            reading_milli_kwh INTEGER NOT NULL,
+            recorded_at TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            {CREATED}
+        );
+        CREATE TABLE energy_entries (
+            id INTEGER PRIMARY KEY,
+            source_kind TEXT NOT NULL,
+            heat_id INTEGER REFERENCES heats(id),
+            cycle_id INTEGER REFERENCES treatment_cycles(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            milli_kwh INTEGER NOT NULL,
+            price_cents_per_kwh INTEGER NOT NULL DEFAULT 0,
+            recorded_at TEXT NOT NULL,
+            {CREATED},
+            CHECK ((heat_id IS NULL) != (cycle_id IS NULL))
+        );
+        """,
+    ),
 )
