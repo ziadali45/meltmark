@@ -387,4 +387,96 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        9,
+        f"""
+        CREATE TABLE maintenance_plans (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            title TEXT NOT NULL,
+            interval_days INTEGER,
+            interval_heats INTEGER,
+            lining_threshold INTEGER,
+            baseline_heats INTEGER NOT NULL DEFAULT 0,
+            last_done_at TEXT,
+            next_due_at TEXT,
+            status TEXT NOT NULL DEFAULT 'active',
+            {CREATED}
+        );
+        CREATE TABLE work_orders (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            plan_id INTEGER REFERENCES maintenance_plans(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            title TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            due_at TEXT,
+            started_at TEXT,
+            completed_at TEXT,
+            downtime_minutes INTEGER,
+            notes TEXT NOT NULL DEFAULT '',
+            {CREATED}
+        );
+        CREATE TABLE relining_records (
+            id INTEGER PRIMARY KEY,
+            work_order_id INTEGER NOT NULL UNIQUE REFERENCES work_orders(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            previous_heats INTEGER NOT NULL,
+            lining_limit INTEGER,
+            completed_at TEXT NOT NULL,
+            actor TEXT NOT NULL
+        );
+        """,
+    ),
+    (
+        10,
+        f"""
+        CREATE TABLE rate_cards (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            name TEXT NOT NULL,
+            material_cents_per_kg INTEGER NOT NULL,
+            energy_milli_kwh_per_kg INTEGER NOT NULL,
+            energy_cents_per_kwh INTEGER NOT NULL,
+            labour_minutes_per_unit INTEGER NOT NULL,
+            labour_cents_per_minute INTEGER NOT NULL,
+            overhead_bp INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            {CREATED}
+        );
+        CREATE TABLE quotations (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            rate_card_id INTEGER REFERENCES rate_cards(id),
+            status TEXT NOT NULL DEFAULT 'draft',
+            valid_until TEXT NOT NULL,
+            lead_time_days INTEGER NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            decided_at TEXT,
+            {CREATED}
+        );
+        CREATE TABLE quote_lines (
+            id INTEGER PRIMARY KEY,
+            quote_id INTEGER NOT NULL REFERENCES quotations(id),
+            line_no INTEGER NOT NULL,
+            part_number TEXT NOT NULL,
+            revision TEXT NOT NULL DEFAULT 'A',
+            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            tooling_id INTEGER REFERENCES tooling(id),
+            quantity INTEGER NOT NULL,
+            casting_weight_g INTEGER NOT NULL,
+            unit_price_cents INTEGER NOT NULL,
+            tooling_charge_cents INTEGER NOT NULL DEFAULT 0,
+            lead_time_days INTEGER,
+            order_id INTEGER REFERENCES orders(id),
+            UNIQUE (quote_id, line_no)
+        );
+        """,
+    ),
 )
