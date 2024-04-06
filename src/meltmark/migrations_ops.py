@@ -82,4 +82,92 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        13,
+        f"""
+        CREATE TABLE invoices (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            shipment_id INTEGER NOT NULL REFERENCES shipments(id),
+            status TEXT NOT NULL DEFAULT 'draft',
+            tax_bp INTEGER NOT NULL DEFAULT 0,
+            subtotal_cents INTEGER NOT NULL,
+            tax_cents INTEGER NOT NULL,
+            total_cents INTEGER NOT NULL,
+            issued_at TEXT,
+            due_date TEXT,
+            {CREATED}
+        );
+        CREATE TABLE invoice_lines (
+            id INTEGER PRIMARY KEY,
+            invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+            shipment_line_id INTEGER NOT NULL REFERENCES shipment_lines(id),
+            quantity INTEGER NOT NULL,
+            unit_price_cents INTEGER NOT NULL,
+            amount_cents INTEGER NOT NULL,
+            tax_cents INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE credit_notes (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            invoice_id INTEGER REFERENCES invoices(id),
+            ncr_id INTEGER REFERENCES nonconformances(id),
+            return_ref TEXT NOT NULL DEFAULT '',
+            amount_cents INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'issued',
+            {CREATED}
+        );
+        CREATE TABLE payments (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            amount_cents INTEGER NOT NULL,
+            method TEXT NOT NULL DEFAULT 'bank_transfer',
+            reference TEXT NOT NULL DEFAULT '',
+            received_at TEXT NOT NULL,
+            {CREATED}
+        );
+        CREATE TABLE payment_allocations (
+            id INTEGER PRIMARY KEY,
+            payment_id INTEGER NOT NULL REFERENCES payments(id),
+            invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+            amount_cents INTEGER NOT NULL,
+            UNIQUE (payment_id, invoice_id)
+        );
+        """,
+    ),
+    (
+        14,
+        f"""
+        CREATE TABLE schedule_entries (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            kind TEXT NOT NULL,
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            heat_id INTEGER REFERENCES heats(id),
+            cycle_id INTEGER REFERENCES treatment_cycles(id),
+            work_order_id INTEGER REFERENCES work_orders(id),
+            title TEXT NOT NULL DEFAULT '',
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'planned',
+            {CREATED}
+        );
+        CREATE TABLE schedule_changes (
+            id INTEGER PRIMARY KEY,
+            entry_id INTEGER NOT NULL REFERENCES schedule_entries(id),
+            old_starts_at TEXT NOT NULL,
+            old_ends_at TEXT NOT NULL,
+            new_starts_at TEXT NOT NULL,
+            new_ends_at TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            {CREATED}
+        );
+        """,
+    ),
 )
