@@ -260,4 +260,85 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         """,
     ),
+    (
+        18,
+        f"""
+        CREATE TABLE employees (
+            {ID_CODE}
+            name TEXT NOT NULL, role TEXT NOT NULL,
+            rate_cents_per_minute INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active', hired_on TEXT,
+            {CREATED}
+        );
+        CREATE TABLE employee_skills (
+            id INTEGER PRIMARY KEY,
+            employee_id INTEGER NOT NULL REFERENCES employees(id),
+            skill TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 1,
+            certified_until TEXT, UNIQUE (employee_id, skill)
+        );
+        CREATE TABLE shifts (
+            {ID_CODE}
+            name TEXT NOT NULL, start_minute INTEGER NOT NULL,
+            end_minute INTEGER NOT NULL, {CREATED}
+        );
+        CREATE TABLE shift_rosters (
+            {ID_CODE}
+            employee_id INTEGER NOT NULL REFERENCES employees(id),
+            shift_id INTEGER NOT NULL REFERENCES shifts(id),
+            work_date TEXT NOT NULL,
+            UNIQUE (employee_id, shift_id, work_date)
+        );
+        CREATE TABLE labour_bookings (
+            {ID_CODE}
+            employee_id INTEGER NOT NULL REFERENCES employees(id),
+            target_kind TEXT NOT NULL,
+            heat_id INTEGER REFERENCES heats(id),
+            order_id INTEGER REFERENCES orders(id),
+            work_order_id INTEGER REFERENCES work_orders(id),
+            lot_id INTEGER REFERENCES lots(id), step TEXT NOT NULL DEFAULT '',
+            work_date TEXT NOT NULL, minutes INTEGER NOT NULL,
+            regular_minutes INTEGER NOT NULL, overtime_minutes INTEGER NOT NULL,
+            rate_cents_per_minute INTEGER NOT NULL,
+            cost_milli_cents INTEGER NOT NULL,
+            {ACTOR_CREATED}
+        );
+        """,
+    ),
+    (
+        19,
+        f"""
+        CREATE TABLE incidents (
+            {ID_CODE}
+            kind TEXT NOT NULL, severity TEXT NOT NULL,
+            occurred_at TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL, employee_code TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open',
+            corrective_action TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL, closed_at TEXT, {CREATED}
+        );
+        CREATE TABLE permits (
+            {ID_CODE}
+            name TEXT NOT NULL, kind TEXT NOT NULL,
+            issuer TEXT NOT NULL DEFAULT '',
+            valid_from TEXT NOT NULL, expires_on TEXT NOT NULL,
+            asset_kind TEXT NOT NULL DEFAULT '', asset_code TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'active', {CREATED}
+        );
+        CREATE TABLE emissions_readings (
+            {ID_CODE}
+            permit_id INTEGER REFERENCES permits(id),
+            pollutant TEXT NOT NULL, measured_milli INTEGER NOT NULL,
+            limit_milli INTEGER NOT NULL, unit TEXT NOT NULL DEFAULT 'mg/m3',
+            verdict TEXT NOT NULL, taken_at TEXT NOT NULL,
+            {ACTOR_CREATED}
+        );
+        CREATE TABLE equipment_inspections (
+            {ID_CODE}
+            equipment_kind TEXT NOT NULL, equipment_code TEXT NOT NULL,
+            due_on TEXT NOT NULL, inspected_on TEXT,
+            result TEXT, inspector TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '', {CREATED}
+        );
+        """,
+    ),
 )
