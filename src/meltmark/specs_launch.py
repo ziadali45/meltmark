@@ -399,3 +399,20 @@ CSR_STATUSES = ("identified", "implemented", "verified", "waived")
 # measured; a failed dimension blocks acceptance.
 FAI_REASONS = ("new_pattern", "pattern_change", "process_change", "periodic", "customer_request")
 FAI_DISPOSITIONS = ("open", "accepted", "rejected", "conditional")
+
+# 8D problem solving: eight disciplines from team formation to
+# congratulating the team, each owned and dated. A report cannot
+# close with a discipline incomplete; D3 containment and D5
+# corrective action are the steps customers audit hardest.
+EIGHT_D_DISCIPLINES = (
+    "d1_team",
+    "d2_problem",
+    "d3_containment",
+    "d4_root_cause",
+    "d5_corrective_action",
+    "d6_validation",
+    "d7_prevention",
+    "d8_closure",
+)
+EIGHT_D_STATUSES = ("open", "in_progress", "closed")
+DISCIPLINE_STATUSES = ("pending", "complete")
