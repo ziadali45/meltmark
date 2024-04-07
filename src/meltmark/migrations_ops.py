@@ -2,7 +2,7 @@
 shipments and billing. Append-only; SQL text is byte-identical to
 the shipped migrations it was split from."""
 
-from meltmark.migrations_core import CODE, CREATED
+from meltmark.migrations_core import ACTOR_CREATED, CODE, CREATED, ID_CODE
 
 OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
@@ -167,6 +167,96 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             reason TEXT NOT NULL,
             actor TEXT NOT NULL,
             {CREATED}
+        );
+        """,
+    ),
+    (
+        15,
+        f"""
+        CREATE TABLE scrap_events (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            quantity INTEGER NOT NULL,
+            reason_code TEXT NOT NULL,
+            step TEXT NOT NULL DEFAULT '',
+            actor TEXT NOT NULL,
+            {CREATED}
+        );
+        """,
+    ),
+    (
+        16,
+        f"""
+        CREATE TABLE sand_batches (
+            {ID_CODE}
+            name TEXT NOT NULL, kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            stock_g INTEGER NOT NULL DEFAULT 0,
+            cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
+            moisture_min_bp INTEGER NOT NULL, moisture_max_bp INTEGER NOT NULL,
+            permeability_min INTEGER NOT NULL, permeability_max INTEGER NOT NULL,
+            green_strength_min_dkpa INTEGER NOT NULL,
+            green_strength_max_dkpa INTEGER NOT NULL,
+            clay_min_bp INTEGER NOT NULL, clay_max_bp INTEGER NOT NULL,
+            {CREATED}
+        );
+        CREATE TABLE sand_tests (
+            {ID_CODE}
+            batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
+            moisture_bp INTEGER NOT NULL, permeability INTEGER NOT NULL,
+            green_strength_dkpa INTEGER NOT NULL, clay_bp INTEGER NOT NULL,
+            verdict TEXT NOT NULL, tested_at TEXT NOT NULL,
+            actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            {CREATED}
+        );
+        CREATE TABLE sand_events (
+            {ID_CODE}
+            batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
+            kind TEXT NOT NULL, mass_g INTEGER NOT NULL,
+            mold_id INTEGER REFERENCES molds(id),
+            actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            {CREATED}
+        );
+        CREATE TABLE mold_sand_consumption (
+            id INTEGER PRIMARY KEY,
+            mold_id INTEGER NOT NULL UNIQUE REFERENCES molds(id),
+            batch_id INTEGER NOT NULL REFERENCES sand_batches(id),
+            mass_g INTEGER NOT NULL, cost_milli_cents INTEGER NOT NULL,
+            test_code TEXT NOT NULL DEFAULT '',
+            {ACTOR_CREATED}
+        );
+        """,
+    ),
+    (
+        17,
+        f"""
+        CREATE TABLE spectrometer_readings (
+            {ID_CODE}
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            sample_kind TEXT NOT NULL, taken_at TEXT NOT NULL,
+            actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            {CREATED}
+        );
+        CREATE TABLE reading_elements (
+            id INTEGER PRIMARY KEY,
+            reading_id INTEGER NOT NULL REFERENCES spectrometer_readings(id),
+            element TEXT NOT NULL, ppm INTEGER NOT NULL,
+            UNIQUE (reading_id, element)
+        );
+        CREATE TABLE heat_decisions (
+            {ID_CODE}
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            reading_id INTEGER REFERENCES spectrometer_readings(id),
+            decision TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+            {ACTOR_CREATED}
+        );
+        CREATE TABLE correction_additions (
+            {ID_CODE}
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            element TEXT NOT NULL, grams INTEGER NOT NULL,
+            grade_bp INTEGER NOT NULL, recovery_bp INTEGER NOT NULL,
+            predicted_ppm INTEGER NOT NULL,
+            {ACTOR_CREATED}
         );
         """,
     ),
