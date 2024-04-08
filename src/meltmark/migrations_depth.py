@@ -176,4 +176,32 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON fai_dimensions (fai_id);
         """,
     ),
+    (
+        67,
+        f"""
+        CREATE TABLE eight_d_reports (
+            {_ID_CODE}
+            title TEXT NOT NULL,
+            customer_code TEXT NOT NULL DEFAULT '',
+            part_number TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open',
+            opened_on TEXT NOT NULL,
+            due_on TEXT,
+            closed_on TEXT,
+            {_ACTOR});
+        CREATE TABLE eight_d_disciplines (
+            {_ID_CODE}
+            report_id INTEGER NOT NULL REFERENCES eight_d_reports(id),
+            discipline TEXT NOT NULL,
+            owner TEXT NOT NULL DEFAULT '',
+            due_on TEXT,
+            status TEXT NOT NULL DEFAULT 'pending',
+            evidence TEXT NOT NULL DEFAULT '',
+            completed_on TEXT,
+            {_ACTOR},
+            UNIQUE (report_id, discipline));
+        CREATE INDEX idx_eight_d_disciplines_report
+            ON eight_d_disciplines (report_id, status);
+        """,
+    ),
 )
