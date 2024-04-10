@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (666)
+## Commands (672)
 
 | Command | Purpose |
 | --- | --- |
@@ -686,6 +686,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `fai measure CODE --measured-um` | Record a measured dimension |
 | `fai dispose CODE DISPOSITION --by [--on] [--notes]` | Accept, reject or conditionally accept |
 | `fai report` | Open inspections; ordered parts without accepted FAI; exit 1 if any |
+| `eight-d open --code --title [--customer] [--part] [--opened-on] [--due-on]` | Open an 8D report |
+| `eight-d show CODE` | Show a report with disciplines |
+| `eight-d assign CODE DISCIPLINE --owner [--due-on]` | Assign a discipline owner |
+| `eight-d complete CODE DISCIPLINE --evidence [--completed-on]` | Complete a discipline |
+| `eight-d close CODE [--closed-on]` | Close when every discipline is complete |
+| `eight-d report [--as-of]` | Open reports, ageing, overdue disciplines; exit 1 if any |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
