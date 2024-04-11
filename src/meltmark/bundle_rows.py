@@ -209,6 +209,8 @@ TABLES = {
     "customer_requirement": "customer_requirements",
     "first_article_inspection": "first_article_inspections",
     "fai_dimension": "fai_dimensions",
+    "eight_d_report": "eight_d_reports",
+    "eight_d_discipline": "eight_d_disciplines",
 }
 
 
