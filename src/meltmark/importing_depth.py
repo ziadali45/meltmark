@@ -465,6 +465,40 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+EIGHT_D_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "eight_d_reports",
+        "eight_d_report",
+        (
+            _CODE,
+            ("title", "text"),
+            ("customer_code", "text0"),
+            ("part_number", "text0"),
+            ("status", "member", specs.EIGHT_D_STATUSES, "open"),
+            ("opened_on", "text"),
+            ("due_on", "opt_text"),
+            ("closed_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "eight_d_disciplines",
+        "eight_d_discipline",
+        (
+            _CODE,
+            ("report_id", "ref", "eight_d_report", "report_code"),
+            ("discipline", "member", specs.EIGHT_D_DISCIPLINES, None),
+            ("owner", "text0"),
+            ("due_on", "opt_text"),
+            ("status", "member", specs.DISCIPLINE_STATUSES, "pending"),
+            ("evidence", "text0"),
+            ("completed_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 FAI_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
         "first_article_inspections",
