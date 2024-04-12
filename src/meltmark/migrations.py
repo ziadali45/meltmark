@@ -28,30 +28,6 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     *CORE_MIGRATIONS,
     *OPS_MIGRATIONS,
     (
-        20,
-        f"""
-        CREATE TABLE customer_returns (
-            {_ID_CODE}
-            customer_id INTEGER NOT NULL REFERENCES customers(id),
-            shipment_id INTEGER NOT NULL REFERENCES shipments(id),
-            invoice_id INTEGER REFERENCES invoices(id),
-            status TEXT NOT NULL DEFAULT 'authorised',
-            reason_code TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
-            received_at TEXT, {_ACTOR_CREATED}
-        );
-        CREATE TABLE return_lines (
-            id INTEGER PRIMARY KEY,
-            return_id INTEGER NOT NULL REFERENCES customer_returns(id),
-            shipment_line_id INTEGER NOT NULL REFERENCES shipment_lines(id),
-            quantity INTEGER NOT NULL, received_quantity INTEGER,
-            disposition TEXT NOT NULL DEFAULT 'pending',
-            credit_note_id INTEGER REFERENCES credit_notes(id),
-            notes TEXT NOT NULL DEFAULT '',
-            UNIQUE (return_id, shipment_line_id)
-        );
-        """,
-    ),
-    (
         21,
         """
         CREATE INDEX idx_orders_customer ON orders (customer_id, status);
