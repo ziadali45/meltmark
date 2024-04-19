@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (672)
+## Commands (677)
 
 | Command | Purpose |
 | --- | --- |
@@ -692,6 +692,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `eight-d complete CODE DISCIPLINE --evidence [--completed-on]` | Complete a discipline |
 | `eight-d close CODE [--closed-on]` | Close when every discipline is complete |
 | `eight-d report [--as-of]` | Open reports, ageing, overdue disciplines; exit 1 if any |
+| `claim add --code --supplier --category --description --claimed-cents [--opened-on] [--reference]` | Draft a cost-recovery claim |
+| `claim show CODE` | Show one claim |
+| `claim list [--supplier] [--status]` | List claims |
+| `claim advance CODE STATUS [--recovered-cents] [--on]` | Submit, accept, reject or settle |
+| `claim report [--as-of]` | Outstanding claims and recovery rate; exit 1 if outstanding |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
