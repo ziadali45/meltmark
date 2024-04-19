@@ -204,4 +204,24 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON eight_d_disciplines (report_id, status);
         """,
     ),
+    (
+        68,
+        f"""
+        CREATE TABLE supplier_claims (
+            {_ID_CODE}
+            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            category TEXT NOT NULL,
+            description TEXT NOT NULL,
+            claimed_cents INTEGER NOT NULL,
+            recovered_cents INTEGER,
+            status TEXT NOT NULL DEFAULT 'draft',
+            opened_on TEXT NOT NULL,
+            submitted_on TEXT,
+            settled_on TEXT,
+            reference TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_supplier_claims_supplier
+            ON supplier_claims (supplier_id, status);
+        """,
+    ),
 )
