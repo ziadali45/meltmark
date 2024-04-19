@@ -416,3 +416,10 @@ EIGHT_D_DISCIPLINES = (
 )
 EIGHT_D_STATUSES = ("open", "in_progress", "closed")
 DISCIPLINE_STATUSES = ("pending", "complete")
+
+# Supplier cost recovery: sorting, rework, scrap and line-stop
+# costs caused by nonconforming supply, claimed back with evidence.
+# A claim moves draft -> submitted -> accepted/rejected -> settled;
+# settlement records what was actually recovered, not what was asked.
+CLAIM_CATEGORIES = ("sorting", "rework", "scrap", "line_stop", "freight", "other")
+CLAIM_STATUSES = ("draft", "submitted", "accepted", "rejected", "settled")
