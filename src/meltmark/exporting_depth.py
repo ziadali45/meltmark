@@ -198,6 +198,18 @@ def line_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def claim_sections(store: Store) -> dict[str, Any]:
+    return {
+        "supplier_claims": store.rows(
+            "SELECT c.code, s.code AS supplier_code, c.category, c.description, "
+            "c.claimed_cents, c.recovered_cents, c.status, c.opened_on, "
+            "c.submitted_on, c.settled_on, c.reference, c.actor, c.created_at "
+            "FROM supplier_claims c JOIN suppliers s ON s.id = c.supplier_id "
+            "ORDER BY c.code"
+        ),
+    }
+
+
 def eight_d_sections(store: Store) -> dict[str, Any]:
     return {
         "eight_d_reports": store.rows(
