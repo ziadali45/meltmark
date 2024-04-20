@@ -14,6 +14,7 @@ from meltmark.exporting_commercial import (
 from meltmark.exporting_depth import (
     agreement_sections,
     characteristic_sections,
+    claim_sections,
     crew_sections,
     eight_d_sections,
     fai_sections,
@@ -196,6 +197,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **requirement_sections(store),
         **fai_sections(store),
         **eight_d_sections(store),
+        **claim_sections(store),
     }
 
 
