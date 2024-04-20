@@ -465,6 +465,28 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+CLAIM_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "supplier_claims",
+        "supplier_claim",
+        (
+            _CODE,
+            ("supplier_id", "ref", "supplier", "supplier_code"),
+            ("category", "member", specs.CLAIM_CATEGORIES, None),
+            ("description", "text"),
+            ("claimed_cents", "int"),
+            ("recovered_cents", "opt_int"),
+            ("status", "member", specs.CLAIM_STATUSES, "draft"),
+            ("opened_on", "text"),
+            ("submitted_on", "opt_text"),
+            ("settled_on", "opt_text"),
+            ("reference", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 EIGHT_D_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
         "eight_d_reports",
