@@ -224,4 +224,25 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON supplier_claims (supplier_id, status);
         """,
     ),
+    (
+        69,
+        f"""
+        CREATE TABLE deviation_requests (
+            {_ID_CODE}
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            part_number TEXT NOT NULL,
+            description TEXT NOT NULL,
+            reason TEXT NOT NULL DEFAULT '',
+            quantity_limit INTEGER NOT NULL,
+            quantity_used INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'requested',
+            requested_on TEXT NOT NULL,
+            decided_on TEXT,
+            decided_by TEXT NOT NULL DEFAULT '',
+            expires_on TEXT,
+            {_ACTOR});
+        CREATE INDEX idx_deviation_requests_customer
+            ON deviation_requests (customer_id, status);
+        """,
+    ),
 )
