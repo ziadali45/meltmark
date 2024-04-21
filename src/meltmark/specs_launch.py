@@ -423,3 +423,9 @@ DISCIPLINE_STATUSES = ("pending", "complete")
 # settlement records what was actually recovered, not what was asked.
 CLAIM_CATEGORIES = ("sorting", "rework", "scrap", "line_stop", "freight", "other")
 CLAIM_STATUSES = ("draft", "submitted", "accepted", "rejected", "settled")
+
+# Deviation requests: permission to ship product that does not fully
+# meet specification, for a bounded quantity and period, with the
+# customer's written decision. An expired deviation still being used
+# is an escape, so expiry is reported, not assumed.
+DEVIATION_STATUSES = ("requested", "approved", "rejected", "expired", "closed")
