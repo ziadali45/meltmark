@@ -28,6 +28,7 @@ from meltmark import (
     cli_costs,
     cli_counts,
     cli_crew,
+    cli_deviations,
     cli_documents,
     cli_eight_d,
     cli_energy,
@@ -162,6 +163,7 @@ _GROUPS = (
     cli_first_article,
     cli_eight_d,
     cli_claims,
+    cli_deviations,
     cli_audit,
 )
 _HANDLERS: dict[str, Handler] = {}
