@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (677)
+## Commands (682)
 
 | Command | Purpose |
 | --- | --- |
@@ -697,6 +697,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `claim list [--supplier] [--status]` | List claims |
 | `claim advance CODE STATUS [--recovered-cents] [--on]` | Submit, accept, reject or settle |
 | `claim report [--as-of]` | Outstanding claims and recovery rate; exit 1 if outstanding |
+| `deviation add --code --customer --part --description --quantity-limit [--reason] [--requested-on]` | Request a deviation |
+| `deviation show CODE` | Show one deviation with quantity remaining |
+| `deviation decide CODE DECISION --by [--expires-on] [--decided-on]` | Approve or reject |
+| `deviation use CODE --quantity [--on]` | Consume approved deviation quantity |
+| `deviation report [--as-of]` | Ageing, expiring and expired deviations; exit 1 if flagged |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
