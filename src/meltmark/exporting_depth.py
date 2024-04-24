@@ -198,6 +198,18 @@ def line_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def deviation_sections(store: Store) -> dict[str, Any]:
+    return {
+        "deviation_requests": store.rows(
+            "SELECT d.code, c.code AS customer_code, d.part_number, "
+            "d.description, d.reason, d.quantity_limit, d.quantity_used, "
+            "d.status, d.requested_on, d.decided_on, d.decided_by, "
+            "d.expires_on, d.actor, d.created_at FROM deviation_requests d "
+            "JOIN customers c ON c.id = d.customer_id ORDER BY d.code"
+        ),
+    }
+
+
 def claim_sections(store: Store) -> dict[str, Any]:
     return {
         "supplier_claims": store.rows(
