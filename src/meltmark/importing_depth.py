@@ -465,6 +465,29 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+DEVIATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "deviation_requests",
+        "deviation_request",
+        (
+            _CODE,
+            ("customer_id", "ref", "customer", "customer_code"),
+            ("part_number", "text"),
+            ("description", "text"),
+            ("reason", "text0"),
+            ("quantity_limit", "int"),
+            ("quantity_used", "int"),
+            ("status", "member", specs.DEVIATION_STATUSES, "requested"),
+            ("requested_on", "text"),
+            ("decided_on", "opt_text"),
+            ("decided_by", "text0"),
+            ("expires_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 CLAIM_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
         "supplier_claims",
