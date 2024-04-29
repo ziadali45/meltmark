@@ -9,17 +9,9 @@ and requested ones ageing without a customer decision.
 
 from typing import Any
 
-from meltmark import customers
+from meltmark import customers, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store, utc_now
-from meltmark.units import (
-    as_of_date,
-    clean_code,
-    clean_text,
-    date_or_today,
-    parse_date,
-    require_positive,
-)
 
 
 def create_deviation(
@@ -33,8 +25,8 @@ def create_deviation(
     reason: str = "",
     requested_on: str | None = None,
 ) -> dict[str, Any]:
-    code = clean_code(code, "deviation code")
-    require_positive(quantity_limit, "quantity limit")
+    code = units.clean_code(code, "deviation code")
+    units.require_positive(quantity_limit, "quantity limit")
     with store.audited(actor, "create", "deviation_request", code) as entry:
         customer = customers.get_customer(store, customer_code)
         entry.detail = f"{customer['code']} {part_number.strip()} x{quantity_limit}"
@@ -45,11 +37,11 @@ def create_deviation(
             (
                 code,
                 customer["id"],
-                clean_text(part_number, "part number"),
-                clean_text(description, "description"),
+                units.clean_text(part_number, "part number"),
+                units.clean_text(description, "description"),
                 reason.strip(),
                 quantity_limit,
-                date_or_today(requested_on, "requested on"),
+                units.date_or_today(requested_on, "requested on"),
                 entry.actor,
                 utc_now(),
             ),
@@ -82,7 +74,7 @@ def decide_deviation(
 ) -> dict[str, Any]:
     if decision not in ("approved", "rejected"):
         raise ValidationError("decision must be approved or rejected")
-    expiry = parse_date(expires_on, "expires on").isoformat() if expires_on else None
+    expiry = units.parse_date(expires_on, "expires on").isoformat() if expires_on else None
     if decision == "approved" and not expiry:
         raise ValidationError("an approved deviation needs an expiry date")
     with store.audited(actor, "decide", "deviation_request", code) as entry:
@@ -96,8 +88,8 @@ def decide_deviation(
             "decided_on = ?, expires_on = ? WHERE id = ?",
             (
                 decision,
-                clean_text(decided_by, "decided by"),
-                date_or_today(decided_on, "decided on"),
+                units.clean_text(decided_by, "decided by"),
+                units.date_or_today(decided_on, "decided on"),
                 expiry,
                 deviation["id"],
             ),
@@ -109,8 +101,8 @@ def use_deviation(
     store: Store, actor: str | None, code: str, quantity: int, on: str | None = None
 ) -> dict[str, Any]:
     """Consume approved deviation quantity for a shipment."""
-    require_positive(quantity, "quantity")
-    day = as_of_date(on)
+    units.require_positive(quantity, "quantity")
+    day = units.as_of_date(on)
     with store.audited(actor, "use", "deviation_request", code) as entry:
         deviation = get_deviation(store, code)
         entry.code = deviation["code"]
@@ -119,7 +111,7 @@ def use_deviation(
             raise ConflictError(
                 f"deviation {deviation['code']} is {deviation['status']}, not approved"
             )
-        if deviation["expires_on"] and parse_date(deviation["expires_on"], "expires") < day:
+        if deviation["expires_on"] and units.parse_date(deviation["expires_on"], "expires") < day:
             raise ConflictError(f"deviation {deviation['code']} expired {deviation['expires_on']}")
         if quantity > int(deviation["quantity_remaining"]):
             raise ValidationError(
