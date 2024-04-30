@@ -8,6 +8,7 @@ from typing import Any
 from meltmark import (
     pattern_dimensions,
     pattern_shop,
+    pattern_yield,
     specs,
     tooling_costs,
     tooling_forecast,
@@ -76,6 +77,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(psub, "repair-burden", "repair spend against purchase price")
     add_command(psub, "fleet-costs", "fleet cost per casting and replacement shortlist")
     add_command(psub, "repair-by-kind", "repair spend concentrated by tool kind")
+    add_command(psub, "yield", "piece and metal yield by pattern", "--since", "--until")
     return {"pattern": _pattern}
 
 
@@ -148,6 +150,8 @@ def _pattern_dimensions_usage(
         return fleet, 1 if fleet["replacement_candidates"] else 0
     if command == "repair-by-kind":
         return ok(tooling_costs.repair_burden_by_kind(store))
+    if command == "yield":
+        return ok(pattern_yield.pattern_yield(store, args.since, args.until))
     return None
 
 
