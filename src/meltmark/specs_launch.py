@@ -429,3 +429,9 @@ CLAIM_STATUSES = ("draft", "submitted", "accepted", "rejected", "settled")
 # customer's written decision. An expired deviation still being used
 # is an escape, so expiry is reported, not assumed.
 DEVIATION_STATUSES = ("requested", "approved", "rejected", "expired", "closed")
+
+# Sampling severity switching (ISO 2859 style): two rejections in
+# five lots tightens inspection, sustained acceptance relaxes it.
+# The state is per inspection plan and changes only on recorded
+# lot outcomes, never by editing the severity directly.
+SWITCHING_SEVERITIES = ("normal", "tightened", "reduced")
