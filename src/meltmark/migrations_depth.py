@@ -245,4 +245,26 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON deviation_requests (customer_id, status);
         """,
     ),
+    (
+        70,
+        f"""
+        CREATE TABLE inspection_switching (
+            plan_id INTEGER PRIMARY KEY REFERENCES inspection_plans(id),
+            severity TEXT NOT NULL DEFAULT 'normal',
+            consecutive_accepts INTEGER NOT NULL DEFAULT 0,
+            recent_outcomes TEXT NOT NULL DEFAULT '',
+            updated_on TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE switching_outcomes (
+            {_ID_CODE}
+            plan_id INTEGER NOT NULL REFERENCES inspection_plans(id),
+            outcome TEXT NOT NULL,
+            severity_before TEXT NOT NULL,
+            severity_after TEXT NOT NULL,
+            recorded_on TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_switching_outcomes_plan
+            ON switching_outcomes (plan_id, recorded_on);
+        """,
+    ),
 )
