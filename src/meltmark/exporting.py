@@ -60,6 +60,7 @@ from meltmark.exporting_quality import (
     ppap_sections,
     recall_sections,
     supplier_quality_sections,
+    switching_sections,
     training_sections,
     warehouse_sections,
 )
@@ -200,6 +201,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **eight_d_sections(store),
         **claim_sections(store),
         **deviation_sections(store),
+        **switching_sections(store),
     }
 
 

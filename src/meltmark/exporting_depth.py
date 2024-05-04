@@ -198,6 +198,23 @@ def line_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def switching_sections(store: Store) -> dict[str, Any]:
+    return {
+        "inspection_switching": store.rows(
+            "SELECT p.code AS plan_code, s.severity, "
+            "s.consecutive_accepts, s.recent_outcomes, s.updated_on, "
+            "s.actor, s.created_at FROM inspection_switching s "
+            "JOIN inspection_plans p ON p.id = s.plan_id ORDER BY p.code"
+        ),
+        "switching_outcomes": store.rows(
+            "SELECT o.code, p.code AS plan_code, o.outcome, "
+            "o.severity_before, o.severity_after, o.recorded_on, "
+            "o.actor, o.created_at FROM switching_outcomes o "
+            "JOIN inspection_plans p ON p.id = o.plan_id ORDER BY o.code"
+        ),
+    }
+
+
 def deviation_sections(store: Store) -> dict[str, Any]:
     return {
         "deviation_requests": store.rows(
