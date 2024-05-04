@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (683)
+## Commands (686)
 
 | Command | Purpose |
 | --- | --- |
@@ -703,6 +703,9 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `deviation decide CODE DECISION --by [--expires-on] [--decided-on]` | Approve or reject |
 | `deviation use CODE --quantity [--on]` | Consume approved deviation quantity |
 | `deviation report [--as-of]` | Ageing, expiring and expired deviations; exit 1 if flagged |
+| `switching state PLAN_CODE` | Sampling severity state for one plan |
+| `switching record CODE PLAN_CODE OUTCOME [--recorded-on]` | Record lot outcome, apply switching rules |
+| `switching report` | Severity across active plans; exit 1 if any tightened |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
