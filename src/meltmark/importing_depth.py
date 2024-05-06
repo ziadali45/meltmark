@@ -465,6 +465,36 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+SWITCHING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "inspection_switching",
+        "inspection_switching",
+        (
+            ("plan_id", "ref", "inspection_plan", "plan_code"),
+            ("severity", "member", specs.SWITCHING_SEVERITIES, "normal"),
+            ("consecutive_accepts", "int"),
+            ("recent_outcomes", "text0"),
+            ("updated_on", "text"),
+            _ACTOR,
+        ),
+        audit_field="plan_code",
+    ),
+    recorded_section(
+        "switching_outcomes",
+        "switching_outcome",
+        (
+            _CODE,
+            ("plan_id", "ref", "inspection_plan", "plan_code"),
+            ("outcome", "member", ("accepted", "rejected"), None),
+            ("severity_before", "member", specs.SWITCHING_SEVERITIES, "normal"),
+            ("severity_after", "member", specs.SWITCHING_SEVERITIES, "normal"),
+            ("recorded_on", "text"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 DEVIATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
         "deviation_requests",
