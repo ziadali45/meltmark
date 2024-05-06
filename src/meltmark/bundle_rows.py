@@ -213,6 +213,8 @@ TABLES = {
     "eight_d_discipline": "eight_d_disciplines",
     "supplier_claim": "supplier_claims",
     "deviation_request": "deviation_requests",
+    "inspection_switching": "inspection_switching",
+    "switching_outcome": "switching_outcomes",
 }
 
 
