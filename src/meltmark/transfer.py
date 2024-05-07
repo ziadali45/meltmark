@@ -31,6 +31,7 @@ from meltmark.importing_depth import (
     RETURN_SECTIONS,
     SAFETY_RMA_SECTIONS,
     SUPPLIER_PPAP_SECTIONS,
+    SWITCHING_SECTIONS,
     UNCERTAINTY_SECTIONS,
 )
 from meltmark.importing_launch import (
@@ -67,7 +68,6 @@ from meltmark.importing_quality import (
     PPAP_SECTIONS,
     RECALL_SECTIONS,
     SUPPLIER_QUALITY_SECTIONS,
-    SWITCHING_SECTIONS,
     TRAINING_SECTIONS,
     WAREHOUSE_SECTIONS,
 )
