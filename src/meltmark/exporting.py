@@ -24,6 +24,7 @@ from meltmark.exporting_depth import (
     safety_rma_sections,
     sand_lab_sections,
     supplier_ppap_sections,
+    switching_sections,
     uncertainty_sections,
 )
 from meltmark.exporting_launch import (
@@ -60,7 +61,6 @@ from meltmark.exporting_quality import (
     ppap_sections,
     recall_sections,
     supplier_quality_sections,
-    switching_sections,
     training_sections,
     warehouse_sections,
 )
