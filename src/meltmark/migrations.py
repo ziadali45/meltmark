@@ -27,60 +27,6 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     *OPS_MIGRATIONS,
     *SHOP_MIGRATIONS,
     (
-        26,
-        f"""
-        CREATE TABLE count_sessions (
-            {_ID_CODE}
-            kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'scheduled',
-            scheduled_on TEXT NOT NULL, counted_by TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT '', {_CREATED},
-            closed_at TEXT);
-        CREATE TABLE count_lines (
-            id INTEGER PRIMARY KEY,
-            session_id INTEGER NOT NULL REFERENCES count_sessions(id),
-            item_kind TEXT NOT NULL, item_code TEXT NOT NULL,
-            expected_qty INTEGER NOT NULL, counted_qty INTEGER,
-            unit TEXT NOT NULL DEFAULT 'count',
-            status TEXT NOT NULL DEFAULT 'pending',
-            investigation TEXT NOT NULL DEFAULT '',
-            approved_by TEXT NOT NULL DEFAULT '',
-            UNIQUE (session_id, item_kind, item_code));
-        CREATE TABLE inventory_adjustments (
-            {_ID_CODE}
-            item_kind TEXT NOT NULL, item_code TEXT NOT NULL,
-            delta_qty INTEGER NOT NULL, reason TEXT NOT NULL,
-            approved_by TEXT NOT NULL, actor TEXT NOT NULL,
-            {_CREATED});
-        CREATE INDEX idx_count_lines_session ON count_lines (session_id, status);
-        CREATE INDEX idx_inventory_adjustments_item
-            ON inventory_adjustments (item_kind, item_code);
-        """,
-    ),
-    (
-        27,
-        f"""
-        CREATE TABLE standard_costs (
-            {_ID_CODE}
-            part_number TEXT NOT NULL,
-            alloy_id INTEGER REFERENCES alloys(id),
-            material_cents INTEGER NOT NULL DEFAULT 0,
-            sand_cents INTEGER NOT NULL DEFAULT 0,
-            lab_cents INTEGER NOT NULL DEFAULT 0,
-            labour_cents INTEGER NOT NULL DEFAULT 0,
-            energy_cents INTEGER NOT NULL DEFAULT 0,
-            tooling_cents INTEGER NOT NULL DEFAULT 0,
-            overhead_bp INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active', {_CREATED});
-        CREATE TABLE cost_rates (
-            {_ID_CODE}
-            lab_reading_cents INTEGER NOT NULL DEFAULT 0,
-            overhead_bp INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active', {_CREATED});
-        CREATE INDEX idx_standard_costs_part
-            ON standard_costs (part_number, status);
-        """,
-    ),
-    (
         28,
         f"""
         CREATE TABLE count_schedules (
