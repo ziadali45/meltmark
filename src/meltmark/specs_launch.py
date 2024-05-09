@@ -435,3 +435,8 @@ DEVIATION_STATUSES = ("requested", "approved", "rejected", "expired", "closed")
 # The state is per inspection plan and changes only on recorded
 # lot outcomes, never by editing the severity directly.
 SWITCHING_SEVERITIES = ("normal", "tightened", "reduced")
+
+# Sample casting trials: prototype pours judged by the customer
+# before production release. A rejected trial keeps its findings;
+# approval is what allows the part into production planning.
+TRIAL_STATUSES = ("planned", "poured", "submitted", "approved", "rejected")
