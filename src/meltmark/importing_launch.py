@@ -7,9 +7,19 @@ from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Field, Handler, recorded_section
-from meltmark.importing_launch_ops import CARBON_SECTIONS, HANDOVER_SECTIONS
+from meltmark.importing_launch_ops import (
+    CARBON_SECTIONS,
+    HANDOVER_SECTIONS,
+    REFRACTORY_SECTIONS,
+    VALIDATION_SECTIONS,
+)
 
-__all__ = ["CARBON_SECTIONS", "HANDOVER_SECTIONS"]
+__all__ = [
+    "CARBON_SECTIONS",
+    "HANDOVER_SECTIONS",
+    "REFRACTORY_SECTIONS",
+    "VALIDATION_SECTIONS",
+]
 
 _PROGRAMME_REF: Field = ("programme_id", "ref", "apqp_programme", "programme_code")
 _OWNER_FIELD: Field = ("owner", "text0")
@@ -572,121 +582,6 @@ HEAT_TREATMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("measured_max_c", "int"),
             ("result", "text"),
             ("surveyor", "text0"),
-            _ACTOR,
-        ),
-    ),
-)
-
-
-REFRACTORY_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
-        "lining_campaigns",
-        "lining_campaign",
-        (
-            _CODE,
-            ("asset_kind", "member", specs.LINING_ASSET_KINDS, None),
-            ("asset_code", "text"),
-            ("material", "member", specs.LINING_MATERIALS, None),
-            ("installed_on", "text"),
-            ("ended_on", "opt_text"),
-            ("rated_heats", "int"),
-            ("heats_at_install", "int"),
-            ("min_thickness_mm", "int"),
-            ("initial_thickness_mm", "int"),
-            ("status", "member", specs.LINING_CAMPAIGN_STATUSES, "active"),
-            ("end_reason", "text0"),
-            ("install_cost_cents", "int"),
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "lining_wear_checks",
-        "lining_wear_check",
-        (
-            _CODE,
-            ("campaign_id", "ref", "lining_campaign", "campaign_code"),
-            ("zone", "member", specs.WEAR_ZONES, None),
-            ("checked_on", "text"),
-            ("thickness_mm", "int"),
-            ("heats_at_check", "int"),
-            ("inspector", "text0"),
-            ("note", "text0"),
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "lining_patches",
-        "lining_patch",
-        (
-            _CODE,
-            ("campaign_id", "ref", "lining_campaign", "campaign_code"),
-            ("patch_kind", "member", specs.PATCH_KINDS, None),
-            ("patched_on", "text"),
-            ("zone", "member", specs.WEAR_ZONES, None),
-            ("material_kg", "int"),
-            ("life_extension_heats", "int"),
-            ("cost_cents", "int"),
-            ("note", "text0"),
-            _ACTOR,
-        ),
-    ),
-)
-
-
-VALIDATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
-        "validation_protocols",
-        "validation_protocol",
-        (
-            _CODE,
-            ("process_name", "text"),
-            ("validation_kind", "member", specs.VALIDATION_KINDS, None),
-            ("part_number", "text0"),
-            ("asset_code", "text0"),
-            ("status", "member", specs.VALIDATION_STATUSES, "draft"),
-            ("approved_on", "opt_text"),
-            ("expires_on", "opt_text"),
-            ("approver", "text0"),
-            ("supersedes_code", "text0"),
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "validation_criteria",
-        "validation_criterion",
-        (
-            _CODE,
-            ("protocol_id", "ref", "validation_protocol", "protocol_code"),
-            ("criterion_name", "text"),
-            ("criterion_kind", "member", specs.CRITERION_KINDS, None),
-            ("limit_low", "opt_int"),
-            ("limit_high", "opt_int"),
-            ("unit", "text0"),
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "validation_runs",
-        "validation_run",
-        (
-            _CODE,
-            ("protocol_id", "ref", "validation_protocol", "protocol_code"),
-            ("run_on", "text"),
-            ("operator", "text0"),
-            ("result", "member", specs.VALIDATION_RUN_RESULTS, None),
-            ("note", "text0"),
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "validation_measurements",
-        "validation_measurement",
-        (
-            _CODE,
-            ("run_id", "ref", "validation_run", "run_code"),
-            ("criterion_name", "text"),
-            ("measured_value", "int"),
-            ("passed", "int"),
             _ACTOR,
         ),
     ),
