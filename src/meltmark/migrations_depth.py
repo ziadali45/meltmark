@@ -267,4 +267,26 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON switching_outcomes (plan_id, recorded_on);
         """,
     ),
+    (
+        71,
+        f"""
+        CREATE TABLE sample_trials (
+            {_ID_CODE}
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            part_number TEXT NOT NULL,
+            alloy_id INTEGER REFERENCES alloys(id),
+            quantity_planned INTEGER NOT NULL,
+            quantity_poured INTEGER NOT NULL DEFAULT 0,
+            quantity_good INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'planned',
+            planned_on TEXT NOT NULL,
+            poured_on TEXT,
+            submitted_on TEXT,
+            decided_on TEXT,
+            findings TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_sample_trials_customer
+            ON sample_trials (customer_id, status);
+        """,
+    ),
 )
