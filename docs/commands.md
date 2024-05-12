@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (686)
+## Commands (692)
 
 | Command | Purpose |
 | --- | --- |
@@ -706,6 +706,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `switching state PLAN_CODE` | Sampling severity state for one plan |
 | `switching record CODE PLAN_CODE OUTCOME [--recorded-on]` | Record lot outcome, apply switching rules |
 | `switching report` | Severity across active plans; exit 1 if any tightened |
+| `trial add --code --customer --part --quantity [--alloy] [--planned-on]` | Plan a sample trial |
+| `trial show CODE` | Show one trial |
+| `trial pour CODE --poured --good [--poured-on]` | Record trial pour and good count |
+| `trial submit CODE` | Submit samples to the customer |
+| `trial decide CODE DECISION [--findings] [--decided-on]` | Customer approval or rejection |
+| `trial report` | Trials by status, yield, approved parts |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
