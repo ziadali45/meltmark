@@ -198,6 +198,19 @@ def line_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def trial_sections(store: Store) -> dict[str, Any]:
+    return {
+        "sample_trials": store.rows(
+            "SELECT t.code, c.code AS customer_code, t.part_number, "
+            "a.code AS alloy_code, t.quantity_planned, t.quantity_poured, "
+            "t.quantity_good, t.status, t.planned_on, t.poured_on, "
+            "t.submitted_on, t.decided_on, t.findings, t.actor, t.created_at "
+            "FROM sample_trials t JOIN customers c ON c.id = t.customer_id "
+            "LEFT JOIN alloys a ON a.id = t.alloy_id ORDER BY t.code"
+        ),
+    }
+
+
 def switching_sections(store: Store) -> dict[str, Any]:
     return {
         "inspection_switching": store.rows(
