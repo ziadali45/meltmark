@@ -32,6 +32,7 @@ from meltmark.importing_depth import (
     SAFETY_RMA_SECTIONS,
     SUPPLIER_PPAP_SECTIONS,
     SWITCHING_SECTIONS,
+    TRIAL_SECTIONS,
     UNCERTAINTY_SECTIONS,
 )
 from meltmark.importing_launch import (
@@ -379,6 +380,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *CLAIM_SECTIONS,
     *DEVIATION_SECTIONS,
     *SWITCHING_SECTIONS,
+    *TRIAL_SECTIONS,
 )
 
 

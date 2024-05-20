@@ -215,6 +215,7 @@ TABLES = {
     "deviation_request": "deviation_requests",
     "inspection_switching": "inspection_switching",
     "switching_outcome": "switching_outcomes",
+    "sample_trial": "sample_trials",
 }
 
 
