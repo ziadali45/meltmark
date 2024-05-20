@@ -465,6 +465,30 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+TRIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "sample_trials",
+        "sample_trial",
+        (
+            _CODE,
+            ("customer_id", "ref", "customer", "customer_code"),
+            ("part_number", "text"),
+            ("alloy_id", "opt_ref", "alloy", "alloy_code"),
+            ("quantity_planned", "int"),
+            ("quantity_poured", "int"),
+            ("quantity_good", "int"),
+            ("status", "member", specs.TRIAL_STATUSES, "planned"),
+            ("planned_on", "text"),
+            ("poured_on", "opt_text"),
+            ("submitted_on", "opt_text"),
+            ("decided_on", "opt_text"),
+            ("findings", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 SWITCHING_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
         "inspection_switching",
