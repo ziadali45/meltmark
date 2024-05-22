@@ -7,7 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common as cc
-from meltmark import sand, sand_forecast, specs
+from meltmark import sand, sand_forecast, sand_trend, specs
 from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -71,6 +71,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         grp, "test-health", "test freshness and in-spec rate",
         ("--as-of", _R), ("--stale-days", {"type": int, "default": 7}),
     )  # fmt: skip
+    add_command(grp, "trend", "property drift toward limits", "--as-of")
     return {"sand": dispatcher(_ACTIONS, "sand_command")}
 
 
@@ -107,6 +108,11 @@ def _health(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return health, 1 if health["attention_count"] else 0
 
 
+def _trend(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    result = sand_trend.sand_trend(s, a.as_of)
+    return result, 1 if result["flagged"] else 0
+
+
 _ACTIONS: Actions = {
     "add": _add,
     "show": lambda s, c, a: ok(sand.get_batch(s, a.code)),
@@ -125,4 +131,5 @@ _ACTIONS: Actions = {
     "mold-cost": lambda s, c, a: ok(sand.mold_sand_cost(s, a.mold)),
     "cover": _cover,
     "test-health": _health,
+    "trend": _trend,
 }
