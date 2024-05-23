@@ -289,4 +289,18 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON sample_trials (customer_id, status);
         """,
     ),
+    (
+        72,
+        f"""
+        CREATE TABLE tooling_locations (
+            {_ID_CODE}
+            tooling_id INTEGER NOT NULL REFERENCES tooling(id),
+            location TEXT NOT NULL,
+            reason TEXT NOT NULL DEFAULT '',
+            moved_on TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_tooling_locations_tool
+            ON tooling_locations (tooling_id, moved_on);
+        """,
+    ),
 )
