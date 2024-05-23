@@ -232,4 +232,60 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON standard_costs (part_number, status);
         """,
     ),
+    (
+        28,
+        f"""
+        CREATE TABLE count_schedules (
+            {ID_CODE}
+            item_kind TEXT NOT NULL, interval_days INTEGER NOT NULL,
+            next_due_on TEXT NOT NULL, last_session_code TEXT,
+            status TEXT NOT NULL DEFAULT 'active',
+            actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
+            {CREATED});
+        CREATE INDEX idx_count_schedules_due
+            ON count_schedules (status, next_due_on);
+        """,
+    ),
+    (
+        29,
+        f"""
+        CREATE TABLE part_revisions (
+            {ID_CODE}
+            part_number TEXT NOT NULL, revision TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'draft',
+            effective_from TEXT, effective_to TEXT,
+            serial_cut_in TEXT NOT NULL DEFAULT '',
+            superseded_by TEXT NOT NULL DEFAULT '',
+            {ACTOR_CREATED},
+            UNIQUE (part_number, revision));
+        CREATE TABLE engineering_changes (
+            {ID_CODE}
+            kind TEXT NOT NULL DEFAULT 'request',
+            title TEXT NOT NULL, part_number TEXT NOT NULL,
+            from_revision TEXT NOT NULL DEFAULT '',
+            to_revision TEXT NOT NULL,
+            reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
+            requested_by TEXT NOT NULL, approved_by TEXT NOT NULL DEFAULT '',
+            decision_reason TEXT NOT NULL DEFAULT '',
+            effective_from TEXT, serial_cut_in TEXT NOT NULL DEFAULT '',
+            decided_at TEXT, implemented_at TEXT,
+            {ACTOR_CREATED});
+        CREATE TABLE change_impacts (
+            {ID_CODE}
+            change_id INTEGER NOT NULL REFERENCES engineering_changes(id),
+            area TEXT NOT NULL, detail TEXT NOT NULL,
+            disposition TEXT NOT NULL DEFAULT 'none',
+            owner TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open',
+            completed_by TEXT NOT NULL DEFAULT '', completed_at TEXT,
+            {ACTOR_CREATED});
+        CREATE INDEX idx_part_revisions_part
+            ON part_revisions (part_number, status);
+        CREATE INDEX idx_changes_part
+            ON engineering_changes (part_number, status);
+        CREATE INDEX idx_change_impacts_change
+            ON change_impacts (change_id, status);
+        """,
+    ),
 )
