@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (693)
+## Commands (696)
 
 | Command | Purpose |
 | --- | --- |
@@ -67,6 +67,9 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `pattern fleet-costs` | Fleet cost per casting, median, replacement shortlist; exit 1 if any |
 | `pattern repair-by-kind` | Repair spend concentrated by tool kind |
 | `pattern yield [--since] [--until]` | Piece and metal yield by pattern, worst named |
+| `pattern move --code --tooling --location [--reason] [--moved-on]` | Record a tooling location movement |
+| `pattern locate CODE` | Current location and movement history |
+| `pattern location-report [--as-of]` | Unlocated and stale tools; exit 1 if flagged |
 | `core-shop machine-add --code --name --kind [--capacity-per-hour]` | Add a core machine |
 | `core-shop machines [--status]` | List core machines |
 | `core-shop machine-set-status CODE available\|maintenance\|retired` | Set core machine status |

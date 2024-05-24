@@ -13,6 +13,7 @@ from meltmark import (
     tooling_costs,
     tooling_forecast,
     tooling_life,
+    tooling_locations,
 )
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
@@ -78,6 +79,11 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(psub, "fleet-costs", "fleet cost per casting and replacement shortlist")
     add_command(psub, "repair-by-kind", "repair spend concentrated by tool kind")
     add_command(psub, "yield", "piece and metal yield by pattern", "--since", "--until")
+    add_command(psub, "move", "record a tooling location movement",
+                ("--code", _REQ), ("--tooling", _REQ), ("--location", _REQ),
+                "--reason", "--moved-on")  # fmt: skip
+    add_command(psub, "locate", "current location and movement history", "code")
+    add_command(psub, "location-report", "unlocated and stale tools", "--as-of")
     return {"pattern": _pattern}
 
 
@@ -152,6 +158,24 @@ def _pattern_dimensions_usage(
         return ok(tooling_costs.repair_burden_by_kind(store))
     if command == "yield":
         return ok(pattern_yield.pattern_yield(store, args.since, args.until))
+    if command == "move":
+        return ok(
+            tooling_locations.move_tooling(
+                store,
+                config.actor,
+                args.code,
+                args.tooling,
+                args.location,
+                reason=args.reason or "",
+                moved_on=args.moved_on,
+            )
+        )
+    if command == "locate":
+        return ok(tooling_locations.current_location(store, args.code))
+    if command == "location-report":
+        report = tooling_locations.location_report(store, args.as_of)
+        flagged = bool(report["unlocated_active_tools"] or report["stale_locations"])
+        return report, 1 if flagged else 0
     return None
 
 
