@@ -216,6 +216,7 @@ TABLES = {
     "inspection_switching": "inspection_switching",
     "switching_outcome": "switching_outcomes",
     "sample_trial": "sample_trials",
+    "tooling_location": "tooling_locations",
 }
 
 
