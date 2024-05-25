@@ -465,6 +465,22 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+LOCATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "tooling_locations",
+        "tooling_location",
+        (
+            _CODE,
+            ("tooling_id", "ref", "tooling", "tooling_code"),
+            ("location", "text"),
+            ("reason", "text0"),
+            ("moved_on", "text"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 TRIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
         "sample_trials",
