@@ -20,6 +20,7 @@ from meltmark.exporting_depth import (
     eight_d_sections,
     fai_sections,
     line_sections,
+    location_sections,
     requirement_sections,
     safety_rma_sections,
     sand_lab_sections,
@@ -204,6 +205,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **deviation_sections(store),
         **switching_sections(store),
         **trial_sections(store),
+        **location_sections(store),
     }
 
 
