@@ -198,6 +198,16 @@ def line_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def location_sections(store: Store) -> dict[str, Any]:
+    return {
+        "tooling_locations": store.rows(
+            "SELECT l.code, t.code AS tooling_code, l.location, l.reason, "
+            "l.moved_on, l.actor, l.created_at FROM tooling_locations l "
+            "JOIN tooling t ON t.id = l.tooling_id ORDER BY l.code"
+        ),
+    }
+
+
 def trial_sections(store: Store) -> dict[str, Any]:
     return {
         "sample_trials": store.rows(
