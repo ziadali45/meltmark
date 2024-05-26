@@ -79,7 +79,7 @@ def location_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
         if row["location"] is None:
             if row["status"] != "retired":
                 unlocated.append(row["tooling_code"])
-        elif row["status"] == "active" and row["last_moved_on"]:
+        elif row["status"] == "available" and row["last_moved_on"]:
             age = (day - parse_date(row["last_moved_on"], "moved on")).days
             row["days_at_location"] = age
             if age > 365:
