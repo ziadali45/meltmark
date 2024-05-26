@@ -440,3 +440,8 @@ SWITCHING_SEVERITIES = ("normal", "tightened", "reduced")
 # before production release. A rejected trial keeps its findings;
 # approval is what allows the part into production planning.
 TRIAL_STATUSES = ("planned", "poured", "submitted", "approved", "rejected")
+
+# Melt treatments: inoculation and nodularisation additions whose
+# effect fades with holding time. A treatment poured after its fade
+# window is a quality risk, so the window is recorded with it.
+MELT_TREATMENT_KINDS = ("inoculation", "nodularisation", "degassing", "fluxing", "grain_refining")
