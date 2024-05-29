@@ -303,4 +303,21 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON tooling_locations (tooling_id, moved_on);
         """,
     ),
+    (
+        73,
+        f"""
+        CREATE TABLE melt_treatments (
+            {_ID_CODE}
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            kind TEXT NOT NULL,
+            agent TEXT NOT NULL,
+            addition_g INTEGER NOT NULL,
+            treated_at TEXT NOT NULL,
+            fade_minutes INTEGER NOT NULL,
+            ladle TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_melt_treatments_heat
+            ON melt_treatments (heat_id, treated_at);
+        """,
+    ),
 )
