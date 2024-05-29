@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (696)
+## Commands (699)
 
 | Command | Purpose |
 | --- | --- |
@@ -716,6 +716,9 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `trial submit CODE` | Submit samples to the customer |
 | `trial decide CODE DECISION [--findings] [--decided-on]` | Customer approval or rejection |
 | `trial report` | Trials by status, yield, approved parts |
+| `melt treat --code --heat --kind --agent --addition-g --treated-at --fade-minutes [--ladle]` | Record a melt treatment |
+| `melt show CODE` | Show one treatment |
+| `melt fade-check HEAT_CODE --pour-at` | Treatments faded at pour time; exit 1 if faded |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |

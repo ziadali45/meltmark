@@ -48,6 +48,7 @@ from meltmark import (
     cli_lpa,
     cli_maintenance,
     cli_materials,
+    cli_melt,
     cli_molding,
     cli_msa,
     cli_oee,
@@ -168,6 +169,7 @@ _GROUPS = (
     cli_deviations,
     cli_switching,
     cli_trials,
+    cli_melt,
     cli_audit,
 )
 _HANDLERS: dict[str, Handler] = {}
