@@ -26,6 +26,7 @@ from meltmark.exporting_depth import (
     sand_lab_sections,
     supplier_ppap_sections,
     switching_sections,
+    treatment_sections,
     trial_sections,
     uncertainty_sections,
 )
@@ -206,6 +207,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **switching_sections(store),
         **trial_sections(store),
         **location_sections(store),
+        **treatment_sections(store),
     }
 
 
