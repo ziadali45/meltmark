@@ -465,6 +465,25 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+TREATMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "melt_treatments",
+        "melt_treatment",
+        (
+            _CODE,
+            ("heat_id", "ref", "heat", "heat_code"),
+            ("kind", "member", specs.MELT_TREATMENT_KINDS, None),
+            ("agent", "text"),
+            ("addition_g", "int"),
+            ("treated_at", "text"),
+            ("fade_minutes", "int"),
+            ("ladle", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 LOCATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
         "tooling_locations",
