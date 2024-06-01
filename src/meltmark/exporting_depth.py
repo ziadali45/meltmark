@@ -198,6 +198,17 @@ def line_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def treatment_sections(store: Store) -> dict[str, Any]:
+    return {
+        "melt_treatments": store.rows(
+            "SELECT t.code, h.code AS heat_code, t.kind, t.agent, "
+            "t.addition_g, t.treated_at, t.fade_minutes, t.ladle, "
+            "t.actor, t.created_at FROM melt_treatments t "
+            "JOIN heats h ON h.id = t.heat_id ORDER BY t.code"
+        ),
+    }
+
+
 def location_sections(store: Store) -> dict[str, Any]:
     return {
         "tooling_locations": store.rows(
