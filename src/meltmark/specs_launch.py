@@ -445,3 +445,9 @@ TRIAL_STATUSES = ("planned", "poured", "submitted", "approved", "rejected")
 # effect fades with holding time. A treatment poured after its fade
 # window is a quality risk, so the window is recorded with it.
 MELT_TREATMENT_KINDS = ("inoculation", "nodularisation", "degassing", "fluxing", "grain_refining")
+
+# Weld repair of castings: permitted only under a qualified
+# procedure, and the repair is not complete until post-weld
+# inspection passes. Customer approval is recorded where the
+# drawing requires it.
+WELD_REPAIR_STATUSES = ("planned", "welded", "inspected", "accepted", "rejected")
