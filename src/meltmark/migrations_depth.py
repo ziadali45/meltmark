@@ -320,4 +320,24 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON melt_treatments (heat_id, treated_at);
         """,
     ),
+    (
+        74,
+        f"""
+        CREATE TABLE weld_repairs (
+            {_ID_CODE}
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            defect TEXT NOT NULL,
+            procedure_code TEXT NOT NULL,
+            welder TEXT NOT NULL DEFAULT '',
+            customer_approved INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'planned',
+            planned_on TEXT NOT NULL,
+            welded_on TEXT,
+            inspection_method TEXT NOT NULL DEFAULT '',
+            inspection_result TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_weld_repairs_lot
+            ON weld_repairs (lot_id, status);
+        """,
+    ),
 )
