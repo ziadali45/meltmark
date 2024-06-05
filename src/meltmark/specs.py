@@ -123,6 +123,7 @@ from meltmark.specs_launch import (
     VISIT_PURPOSES,
     WARRANTY_STATUSES,
     WEAR_ZONES,
+    WELD_REPAIR_STATUSES,
 )
 
 __all__ = [
@@ -246,6 +247,7 @@ __all__ = [
     "VISIT_PURPOSES",
     "WARRANTY_STATUSES",
     "WEAR_ZONES",
+    "WELD_REPAIR_STATUSES",
 ]
 
 ORDER_STATUSES = ("draft", "confirmed", "in_production", "completed", "cancelled")
