@@ -218,6 +218,7 @@ TABLES = {
     "sample_trial": "sample_trials",
     "tooling_location": "tooling_locations",
     "melt_treatment": "melt_treatments",
+    "weld_repair": "weld_repairs",
 }
 
 

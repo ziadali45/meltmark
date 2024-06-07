@@ -465,6 +465,28 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+WELD_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "weld_repairs",
+        "weld_repair",
+        (
+            _CODE,
+            ("lot_id", "ref", "lot", "lot_code"),
+            ("defect", "text"),
+            ("procedure_code", "text"),
+            ("welder", "text0"),
+            ("customer_approved", "int"),
+            ("status", "member", specs.WELD_REPAIR_STATUSES, "planned"),
+            ("planned_on", "text"),
+            ("welded_on", "opt_text"),
+            ("inspection_method", "text0"),
+            ("inspection_result", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 TREATMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
         "melt_treatments",
