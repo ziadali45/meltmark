@@ -83,6 +83,7 @@ from meltmark import (
     cli_validation,
     cli_warehouse,
     cli_warranty,
+    cli_weld,
 )
 from meltmark.cli_common import Handler
 from meltmark.config import Config
@@ -170,6 +171,7 @@ _GROUPS = (
     cli_switching,
     cli_trials,
     cli_melt,
+    cli_weld,
     cli_audit,
 )
 _HANDLERS: dict[str, Handler] = {}
