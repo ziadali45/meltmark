@@ -198,6 +198,18 @@ def line_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def weld_sections(store: Store) -> dict[str, Any]:
+    return {
+        "weld_repairs": store.rows(
+            "SELECT w.code, l.code AS lot_code, w.defect, w.procedure_code, "
+            "w.welder, w.customer_approved, w.status, w.planned_on, "
+            "w.welded_on, w.inspection_method, w.inspection_result, "
+            "w.actor, w.created_at FROM weld_repairs w "
+            "JOIN lots l ON l.id = w.lot_id ORDER BY w.code"
+        ),
+    }
+
+
 def treatment_sections(store: Store) -> dict[str, Any]:
     return {
         "melt_treatments": store.rows(

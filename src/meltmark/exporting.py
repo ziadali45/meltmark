@@ -29,6 +29,7 @@ from meltmark.exporting_depth import (
     treatment_sections,
     trial_sections,
     uncertainty_sections,
+    weld_sections,
 )
 from meltmark.exporting_launch import (
     apqp_sections,
@@ -208,6 +209,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **trial_sections(store),
         **location_sections(store),
         **treatment_sections(store),
+        **weld_sections(store),
     }
 
 
