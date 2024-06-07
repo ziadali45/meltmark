@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (699)
+## Commands (704)
 
 | Command | Purpose |
 | --- | --- |
@@ -719,6 +719,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `melt treat --code --heat --kind --agent --addition-g --treated-at --fade-minutes [--ladle]` | Record a melt treatment |
 | `melt show CODE` | Show one treatment |
 | `melt fade-check HEAT_CODE --pour-at` | Treatments faded at pour time; exit 1 if faded |
+| `weld plan --code --lot --defect --procedure [--customer-approved] [--planned-on]` | Plan a weld repair |
+| `weld show CODE` | Show one repair |
+| `weld weld CODE --welder [--welded-on]` | Record welding by a named welder |
+| `weld inspect CODE --method --result` | Post-weld inspection result |
+| `weld report` | Repairs by status and acceptance; exit 1 if awaiting inspection |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
