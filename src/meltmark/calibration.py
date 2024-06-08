@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import specs, transitions, units
 from meltmark.errors import ConflictError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     as_of_date,
     clean_code,
@@ -96,7 +96,7 @@ def _with_state(row: dict[str, Any], as_of: str | None = None) -> dict[str, Any]
 
 def list_instruments(
     store: Store, kind: str | None = None, status: str | None = None, as_of: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         "SELECT * FROM instruments",
         [
