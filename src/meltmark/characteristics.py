@@ -12,7 +12,7 @@ from typing import Any
 
 from meltmark import specs, transitions
 from meltmark.errors import ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text
 
 
@@ -74,7 +74,7 @@ def list_characteristics(
     part_number: str | None = None,
     char_class: str | None = None,
     status: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM special_characteristics",
         [
