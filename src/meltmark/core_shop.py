@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import specs, tooling, transitions
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date, require_non_negative
 
 
@@ -252,7 +252,7 @@ def get_production(store: Store, code: str) -> dict[str, Any]:
 
 def list_production(
     store: Store, part_number: str | None = None, machine_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     part_filter = part_number.strip() if part_number else None
     machine_filter = clean_code(machine_code, "core machine code") if machine_code else None
     rows = store.rows(
