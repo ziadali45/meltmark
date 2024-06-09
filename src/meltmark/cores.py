@@ -8,7 +8,7 @@ from typing import Any
 
 from meltmark import molds, specs, tooling
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, require_non_negative, require_positive
 
 _SELECT = (
@@ -75,7 +75,7 @@ def get_cores(store: Store, code: str) -> dict[str, Any]:
 
 def list_cores(
     store: Store, mold_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     s = specs.check_member(status, specs.CORE_STATUSES, "status") if status else None
     mold = clean_code(mold_code, "mold code") if mold_code else None
     rows = store.rows(
