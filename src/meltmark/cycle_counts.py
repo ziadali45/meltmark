@@ -7,7 +7,7 @@ adjustments approved by a second actor before they touch inventory.
 from typing import Any
 
 from meltmark import core_inventory, specs
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, parse_date
 
 
@@ -81,7 +81,7 @@ def get_session(store: Store, code: str) -> dict[str, Any]:
 
 def list_sessions(
     store: Store, status: str | None = None, kind: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     status_filter = (
         specs.check_member(status, specs.COUNT_SESSION_STATUSES, "session status")
         if status
