@@ -21,7 +21,7 @@ from meltmark.engineering_changes import (
     transition_change,
 )
 from meltmark.errors import ConflictError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import as_of_date, clean_code, clean_text, parse_date
 
 __all__ = [
@@ -91,7 +91,7 @@ def revision_of(store: Store, part_number: str, revision: str) -> dict[str, Any]
 
 def list_revisions(
     store: Store, part_number: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM part_revisions",
         [
