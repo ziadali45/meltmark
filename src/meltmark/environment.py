@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, require_non_negative, require_positive
 
 
@@ -64,7 +64,7 @@ def list_waste(
     stream: str | None = None,
     since: str | None = None,
     until: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM waste_records",
         [
@@ -134,7 +134,7 @@ def get_utility(store: Store, code: str) -> dict[str, Any]:
 
 def list_utilities(
     store: Store, utility: str | None = None, since: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM utility_readings",
         [
