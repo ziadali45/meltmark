@@ -9,7 +9,7 @@ from typing import Any
 
 from meltmark import customers, invoices, nonconformances, specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, code_filter, require_positive
 
 _SELECT = (
@@ -86,7 +86,7 @@ def get_credit_note(store: Store, code: str) -> dict[str, Any]:
 
 def list_credit_notes(
     store: Store, status: str | None = None, customer_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         _SELECT,
         [
