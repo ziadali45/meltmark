@@ -7,7 +7,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date
 
 
@@ -27,7 +27,7 @@ def get_change(store: Store, code: str) -> dict[str, Any]:
 
 def list_changes(
     store: Store, status: str | None = None, part_number: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         "SELECT * FROM engineering_changes",
         [
