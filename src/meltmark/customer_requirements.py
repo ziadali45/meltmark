@@ -12,7 +12,7 @@ from typing import Any
 
 from meltmark import customers, specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import as_of_date, clean_code, clean_text, parse_date
 
 _TRANSITIONS = {
@@ -71,7 +71,7 @@ def get_requirement(store: Store, code: str) -> dict[str, Any]:
 
 def list_requirements(
     store: Store, customer_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     customer_id = None
     if customer_code:
         customer_id = customers.get_customer(store, customer_code)["id"]
