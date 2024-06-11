@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 
@@ -60,7 +60,7 @@ def get_audit(store: Store, code: str) -> dict[str, Any]:
 
 def list_audits(
     store: Store, area: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM internal_audits",
         [
