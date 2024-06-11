@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import alloys, heats, lots, specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, code_filter, parse_moment
 
 
@@ -117,7 +117,7 @@ def compare_reading(store: Store, reading: dict[str, Any]) -> dict[str, Any]:
 
 def list_readings(
     store: Store, heat_code: str | None = None, sample_kind: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT r.code, r.sample_kind, r.taken_at, r.actor, h.code AS heat_code "
         "FROM spectrometer_readings r JOIN heats h ON h.id = r.heat_id",
