@@ -170,3 +170,43 @@ def trace(
         "heats": heats,
         "molds_without_heat": [m for m in molds if m["heat_id"] is None],
     }
+
+
+def completeness_report(store: Store) -> dict[str, Any]:
+    """Every lot checked for the links a recall would need: heat,
+    lab reading, inspection, and shipment once shipped. A lot with
+    no heat is the critical gap: its chemistry can never be proven."""
+    rows = store.rows(
+        "SELECT l.code AS lot_code, l.status, h.code AS heat_code, "
+        "(SELECT COUNT(*) FROM inspections i WHERE i.lot_id = l.id) "
+        "AS inspections, "
+        "(SELECT COUNT(*) FROM shipment_lines sl WHERE sl.lot_id = l.id) "
+        "AS shipment_lines, "
+        "(SELECT COUNT(*) FROM spectrometer_readings sr "
+        "WHERE sr.heat_id = l.heat_id) AS lab_readings "
+        "FROM lots l LEFT JOIN heats h ON h.id = l.heat_id ORDER BY l.code"
+    )
+    gaps = []
+    complete = 0
+    for row in rows:
+        missing = []
+        if row["heat_code"] is None:
+            missing.append("heat")
+        elif not row["lab_readings"]:
+            missing.append("lab_reading")
+        if not row["inspections"]:
+            missing.append("inspection")
+        if row["status"] in ("shipped", "completed") and not row["shipment_lines"]:
+            missing.append("shipment")
+        if missing:
+            gaps.append({"lot_code": row["lot_code"], "missing": missing})
+        else:
+            complete += 1
+    total = len(rows)
+    return {
+        "lots": total,
+        "complete": complete,
+        "completeness_bp": complete * 10_000 // total if total else None,
+        "gaps": gaps,
+        "lots_without_heat": [gap["lot_code"] for gap in gaps if "heat" in gap["missing"]],
+    }
