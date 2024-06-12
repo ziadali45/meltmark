@@ -47,6 +47,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     trace_parser.add_argument("--heat")
     trace_parser.add_argument("--lot")
     trace_parser.add_argument("--order")
+    report_sub.add_parser("traceability", help="lot traceability completeness and gaps")
     scrap_parser = report_sub.add_parser(
         "scrap-cost", help="scrap material, energy and labour cost by reason, alloy or period"
     )
@@ -109,6 +110,9 @@ def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
         return ok(
             traceability.trace(store, heat_code=args.heat, lot_code=args.lot, order_code=args.order)
         )
+    if args.report_command == "traceability":
+        result = traceability.completeness_report(store)
+        return result, 1 if result["lots_without_heat"] else 0
     if args.report_command == "scrap-cost":
         return ok(
             scrap_costs.scrap_cost_report(
