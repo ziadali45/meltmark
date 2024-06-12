@@ -8,7 +8,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 
@@ -55,7 +55,7 @@ def get_check(store: Store, code: str) -> dict[str, Any]:
 
 def list_checks(
     store: Store, layer: str | None = None, area: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM lpa_checks",
         [
