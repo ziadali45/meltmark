@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import heats, orders, specs, tooling
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, order_heat_filters, require_non_negative, require_positive
 
 _SELECT = (
@@ -107,7 +107,7 @@ def list_molds(
     status: str | None = None,
     order_code: str | None = None,
     heat_code: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.decorated_filtered(
         _SELECT,
         order_heat_filters("m", status, specs.MOLD_STATUSES, order_code, heat_code),

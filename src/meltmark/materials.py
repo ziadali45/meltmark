@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import alloys, heats, specs, units
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     code_filter,
@@ -119,7 +119,7 @@ def list_lots(
     kind: str | None = None,
     alloy_code: str | None = None,
     low_only: bool = False,
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         _SELECT,
         [
