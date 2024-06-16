@@ -12,7 +12,7 @@ from typing import Any
 
 from meltmark import assets, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_moment, require_positive
 
 
@@ -239,7 +239,7 @@ def get_work_order(store: Store, code: str) -> dict[str, Any]:
 
 def list_work_orders(
     store: Store, status: str | None = None, asset_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     s = specs.check_member(status, specs.WORK_ORDER_STATUSES, "status") if status else None
     code = clean_code(asset_code, "asset code") if asset_code else None
     return store.rows(
