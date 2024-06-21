@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (706)
+## Commands (707)
 
 | Command | Purpose |
 | --- | --- |
@@ -37,6 +37,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `alloy set-status CODE active\|retired` | Activate or retire an alloy |
 | `alloy chemistry-set CODE --element --min --max [--target]` | Set one element range (percent) |
 | `alloy chemistry-check CODE ELEMENT=PCT...` | Judge a measured composition; exit 1 if it fails |
+| `alloy mix` | Melt mix by alloy and family, never-poured named |
 | `alloy hardness-set CODE --min-hb --max-hb` | Set the Brinell hardness spec judged on treatment certificates |
 | `customer add --code --name [--contact]` | Add a customer |
 | `customer list [--search]` | List customers with order counts |

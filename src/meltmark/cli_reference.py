@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import alloys, cli_common, customers, furnaces, specs, tooling
+from meltmark import alloy_mix, alloys, cli_common, customers, furnaces, specs, tooling
 from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -48,6 +48,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         alloy, "chemistry-check", "judge measured percents, e.g. C=3.40 Si=2.00",
         "code", ("measured", {"nargs": "+", "metavar": "ELEMENT=PCT"}),
     )  # fmt: skip
+    add_command(alloy, "mix", "melt mix by alloy and family")
     customer = group_subparsers(sub, "customer", "customers", "customer_command")
     add_command(
         customer, "add", "add a customer",
@@ -124,6 +125,7 @@ _ALLOY: dict[str, Action] = {
         alloys.create_alloy(s, c.actor, a.code, a.name, a.family, a.melt_temp_c, a.pour_temp_c)
     ),
     "show": lambda s, c, a: ok(alloys.get_alloy(s, a.code)),
+    "mix": lambda s, c, a: ok(alloy_mix.alloy_mix(s)),
     "list": lambda s, c, a: ok({"alloys": alloys.list_alloys(s, a.search, a.family)}),
     "set-status": lambda s, c, a: ok(alloys.set_status(s, c.actor, a.code, a.status)),
     "hardness-set": lambda s, c, a: ok(
