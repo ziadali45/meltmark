@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, NotFoundError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
@@ -62,7 +62,7 @@ def get_pack_spec(store: Store, code: str) -> dict[str, Any]:
 
 def list_pack_specs(
     store: Store, part_number: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM pack_specs",
         [
@@ -148,7 +148,7 @@ def get_packed_unit(store: Store, code: str) -> dict[str, Any]:
 
 def list_packed_units(
     store: Store, status: str | None = None, lot_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         "SELECT u.code FROM packed_units u LEFT JOIN lots l ON l.id = u.lot_id",
         [
