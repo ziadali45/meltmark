@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 ELEMENT_STATUSES = ("pending", "present", "not_applicable")
@@ -79,7 +79,7 @@ def list_submissions(
     part_number: str | None = None,
     customer_code: str | None = None,
     disposition: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM ppap_submissions",
         [
