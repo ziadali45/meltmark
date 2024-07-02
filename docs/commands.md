@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (707)
+## Commands (708)
 
 | Command | Purpose |
 | --- | --- |
@@ -41,6 +41,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `alloy hardness-set CODE --min-hb --max-hb` | Set the Brinell hardness spec judged on treatment certificates |
 | `customer add --code --name [--contact]` | Add a customer |
 | `customer list [--search]` | List customers with order counts |
+| `customer concentration` | Order book concentration by customer |
 | `tooling add --code --kind pattern\|core_box --name [--alloy] [--cavities] [--material]` | Add tooling |
 | `tooling list [--kind] [--status]` | List tooling |
 | `tooling set-status CODE available\|maintenance\|retired` | Set tooling status |
