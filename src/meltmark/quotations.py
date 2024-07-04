@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import alloys, customers, rate_cards, specs, tooling
 from meltmark.errors import ConflictError, NotFoundError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
@@ -161,7 +161,7 @@ def get_quotation(store: Store, code: str) -> dict[str, Any]:
 
 def list_quotations(
     store: Store, status: str | None = None, customer_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT q.*, c.code AS customer_code, r.code AS rate_card_code, "
         "COUNT(l.id) AS lines, COALESCE(SUM(l.quantity * l.unit_price_cents "
