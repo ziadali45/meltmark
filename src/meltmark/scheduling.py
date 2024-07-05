@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import assets, heats, specs, treatment
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_moment
 
 _SELECT = (
@@ -193,7 +193,7 @@ def list_entries(
     kind: str | None = None,
     since: str | None = None,
     until: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     if since:
         parse_moment(since, "since")
     if until:
