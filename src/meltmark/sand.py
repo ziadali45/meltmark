@@ -12,7 +12,7 @@ from typing import Any
 
 from meltmark import molds, specs, transitions, units
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
@@ -115,7 +115,7 @@ def list_batches(
     kind: str | None = None,
     status: str | None = None,
     search: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         "SELECT b.*, (SELECT verdict FROM sand_tests t WHERE t.batch_id = b.id "
         "ORDER BY t.tested_at DESC, t.id DESC LIMIT 1) AS latest_verdict "
@@ -234,7 +234,7 @@ def get_test(store: Store, code: str) -> dict[str, Any]:
 
 def list_tests(
     store: Store, batch_code: str | None = None, verdict: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     """Sand tests oldest first, optionally one batch or one verdict."""
     return store.filtered(
         "SELECT t.*, b.code AS batch_code FROM sand_tests t "
