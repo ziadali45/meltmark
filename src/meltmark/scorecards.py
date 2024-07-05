@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import customers, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.quality_costs import clean_period
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, parse_date
 
 
@@ -200,7 +200,7 @@ def close_action(
 
 def list_scorecards(
     store: Store, customer_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     customer_id = customers.get_customer(store, customer_code)["id"] if customer_code else None
     rows = store.filtered(
         "SELECT s.code FROM customer_scorecards s",
