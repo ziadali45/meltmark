@@ -7,7 +7,7 @@ from typing import Any
 
 from meltmark import specs, transitions
 from meltmark.errors import ConflictError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, like_pattern, require_non_negative
 
 
@@ -49,7 +49,7 @@ def require_active_supplier(store: Store, code: str) -> dict[str, Any]:
 
 def list_suppliers(
     store: Store, status: str | None = None, search: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     wanted = specs.check_member(status, specs.SUPPLIER_STATUSES, "status") if status else None
     return store.rows(
         "SELECT s.*, COUNT(DISTINCT po.id) AS purchase_orders, "
