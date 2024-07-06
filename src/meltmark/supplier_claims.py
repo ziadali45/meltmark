@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import specs, suppliers
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 _TRANSITIONS = {
@@ -73,7 +73,7 @@ def get_claim(store: Store, code: str) -> dict[str, Any]:
 
 def list_claims(
     store: Store, supplier_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     supplier_id = None
     if supplier_code:
         supplier_id = suppliers.get_supplier(store, supplier_code)["id"]
