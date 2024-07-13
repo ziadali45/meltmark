@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import crew, specs, transitions, units
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, require_positive
 
 
@@ -48,7 +48,7 @@ def get_course(store: Store, code: str) -> dict[str, Any]:
 
 def list_courses(
     store: Store, skill: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM training_courses",
         [
