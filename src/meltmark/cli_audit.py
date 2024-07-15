@@ -6,12 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import data_quality, shop_health, shop_reports
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark.cli_common import Handlers, SubParsers, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     gsub = group_subparsers(sub, "quality", "cross-entity data-quality audit", "quality_command")
     run = gsub.add_parser("run", help="run consistency checks; exit 1 on errors")
     run.add_argument("--severity", choices=("error", "warning", "info"))

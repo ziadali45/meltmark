@@ -10,12 +10,22 @@ from typing import Any
 from meltmark import calibration, specs, units
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import (
+    Actions,
+    Handlers,
+    SubParsers,
+    add_command,
+    dispatcher,
+    group_subparsers,
+    ok,
+)
 from meltmark.config import Config
 from meltmark.store import Store
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     cal = group_subparsers(sub, "calibration", "instrument calibration", "calibration_command")
     add_command(cal, "instrument-add", "register an instrument", ("--code", _REQ),
                 ("--name", _REQ),
