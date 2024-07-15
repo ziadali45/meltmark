@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import campaign_forecast, campaign_life, campaigns, cli_common, specs
-from meltmark.cli_common import Actions, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_grams, parse_micrometres, parse_tenths
@@ -16,7 +16,9 @@ _E = cli_common.EMPTY_DEFAULT
 _INT = {"type": int}
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     grp = group_subparsers(sub, "campaign", "furnace campaigns and refractory", "campaign_command")
     add_command(
         grp, "refractory-add", "add a refractory material",

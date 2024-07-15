@@ -7,7 +7,7 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import quotations, quote_costing, quote_decisions, quote_margin, rate_cards, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Action, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams, parse_kwh
@@ -18,7 +18,9 @@ _INT_R = {"required": True, "type": int}
 _AS_OF = {"help": "YYYY-MM-DD, defaults to today"}
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     card = group_subparsers(
         sub, "rate-card", "cost rate cards for quotation pricing", "rate_card_command"
     )

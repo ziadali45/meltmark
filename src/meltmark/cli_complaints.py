@@ -6,7 +6,15 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common, complaints, specs
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import (
+    Actions,
+    Handlers,
+    SubParsers,
+    add_command,
+    dispatcher,
+    group_subparsers,
+    ok,
+)
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -15,7 +23,9 @@ _E = cli_common.EMPTY_DEFAULT
 _GROUP = "complaint"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     grp = group_subparsers(sub, _GROUP, "customer complaints", "complaint_command")
     add_command(
         grp, "raise", "raise a customer complaint",
