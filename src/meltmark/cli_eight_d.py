@@ -6,12 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import eight_d, eight_d_closure, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark.cli_common import Handlers, SubParsers, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     grp = group_subparsers(sub, "eight-d", "8D problem solving", "eight_d_command")
     open_cmd = grp.add_parser("open", help="open an 8D report")
     open_cmd.add_argument("--code", required=True)
