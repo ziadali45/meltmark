@@ -3,17 +3,25 @@ links to steps and parts, usage audit and the review report."""
 
 from __future__ import annotations
 
-import argparse
-
 from meltmark import documents, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import (
+    Actions,
+    Handlers,
+    SubParsers,
+    add_command,
+    dispatcher,
+    group_subparsers,
+    ok,
+)
 
 _GROUP = "document"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     doc = group_subparsers(sub, _GROUP, "document control", "document_command")
     add_command(doc, "add", "draft a controlled document revision", ("--code", _REQ),
                 ("--number", _REQ), ("--revision", _REQ), ("--title", _REQ),
