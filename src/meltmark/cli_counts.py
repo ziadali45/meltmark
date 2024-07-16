@@ -8,14 +8,16 @@ from typing import Any
 from meltmark import count_adjust, count_schedules, count_trend, cycle_counts, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
 _GROUP = "count"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     gsub = group_subparsers(sub, _GROUP, "cycle counts and inventory accuracy", "count_command")
     add_command(gsub, "create", "schedule a count, snapshot expected", ("--code", _REQ),
                 ("--kind", {"required": True, "choices": specs.COUNT_KINDS}),
