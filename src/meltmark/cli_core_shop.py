@@ -8,13 +8,15 @@ from typing import Any
 from meltmark import core_capacity, core_forecast, core_inventory, core_shop, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_grams
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     ssub = group_subparsers(
         sub, "core-shop", "core machines, recipes, production", "core_shop_command"
     )
