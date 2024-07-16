@@ -12,6 +12,7 @@ from meltmark import (
     backup,
     exporting,
     health,
+    heat_yield,
     metrics,
     production_reports,
     reports,
@@ -48,6 +49,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     trace_parser.add_argument("--lot")
     trace_parser.add_argument("--order")
     report_sub.add_parser("traceability", help="lot traceability completeness and gaps")
+    report_sub.add_parser("heat-yield", help="metal yield per heat, worst named")
     scrap_parser = report_sub.add_parser(
         "scrap-cost", help="scrap material, energy and labour cost by reason, alloy or period"
     )
@@ -113,6 +115,9 @@ def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
     if args.report_command == "traceability":
         result = traceability.completeness_report(store)
         return result, 1 if result["lots_without_heat"] else 0
+    if args.report_command == "heat-yield":
+        result = heat_yield.heat_yield(store)
+        return result, 1 if result["below_floor"] else 0
     if args.report_command == "scrap-cost":
         return ok(
             scrap_costs.scrap_cost_report(

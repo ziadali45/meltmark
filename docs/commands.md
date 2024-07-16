@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (709)
+## Commands (710)
 
 | Command | Purpose |
 | --- | --- |
@@ -376,6 +376,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `report utilisation` | Furnace, ladle and treatment-unit use with lining wear |
 | `report trace --heat CODE \| --lot CODE \| --order CODE` | Full order -> heat -> pour -> mold -> lot -> treatment/inspection/NCR chain |
 | `report traceability` | Lot traceability completeness; exit 1 if lots lack heat |
+| `report heat-yield` | Metal yield per heat; exit 1 if below floor |
 | `audit list [--entity] [--code] [--actor-filter] [--limit]` | Audit entries, newest first |
 | `export [--out PATH]` | Export a JSON bundle |
 | `import PATH` | Import a JSON bundle; partial import exits 1 |
