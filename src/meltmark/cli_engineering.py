@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from meltmark import engineering, specs
-from meltmark.cli_common import Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Handlers, SubParsers, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -16,7 +16,9 @@ _Action = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]
 _REQ = {"required": True}
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     eng = group_subparsers(
         sub, "engineering", "part revisions and change control", "engineering_command"
     )
