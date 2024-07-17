@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (710)
+## Commands (711)
 
 | Command | Purpose |
 | --- | --- |
@@ -104,6 +104,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `campaign lining-status CODE` | Latest lining thickness by location |
 | `campaign criteria CODE [--as-of]` | Judge end criteria; exit 1 if any tripped |
 | `campaign forecast CODE --as-of` | Project lining minimum and heat limit dates at measured rates |
+| `campaign summary` | Campaign lining life and refractory cost |
 | `campaign end CODE --ended-on --reason` | End a campaign with a reason |
 | `campaign power --code --furnace --kind --at [--heat] [--voltage-v] [--current-a] [--power-kw]` | Record coil/power reading |
 | `spc series-add --code --name --kind [--unit] [--alloy] [--part] [--lsl] [--usl] [--target]` | Declare a control-chart series |
