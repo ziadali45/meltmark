@@ -8,7 +8,7 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common as cc
-from meltmark import inspection_plans, inspections, nonconformances, specs
+from meltmark import inspection_plans, inspections, nonconformances, plan_coverage, specs
 from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.errors import ValidationError
@@ -41,6 +41,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         plan, "set-status", "activate or retire a plan", "code",
         ("status", {"choices": specs.PLAN_STATUSES}),
     )  # fmt: skip
+    add_command(plan, "coverage", "inspection plan coverage of live part numbers")
     insp = group_subparsers(sub, "inspection", "lot inspections", "inspection_command")
     add_command(
         insp, "open", "open an inspection of a lot against a plan",
@@ -153,6 +154,7 @@ _PLAN: dict[str, Action] = {
     "set-status": lambda s, c, a: ok(
         inspection_plans.set_plan_status(s, c.actor, a.code, a.status)
     ),
+    "coverage": lambda s, c, a: ok(plan_coverage.plan_coverage(s)),
 }
 
 _INSPECTION: dict[str, Action] = {

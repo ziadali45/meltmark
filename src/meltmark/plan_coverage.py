@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark.store import Rows, Store
 
-_LIVE_ORDER_STATUSES = ("confirmed", "in_production", "partially_shipped")
+_LIVE_ORDER_STATUSES = ("confirmed", "in_production")
 
 
 def plan_coverage(store: Store) -> dict[str, Any]:
