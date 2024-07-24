@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (711)
+## Commands (712)
 
 | Command | Purpose |
 | --- | --- |
@@ -183,6 +183,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `supplier list [--status] [--search]` | List suppliers with order and lot counts |
 | `supplier set-status CODE active\\|inactive` | Activate or deactivate a supplier |
 | `supplier performance [--since] [--until]` | Spend, outstanding mass, lead time and on-time share |
+| `supplier delivery [--as-of]` | Delivery adherence by supplier, late and overdue lines |
 | `purchase add --code --supplier [--expected-date] [--notes]` | Draft a purchase order |
 | `purchase line-add CODE --kind --mass-kg [--cost-per-kg] [--grade] [--alloy] [--delivery-date]` | Add an order line |
 | `purchase show CODE` | Show one purchase order with lines |
