@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (712)
+## Commands (713)
 
 | Command | Purpose |
 | --- | --- |
@@ -298,6 +298,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `plan check-add CODE --name --kind [--min] [--max] [--nominal]` | Add a check; dimensional limits in mm, hardness in HB, NDT/visual pass/fail |
 | `plan show CODE` | Show one plan with its checks |
 | `plan list [--status] [--part]` | List inspection plans |
+| `plan coverage` | Inspection plan coverage of live part numbers |
 | `plan set-status CODE STATUS` | Activate or retire a plan; retired checks are frozen |
 | `inspection open --code --lot --plan` | Open an inspection of a lot against a matching plan |
 | `inspection record CODE --check [--measured-mm \| --measured-hb \| --verdict] [--note]` | Record one result; numeric checks are judged against plan limits |
