@@ -6,13 +6,15 @@ import argparse
 from typing import Any
 
 from meltmark import fulfilment, shipments, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark.cli_common import Handlers, SubParsers, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     shipment_sub = group_subparsers(
         sub, "shipment", "shipments of finished castings", "shipment_command"
     )

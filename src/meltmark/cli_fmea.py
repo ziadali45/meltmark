@@ -8,7 +8,15 @@ from typing import Any
 from meltmark import fmea, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import (
+    Actions,
+    Handlers,
+    SubParsers,
+    add_command,
+    dispatcher,
+    group_subparsers,
+    ok,
+)
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -16,7 +24,9 @@ _GROUP = "fmea"
 _SCORE: dict[str, Any] = {"required": True, "type": int}
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     grp = group_subparsers(sub, _GROUP, "process FMEA and control plans", "fmea_command")
     add_command(grp, "study-add", "draft an FMEA study", ("--code", _REQ),
                 ("--part", _REQ), ("--title", _REQ), ("--revision", _EMPTY),

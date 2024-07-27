@@ -9,7 +9,14 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import inspection_plans, inspections, nonconformances, plan_coverage, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import (
+    Action,
+    Handlers,
+    SubParsers,
+    add_command,
+    group_subparsers,
+    ok,
+)
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -18,7 +25,9 @@ from meltmark.units import parse_micrometres
 _R = cc.REQUIRED
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     plan = group_subparsers(sub, "plan", "inspection plans", "plan_command")
     add_command(
         plan, "add", "add an inspection plan for a part and alloy",
