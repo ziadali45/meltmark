@@ -6,12 +6,14 @@ import argparse
 from typing import Any
 
 from meltmark import finishing, lots, route, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark.cli_common import Handlers, SubParsers, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     lot_sub = group_subparsers(sub, "lot", "casting lots and finishing route", "lot_command")
     shake = lot_sub.add_parser("shakeout", help="shake out a poured mold into a lot")
     shake.add_argument("--code", required=True)
