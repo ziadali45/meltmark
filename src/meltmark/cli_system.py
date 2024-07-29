@@ -19,6 +19,7 @@ from meltmark import (
     scrap_costs,
     traceability,
     transfer,
+    wip_ageing,
 )
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
@@ -64,6 +65,10 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     rework_parser.add_argument("--since", help="ISO timestamp with offset, inclusive")
     rework_parser.add_argument("--until", help="ISO timestamp with offset, exclusive")
     report_sub.add_parser("first-pass-yield", help="monthly first-pass yield trend")
+    ageing_parser = report_sub.add_parser(
+        "wip-ageing", help="in-route lots bucketed by days since shakeout"
+    )
+    ageing_parser.add_argument("--as-of")
     audit_sub = group_subparsers(sub, "audit", "audit trail", "audit_command")
     alist = audit_sub.add_parser("list", help="list audit entries, newest first")
     alist.add_argument("--entity")
@@ -130,6 +135,8 @@ def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
         )
     if args.report_command == "first-pass-yield":
         return ok(scrap_costs.first_pass_yield(store))
+    if args.report_command == "wip-ageing":
+        return ok(wip_ageing.wip_ageing(store, as_of=args.as_of))
     return ok(reports.summary(store))
 
 
