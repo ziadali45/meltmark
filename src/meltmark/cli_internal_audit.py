@@ -7,7 +7,15 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import internal_audit, specs
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import (
+    Actions,
+    Handlers,
+    SubParsers,
+    add_command,
+    dispatcher,
+    group_subparsers,
+    ok,
+)
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -16,7 +24,9 @@ _E = cc.EMPTY_DEFAULT
 _GROUP = "internal-audit"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     grp = group_subparsers(sub, _GROUP, "internal audit programme", "internal_audit_command")
     add_command(
         grp, "schedule", "schedule an internal audit",
