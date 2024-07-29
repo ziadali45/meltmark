@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (713)
+## Commands (714)
 
 | Command | Purpose |
 | --- | --- |
@@ -376,6 +376,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `report scrap-cost --rate-card [--group-by reason\\|alloy\\|period] [--since] [--until]` | Scrap material, energy and labour cost |
 | `report rework-cost --rate-card [--since] [--until]` | Rework attempts, minutes and labour cost by step |
 | `report first-pass-yield` | Monthly first-pass yield trend |
+| `report wip-ageing [--as-of]` | In-route lots bucketed by days since shakeout |
 | `report utilisation` | Furnace, ladle and treatment-unit use with lining wear |
 | `report trace --heat CODE \| --lot CODE \| --order CODE` | Full order -> heat -> pour -> mold -> lot -> treatment/inspection/NCR chain |
 | `report traceability` | Lot traceability completeness; exit 1 if lots lack heat |
