@@ -7,14 +7,7 @@ from typing import Any
 
 from meltmark import cli_common, heats, order_book, orders, specs
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import (
-    Actions,
-    Handlers,
-    SubParsers,
-    add_command,
-    group_subparsers,
-    ok,
-)
+from meltmark.cli_common import Actions, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
@@ -23,6 +16,7 @@ from meltmark.units import parse_bp, parse_cents, parse_grams
 def register(
     sub: SubParsers,
 ) -> Handlers:
+    """Register the order and heat groups."""
     order_sub = group_subparsers(sub, "order", "casting orders", "order_command")
     add_command(order_sub, "add", "add an order (weight kg, price USD)", ("--code", _REQ),
                 ("--customer", _REQ), ("--alloy", _REQ), "--tooling", ("--part", _REQ),

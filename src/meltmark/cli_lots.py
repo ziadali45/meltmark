@@ -14,6 +14,7 @@ from meltmark.store import Store
 def register(
     sub: SubParsers,
 ) -> Handlers:
+    """Register the lot group: shakeout, route steps, finishing."""
     lot_sub = group_subparsers(sub, "lot", "casting lots and finishing route", "lot_command")
     shake = lot_sub.add_parser("shakeout", help="shake out a poured mold into a lot")
     shake.add_argument("--code", required=True)
