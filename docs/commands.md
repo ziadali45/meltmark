@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (715)
+## Commands (716)
 
 | Command | Purpose |
 | --- | --- |
@@ -345,6 +345,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `shipment cancel CODE` | Cancel a draft shipment, freeing its castings |
 | `shipment fulfilment [--as-of]` | Ordered vs produced vs accepted vs shipped per order |
 | `shipment backorders [--as-of]` | Orders still owed castings, most overdue first |
+| `shipment on-time` | Customer on-time delivery against order due dates |
 | `invoice add --code --shipment [--tax-pct] [--quantities LOT=QTY...]` | Draft an invoice; never more than shipped |
 | `invoice show CODE` | Show one invoice with lines and balance |
 | `invoice list [--status] [--customer]` | List invoices with balances |
