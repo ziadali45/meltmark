@@ -12,10 +12,10 @@ from meltmark.cli_common import (
     Handlers,
     SubParsers,
     add_command,
-    dispatcher,
     group_subparsers,
     ok,
 )
+from meltmark.cli_common import dispatcher as _dispatcher
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -56,7 +56,7 @@ def register(
     )  # fmt: skip
     add_command(grp, "report", "audit programme report", "--as-of")
     add_command(grp, "next", "next scheduled audit per area", "--as-of")
-    return {_GROUP: dispatcher(_ACTIONS, "internal_audit_command")}
+    return {_GROUP: _dispatcher(_ACTIONS, "internal_audit_command")}
 
 
 def _schedule(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
