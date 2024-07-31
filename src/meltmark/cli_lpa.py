@@ -6,7 +6,15 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common, lpa, lpa_effectiveness, lpa_scheduling, specs
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import (
+    Actions,
+    Handlers,
+    SubParsers,
+    add_command,
+    group_subparsers,
+    ok,
+)
+from meltmark.cli_common import dispatcher as _dispatch
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -15,7 +23,10 @@ _E = cli_common.EMPTY_DEFAULT
 _GROUP = "lpa"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
+    """Register the layered process audit group."""
     grp = group_subparsers(sub, _GROUP, "layered process audits", "lpa_command")
     add_command(
         grp, "check", "record a layered audit check",
@@ -66,7 +77,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(grp, "schedule-report", "schedule compliance and escalation", "--as-of")
     add_command(grp, "effectiveness", "do corrections stick; repeat failures")
     add_command(grp, "detection", "findings by layer and area", "--as-of")
-    return {_GROUP: dispatcher(_ACTIONS, "lpa_command")}
+    return {_GROUP: _dispatch(_ACTIONS, "lpa_command")}
 
 
 def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
