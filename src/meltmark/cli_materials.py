@@ -6,13 +6,16 @@ import argparse
 from typing import Any
 
 from meltmark import materials, specs
-from meltmark.cli_common import Handler, group_subparsers, ok, parse_assignments
+from meltmark.cli_common import Handlers, SubParsers, group_subparsers, ok, parse_assignments
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
+    """Register charge-material lot commands."""
     msub = group_subparsers(sub, "material", "charge-material lots and stock", "material_command")
     add = msub.add_parser("add", help="receive a material lot (mass in kg)")
     add.add_argument("--code", required=True)
