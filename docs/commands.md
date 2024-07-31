@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (714)
+## Commands (715)
 
 | Command | Purpose |
 | --- | --- |
@@ -161,6 +161,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `order add --code --customer --alloy --part --quantity --casting-weight-kg --unit-price [--tooling] [--revision] [--due-date]` | Add a casting order |
 | `order show CODE` | Show one order with totals and allowed transitions |
 | `order list [--status] [--search]` | List orders |
+| `order book [--as-of]` | Order book due-date risk buckets and overdue orders |
 | `rate-card add --code --name --material-per-kg --energy-kwh-per-kg --energy-price-per-kwh --labour-minutes-per-unit --labour-per-minute [--overhead-pct]` | Add an immutable cost rate card |
 | `rate-card show CODE` | Show one rate card |
 | `rate-card list [--status]` | List rate cards with quotation counts |
