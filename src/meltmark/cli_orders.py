@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import cli_common, heats, order_book, orders, specs
+from meltmark import charge_mix, cli_common, heats, order_book, orders, specs
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
@@ -46,6 +46,7 @@ def register(
     add_command(heat_sub, "plan-charge", "split a target mass by recipe percents",
                 ("--total-kg", _REQ),
                 ("recipe", {"nargs": "+", "metavar": "KIND=PCT"}))  # fmt: skip
+    add_command(heat_sub, "charge-mix", "charge mix composition by alloy", "--alloy")
     return {"order": _order, "heat": _heat}
 
 
@@ -114,4 +115,5 @@ _HEAT_ACTIONS: Actions = {
         )
     ),
     "plan-charge": _plan_charge,
+    "charge-mix": lambda s, c, a: ok(charge_mix.charge_mix(s, alloy_code=a.alloy)),
 }
