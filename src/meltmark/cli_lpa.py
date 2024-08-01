@@ -9,11 +9,11 @@ from meltmark import cli_common, lpa, lpa_effectiveness, lpa_scheduling, specs
 from meltmark.cli_common import (
     Actions,
     Handlers,
-    SubParsers,
     add_command,
     group_subparsers,
     ok,
 )
+from meltmark.cli_common import SubParsers as _Subs
 from meltmark.cli_common import dispatcher as _dispatch
 from meltmark.config import Config
 from meltmark.store import Store
@@ -24,7 +24,7 @@ _GROUP = "lpa"
 
 
 def register(
-    sub: SubParsers,
+    sub: _Subs,
 ) -> Handlers:
     """Register the layered process audit group."""
     grp = group_subparsers(sub, _GROUP, "layered process audits", "lpa_command")
