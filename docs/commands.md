@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (716)
+## Commands (717)
 
 | Command | Purpose |
 | --- | --- |
@@ -197,6 +197,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `heat add --code --furnace --alloy` | Plan a heat |
 | `heat show CODE` | Show one heat with charge, cost, and yield |
 | `heat list [--status] [--alloy]` | List heats |
+| `heat charge-mix [--alloy]` | Charge mix composition shares by alloy |
 | `heat charge-add CODE --kind --description --mass-kg [--cost-per-kg]` | Add charge material |
 | `heat transition CODE melted\|cancelled` | Melt (consumes lining life) or cancel a heat |
 | `heat outcome CODE --poured-kg --good-kg --returns-kg` | Record a pour and its mass balance |
