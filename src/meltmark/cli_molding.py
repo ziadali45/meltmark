@@ -5,8 +5,9 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import cli_common, cores, molds, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark import cli_common, cores, mold_yield, molds, specs
+from meltmark.cli_common import Action, Handlers, add_command, group_subparsers, ok
+from meltmark.cli_common import SubParsers as _MoldSubs
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
@@ -15,7 +16,10 @@ _R = cli_common.REQUIRED
 _ZERO = {"default": "0"}
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: _MoldSubs,
+) -> Handlers:
+    """Register mold and core-batch commands."""
     mold = group_subparsers(sub, "mold", "molds and heat allocation", "mold_command")
     add_command(
         mold, "add", "prepare a mold for an order (allowances in kg)",
@@ -33,6 +37,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         ("--heat", _R),
     )  # fmt: skip
     add_command(mold, "deallocate", "release a mold's heat allocation", "code")
+    add_command(mold, "yield", "mold yield by pattern, worst first")
     add_command(
         mold, "transition", "pour, shake out, close, or scrap a mold", "code",
         ("status", {"choices": specs.MOLD_STATUSES}), "--poured-kg",
@@ -89,6 +94,7 @@ _MOLD: dict[str, Action] = {
     "allocate": lambda s, c, a: ok(molds.allocate_mold(s, c.actor, a.code, a.heat)),
     "deallocate": lambda s, c, a: ok(molds.deallocate_mold(s, c.actor, a.code)),
     "transition": _transition,
+    "yield": lambda s, c, a: ok(mold_yield.mold_yield(s)),
 }
 
 _CORE: dict[str, Action] = {
