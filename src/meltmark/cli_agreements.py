@@ -80,7 +80,7 @@ def _coverage(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 0 if result["covered"] else 1
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _agreement_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     result = agreements_report.agreement_report(s, a.as_of or None, a.within_days)
     flagged = bool(result["breaches"] or result["uncovered_customers"])
     return result, 1 if flagged else 0
@@ -125,7 +125,7 @@ _ACTIONS: Actions = {
         )
     ),
     "coverage": _coverage,
-    "report": _report,
+    "report": _agreement_report,
 }
 
 register = group_register(
