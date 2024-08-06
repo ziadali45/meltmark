@@ -37,7 +37,7 @@ _COMMANDS: tuple[Command, ...] = (
 )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _carbon_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     result = carbon_report.period_report(s, a.period)
     flagged = bool(result["over_target"] or result["unpriced_asset_kinds"])
     return result, 1 if flagged else 0
@@ -60,7 +60,7 @@ _ACTIONS: Actions = {
     "target-set": lambda s, c, a: ok(
         carbon.set_target(s, c.actor, a.code, a.period, a.target_kg_per_tonne, note=a.note)
     ),
-    "report": _report,
+    "report": _carbon_report,
 }
 
 register = group_register("carbon", "carbon accounting", "carbon_command", _COMMANDS, _ACTIONS)
