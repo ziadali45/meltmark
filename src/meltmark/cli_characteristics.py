@@ -33,7 +33,7 @@ def _build(grp: SubParsers) -> None:
     add_command(grp, "report", "coverage by part and class")
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _characteristic_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     result = characteristics.characteristic_report(s)
     return result, 1 if result["ordered_parts_without_critical"] else 0
 
@@ -62,7 +62,7 @@ _ACTIONS: Actions = {
         }
     ),
     "set-status": lambda s, c, a: ok(characteristics.set_status(s, c.actor, a.code, a.status)),
-    "report": _report,
+    "report": _characteristic_report,
 }
 
 register = group_builder(

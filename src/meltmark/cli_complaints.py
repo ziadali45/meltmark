@@ -64,7 +64,7 @@ def _raise(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _complaint_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = complaints.complaint_report(s, a.as_of)
     bad = report["response_overdue"] or report["critical_open"]
     return report, 1 if bad else 0
@@ -79,5 +79,5 @@ _ACTIONS: cli_common.Actions = {
     "advance": lambda s, c, a: ok(
         complaints.advance_complaint(s, c.actor, a.code, a.step, a.evidence, closed_on=a.closed_on)
     ),
-    "report": _report,
+    "report": _complaint_report,
 }

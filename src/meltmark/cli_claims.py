@@ -29,7 +29,7 @@ def _build(grp: SubParsers) -> None:
     add_command(grp, "report", "outstanding claims and recovery rate", "--as-of")
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _claims_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     result = supplier_claims_report.claim_report(s, a.as_of)
     return result, 1 if result["outstanding_cents"] else 0
 
@@ -62,7 +62,7 @@ _ACTIONS: Actions = {
             on=a.on or None,
         )
     ),
-    "report": _report,
+    "report": _claims_report,
 }
 
 register = group_builder("claim", "supplier cost recovery", "claim_command", _build, _ACTIONS)
