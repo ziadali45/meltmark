@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (717)
+## Commands (718)
 
 | Command | Purpose |
 | --- | --- |
@@ -205,6 +205,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `mold add --code --order [--pattern] [--cavities] [--gating-kg] [--riser-kg]` | Prepare a mold for a confirmed order |
 | `mold show CODE` | Show one mold with required metal and yield |
 | `mold list [--status] [--order] [--heat]` | List molds |
+| `mold yield` | Mold yield by pattern, worst first |
 | `mold allocate CODE --heat HEAT` | Promise a mold's required metal from a heat's charge |
 | `mold deallocate CODE` | Release a prepared mold's heat allocation |
 | `mold transition CODE STATUS [--poured-kg]` | Pour (with poured mass), shake out, close, or scrap |
