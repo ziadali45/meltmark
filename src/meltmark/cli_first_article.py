@@ -50,7 +50,7 @@ _COMMANDS: tuple[Command, ...] = (
 )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _fai_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     result = first_article_disposition.fai_report(s)
     return result, 1 if result["ordered_parts_without_accepted_fai"] else 0
 
@@ -94,7 +94,7 @@ _ACTIONS: Actions = {
             notes=a.notes,
         )
     ),
-    "report": _report,
+    "report": _fai_report,
 }
 
 register = group_register("fai", "first-article inspections", "fai_command", _COMMANDS, _ACTIONS)

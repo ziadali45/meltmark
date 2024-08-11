@@ -67,7 +67,7 @@ def _variance(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return report, 1 if report["alerts"] or report["unbudgeted"] else 0
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _energy_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = energy_management.energy_report(s, a.period, a.as_of)
     flagged = bool(report["variance"]["alerts"] or report["overdue_actions"])
     return report, 1 if flagged else 0
@@ -116,7 +116,7 @@ _ACTIONS: Actions = {
         energy_management.close_action(s, c.actor, a.code, a.outcome, a.evidence)
     ),
     "review-close": lambda s, c, a: ok(energy_management.close_review(s, c.actor, a.code)),
-    "report": _report,
+    "report": _energy_report,
 }
 
 register = group_register(
