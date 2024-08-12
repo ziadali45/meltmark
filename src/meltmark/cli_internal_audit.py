@@ -74,7 +74,7 @@ def _finding(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     ))  # fmt: skip
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _audit_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = internal_audit.audit_report(s, a.as_of)
     bad = report["overdue_actions"] or report["scheduled_overdue"]
     return report, 1 if bad else 0
@@ -92,6 +92,6 @@ _ACTIONS: Actions = {
     "verify": lambda s, c, a: ok(
         internal_audit.verify_finding(s, c.actor, a.code, a.verified_by, a.verified_on)
     ),
-    "report": _report,
+    "report": _audit_report,
     "next": lambda s, c, a: ok(internal_audit.next_audits(s, a.as_of)),
 }
