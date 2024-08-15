@@ -61,7 +61,7 @@ def _analyse(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 0 if result["verdict"] == "acceptable" else 1
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _msa_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = msa.msa_report(s)
     return report, 1 if report["instruments_unacceptable"] else 0
 
@@ -72,5 +72,5 @@ _ACTIONS: Actions = {
     "show": lambda s, c, a: ok(msa.get_study(s, a.code)),
     "reading": _reading,
     "analyse": _analyse,
-    "report": _report,
+    "report": _msa_report,
 }
