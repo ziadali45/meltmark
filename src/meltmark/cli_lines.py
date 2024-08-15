@@ -57,7 +57,7 @@ def _balance(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 0 if result["meets_demand"] else 1
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _line_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     result = line_balance.line_report(s, a.demand)
     flagged = bool(result["without_stations"]) or any(
         not row["meets_demand"] for row in result["lines"]
@@ -86,7 +86,7 @@ _ACTIONS: Actions = {
         )
     ),
     "balance": _balance,
-    "report": _report,
+    "report": _line_report,
 }
 
 register = group_register("line", "moulding line balancing", "line_command", _COMMANDS, _ACTIONS)

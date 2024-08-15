@@ -80,7 +80,7 @@ def register(
     return {_GROUP: _dispatch(_ACTIONS, "lpa_command")}
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _lpa_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = lpa.lpa_report(s, a.as_of)
     return report, 1 if report["layers_without_recent_check"] else 0
 
@@ -120,7 +120,7 @@ _ACTIONS: Actions = {
             correction=a.correction,
         )
     ),
-    "report": _report,
+    "report": _lpa_report,
     "schedule-set": lambda s, c, a: ok(
         lpa_scheduling.set_schedule(
             s,
