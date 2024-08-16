@@ -7,7 +7,8 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import msa, specs
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handlers, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import SubParsers as _MsaSubs
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_milli
@@ -17,7 +18,10 @@ _E = cc.EMPTY_DEFAULT
 _GROUP = "msa"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: _MsaSubs,
+) -> Handlers:
+    """Register measurement system analysis commands."""
     grp = group_subparsers(sub, _GROUP, "measurement system analysis", "msa_command")
     add_command(
         grp, "study", "open a measurement study",
