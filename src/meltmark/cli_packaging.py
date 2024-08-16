@@ -8,7 +8,8 @@ from typing import Any
 from meltmark import packaging, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handlers, SubParsers, add_command, group_subparsers, ok
+from meltmark.cli_common import dispatcher as _pack_dispatch
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
@@ -16,7 +17,10 @@ from meltmark.units import parse_grams
 _GROUP = "packaging"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
+    """Register packaging and labelling commands."""
     grp = group_subparsers(sub, _GROUP, "packaging and labelling", "packaging_command")
     add_command(grp, "spec-add", "add a pack specification", ("--code", _REQ),
                 ("--part", _REQ),
@@ -43,7 +47,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(grp, "dispatch", "dispatch a sealed unit", "code",
                 ("--shipment", _REQ))  # fmt: skip
     add_command(grp, "report", "packaging and label report")
-    return {_GROUP: dispatcher(_ACTIONS, "packaging_command")}
+    return {_GROUP: _pack_dispatch(_ACTIONS, "packaging_command")}
 
 
 def _label_check(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, int]:
