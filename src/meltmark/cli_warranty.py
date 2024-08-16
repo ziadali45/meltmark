@@ -48,7 +48,7 @@ _COMMANDS: tuple[Command, ...] = (
 )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _warranty_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = warranty.warranty_report(s, a.as_of)
     return report, 1 if report["stale_open"] else 0
 
@@ -83,7 +83,7 @@ _ACTIONS: Actions = {
     "list": lambda s, c, a: ok({"claims": warranty.list_claims(s, a.status, a.customer)}),
     "pareto": lambda s, c, a: ok({"pareto": warranty.failure_pareto(s)}),
     "trend": lambda s, c, a: ok({"trend": warranty.monthly_trend(s, a.months)}),
-    "report": _report,
+    "report": _warranty_report,
 }
 
 register = group_register(
