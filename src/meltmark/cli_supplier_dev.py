@@ -53,7 +53,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     return {_GROUP: dispatcher(_ACTIONS, "supplier_dev_command")}
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _supplier_dev_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = dev.development_report(s, a.as_of)
     flagged = bool(report["latest_visit_negative"] or report["overdue_projects"])
     return report, 1 if flagged else 0
@@ -126,5 +126,5 @@ _ACTIONS: Actions = {
     "phase-out-set-status": lambda s, c, a: ok(
         dev.set_phase_out_status(s, c.actor, a.code, a.status, a.as_of)
     ),
-    "report": _report,
+    "report": _supplier_dev_report,
 }
