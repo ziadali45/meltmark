@@ -61,7 +61,7 @@ _COMMANDS: tuple[Command, ...] = (
 )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _scorecard_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = scorecards.scorecard_report(s, a.as_of)
     return report, 1 if report["overdue_actions"] else 0
 
@@ -92,7 +92,7 @@ _ACTIONS: Actions = {
         scorecards.close_action(s, c.actor, a.code, a.status, a.evidence)
     ),
     "trend": lambda s, c, a: ok(scorecards.customer_trend(s, a.customer)),
-    "report": _report,
+    "report": _scorecard_report,
 }
 
 register = group_register(
