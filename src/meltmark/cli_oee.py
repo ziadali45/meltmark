@@ -8,14 +8,18 @@ from typing import Any
 from meltmark import oee, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, SubParsers, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Handlers as _OeeHandlers
 from meltmark.config import Config
 from meltmark.store import Store
 
 _GROUP = "oee"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> _OeeHandlers:
+    """Register OEE and downtime commands."""
     grp = group_subparsers(sub, _GROUP, "OEE and downtime", "oee_command")
     add_command(grp, "shift-record", "record a shift for OEE", ("--code", _REQ),
                 ("--asset", _REQ), ("--shift-on", _REQ),
