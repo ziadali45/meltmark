@@ -91,7 +91,7 @@ def _run(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 0 if result["result"] == "pass" else 1
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _validation_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     result = validation_approval.validation_report(s, as_of=a.as_of, warn_days=a.warn_days)
     return result, 1 if result["expired"] else 0
 
@@ -138,7 +138,7 @@ _ACTIONS: Actions = {
     "withdraw": lambda s, c, a: ok(
         validation_approval.withdraw_protocol(s, c.actor, a.code, a.reason)
     ),
-    "report": _report,
+    "report": _validation_report,
 }
 
 register = group_register(

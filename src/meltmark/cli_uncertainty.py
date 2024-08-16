@@ -44,7 +44,7 @@ _COMMANDS: tuple[Command, ...] = (
 )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _uncertainty_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     result = uncertainty.uncertainty_report(s)
     flagged = bool(result["inadequate"] or result["without_budget"])
     return result, 1 if flagged else 0
@@ -77,7 +77,7 @@ _ACTIONS: Actions = {
             basis=a.basis,
         )
     ),
-    "report": _report,
+    "report": _uncertainty_report,
 }
 
 register = group_register(
