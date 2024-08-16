@@ -38,7 +38,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     return {_GROUP: dispatcher(_ACTIONS, "oee_command")}
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _oee_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = oee.oee_report(s, a.asset)
     return report, 1 if report["open_downtime"] else 0
 
@@ -75,5 +75,5 @@ _ACTIONS: Actions = {
     "shift-show": lambda s, c, a: ok(oee.shift_oee(s, a.code)),
     "shift-list": lambda s, c, a: ok({"shifts": oee.list_shifts(s, a.asset)}),
     "pareto": lambda s, c, a: ok({"pareto": oee.downtime_pareto(s, a.asset)}),
-    "report": _report,
+    "report": _oee_report,
 }

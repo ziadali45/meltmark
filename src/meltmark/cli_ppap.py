@@ -88,7 +88,7 @@ def _disposition(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 0 if result["disposition"] == "approved" else 1
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _ppap_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = ppap.ppap_report(s, a.as_of)
     return report, 1 if report["interim_expired"] else 0
 
@@ -108,7 +108,7 @@ _ACTIONS: Actions = {
     "element": _element,
     "submit": lambda s, c, a: ok(ppap.submit(s, c.actor, a.code, a.submitted_on)),
     "disposition": _disposition,
-    "report": _report,
+    "report": _ppap_report,
     "supplier-link": lambda s, c, a: ok(
         supplier_ppap.create_link(
             s,
