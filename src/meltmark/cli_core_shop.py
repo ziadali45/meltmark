@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import core_capacity, core_forecast, core_inventory, core_shop, specs
+from meltmark import core_capacity, core_forecast, core_inventory, core_shop, core_trend, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Handlers, SubParsers, add_command, group_subparsers, ok
@@ -74,6 +74,7 @@ def register(
                 ("--shifts", {"type": int, "default": 1}))  # fmt: skip
     add_command(ssub, "demand", "core demand implied by open orders",
                 ("--cores-per-casting", {"type": int, "default": 1}))  # fmt: skip
+    add_command(ssub, "trend", "monthly core production, scrap and sand trend")
     return {"core-shop": _core_shop}
 
 
@@ -178,4 +179,6 @@ def _core_shop(store: Store, config: Config, args: argparse.Namespace) -> tuple[
         return plan, 0 if plan["meets_demand"] else 1
     if command == "demand":
         return ok(core_capacity.demand_from_orders(store, args.cores_per_casting))
+    if command == "trend":
+        return ok(core_trend.core_trend(store))
     return ok(core_forecast.assembly_pass_rate(store))
