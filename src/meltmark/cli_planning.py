@@ -10,7 +10,8 @@ from typing import Any
 from meltmark import planning, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, SubParsers, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Handlers as _PlanningHandlers
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_grams
@@ -18,7 +19,10 @@ from meltmark.units import parse_bp, parse_grams
 _GROUP = "planning"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> _PlanningHandlers:
+    """Register production planning and MRP commands."""
     grp = group_subparsers(sub, _GROUP, "production planning and MRP", "planning_command")
     add_command(grp, "profile-set", "set a part charge profile", ("--code", _REQ),
                 ("--part", _REQ), ("--charge-kg", _REQ),

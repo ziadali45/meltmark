@@ -17,14 +17,18 @@ from meltmark import (
 )
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Handlers, add_command, group_subparsers, ok
+from meltmark.cli_common import SubParsers as _PatternSubs
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_micrometres
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: _PatternSubs,
+) -> Handlers:
+    """Register pattern shop tooling commands."""
     psub = group_subparsers(sub, "pattern", "pattern shop: tooling lifecycle", "pattern_command")
     add_command(psub, "profile-set", "set storage location and tooling cost", "code",
                 ("--location", _EMPTY), ("--purchase-cost", {"default": "0"}),
