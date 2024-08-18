@@ -7,7 +7,7 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import ladles, pouring, returns, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Action, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
@@ -18,7 +18,10 @@ _TEMP_R = {"required": True, "type": int}
 _TEMP = {"type": int}
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
+    """Register ladle and pouring commands."""
     ladle = group_subparsers(sub, "ladle", "ladles, lining life, and preheat", "ladle_command")
     add_command(
         ladle, "add", "add a ladle (capacity in kg)",
