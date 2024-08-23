@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import charge_mix, cli_common, heats, order_book, orders, specs
+from meltmark import charge_mix, cli_common, heats, order_book, order_intake, orders, specs
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
@@ -29,6 +29,7 @@ def register(
     add_command(order_sub, "transition", "move an order to a new status", "code",
                 ("status", {"choices": specs.ORDER_STATUSES}))  # fmt: skip
     add_command(order_sub, "book", "order book due-date risk", "--as-of")
+    add_command(order_sub, "intake", "monthly order intake castings, mass and value")
     heat_sub = group_subparsers(sub, "heat", "heats, charge, and pour outcomes", "heat_command")
     add_command(heat_sub, "add", "plan a heat on a furnace", ("--code", _REQ),
                 ("--furnace", _REQ), ("--alloy", _REQ))  # fmt: skip
@@ -87,6 +88,7 @@ _ORDER_ACTIONS: Actions = {
     "list": lambda s, c, a: ok({"orders": orders.list_orders(s, a.status, a.search)}),
     "transition": lambda s, c, a: ok(orders.transition(s, c.actor, a.code, a.status)),
     "book": lambda s, c, a: ok(order_book.order_book(s, as_of=a.as_of)),
+    "intake": lambda s, c, a: ok(order_intake.order_intake(s)),
 }
 _HEAT_ACTIONS: Actions = {
     "add": lambda s, c, a: ok(heats.create_heat(s, c.actor, a.code, a.furnace, a.alloy)),
