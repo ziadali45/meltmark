@@ -8,7 +8,14 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common as cc
-from meltmark import inspection_plans, inspections, nonconformances, plan_coverage, specs
+from meltmark import (
+    inspection_outcomes,
+    inspection_plans,
+    inspections,
+    nonconformances,
+    plan_coverage,
+    specs,
+)
 from meltmark.cli_common import (
     Action,
     Handlers,
@@ -71,6 +78,7 @@ def register(
         insp, "list", "list inspections",
         ("--status", {"choices": specs.INSPECTION_STATUSES}), "--lot",
     )  # fmt: skip
+    add_command(insp, "outcomes", "inspection acceptance by plan, worst first")
     ncr = group_subparsers(sub, "ncr", "nonconformance records", "ncr_command")
     add_command(
         ncr, "raise", "raise a nonconformance against a lot",
@@ -176,6 +184,7 @@ _INSPECTION: dict[str, Action] = {
     "list": lambda s, c, a: ok(
         {"inspections": inspections.list_inspections(s, status=a.status, lot_code=a.lot)}
     ),
+    "outcomes": lambda s, c, a: ok(inspection_outcomes.inspection_outcomes(s)),
 }
 
 _NCR: dict[str, Action] = {
