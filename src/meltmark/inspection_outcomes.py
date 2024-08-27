@@ -27,7 +27,7 @@ def inspection_outcomes(store: Store) -> dict[str, Any]:
         row["decided"] = decided
         row["acceptance_bp"] = int(row["accepted"] or 0) * 10_000 // decided if decided else None
     plans.sort(key=lambda row: (row["acceptance_bp"] is None, row["acceptance_bp"]))
-    totals = {
+    totals: dict[str, Any] = {
         "plans": len(plans),
         "accepted": sum(int(row["accepted"] or 0) for row in plans),
         "rejected": sum(int(row["rejected"] or 0) for row in plans),
