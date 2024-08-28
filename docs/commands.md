@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (721)
+## Commands (722)
 
 | Command | Purpose |
 | --- | --- |
@@ -311,6 +311,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `inspection decide CODE accepted\|rejected [--reason]` | Accept only complete all-passing inspections; rejection needs a reason |
 | `inspection show CODE` | Show one inspection with results and its order/heat/mold/lot chain |
 | `inspection list [--status] [--lot]` | List inspections |
+| `inspection outcomes` | Inspection acceptance by plan, worst first |
 | `ncr raise --code --lot --reason --severity --description [--inspection]` | Raise a nonconformance against a lot |
 | `ncr show CODE` | Show one nonconformance |
 | `ncr list [--status] [--lot]` | List nonconformances |
