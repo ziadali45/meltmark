@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (722)
+## Commands (723)
 
 | Command | Purpose |
 | --- | --- |
@@ -425,6 +425,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `warehouse ageing [--as-of]` | Finished stock ageing buckets |
 | `warehouse report [--as-of]` | Warehouse capacity and stock report |
 | `warehouse abc` | ABC value classification of finished stock for cycle-count targeting |
+| `warehouse velocity` | Stock movement velocity by month and kind |
 | `warehouse cover` | Finished stock cover against open orders by part |
 | `calibration instrument-add --code --name --kind --tolerance --interval-days [--unit] [--serial] [--location] [--last-calibrated-on]` | Register an instrument |
 | `calibration instrument-list [--kind] [--status] [--as-of]` | List instruments with due states |
