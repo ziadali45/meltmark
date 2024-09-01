@@ -12,6 +12,7 @@ from meltmark import (
     inspection_outcomes,
     inspection_plans,
     inspections,
+    ncr_ageing,
     nonconformances,
     plan_coverage,
     specs,
@@ -97,6 +98,7 @@ def register(
         ("--disposition", {"required": True, "choices": specs.NCR_DISPOSITIONS}),
         "--note",
     )  # fmt: skip
+    add_command(ncr, "ageing", "open NCR ageing and closure performance", "--as-of")
     return {"plan": _plan, "inspection": _inspection, "ncr": _ncr}
 
 
@@ -205,4 +207,5 @@ _NCR: dict[str, Action] = {
     "close": lambda s, c, a: ok(
         nonconformances.close_ncr(s, c.actor, a.code, a.disposition, closure_note=a.note)
     ),
+    "ageing": lambda s, c, a: ok(ncr_ageing.ncr_ageing(s, as_of=a.as_of)),
 }
