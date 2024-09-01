@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (723)
+## Commands (724)
 
 | Command | Purpose |
 | --- | --- |
@@ -315,6 +315,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `ncr raise --code --lot --reason --severity --description [--inspection]` | Raise a nonconformance against a lot |
 | `ncr show CODE` | Show one nonconformance |
 | `ncr list [--status] [--lot]` | List nonconformances |
+| `ncr ageing [--as-of]` | Open NCR ageing buckets and closure performance |
 | `ncr close CODE --disposition [--note]` | Close with scrap/rework/use-as-is/return-to-melt; use-as-is needs a note |
 | `material add --code --kind --supplier --mass-kg [--cost-per-kg] [--grade] [--alloy] [--reorder-kg] [--received-at] [--chemistry ELEMENT=PCT...]` | Receive a charge-material lot with its certificate chemistry |
 | `material show CODE` | Show one lot with chemistry, consumptions and valuation |
