@@ -40,7 +40,7 @@ def quote_conversion(store: Store, as_of: str | None = None) -> dict[str, Any]:
         )
         status = str(row["status"])
         value = int(row["value_cents"])
-        if status == "draft":
+        if status in ("draft", "cancelled"):
             continue
         entry["sent"] += 1
         if status == "accepted":
@@ -49,7 +49,9 @@ def quote_conversion(store: Store, as_of: str | None = None) -> dict[str, Any]:
         elif status == "rejected":
             entry["rejected"] += 1
             entry["lost_value_cents"] += value
-        elif parse_date(str(row["valid_until"]), "valid until") < conversion_day:
+        elif status == "expired" or (
+            parse_date(str(row["valid_until"]), "valid until") < conversion_day
+        ):
             entry["expired"] += 1
             entry["lost_value_cents"] += value
         else:
