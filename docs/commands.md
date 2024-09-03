@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (724)
+## Commands (725)
 
 | Command | Purpose |
 | --- | --- |
@@ -181,6 +181,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `quote expire-overdue [--as-of]` | Expire every sent quotation past validity |
 | `quote cancel CODE` | Withdraw a quotation before a decision |
 | `quote margin CODE` | Quote-versus-actual cost and margin for an accepted quotation |
+| `quote conversion [--as-of]` | Quotation win rate and won/lost value by customer |
 | `supplier add --code --name [--contact] [--lead-time-days] [--payment-terms-days]` | Add a charge-material supplier |
 | `supplier show CODE` | Show one supplier |
 | `supplier list [--status] [--search]` | List suppliers with order and lot counts |
