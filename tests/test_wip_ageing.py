@@ -9,3 +9,8 @@ def test_empty_store(store: Store) -> None:
     assert report["wip_lots"] == 0
     assert report["oldest"] == []
     assert len(report["buckets"]) == 5
+
+
+def test_no_lots_before_shakeout(poured: Store) -> None:
+    report = wip_ageing.wip_ageing(poured, as_of="2027-02-01")
+    assert report["wip_lots"] == 0
