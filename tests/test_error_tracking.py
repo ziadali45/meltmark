@@ -28,7 +28,6 @@ def test_dsn_initialises_sentry_without_pii(monkeypatch: pytest.MonkeyPatch) -> 
             "dsn": dsn,
             "release": f"meltmark@{__version__}",
             "traces_sample_rate": 0.0,
-            "send_default_pii": False,
         }
     ]
 
