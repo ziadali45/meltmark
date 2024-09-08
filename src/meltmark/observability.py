@@ -51,8 +51,8 @@ def configure_error_tracking(dsn: str | None) -> bool:
 
     Returns whether tracking is on. A blank DSN leaves the SDK
     uninitialised, so capture calls stay no-ops and the tool keeps
-    its no-network default. Traces and PII collection stay off: only
-    the exception itself is reported.
+    its no-network default. Tracing stays off and no PII option is
+    enabled: only the exception itself is reported.
     """
     if not dsn or not dsn.strip():
         return False
@@ -60,7 +60,6 @@ def configure_error_tracking(dsn: str | None) -> bool:
         dsn=dsn.strip(),
         release=f"meltmark@{__version__}",
         traces_sample_rate=0.0,
-        send_default_pii=False,
     )
     return True
 
