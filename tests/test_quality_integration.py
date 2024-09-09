@@ -10,11 +10,8 @@ from meltmark import (
     crew,
     documents,
     engineering,
-    inspections,
     orders,
-    purchasing,
     quality_review,
-    route,
     supplier_quality,
     suppliers,
     training,
@@ -43,7 +40,6 @@ def test_uncalibrated_instrument_blocks_signoff(foundry: Store) -> None:
     )  # fmt: skip
     with pytest.raises(ConflictError):
         calibration.require_calibrated(foundry, "HB-1", "2026-12-25")
-    assert inspections is not None  # sign-off hook lives in inspections.decide
 
 
 def test_suspended_supplier_blocks_po(foundry: Store) -> None:
@@ -55,7 +51,6 @@ def test_suspended_supplier_blocks_po(foundry: Store) -> None:
     supplier_quality.set_approval_status(foundry, ACTOR, "APR-1", "suspended")
     with pytest.raises(ConflictError):
         supplier_quality.require_approved_supplier(foundry, "SUP-1", "2026-12-25")
-    assert purchasing is not None  # gate hooked into send_purchase_order
 
 
 def test_expired_competency_blocks_route(foundry: Store) -> None:
@@ -65,7 +60,6 @@ def test_expired_competency_blocks_route(foundry: Store) -> None:
     training.require_course_for_operation(foundry, ACTOR, "REQ-1", "grinding", "CRS-1")
     with pytest.raises(ConflictError):
         training.require_competency(foundry, "EMP-1", "grinding", "2026-12-25")
-    assert route is not None  # gate hooked into route.complete_step
 
 
 def test_document_usage_only_current(foundry: Store) -> None:
