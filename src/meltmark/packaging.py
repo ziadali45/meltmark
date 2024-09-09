@@ -10,14 +10,9 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, NotFoundError, ValidationError
-from meltmark.store import Store, utc_now
-from meltmark.units import (
-    clean_code,
-    clean_text,
-    date_or_today,
-    require_non_negative,
-    require_positive,
-)
+from meltmark.store import Rows, Store, utc_now
+from meltmark.units import clean_code, clean_text, require_non_negative, require_positive
+from meltmark.units import date_or_today as _today
 
 
 def create_pack_spec(
@@ -62,7 +57,7 @@ def get_pack_spec(store: Store, code: str) -> dict[str, Any]:
 
 def list_pack_specs(
     store: Store, part_number: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM pack_specs",
         [
@@ -100,7 +95,7 @@ def pack_unit(
     serial = clean_text(label_serial, "label serial").upper()
     require_positive(quantity, "packed quantity")
     require_non_negative(gross_g, "gross weight")
-    day = date_or_today(packed_on, "packed on")
+    day = _today(packed_on, "packed on")
     with store.audited(actor, "pack", "packed_unit", code) as entry:
         spec = get_pack_spec(store, spec_code)
         if spec["status"] != "active":
@@ -148,7 +143,7 @@ def get_packed_unit(store: Store, code: str) -> dict[str, Any]:
 
 def list_packed_units(
     store: Store, status: str | None = None, lot_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         "SELECT u.code FROM packed_units u LEFT JOIN lots l ON l.id = u.lot_id",
         [
@@ -183,7 +178,7 @@ def check_label(
     anything else a mismatch that must be resolved before sealing."""
     code = clean_code(code, "label check code")
     scanned = scanned_serial.strip().upper()
-    day = date_or_today(checked_on, "checked on")
+    day = _today(checked_on, "checked on")
     with store.audited(actor, "label_check", "packed_unit", packed_unit_code) as entry:
         unit = get_packed_unit(store, packed_unit_code)
         verdict = _label_verdict(unit, scanned, result)

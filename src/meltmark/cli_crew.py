@@ -9,7 +9,7 @@ from typing import Any
 from meltmark import crew, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -29,7 +29,9 @@ def _minute_of_day(text: str) -> int:
     return hour * 60 + minute
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     emp = group_subparsers(sub, "employee", "employees and certified skills", "employee_command")
     add_command(emp, "add", "add an employee (rate per minute)", ("--code", _REQ),
                 ("--name", _REQ),

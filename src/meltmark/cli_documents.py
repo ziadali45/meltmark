@@ -3,17 +3,17 @@ links to steps and parts, usage audit and the review report."""
 
 from __future__ import annotations
 
-import argparse
-
-from meltmark import documents, specs
+from meltmark import cli_common, documents, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Handlers, SubParsers, add_command, group_subparsers, ok
 
 _GROUP = "document"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     doc = group_subparsers(sub, _GROUP, "document control", "document_command")
     add_command(doc, "add", "draft a controlled document revision", ("--code", _REQ),
                 ("--number", _REQ), ("--revision", _REQ), ("--title", _REQ),
@@ -40,10 +40,10 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 ("--document", _REQ), ("--used-by", _REQ),
                 ("--context", _EMPTY), "--used-on")  # fmt: skip
     add_command(doc, "report", "document review and usage report", "--as-of")
-    return {_GROUP: dispatcher(_ACTIONS, "document_command")}
+    return {_GROUP: cli_common.dispatcher(_ACTIONS, "document_command")}
 
 
-_ACTIONS: Actions = {
+_ACTIONS: cli_common.Actions = {
     "add": lambda s, c, a: ok(
         documents.create_document(
             s,

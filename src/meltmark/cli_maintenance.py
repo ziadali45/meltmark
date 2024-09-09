@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common, maintenance, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Action, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -17,7 +17,10 @@ _INT = {"type": int}
 _ASSET = {"required": True, "choices": specs.ASSET_KINDS}
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
+    """Register preventive maintenance plan commands."""
     plan = group_subparsers(sub, "plan-maint", "preventive maintenance plans", "plan_command")
     add_command(
         plan, "add", "add a plan with a calendar/heats/lining trigger",

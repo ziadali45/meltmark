@@ -88,7 +88,7 @@ def _wear(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 1 if result["below_minimum"] else 0
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _refractory_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     result = refractory.lining_report(s, warn_bp=a.warn_bp)
     flagged = bool(result["near_end_of_life"] or result["zones_below_minimum"])
     return result, 1 if flagged else 0
@@ -132,7 +132,7 @@ _ACTIONS: Actions = {
         refractory.end_campaign(s, c.actor, a.code, a.outcome, ended_on=a.ended_on, reason=a.reason)
     ),
     "forecast": lambda s, c, a: ok(refractory.wear_forecast(s, a.code)),
-    "report": _report,
+    "report": _refractory_report,
 }
 
 register = group_register(

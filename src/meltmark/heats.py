@@ -6,7 +6,7 @@ from typing import Any
 
 from meltmark import alloys, furnaces, safety, specs
 from meltmark.errors import ConflictError, TransitionError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
@@ -83,7 +83,7 @@ def get_heat(store: Store, code: str) -> dict[str, Any]:
 
 def list_heats(
     store: Store, status: str | None = None, alloy_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     s = specs.check_member(status, specs.HEAT_STATUSES, "status") if status else None
     alloy = clean_code(alloy_code, "alloy code") if alloy_code else None
     # One grouped query for the list; charge lines are only loaded by get_heat.

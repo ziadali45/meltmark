@@ -9,7 +9,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date, require_positive
 
 
@@ -146,7 +146,7 @@ def withdraw_qualification(store: Store, actor: str | None, code: str) -> dict[s
 
 def list_qualifications(
     store: Store, asset_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         "SELECT code FROM ht_qualifications",
         [

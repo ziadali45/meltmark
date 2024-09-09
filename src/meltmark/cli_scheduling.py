@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import due_risk, scheduling, specs
+from meltmark import due_risk, heat_sequence, melt_shop, scheduling, specs
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -43,6 +43,18 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     risk.add_argument("--as-of", help="YYYY-MM-DD")
     risk.add_argument("--steps-per-day", type=int, default=1)
     risk.add_argument("--melt-lead-days", type=int, default=2)
+    sequence = schedule_sub.add_parser(
+        "heat-sequence", help="planned heats reordered to cut alloy changeovers"
+    )
+    sequence.add_argument("--furnace")
+    campaign = schedule_sub.add_parser("campaign", help="days to clear a furnace's planned heats")
+    campaign.add_argument("--furnace", required=True)
+    campaign.add_argument("--heats-per-day", type=int, required=True)
+    shop = schedule_sub.add_parser(
+        "melt-shop", help="furnace utilisation, unscheduled heats, changeovers"
+    )
+    shop.add_argument("--since", required=True)
+    shop.add_argument("--until", required=True)
     return {"schedule": _schedule}
 
 
@@ -80,5 +92,13 @@ def _schedule(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
         return ok(
             due_risk.due_date_risk(store, args.as_of, args.steps_per_day, args.melt_lead_days)
         )
+    if command == "heat-sequence":
+        return ok(heat_sequence.sequence_report(store, args.furnace))
+    if command == "campaign":
+        plan = heat_sequence.campaign_plan(store, args.furnace, args.heats_per_day)
+        return plan, 1 if plan["lining_shortfall"] else 0
+    if command == "melt-shop":
+        report = melt_shop.melt_shop_report(store, args.since, args.until)
+        return report, 1 if report["unscheduled_planned_heats"] else 0
     status = "cancelled" if command == "cancel" else "done"
     return ok(scheduling.set_entry_status(store, config.actor, args.code, status))

@@ -12,12 +12,19 @@ about that:
 - **SQL.** Values are always bound parameters. IN-lists are bound as one
   JSON parameter (`json_each`). LIKE wildcards in search terms are escaped.
   No SQL text is assembled from user input.
-- **No network, no secrets.** The tool makes no network calls and needs no
-  credentials. Export bundles and backups contain business data; handle
+- **No network by default.** The tool makes no network calls and needs no
+  credentials, unless the operator sets `MELTMARK_SENTRY_DSN`. With a DSN,
+  unexpected exceptions (bugs, not typed domain errors) are reported to
+  that Sentry project with the exception and stack trace only: tracing is
+  off, default PII collection is off, and no database content is attached.
+  That DSN is the only secret the tool reads, and only from the
+  environment. Export bundles and backups contain business data; handle
   them like the database.
-- **Dependencies.** No runtime dependencies. Development dependencies are
-  pinned in `uv.lock`, installed in CI with `uv sync --locked`, and audited
-  with `pip-audit`. GitHub Actions are pinned to commit SHAs.
+- **Dependencies.** Runtime dependencies are structlog (structured
+  logging), prometheus-client (the `metrics` exposition) and sentry-sdk
+  (the optional error tracking above), pinned in `uv.lock`, installed in
+  CI with `uv sync --locked`, and audited with `pip-audit`. GitHub
+  Actions are pinned to commit SHAs.
 
 To report a vulnerability, open a private security advisory on the
 repository or contact the maintainer named in `pyproject.toml`.

@@ -8,7 +8,7 @@ from typing import Any
 
 from meltmark import lots, specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
@@ -183,7 +183,7 @@ def get_cycle(store: Store, code: str) -> dict[str, Any]:
 
 def list_cycles(
     store: Store, status: str | None = None, unit_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         _CYCLE_SELECT,
         [

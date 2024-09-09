@@ -8,14 +8,18 @@ from typing import Any
 from meltmark import oee, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, SubParsers, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Handlers as _OeeHandlers
 from meltmark.config import Config
 from meltmark.store import Store
 
 _GROUP = "oee"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> _OeeHandlers:
+    """Register OEE and downtime commands."""
     grp = group_subparsers(sub, _GROUP, "OEE and downtime", "oee_command")
     add_command(grp, "shift-record", "record a shift for OEE", ("--code", _REQ),
                 ("--asset", _REQ), ("--shift-on", _REQ),
@@ -38,7 +42,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     return {_GROUP: dispatcher(_ACTIONS, "oee_command")}
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _oee_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = oee.oee_report(s, a.asset)
     return report, 1 if report["open_downtime"] else 0
 
@@ -75,5 +79,5 @@ _ACTIONS: Actions = {
     "shift-show": lambda s, c, a: ok(oee.shift_oee(s, a.code)),
     "shift-list": lambda s, c, a: ok({"shifts": oee.list_shifts(s, a.asset)}),
     "pareto": lambda s, c, a: ok({"pareto": oee.downtime_pareto(s, a.asset)}),
-    "report": _report,
+    "report": _oee_report,
 }

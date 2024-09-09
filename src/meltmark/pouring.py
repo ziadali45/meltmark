@@ -9,7 +9,7 @@ from typing import Any
 
 from meltmark import alloys, crew, heats, lab, ladles, molds, specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, parse_moment, require_non_negative, require_positive
 
 _SELECT = (
@@ -111,7 +111,7 @@ def _open_pour(store: Store, pour_code: str, consequence: str) -> dict[str, Any]
 
 def list_pours(
     store: Store, status: str | None = None, heat_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     s = specs.check_member(status, specs.POUR_STATUSES, "status") if status else None
     heat = clean_code(heat_code, "heat code") if heat_code else None
     return store.rows(

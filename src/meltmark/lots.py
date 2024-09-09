@@ -8,7 +8,7 @@ from typing import Any
 
 from meltmark import molds, scrap_costs, specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, order_heat_filters, require_non_negative
 
 _SELECT = (
@@ -139,7 +139,7 @@ def list_lots(
     status: str | None = None,
     order_code: str | None = None,
     heat_code: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     """Lots with scrap share, optionally filtered by status, order, heat."""
     return store.decorated_filtered(
         _SELECT,

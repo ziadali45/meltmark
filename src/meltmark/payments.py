@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import customers, invoices, specs
 from meltmark.errors import ConflictError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     code_filter,
@@ -132,7 +132,7 @@ def _targets(
     payment: dict[str, Any],
     mode: str,
     invoice_codes: list[str] | None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     if invoice_codes:
         targets = []
         for invoice_code in invoice_codes:
