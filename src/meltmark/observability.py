@@ -23,6 +23,14 @@ from meltmark import __version__
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 
+__all__ = [
+    "LOG_LEVELS",
+    "capture_unexpected",
+    "configure_error_tracking",
+    "configure_logging",
+    "get_logger",
+]
+
 
 def configure_logging(level: str) -> None:
     """Point structlog at stderr as JSON at the given level. Unknown levels
