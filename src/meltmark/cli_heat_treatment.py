@@ -37,7 +37,7 @@ def _build(grp: SubParsers) -> None:
                 "--as-of", ("--warn-days", {"type": int, "default": 30}))  # fmt: skip
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _treatment_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = heat_treatment.qualification_report(s, a.as_of, a.warn_days)
     bad = report["suspended"] or report["expired"]
     return report, 1 if bad else 0
@@ -76,7 +76,7 @@ _ACTIONS: Actions = {
         {"qualifications": heat_treatment.list_qualifications(s, a.asset, a.status)}
     ),
     "check": lambda s, c, a: ok(heat_treatment.require_qualified(s, a.asset, a.cycle, a.as_of)),
-    "report": _report,
+    "report": _treatment_report,
 }
 
 register = group_builder(

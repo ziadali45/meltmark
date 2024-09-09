@@ -12,11 +12,14 @@ from meltmark import (
     backup,
     exporting,
     health,
+    heat_yield,
+    metrics,
     production_reports,
     reports,
     scrap_costs,
     traceability,
     transfer,
+    wip_ageing,
 )
 from meltmark.cli_common import Handler, group_subparsers, ok
 from meltmark.config import Config
@@ -27,6 +30,7 @@ from meltmark.store import Store
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
     sub.add_parser("init", help="create the database if needed and report its state")
     sub.add_parser("health", help="integrity, foreign keys, schema and file mode check")
+    sub.add_parser("metrics", help="Prometheus text exposition of recorded foundry state")
 
     report_sub = group_subparsers(sub, "report", "aggregation reports", "report_command")
     report_sub.add_parser("summary", help="counts, open order value, yield by alloy, furnace use")
@@ -45,6 +49,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     trace_parser.add_argument("--heat")
     trace_parser.add_argument("--lot")
     trace_parser.add_argument("--order")
+    report_sub.add_parser("traceability", help="lot traceability completeness and gaps")
+    report_sub.add_parser("heat-yield", help="metal yield per heat, worst named")
     scrap_parser = report_sub.add_parser(
         "scrap-cost", help="scrap material, energy and labour cost by reason, alloy or period"
     )
@@ -59,6 +65,10 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     rework_parser.add_argument("--since", help="ISO timestamp with offset, inclusive")
     rework_parser.add_argument("--until", help="ISO timestamp with offset, exclusive")
     report_sub.add_parser("first-pass-yield", help="monthly first-pass yield trend")
+    ageing_parser = report_sub.add_parser(
+        "wip-ageing", help="in-route lots bucketed by days since shakeout"
+    )
+    ageing_parser.add_argument("--as-of")
     audit_sub = group_subparsers(sub, "audit", "audit trail", "audit_command")
     alist = audit_sub.add_parser("list", help="list audit entries, newest first")
     alist.add_argument("--entity")
@@ -78,6 +88,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     return {
         "init": _init,
         "health": _health,
+        "metrics": lambda store, config, args: ok(metrics.exposition(store)),
         "report": _report,
         "audit": _audit,
         "export": _export,
@@ -106,6 +117,12 @@ def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
         return ok(
             traceability.trace(store, heat_code=args.heat, lot_code=args.lot, order_code=args.order)
         )
+    if args.report_command == "traceability":
+        result = traceability.completeness_report(store)
+        return result, 1 if result["lots_without_heat"] else 0
+    if args.report_command == "heat-yield":
+        result = heat_yield.heat_yield(store)
+        return result, 1 if result["below_floor"] else 0
     if args.report_command == "scrap-cost":
         return ok(
             scrap_costs.scrap_cost_report(
@@ -118,6 +135,8 @@ def _report(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any
         )
     if args.report_command == "first-pass-yield":
         return ok(scrap_costs.first_pass_yield(store))
+    if args.report_command == "wip-ageing":
+        return ok(wip_ageing.wip_ageing(store, as_of=args.as_of))
     return ok(reports.summary(store))
 
 

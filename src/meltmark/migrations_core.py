@@ -1,0 +1,482 @@
+"""Core schema migrations (1 onwards): reference data, orders,
+heats and the audit trail. Append-only; SQL text is byte-identical
+to the shipped migrations it was split from."""
+
+CODE = "code TEXT NOT NULL UNIQUE,"
+CREATED = "created_at TEXT NOT NULL"
+ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
+ACTOR_CREATED = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
+
+CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (
+        1,
+        f"""
+        CREATE TABLE alloys (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            name TEXT NOT NULL,
+            family TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            melt_temp_c INTEGER,
+            pour_temp_c INTEGER,
+            {CREATED}
+        );
+        CREATE TABLE chemistry (
+            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            element TEXT NOT NULL,
+            min_bp INTEGER NOT NULL,
+            max_bp INTEGER NOT NULL,
+            target_bp INTEGER,
+            PRIMARY KEY (alloy_id, element)
+        );
+        CREATE TABLE customers (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            name TEXT NOT NULL,
+            contact TEXT NOT NULL DEFAULT '',
+            {CREATED}
+        );
+        CREATE TABLE tooling (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            kind TEXT NOT NULL,
+            name TEXT NOT NULL,
+            alloy_id INTEGER REFERENCES alloys(id),
+            cavities INTEGER NOT NULL DEFAULT 1,
+            material TEXT NOT NULL DEFAULT 'other',
+            status TEXT NOT NULL DEFAULT 'available',
+            {CREATED}
+        );
+        CREATE TABLE furnaces (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            capacity_g INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'available',
+            lining_heats INTEGER NOT NULL DEFAULT 0,
+            lining_limit INTEGER,
+            {CREATED}
+        );
+        CREATE TABLE orders (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            tooling_id INTEGER REFERENCES tooling(id),
+            part_number TEXT NOT NULL,
+            revision TEXT NOT NULL DEFAULT 'A',
+            quantity INTEGER NOT NULL,
+            casting_weight_g INTEGER NOT NULL,
+            unit_price_cents INTEGER NOT NULL,
+            due_date TEXT,
+            status TEXT NOT NULL DEFAULT 'draft',
+            {CREATED}
+        );
+        CREATE TABLE heats (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
+            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            status TEXT NOT NULL DEFAULT 'planned',
+            poured_g INTEGER,
+            good_g INTEGER,
+            returns_g INTEGER,
+            {CREATED}
+        );
+        CREATE TABLE charge_lines (
+            id INTEGER PRIMARY KEY,
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            kind TEXT NOT NULL,
+            description TEXT NOT NULL,
+            mass_g INTEGER NOT NULL,
+            cost_cents_per_kg INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE audit (
+            id INTEGER PRIMARY KEY,
+            actor TEXT NOT NULL,
+            action TEXT NOT NULL,
+            entity TEXT NOT NULL,
+            entity_code TEXT NOT NULL,
+            detail TEXT NOT NULL DEFAULT '',
+            {CREATED}
+        );
+        """,
+    ),
+    (
+        2,
+        f"""
+        CREATE TABLE molds (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            order_id INTEGER NOT NULL REFERENCES orders(id),
+            pattern_id INTEGER REFERENCES tooling(id),
+            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            cavities INTEGER NOT NULL,
+            casting_g INTEGER NOT NULL,
+            gating_g INTEGER NOT NULL DEFAULT 0,
+            riser_g INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'prepared',
+            heat_id INTEGER REFERENCES heats(id),
+            poured_g INTEGER,
+            {CREATED},
+            poured_at TEXT,
+            shakeout_at TEXT
+        );
+        CREATE TABLE cores (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            mold_id INTEGER NOT NULL REFERENCES molds(id),
+            core_box_id INTEGER REFERENCES tooling(id),
+            quantity INTEGER NOT NULL,
+            sand_g INTEGER NOT NULL,
+            binder_g INTEGER NOT NULL,
+            binder_kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'made',
+            {CREATED}
+        );
+        """,
+    ),
+    (
+        3,
+        f"""
+        CREATE TABLE ladles (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            name TEXT NOT NULL,
+            capacity_g INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'available',
+            lining_heats INTEGER NOT NULL DEFAULT 0,
+            lining_limit INTEGER,
+            preheat_temp_c INTEGER,
+            last_preheat_at TEXT,
+            {CREATED}
+        );
+        CREATE TABLE pours (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            ladle_id INTEGER NOT NULL REFERENCES ladles(id),
+            status TEXT NOT NULL DEFAULT 'open',
+            initial_temp_c INTEGER,
+            leftover_g INTEGER,
+            started_at TEXT NOT NULL,
+            finished_at TEXT,
+            {CREATED}
+        );
+        CREATE TABLE pour_molds (
+            pour_id INTEGER NOT NULL REFERENCES pours(id),
+            mold_id INTEGER NOT NULL UNIQUE REFERENCES molds(id),
+            sequence INTEGER NOT NULL,
+            poured_g INTEGER NOT NULL,
+            temp_c INTEGER,
+            poured_at TEXT NOT NULL,
+            PRIMARY KEY (pour_id, mold_id),
+            UNIQUE (pour_id, sequence)
+        );
+        CREATE TABLE pour_readings (
+            id INTEGER PRIMARY KEY,
+            pour_id INTEGER NOT NULL REFERENCES pours(id),
+            mold_id INTEGER REFERENCES molds(id),
+            temp_c INTEGER NOT NULL,
+            recorded_at TEXT NOT NULL,
+            actor TEXT NOT NULL
+        );
+        CREATE TABLE return_consumptions (
+            id INTEGER PRIMARY KEY,
+            pour_id INTEGER NOT NULL REFERENCES pours(id),
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            mass_g INTEGER NOT NULL,
+            {CREATED}
+        );
+        """,
+    ),
+    (
+        4,
+        f"""
+        CREATE TABLE lots (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            mold_id INTEGER NOT NULL UNIQUE REFERENCES molds(id),
+            order_id INTEGER NOT NULL REFERENCES orders(id),
+            heat_id INTEGER REFERENCES heats(id),
+            quantity_good INTEGER NOT NULL,
+            quantity_scrap INTEGER NOT NULL DEFAULT 0,
+            scrap_reason TEXT,
+            status TEXT NOT NULL DEFAULT 'in_route',
+            {CREATED}
+        );
+        CREATE TABLE route_steps (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            step TEXT NOT NULL,
+            sequence INTEGER NOT NULL,
+            attempt INTEGER NOT NULL DEFAULT 1,
+            status TEXT NOT NULL DEFAULT 'pending',
+            operator TEXT,
+            started_at TEXT,
+            completed_at TEXT,
+            duration_minutes INTEGER,
+            reason_code TEXT,
+            UNIQUE (lot_id, step, attempt)
+        );
+        """,
+    ),
+    (
+        5,
+        f"""
+        ALTER TABLE alloys ADD COLUMN hardness_min_hb INTEGER;
+        ALTER TABLE alloys ADD COLUMN hardness_max_hb INTEGER;
+        CREATE TABLE treatment_units (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            max_load_g INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'available',
+            {CREATED}
+        );
+        CREATE TABLE treatment_cycles (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            unit_id INTEGER NOT NULL REFERENCES treatment_units(id),
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'planned',
+            planned_start TEXT NOT NULL,
+            planned_end TEXT NOT NULL,
+            actual_start TEXT,
+            actual_end TEXT,
+            peak_temp_c INTEGER NOT NULL,
+            soak_minutes INTEGER NOT NULL,
+            load_g INTEGER NOT NULL,
+            hardness_hb INTEGER,
+            {CREATED}
+        );
+        """,
+    ),
+    (
+        6,
+        f"""
+        CREATE TABLE inspection_plans (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            part_number TEXT NOT NULL,
+            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            revision INTEGER NOT NULL DEFAULT 1,
+            sample_size INTEGER NOT NULL DEFAULT 1,
+            status TEXT NOT NULL DEFAULT 'active',
+            {CREATED}
+        );
+        CREATE TABLE plan_checks (
+            id INTEGER PRIMARY KEY,
+            plan_id INTEGER NOT NULL REFERENCES inspection_plans(id),
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            min_value INTEGER,
+            max_value INTEGER,
+            nominal_value INTEGER,
+            UNIQUE (plan_id, name)
+        );
+        CREATE TABLE inspections (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            plan_id INTEGER NOT NULL REFERENCES inspection_plans(id),
+            status TEXT NOT NULL DEFAULT 'open',
+            decision_reason TEXT,
+            {CREATED},
+            decided_at TEXT,
+            decided_by TEXT
+        );
+        CREATE TABLE inspection_results (
+            id INTEGER PRIMARY KEY,
+            inspection_id INTEGER NOT NULL REFERENCES inspections(id),
+            check_id INTEGER NOT NULL REFERENCES plan_checks(id),
+            measured_value INTEGER,
+            verdict TEXT NOT NULL,
+            note TEXT,
+            recorded_by TEXT NOT NULL,
+            {CREATED},
+            UNIQUE (inspection_id, check_id)
+        );
+        CREATE TABLE nonconformances (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            inspection_id INTEGER REFERENCES inspections(id),
+            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            reason_code TEXT NOT NULL,
+            severity TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            disposition TEXT,
+            description TEXT NOT NULL,
+            {CREATED},
+            closed_at TEXT,
+            closed_by TEXT,
+            closure_note TEXT
+        );
+        """,
+    ),
+    (
+        7,
+        f"""
+        CREATE TABLE material_lots (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            kind TEXT NOT NULL,
+            supplier TEXT NOT NULL,
+            grade TEXT NOT NULL DEFAULT '',
+            alloy_id INTEGER REFERENCES alloys(id),
+            received_g INTEGER NOT NULL,
+            remaining_g INTEGER NOT NULL,
+            cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
+            reorder_g INTEGER NOT NULL DEFAULT 0,
+            received_at TEXT NOT NULL,
+            {CREATED}
+        );
+        CREATE TABLE material_chemistry (
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            element TEXT NOT NULL,
+            bp INTEGER NOT NULL,
+            PRIMARY KEY (lot_id, element)
+        );
+        CREATE TABLE material_consumptions (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            mass_g INTEGER NOT NULL,
+            mode TEXT NOT NULL,
+            {CREATED}
+        );
+        CREATE TABLE material_adjustments (
+            id INTEGER PRIMARY KEY,
+            lot_id INTEGER NOT NULL REFERENCES material_lots(id),
+            delta_g INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            {CREATED}
+        );
+        ALTER TABLE charge_lines ADD COLUMN material_lot_id INTEGER
+            REFERENCES material_lots(id);
+        """,
+    ),
+    (
+        8,
+        f"""
+        CREATE TABLE meter_readings (
+            id INTEGER PRIMARY KEY,
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            reading_milli_kwh INTEGER NOT NULL,
+            recorded_at TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            {CREATED}
+        );
+        CREATE TABLE energy_entries (
+            id INTEGER PRIMARY KEY,
+            source_kind TEXT NOT NULL,
+            heat_id INTEGER REFERENCES heats(id),
+            cycle_id INTEGER REFERENCES treatment_cycles(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            milli_kwh INTEGER NOT NULL,
+            price_cents_per_kwh INTEGER NOT NULL DEFAULT 0,
+            recorded_at TEXT NOT NULL,
+            {CREATED},
+            CHECK ((heat_id IS NULL) != (cycle_id IS NULL))
+        );
+        """,
+    ),
+    (
+        9,
+        f"""
+        CREATE TABLE maintenance_plans (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            title TEXT NOT NULL,
+            interval_days INTEGER,
+            interval_heats INTEGER,
+            lining_threshold INTEGER,
+            baseline_heats INTEGER NOT NULL DEFAULT 0,
+            last_done_at TEXT,
+            next_due_at TEXT,
+            status TEXT NOT NULL DEFAULT 'active',
+            {CREATED}
+        );
+        CREATE TABLE work_orders (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            plan_id INTEGER REFERENCES maintenance_plans(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            title TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            due_at TEXT,
+            started_at TEXT,
+            completed_at TEXT,
+            downtime_minutes INTEGER,
+            notes TEXT NOT NULL DEFAULT '',
+            {CREATED}
+        );
+        CREATE TABLE relining_records (
+            id INTEGER PRIMARY KEY,
+            work_order_id INTEGER NOT NULL UNIQUE REFERENCES work_orders(id),
+            asset_kind TEXT NOT NULL,
+            asset_code TEXT NOT NULL,
+            previous_heats INTEGER NOT NULL,
+            lining_limit INTEGER,
+            completed_at TEXT NOT NULL,
+            actor TEXT NOT NULL
+        );
+        """,
+    ),
+    (
+        10,
+        f"""
+        CREATE TABLE rate_cards (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            name TEXT NOT NULL,
+            material_cents_per_kg INTEGER NOT NULL,
+            energy_milli_kwh_per_kg INTEGER NOT NULL,
+            energy_cents_per_kwh INTEGER NOT NULL,
+            labour_minutes_per_unit INTEGER NOT NULL,
+            labour_cents_per_minute INTEGER NOT NULL,
+            overhead_bp INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            {CREATED}
+        );
+        CREATE TABLE quotations (
+            id INTEGER PRIMARY KEY,
+            {CODE}
+            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            rate_card_id INTEGER REFERENCES rate_cards(id),
+            status TEXT NOT NULL DEFAULT 'draft',
+            valid_until TEXT NOT NULL,
+            lead_time_days INTEGER NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            decided_at TEXT,
+            {CREATED}
+        );
+        CREATE TABLE quote_lines (
+            id INTEGER PRIMARY KEY,
+            quote_id INTEGER NOT NULL REFERENCES quotations(id),
+            line_no INTEGER NOT NULL,
+            part_number TEXT NOT NULL,
+            revision TEXT NOT NULL DEFAULT 'A',
+            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            tooling_id INTEGER REFERENCES tooling(id),
+            quantity INTEGER NOT NULL,
+            casting_weight_g INTEGER NOT NULL,
+            unit_price_cents INTEGER NOT NULL,
+            tooling_charge_cents INTEGER NOT NULL DEFAULT 0,
+            lead_time_days INTEGER,
+            order_id INTEGER REFERENCES orders(id),
+            UNIQUE (quote_id, line_no)
+        );
+        """,
+    ),
+)

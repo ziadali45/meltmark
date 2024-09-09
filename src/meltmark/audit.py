@@ -1,10 +1,8 @@
 """Reading the audit trail. Writing happens in Store.audit, inside the same
 transaction as the mutation it records."""
 
-from typing import Any
-
 from meltmark.errors import ValidationError
-from meltmark.store import Store
+from meltmark.store import Rows, Store
 
 
 def list_audit(
@@ -13,7 +11,7 @@ def list_audit(
     entity_code: str | None = None,
     actor: str | None = None,
     limit: int = 100,
-) -> list[dict[str, Any]]:
+) -> Rows:
     if not (1 <= limit <= 10_000):
         raise ValidationError(f"limit must be 1..10000, got {limit}")
     return store.rows(

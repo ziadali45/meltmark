@@ -7,7 +7,8 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import msa, specs
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Actions, Handlers, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import SubParsers as _MsaSubs
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_milli
@@ -17,7 +18,10 @@ _E = cc.EMPTY_DEFAULT
 _GROUP = "msa"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: _MsaSubs,
+) -> Handlers:
+    """Register measurement system analysis commands."""
     grp = group_subparsers(sub, _GROUP, "measurement system analysis", "msa_command")
     add_command(
         grp, "study", "open a measurement study",
@@ -61,7 +65,7 @@ def _analyse(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 0 if result["verdict"] == "acceptable" else 1
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _msa_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = msa.msa_report(s)
     return report, 1 if report["instruments_unacceptable"] else 0
 
@@ -72,5 +76,5 @@ _ACTIONS: Actions = {
     "show": lambda s, c, a: ok(msa.get_study(s, a.code)),
     "reading": _reading,
     "analyse": _analyse,
-    "report": _report,
+    "report": _msa_report,
 }

@@ -7,7 +7,7 @@ from typing import Any
 
 from meltmark import core_shop, molds, specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date
 
 
@@ -203,7 +203,7 @@ def get_assembly_check(store: Store, code: str) -> dict[str, Any]:
 
 def list_assembly_checks(
     store: Store, mold_code: str | None = None, verdict: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     mold_filter = clean_code(mold_code, "mold code") if mold_code else None
     verdict_filter = specs.check_member(verdict, ("pass", "fail"), "verdict") if verdict else None
     rows = store.rows(

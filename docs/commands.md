@@ -24,21 +24,24 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (611)
+## Commands (725)
 
 | Command | Purpose |
 | --- | --- |
 | `init` | Create the database if needed and report schema version |
 | `health` | Integrity, foreign-key, schema-version and file-mode check; exit 1 if unhealthy |
+| `metrics` | Prometheus text exposition of orders/heats/lots by status, open quality backlog, audit volume and schema version; scrape it or feed a textfile collector |
 | `alloy add --code --name --family [--melt-temp-c] [--pour-temp-c]` | Add an alloy |
 | `alloy show CODE` | Show one alloy with its chemistry |
 | `alloy list [--search] [--family]` | List alloys |
 | `alloy set-status CODE active\|retired` | Activate or retire an alloy |
 | `alloy chemistry-set CODE --element --min --max [--target]` | Set one element range (percent) |
 | `alloy chemistry-check CODE ELEMENT=PCT...` | Judge a measured composition; exit 1 if it fails |
+| `alloy mix` | Melt mix by alloy and family, never-poured named |
 | `alloy hardness-set CODE --min-hb --max-hb` | Set the Brinell hardness spec judged on treatment certificates |
 | `customer add --code --name [--contact]` | Add a customer |
 | `customer list [--search]` | List customers with order counts |
+| `customer concentration` | Order book concentration by customer |
 | `tooling add --code --kind pattern\|core_box --name [--alloy] [--cavities] [--material]` | Add tooling |
 | `tooling list [--kind] [--status]` | List tooling |
 | `tooling set-status CODE available\|maintenance\|retired` | Set tooling status |
@@ -63,6 +66,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `pattern fleet-forecast --as-of [--within-days]` | All tools by projected exhaustion; exit 1 when a decision is due |
 | `pattern overdue-inspections --as-of` | Tools owing an inspection; exit 1 when any |
 | `pattern repair-burden` | Repair spend against purchase price; exit 1 when repairs exceed purchase |
+| `pattern fleet-costs` | Fleet cost per casting, median, replacement shortlist; exit 1 if any |
+| `pattern repair-by-kind` | Repair spend concentrated by tool kind |
+| `pattern yield [--since] [--until]` | Piece and metal yield by pattern, worst named |
+| `pattern move --code --tooling --location [--reason] [--moved-on]` | Record a tooling location movement |
+| `pattern locate CODE` | Current location and movement history |
+| `pattern location-report [--as-of]` | Unlocated and stale tools; exit 1 if flagged |
 | `core-shop machine-add --code --name --kind [--capacity-per-hour]` | Add a core machine |
 | `core-shop machines [--status]` | List core machines |
 | `core-shop machine-set-status CODE available\|maintenance\|retired` | Set core machine status |
@@ -81,6 +90,9 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `core-shop cover --as-of [--warn-days]` | Core stock cover at issue rate; exit 1 on low cover |
 | `core-shop yield-by --by` | Core yield by machine or recipe, worst first |
 | `core-shop pass-rate` | Assembly check pass rate by part |
+| `core-shop capacity --demand [--shift-hours] [--shifts]` | Yield-adjusted machine capacity against demand; exit 1 if short |
+| `core-shop trend` | Monthly core production, scrap share and sand per good core |
+| `core-shop demand [--cores-per-casting]` | Core demand implied by open orders vs on hand |
 | `campaign refractory-add --code --name --kind [--cost-per-kg]` | Add a refractory material |
 | `campaign refractory-list [--status]` | List refractory materials |
 | `campaign refractory-retire CODE` | Retire a refractory material |
@@ -93,6 +105,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `campaign lining-status CODE` | Latest lining thickness by location |
 | `campaign criteria CODE [--as-of]` | Judge end criteria; exit 1 if any tripped |
 | `campaign forecast CODE --as-of` | Project lining minimum and heat limit dates at measured rates |
+| `campaign summary` | Campaign lining life and refractory cost |
 | `campaign end CODE --ended-on --reason` | End a campaign with a reason |
 | `campaign power --code --furnace --kind --at [--heat] [--voltage-v] [--current-a] [--power-kw]` | Record coil/power reading |
 | `spc series-add --code --name --kind [--unit] [--alloy] [--part] [--lsl] [--usl] [--target]` | Declare a control-chart series |
@@ -107,7 +120,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `spc import-inspection CODE --check` | Import inspection points |
 | `spc drift CODE [--recent]` | Drift halves, slope and recent-window mean |
 | `spc drift-report [--kind]` | Drift by series, largest shift first |
-| `count create --code --kind --scheduled-on` | Schedule a count, snapshot expected |
+| `count create --code --kind material\|tooling\|core\|finished\|all --scheduled-on` | Schedule a count, snapshot expected quantities |
 | `count show CODE` | Show a count session with lines |
 | `count list [--status] [--kind]` | List count sessions |
 | `count record CODE --item --counted` | Record a counted quantity |
@@ -149,6 +162,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `order add --code --customer --alloy --part --quantity --casting-weight-kg --unit-price [--tooling] [--revision] [--due-date]` | Add a casting order |
 | `order show CODE` | Show one order with totals and allowed transitions |
 | `order list [--status] [--search]` | List orders |
+| `order book [--as-of]` | Order book due-date risk buckets and overdue orders |
+| `order intake` | Monthly order intake castings, mass and value |
 | `rate-card add --code --name --material-per-kg --energy-kwh-per-kg --energy-price-per-kwh --labour-minutes-per-unit --labour-per-minute [--overhead-pct]` | Add an immutable cost rate card |
 | `rate-card show CODE` | Show one rate card |
 | `rate-card list [--status]` | List rate cards with quotation counts |
@@ -166,11 +181,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `quote expire-overdue [--as-of]` | Expire every sent quotation past validity |
 | `quote cancel CODE` | Withdraw a quotation before a decision |
 | `quote margin CODE` | Quote-versus-actual cost and margin for an accepted quotation |
+| `quote conversion [--as-of]` | Quotation win rate and won/lost value by customer |
 | `supplier add --code --name [--contact] [--lead-time-days] [--payment-terms-days]` | Add a charge-material supplier |
 | `supplier show CODE` | Show one supplier |
 | `supplier list [--status] [--search]` | List suppliers with order and lot counts |
 | `supplier set-status CODE active\\|inactive` | Activate or deactivate a supplier |
 | `supplier performance [--since] [--until]` | Spend, outstanding mass, lead time and on-time share |
+| `supplier delivery [--as-of]` | Delivery adherence by supplier, late and overdue lines |
 | `purchase add --code --supplier [--expected-date] [--notes]` | Draft a purchase order |
 | `purchase line-add CODE --kind --mass-kg [--cost-per-kg] [--grade] [--alloy] [--delivery-date]` | Add an order line |
 | `purchase show CODE` | Show one purchase order with lines |
@@ -183,6 +200,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `heat add --code --furnace --alloy` | Plan a heat |
 | `heat show CODE` | Show one heat with charge, cost, and yield |
 | `heat list [--status] [--alloy]` | List heats |
+| `heat charge-mix [--alloy]` | Charge mix composition shares by alloy |
+| `heat sizes` | Heat size distribution by furnace |
 | `heat charge-add CODE --kind --description --mass-kg [--cost-per-kg]` | Add charge material |
 | `heat transition CODE melted\|cancelled` | Melt (consumes lining life) or cancel a heat |
 | `heat outcome CODE --poured-kg --good-kg --returns-kg` | Record a pour and its mass balance |
@@ -190,6 +209,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `mold add --code --order [--pattern] [--cavities] [--gating-kg] [--riser-kg]` | Prepare a mold for a confirmed order |
 | `mold show CODE` | Show one mold with required metal and yield |
 | `mold list [--status] [--order] [--heat]` | List molds |
+| `mold yield` | Mold yield by pattern, worst first |
 | `mold allocate CODE --heat HEAT` | Promise a mold's required metal from a heat's charge |
 | `mold deallocate CODE` | Release a prepared mold's heat allocation |
 | `mold transition CODE STATUS [--poured-kg]` | Pour (with poured mass), shake out, close, or scrap |
@@ -208,6 +228,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `sand mold-cost MOLD` | Sand mass and exact cost recorded for a mold |
 | `sand cover --as-of [--warn-days]` | Sand stock cover at consumption rate; exit 1 on low cover |
 | `sand test-health --as-of [--stale-days]` | Test freshness and in-spec rate; exit 1 on attention |
+| `sand trend [--as-of]` | Property drift toward limits; exit 1 if flagged |
 | `lab reading-add --code --heat --kind preliminary\|final [--taken-at] [--notes] ELEMENT=PPM...` | Record a spectrometer reading; exit 1 when it fails the alloy spec |
 | `lab reading-list [--heat] [--kind]` | List spectrometer readings |
 | `lab correction-plan --heat --element --grade [--recovery] [--target]` | Exact ferroalloy grams to reach target (percent) |
@@ -215,6 +236,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lab decide --code --heat --decision released\|held [--reason]` | Release or hold a heat on its final reading |
 | `lab status HEAT` | Lab status; exit 1 when pouring is blocked |
 | `lab certificate CODE [--lot]` | Certificate of analysis for a heat, or for a lot's heat |
+| `lab capability [--alloy]` | Chemistry capability by alloy element; exit 1 if incapable |
 | `employee add --code --name --role --rate-per-minute [--hired-on]` | Add an employee |
 | `employee show CODE` | Show one employee with certified skills |
 | `employee list [--role] [--status]` | List employees |
@@ -268,6 +290,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lot step-complete CODE STEP [--at] [--duration-minutes]` | Complete an in-progress step |
 | `lot rework CODE --step STEP --reason REASON` | Send a lot back to a completed step |
 | `lot scrap CODE --quantity N --reason REASON` | Scrap castings during finishing |
+| `lot queue [--as-of]` | Finishing queue depth, ageing and bottleneck step |
 | `treatment-unit add --code --name --kind --capacity-kg` | Register a furnace, oven or quench tank |
 | `treatment-unit list` | List treatment units with cycle counts |
 | `treatment-unit set-status CODE STATUS` | Set a unit available, maintenance or retired |
@@ -282,15 +305,18 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `plan check-add CODE --name --kind [--min] [--max] [--nominal]` | Add a check; dimensional limits in mm, hardness in HB, NDT/visual pass/fail |
 | `plan show CODE` | Show one plan with its checks |
 | `plan list [--status] [--part]` | List inspection plans |
+| `plan coverage` | Inspection plan coverage of live part numbers |
 | `plan set-status CODE STATUS` | Activate or retire a plan; retired checks are frozen |
 | `inspection open --code --lot --plan` | Open an inspection of a lot against a matching plan |
 | `inspection record CODE --check [--measured-mm \| --measured-hb \| --verdict] [--note]` | Record one result; numeric checks are judged against plan limits |
 | `inspection decide CODE accepted\|rejected [--reason]` | Accept only complete all-passing inspections; rejection needs a reason |
 | `inspection show CODE` | Show one inspection with results and its order/heat/mold/lot chain |
 | `inspection list [--status] [--lot]` | List inspections |
+| `inspection outcomes` | Inspection acceptance by plan, worst first |
 | `ncr raise --code --lot --reason --severity --description [--inspection]` | Raise a nonconformance against a lot |
 | `ncr show CODE` | Show one nonconformance |
 | `ncr list [--status] [--lot]` | List nonconformances |
+| `ncr ageing [--as-of]` | Open NCR ageing buckets and closure performance |
 | `ncr close CODE --disposition [--note]` | Close with scrap/rework/use-as-is/return-to-melt; use-as-is needs a note |
 | `material add --code --kind --supplier --mass-kg [--cost-per-kg] [--grade] [--alloy] [--reorder-kg] [--received-at] [--chemistry ELEMENT=PCT...]` | Receive a charge-material lot with its certificate chemistry |
 | `material show CODE` | Show one lot with chemistry, consumptions and valuation |
@@ -327,6 +353,7 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `shipment cancel CODE` | Cancel a draft shipment, freeing its castings |
 | `shipment fulfilment [--as-of]` | Ordered vs produced vs accepted vs shipped per order |
 | `shipment backorders [--as-of]` | Orders still owed castings, most overdue first |
+| `shipment on-time` | Customer on-time delivery against order due dates |
 | `invoice add --code --shipment [--tax-pct] [--quantities LOT=QTY...]` | Draft an invoice; never more than shipped |
 | `invoice show CODE` | Show one invoice with lines and balance |
 | `invoice list [--status] [--customer]` | List invoices with balances |
@@ -350,14 +377,20 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `schedule cancel CODE` | Cancel a planned booking, freeing the window |
 | `schedule done CODE` | Mark a booking done |
 | `schedule risk [--as-of] [--steps-per-day] [--melt-lead-days]` | Due-date risk for open orders |
+| `schedule heat-sequence [--furnace]` | Planned heats reordered to cut alloy changeovers, minutes saved |
+| `schedule campaign --furnace --heats-per-day` | Days to clear planned heats; exit 1 on lining shortfall |
+| `schedule melt-shop --since --until` | Furnace utilisation, unscheduled planned heats, alloy changeovers |
 | `report summary` | Counts, open order value, yield by alloy, furnace use |
 | `report yield-scrap [--since] [--until]` | Good vs scrap castings and mass by alloy, lots shaken out in `[since, until)` |
 | `report wip` | Lots and good castings waiting at each finishing route step |
 | `report scrap-cost --rate-card [--group-by reason\\|alloy\\|period] [--since] [--until]` | Scrap material, energy and labour cost |
 | `report rework-cost --rate-card [--since] [--until]` | Rework attempts, minutes and labour cost by step |
 | `report first-pass-yield` | Monthly first-pass yield trend |
+| `report wip-ageing [--as-of]` | In-route lots bucketed by days since shakeout |
 | `report utilisation` | Furnace, ladle and treatment-unit use with lining wear |
 | `report trace --heat CODE \| --lot CODE \| --order CODE` | Full order -> heat -> pour -> mold -> lot -> treatment/inspection/NCR chain |
+| `report traceability` | Lot traceability completeness; exit 1 if lots lack heat |
+| `report heat-yield` | Metal yield per heat; exit 1 if below floor |
 | `audit list [--entity] [--code] [--actor-filter] [--limit]` | Audit entries, newest first |
 | `export [--out PATH]` | Export a JSON bundle |
 | `import PATH` | Import a JSON bundle; partial import exits 1 |
@@ -393,6 +426,9 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `warehouse staging-dispatch CODE` | Dispatch staged castings off the shelf |
 | `warehouse ageing [--as-of]` | Finished stock ageing buckets |
 | `warehouse report [--as-of]` | Warehouse capacity and stock report |
+| `warehouse abc` | ABC value classification of finished stock for cycle-count targeting |
+| `warehouse velocity` | Stock movement velocity by month and kind |
+| `warehouse cover` | Finished stock cover against open orders by part |
 | `calibration instrument-add --code --name --kind --tolerance --interval-days [--unit] [--serial] [--location] [--last-calibrated-on]` | Register an instrument |
 | `calibration instrument-list [--kind] [--status] [--as-of]` | List instruments with due states |
 | `calibration instrument-show CODE [--as-of]` | Show one instrument |
@@ -488,6 +524,10 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `ppap submit CODE [--submitted-on]` | Submit to the customer |
 | `ppap disposition CODE --verdict --by [--on] [--interim-until] [--notes]` | Record the customer disposition |
 | `ppap report [--as-of]` | PPAP report |
+| `ppap supplier-link --code --supplier --scope [--submission] [--part] [--due-on] [--reference]` | Require supplier PPAP evidence |
+| `ppap supplier-links [--supplier] [--status] [--as-of]` | List supplier PPAP links with cover state |
+| `ppap supplier-link-status CODE STATUS [--on] [--expires-on]` | Move a supplier link; approval needs receipt first |
+| `ppap supplier-report [--as-of] [--within-days]` | Overdue, expiring, uncovered suppliers; exit 1 if flagged |
 | `complaint raise --code --customer --title [--source] [--severity] [--part] [--lot] [--description] [--quantity] [--received-on] [--response-due-on] [--owner]` | Raise a customer complaint |
 | `complaint list [--customer] [--status] [--severity]` | List customer complaints |
 | `complaint show CODE` | Show one complaint |
@@ -505,6 +545,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lpa question-add --code --layer --question [--area]` | Add a standard audit question |
 | `lpa question-list [--layer] [--area]` | List standard audit questions |
 | `lpa schedule-report [--as-of]` | Schedule compliance and escalation |
+| `lpa effectiveness` | Correction effectiveness and repeat failures; exit 1 if still failing |
+| `lpa detection [--as-of]` | Findings by layer and area, silent layers named |
 | `apqp programme-add --code --part --customer --title [--revision] [--owner] [--sop-on]` | Open an APQP programme |
 | `apqp programme-list [--status] [--phase] [--customer]` | List APQP programmes |
 | `apqp programme-show CODE` | Show a programme with phase progress |
@@ -638,6 +680,78 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `carbon factor-list [--asset-kind]` | List emission factors |
 | `carbon target-set --code --period --target-kg-per-tonne [--note]` | Set a monthly intensity target |
 | `carbon report --period` | Monthly CO2 report |
+| `agreement add --code --customer --title --effective-from [--effective-to] [--part] [--review-due-on] [--owner]` | Draft a customer quality agreement |
+| `agreement show CODE` | Show one agreement with clauses and reviews |
+| `agreement list [--customer] [--status]` | List agreements with clause and review counts |
+| `agreement clause-add CODE --clause-code --kind [--limit] [--description]` | Add a clause to a draft agreement; measurable kinds need a limit |
+| `agreement transition CODE draft\|active\|expired\|superseded` | Activate (needs a clause), expire or supersede an agreement |
+| `agreement review CODE --review-code --reviewed-on --reviewer --outcome [--measured-ppm] [--notes]` | Record a review judged against the ppm clause |
+| `agreement coverage --customer [--part] [--on]` | Whether an active agreement covers the customer/part; exit 1 if not |
+| `agreement report [--as-of] [--within-days]` | Expiring agreements, reviews due, breaches, uncovered customers; exit 1 if flagged |
+| `pareto scrap [--group-by reason\|step\|alloy\|part\|customer] [--since] [--until]` | Scrap Pareto with share/cumulative bp and vital few |
+| `pareto rework [--group-by step\|reason] [--since] [--until]` | Rework Pareto ranked by minutes |
+| `pareto trend [--months]` | Monthly scrap by reason, share movement between window halves |
+| `uncertainty add --code --instrument --measurand --measured-on [--coverage-k] [--notes]` | Open an uncertainty budget for an instrument |
+| `uncertainty show CODE` | Show one budget evaluated (combined, expanded, TUR) |
+| `uncertainty list [--instrument]` | List budgets evaluated, newest first |
+| `uncertainty component-add CODE --component-code --source --distribution --half-width-milli [--basis]` | Add one component; one per source |
+| `uncertainty report` | Latest budget per instrument judged; exit 1 if inadequate or missing |
+| `characteristic add --code --part --name --class --control-method --reaction-plan [--specification] [--source]` | Declare a special characteristic |
+| `characteristic show CODE` | Show one special characteristic |
+| `characteristic list [--part] [--class] [--status]` | List special characteristics |
+| `characteristic set-status CODE STATUS` | Activate or retire a characteristic |
+| `characteristic report` | Coverage by part/class; ordered parts without critical; exit 1 if any |
+| `csr add --code --customer --category --requirement [--source-document] [--review-due-on]` | Record a customer-specific requirement |
+| `csr show CODE` | Show one requirement |
+| `csr list [--customer] [--status]` | List requirements |
+| `csr advance CODE STATUS [--implementation] [--reviewed-on]` | Implement, verify or waive |
+| `csr report [--as-of]` | Unimplemented and overdue CSRs; exit 1 if any |
+| `fai add --code --part --reason [--tooling] [--notes]` | Open a first-article inspection |
+| `fai show CODE` | Show an inspection with dimension verdicts |
+| `fai dimension-add CODE --dimension-code --name --nominal-um --tolerance-um [--characteristic]` | Declare a dimension |
+| `fai measure CODE --measured-um` | Record a measured dimension |
+| `fai dispose CODE DISPOSITION --by [--on] [--notes]` | Accept, reject or conditionally accept |
+| `fai report` | Open inspections; ordered parts without accepted FAI; exit 1 if any |
+| `eight-d open --code --title [--customer] [--part] [--opened-on] [--due-on]` | Open an 8D report |
+| `eight-d show CODE` | Show a report with disciplines |
+| `eight-d assign CODE DISCIPLINE --owner [--due-on]` | Assign a discipline owner |
+| `eight-d complete CODE DISCIPLINE --evidence [--completed-on]` | Complete a discipline |
+| `eight-d close CODE [--closed-on]` | Close when every discipline is complete |
+| `eight-d report [--as-of]` | Open reports, ageing, overdue disciplines; exit 1 if any |
+| `claim add --code --supplier --category --description --claimed-cents [--opened-on] [--reference]` | Draft a cost-recovery claim |
+| `claim show CODE` | Show one claim |
+| `claim list [--supplier] [--status]` | List claims |
+| `claim advance CODE STATUS [--recovered-cents] [--on]` | Submit, accept, reject or settle |
+| `claim report [--as-of]` | Outstanding claims and recovery rate; exit 1 if outstanding |
+| `deviation add --code --customer --part --description --quantity-limit [--reason] [--requested-on]` | Request a deviation |
+| `deviation show CODE` | Show one deviation with quantity remaining |
+| `deviation decide CODE DECISION --by [--expires-on] [--decided-on]` | Approve or reject |
+| `deviation use CODE --quantity [--on]` | Consume approved deviation quantity |
+| `deviation report [--as-of]` | Ageing, expiring and expired deviations; exit 1 if flagged |
+| `switching state PLAN_CODE` | Sampling severity state for one plan |
+| `switching record CODE PLAN_CODE OUTCOME [--recorded-on]` | Record lot outcome, apply switching rules |
+| `switching report` | Severity across active plans; exit 1 if any tightened |
+| `trial add --code --customer --part --quantity [--alloy] [--planned-on]` | Plan a sample trial |
+| `trial show CODE` | Show one trial |
+| `trial pour CODE --poured --good [--poured-on]` | Record trial pour and good count |
+| `trial submit CODE` | Submit samples to the customer |
+| `trial decide CODE DECISION [--findings] [--decided-on]` | Customer approval or rejection |
+| `trial report` | Trials by status, yield, approved parts |
+| `melt treat --code --heat --kind --agent --addition-g --treated-at --fade-minutes [--ladle]` | Record a melt treatment |
+| `melt show CODE` | Show one treatment |
+| `melt fade-check HEAT_CODE --pour-at` | Treatments faded at pour time; exit 1 if faded |
+| `weld plan --code --lot --defect --procedure [--customer-approved] [--planned-on]` | Plan a weld repair |
+| `weld show CODE` | Show one repair |
+| `weld weld CODE --welder [--welded-on]` | Record welding by a named welder |
+| `weld inspect CODE --method --result` | Post-weld inspection result |
+| `weld report` | Repairs by status and acceptance; exit 1 if awaiting inspection |
+| `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
+| `line show CODE` | Show one line with stations |
+| `line list [--status]` | List lines with station and operator counts |
+| `line set-status CODE active\|maintenance\|retired` | Set line status |
+| `line station-add CODE --station-code --sequence --kind --cycle-seconds [--operators] [--parallel-units]` | Add a station at a sequence position |
+| `line balance CODE --demand` | Takt, station loads, bottleneck, capacity; exit 1 if short |
+| `line report --demand` | Every active line against one demand; exit 1 if flagged |
 | `restore PATH` | Restore a backup onto the `--db` path, which must not exist |
 
 Order statuses: `draft -> confirmed -> in_production -> completed`, with
@@ -687,7 +801,7 @@ completion and summarised by `work overdue`.
 
 ## Bundles
 
-`export` writes a version 7 JSON bundle covering reference data, orders,
+`export` writes a version 8 JSON bundle covering reference data, orders,
 heats, production (molds, cores, ladles, pours, lots and route steps),
 treatment, inspection and nonconformances, charge-material inventory,
 energy, maintenance, rate cards, quotations, suppliers, purchase orders
@@ -714,10 +828,12 @@ development plans, visits, improvement projects and phase-outs, charge
 profiles and MRP runs, capacity resources, routings, scenarios and
 evaluations, customer scorecards, warranty claims, containment plans
 and inspections, shift records and downtime, LPA schedules, questions
-and completions, heat-treatment qualifications and surveys, and the
-audit trail — all by
+and completions, heat-treatment qualifications and surveys, customer
+quality agreements with clauses and reviews, calibration uncertainty
+budgets and components, moulding lines and stations, supplier PPAP
+submissions, and the audit trail — all by
 business code, never row ids. `import` also accepts version 1, 2, 3, 4,
-5 and 6 bundles;
+5, 6 and 7 bundles;
 sections they do not carry import as empty. Import runs in one
 transaction with a savepoint per row: good rows land, bad rows are
 reported by section and index, and any rejection makes the import partial

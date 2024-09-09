@@ -7,7 +7,7 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import credit_notes, invoices, payments, receivables, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Action, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents
@@ -17,7 +17,9 @@ _E = cc.EMPTY_DEFAULT
 _DATE = {"help": "YYYY-MM-DD"}
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     invoice = group_subparsers(sub, "invoice", "invoices against shipments", "invoice_command")
     add_command(
         invoice, "add", "draft an invoice for a dispatched shipment",

@@ -10,7 +10,7 @@ number of 200+ needs action regardless of the split."""
 from typing import Any
 
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date
 
 
@@ -151,7 +151,7 @@ def get_item(store: Store, code: str) -> dict[str, Any]:
 
 def list_studies(
     store: Store, part_number: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     from meltmark import specs
 
     return store.filtered(
@@ -325,7 +325,7 @@ def get_control_plan(store: Store, code: str) -> dict[str, Any]:
 
 def list_control_plans(
     store: Store, part_number: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     from meltmark import specs
 
     return store.filtered(

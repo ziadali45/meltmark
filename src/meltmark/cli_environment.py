@@ -6,17 +6,19 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import environment, specs
+from meltmark import cli_common, environment, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.store import Store
 from meltmark.units import parse_grams, parse_milli
 
 _GROUP = "environment"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     env = group_subparsers(sub, _GROUP, "waste and utilities", "environment_command")
     add_command(env, "waste-add", "record a waste consignment", ("--code", _REQ),
                 ("--stream", {"required": True, "choices": specs.WASTE_STREAMS}),
@@ -39,10 +41,10 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 ("--period", {"default": "monthly"}))  # fmt: skip
     add_command(env, "report", "environmental report for a period",
                 ("--since", _REQ), ("--until", _REQ))  # fmt: skip
-    return {_GROUP: dispatcher(_ACTIONS, "environment_command")}
+    return {_GROUP: cli_common.dispatcher(_ACTIONS, "environment_command")}
 
 
-_ACTIONS: Actions = {
+_ACTIONS: cli_common.Actions = {
     "waste-add": lambda s, c, a: ok(
         environment.record_waste(
             s,

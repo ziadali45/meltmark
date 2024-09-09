@@ -12,7 +12,7 @@ from typing import Any
 
 from meltmark import specs, suppliers
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 
@@ -70,7 +70,7 @@ def get_audit(store: Store, code: str) -> dict[str, Any]:
 
 def list_audits(
     store: Store, supplier_code: str | None = None, result: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT a.*, s.code AS supplier_code FROM supplier_audits a "
         "JOIN suppliers s ON s.id = a.supplier_id",
@@ -305,7 +305,7 @@ def advance_corrective_action(
 
 def list_corrective_actions(
     store: Store, supplier_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         "SELECT c.*, s.code AS supplier_code FROM supplier_corrective_actions c "
         "JOIN suppliers s ON s.id = c.supplier_id",

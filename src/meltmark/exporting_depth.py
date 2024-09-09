@@ -141,3 +141,213 @@ def safety_rma_sections(store: Store) -> dict[str, Any]:
         ),
         "customer_returns": returns,
     }
+
+
+def agreement_sections(store: Store) -> dict[str, Any]:
+    return {
+        "quality_agreements": store.rows(
+            "SELECT a.code, c.code AS customer_code, a.part_number, a.title, "
+            "a.status, a.effective_from, a.effective_to, a.review_due_on, "
+            "a.owner, a.actor, a.created_at FROM quality_agreements a "
+            "JOIN customers c ON c.id = a.customer_id ORDER BY a.code"
+        ),
+        "agreement_clauses": store.rows(
+            "SELECT cl.code, a.code AS agreement_code, cl.clause_kind, "
+            "cl.limit_value, cl.description, cl.actor, cl.created_at "
+            "FROM agreement_clauses cl "
+            "JOIN quality_agreements a ON a.id = cl.agreement_id ORDER BY cl.code"
+        ),
+        "agreement_reviews": store.rows(
+            "SELECT r.code, a.code AS agreement_code, r.reviewed_on, r.reviewer, "
+            "r.outcome, r.measured_ppm, r.notes, r.actor, r.created_at "
+            "FROM agreement_reviews r "
+            "JOIN quality_agreements a ON a.id = r.agreement_id ORDER BY r.code"
+        ),
+    }
+
+
+def uncertainty_sections(store: Store) -> dict[str, Any]:
+    return {
+        "uncertainty_budgets": store.rows(
+            "SELECT b.code, i.code AS instrument_code, b.measured_on, b.measurand, "
+            "b.coverage_k, b.notes, b.actor, b.created_at "
+            "FROM uncertainty_budgets b JOIN instruments i ON i.id = b.instrument_id "
+            "ORDER BY b.code"
+        ),
+        "uncertainty_components": store.rows(
+            "SELECT c.code, b.code AS budget_code, c.source, c.distribution, "
+            "c.half_width_milli, c.basis, c.actor, c.created_at "
+            "FROM uncertainty_components c "
+            "JOIN uncertainty_budgets b ON b.id = c.budget_id ORDER BY c.code"
+        ),
+    }
+
+
+def line_sections(store: Store) -> dict[str, Any]:
+    return {
+        "moulding_lines": store.rows(
+            "SELECT code, name, status, shift_minutes, planned_downtime_minutes, "
+            "actor, created_at FROM moulding_lines ORDER BY code"
+        ),
+        "line_stations": store.rows(
+            "SELECT s.code, l.code AS line_code, s.sequence, s.station_kind, "
+            "s.cycle_seconds, s.operators, s.parallel_units, s.actor, s.created_at "
+            "FROM line_stations s JOIN moulding_lines l ON l.id = s.line_id "
+            "ORDER BY s.code"
+        ),
+    }
+
+
+def weld_sections(store: Store) -> dict[str, Any]:
+    return {
+        "weld_repairs": store.rows(
+            "SELECT w.code, l.code AS lot_code, w.defect, w.procedure_code, "
+            "w.welder, w.customer_approved, w.status, w.planned_on, "
+            "w.welded_on, w.inspection_method, w.inspection_result, "
+            "w.actor, w.created_at FROM weld_repairs w "
+            "JOIN lots l ON l.id = w.lot_id ORDER BY w.code"
+        ),
+    }
+
+
+def treatment_sections(store: Store) -> dict[str, Any]:
+    return {
+        "melt_treatments": store.rows(
+            "SELECT t.code, h.code AS heat_code, t.kind, t.agent, "
+            "t.addition_g, t.treated_at, t.fade_minutes, t.ladle, "
+            "t.actor, t.created_at FROM melt_treatments t "
+            "JOIN heats h ON h.id = t.heat_id ORDER BY t.code"
+        ),
+    }
+
+
+def location_sections(store: Store) -> dict[str, Any]:
+    return {
+        "tooling_locations": store.rows(
+            "SELECT l.code, t.code AS tooling_code, l.location, l.reason, "
+            "l.moved_on, l.actor, l.created_at FROM tooling_locations l "
+            "JOIN tooling t ON t.id = l.tooling_id ORDER BY l.code"
+        ),
+    }
+
+
+def trial_sections(store: Store) -> dict[str, Any]:
+    return {
+        "sample_trials": store.rows(
+            "SELECT t.code, c.code AS customer_code, t.part_number, "
+            "a.code AS alloy_code, t.quantity_planned, t.quantity_poured, "
+            "t.quantity_good, t.status, t.planned_on, t.poured_on, "
+            "t.submitted_on, t.decided_on, t.findings, t.actor, t.created_at "
+            "FROM sample_trials t JOIN customers c ON c.id = t.customer_id "
+            "LEFT JOIN alloys a ON a.id = t.alloy_id ORDER BY t.code"
+        ),
+    }
+
+
+def switching_sections(store: Store) -> dict[str, Any]:
+    return {
+        "inspection_switching": store.rows(
+            "SELECT p.code AS plan_code, s.severity, "
+            "s.consecutive_accepts, s.recent_outcomes, s.updated_on, "
+            "s.actor, s.created_at FROM inspection_switching s "
+            "JOIN inspection_plans p ON p.id = s.plan_id ORDER BY p.code"
+        ),
+        "switching_outcomes": store.rows(
+            "SELECT o.code, p.code AS plan_code, o.outcome, "
+            "o.severity_before, o.severity_after, o.recorded_on, "
+            "o.actor, o.created_at FROM switching_outcomes o "
+            "JOIN inspection_plans p ON p.id = o.plan_id ORDER BY o.code"
+        ),
+    }
+
+
+def deviation_sections(store: Store) -> dict[str, Any]:
+    return {
+        "deviation_requests": store.rows(
+            "SELECT d.code, c.code AS customer_code, d.part_number, "
+            "d.description, d.reason, d.quantity_limit, d.quantity_used, "
+            "d.status, d.requested_on, d.decided_on, d.decided_by, "
+            "d.expires_on, d.actor, d.created_at FROM deviation_requests d "
+            "JOIN customers c ON c.id = d.customer_id ORDER BY d.code"
+        ),
+    }
+
+
+def claim_sections(store: Store) -> dict[str, Any]:
+    return {
+        "supplier_claims": store.rows(
+            "SELECT c.code, s.code AS supplier_code, c.category, c.description, "
+            "c.claimed_cents, c.recovered_cents, c.status, c.opened_on, "
+            "c.submitted_on, c.settled_on, c.reference, c.actor, c.created_at "
+            "FROM supplier_claims c JOIN suppliers s ON s.id = c.supplier_id "
+            "ORDER BY c.code"
+        ),
+    }
+
+
+def eight_d_sections(store: Store) -> dict[str, Any]:
+    return {
+        "eight_d_reports": store.rows(
+            "SELECT code, title, customer_code, part_number, status, opened_on, "
+            "due_on, closed_on, actor, created_at FROM eight_d_reports ORDER BY code"
+        ),
+        "eight_d_disciplines": store.rows(
+            "SELECT d.code, r.code AS report_code, d.discipline, d.owner, "
+            "d.due_on, d.status, d.evidence, d.completed_on, d.actor, "
+            "d.created_at FROM eight_d_disciplines d "
+            "JOIN eight_d_reports r ON r.id = d.report_id ORDER BY d.code"
+        ),
+    }
+
+
+def fai_sections(store: Store) -> dict[str, Any]:
+    return {
+        "first_article_inspections": store.rows(
+            "SELECT f.code, f.part_number, t.code AS tooling_code, f.reason, "
+            "f.disposition, f.disposition_by, f.disposition_on, f.notes, "
+            "f.actor, f.created_at FROM first_article_inspections f "
+            "LEFT JOIN tooling t ON t.id = f.tooling_id ORDER BY f.code"
+        ),
+        "fai_dimensions": store.rows(
+            "SELECT d.code, f.code AS fai_code, c.code AS characteristic_code, "
+            "d.name, d.nominal_um, d.tolerance_um, d.measured_um, "
+            "d.actor, d.created_at FROM fai_dimensions d "
+            "JOIN first_article_inspections f ON f.id = d.fai_id "
+            "LEFT JOIN special_characteristics c ON c.id = d.characteristic_id "
+            "ORDER BY d.code"
+        ),
+    }
+
+
+def requirement_sections(store: Store) -> dict[str, Any]:
+    return {
+        "customer_requirements": store.rows(
+            "SELECT r.code, c.code AS customer_code, r.category, r.requirement, "
+            "r.source_document, r.implementation, r.status, r.review_due_on, "
+            "r.last_reviewed_on, r.actor, r.created_at "
+            "FROM customer_requirements r JOIN customers c ON c.id = r.customer_id "
+            "ORDER BY r.code"
+        ),
+    }
+
+
+def characteristic_sections(store: Store) -> dict[str, Any]:
+    return {
+        "special_characteristics": store.rows(
+            "SELECT code, part_number, name, class, control_method, "
+            "reaction_plan, specification, source, status, actor, created_at "
+            "FROM special_characteristics ORDER BY code"
+        ),
+    }
+
+
+def supplier_ppap_sections(store: Store) -> dict[str, Any]:
+    return {
+        "supplier_ppap_links": store.rows(
+            "SELECT l.code, s.code AS supplier_code, p.code AS submission_code, "
+            "l.part_number, l.scope, l.status, l.due_on, l.approved_on, "
+            "l.expires_on, l.reference, l.actor, l.created_at "
+            "FROM supplier_ppap_links l JOIN suppliers s ON s.id = l.supplier_id "
+            "LEFT JOIN ppap_submissions p ON p.id = l.submission_id ORDER BY l.code"
+        ),
+    }

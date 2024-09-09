@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import credit_notes, invoices, shipments, specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, code_filter, require_positive
 
 
@@ -123,7 +123,7 @@ def get_return(store: Store, code: str) -> dict[str, Any]:
 
 def list_returns(
     store: Store, status: str | None = None, customer_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT r.code, r.status, r.reason_code, r.created_at, "
         "c.code AS customer_code, s.code AS shipment_code, "

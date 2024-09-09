@@ -8,7 +8,7 @@ from typing import Any
 
 from meltmark import assets, heats, molds, specs, treatment
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     parse_moment,
@@ -83,7 +83,7 @@ def record_meter(
 
 def list_meters(
     store: Store, asset_kind: str | None = None, asset_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     kind = specs.check_member(asset_kind, specs.ASSET_KINDS, "asset kind") if asset_kind else None
     code = clean_code(asset_code, "asset code") if asset_code else None
     return store.rows(
@@ -157,7 +157,7 @@ def record_energy(
 
 def list_energy(
     store: Store, source_kind: str | None = None, asset_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     source = (
         specs.check_member(source_kind, specs.ENERGY_SOURCES, "energy source")
         if source_kind

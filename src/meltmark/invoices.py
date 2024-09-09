@@ -12,7 +12,7 @@ from typing import Any
 
 from meltmark import shipments, specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     bp_amount,
     clean_code,
@@ -188,7 +188,7 @@ def open_invoice_balances(store: Store, customer_id: int) -> list[dict[str, Any]
 
 def list_invoices(
     store: Store, status: str | None = None, customer_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         _SELECT,
         [

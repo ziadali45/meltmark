@@ -3,51 +3,119 @@ layer validates against. One home per piece of knowledge."""
 
 from meltmark.errors import TransitionError, ValidationError
 from meltmark.specs_launch import (
+    AGREEMENT_STATUSES,
+    AGREEMENT_TRANSITIONS,
+    ALLOCATION_MODES,
+    ALLOY_FAMILIES,
+    ALLOY_STATUSES,
     APQP_PHASES,
     APQP_STATUSES,
     APQP_TRANSITIONS,
+    CAMPAIGN_END_REASONS,
+    CAMPAIGN_STATUSES,
     CARBON_SOURCES,
+    CHARACTERISTIC_CLASSES,
+    CHARACTERISTIC_STATUSES,
+    CLAIM_CATEGORIES,
+    CLAIM_STATUSES,
+    CLAUSE_KINDS,
     CONTAINMENT_REASONS,
     CONTAINMENT_STATUSES,
     COQ_CATEGORIES,
     COQ_CONFORMANCE,
     COQ_ENTRY_STATUSES,
     COQ_SUBCATEGORIES,
+    CREDIT_NOTE_STATUSES,
     CRITERION_KINDS,
+    CSR_CATEGORIES,
+    CSR_STATUSES,
     DELIVERABLE_STATUSES,
     DEVELOPMENT_PLAN_STATUSES,
+    DEVIATION_STATUSES,
+    DISCIPLINE_STATUSES,
+    DISTRIBUTION_DIVISOR_SQUARED,
     DOWNTIME_CATEGORIES,
     DOWNTIME_REASONS,
+    EIGHT_D_DISCIPLINES,
+    EIGHT_D_STATUSES,
+    ELEMENTS,
     ENERGY_ACTION_STATUSES,
     ENERGY_BUDGET_WARN_BP,
     ENERGY_REVIEW_STATUSES,
+    FAI_DISPOSITIONS,
+    FAI_REASONS,
     FAILURE_MODES,
+    FURNACE_KINDS,
+    FURNACE_STATUSES,
     GATE_DECISIONS,
     HANDOVER_AREAS,
     HANDOVER_ITEM_STATUSES,
     HANDOVER_SEVERITIES,
     HANDOVER_STATUSES,
+    HEAT_DECISIONS,
     HT_CYCLE_TYPES,
     HT_QUAL_STATUSES,
     HT_SURVEY_KINDS,
     IMPROVEMENT_STATUSES,
+    INVOICE_STATUSES,
+    LINE_STATUSES,
     LINING_ASSET_KINDS,
     LINING_CAMPAIGN_STATUSES,
     LINING_END_REASONS,
+    LINING_LOCATIONS,
     LINING_MATERIALS,
     LPA_GRACE_DAYS,
+    MAX_CORRECTION_BP,
+    MEASURABLE_CLAUSES,
+    MELT_TREATMENT_KINDS,
     MRP_RUN_STATUSES,
     PATCH_KINDS,
+    PAYMENT_METHODS,
     PHASE_OUT_REASONS,
     PHASE_OUT_STATUSES,
+    POWER_READING_KINDS,
+    PURCHASE_ORDER_STATUSES,
+    PURCHASE_ORDER_TRANSITIONS,
+    QUOTE_STATUSES,
+    QUOTE_TRANSITIONS,
+    RATE_CARD_STATUSES,
     READINESS_AREAS,
     READINESS_STATUSES,
+    REFRACTORY_KINDS,
+    REFRACTORY_STATUSES,
+    REFRACTORY_USE_KINDS,
     REQUIREMENT_KINDS,
     RESOURCE_KINDS,
+    REVIEW_OUTCOMES,
+    SAMPLE_KINDS,
+    SAND_BATCH_STATUSES,
+    SAND_EVENT_KINDS,
+    SAND_KINDS,
+    SAND_VERDICTS,
     SCENARIO_STATUSES,
+    SCHEDULE_KINDS,
+    SCHEDULE_STATUSES,
     SCORECARD_ACTION_STATUSES,
     SCORECARD_METRICS,
     SCORECARD_STATUSES,
+    SHIPMENT_STATUSES,
+    SHIPMENT_TRANSITIONS,
+    STATION_KINDS,
+    SUPPLIER_PPAP_SCOPES,
+    SUPPLIER_PPAP_STATUSES,
+    SUPPLIER_STATUSES,
+    SWITCHING_SEVERITIES,
+    TOOLING_INSPECTION_KINDS,
+    TOOLING_INSPECTION_RESULTS,
+    TOOLING_KINDS,
+    TOOLING_MATERIALS,
+    TOOLING_REPAIR_STATUSES,
+    TOOLING_RETIREMENT_REASONS,
+    TOOLING_STATUSES,
+    TRIAL_STATUSES,
+    TUR_ADEQUATE_BP,
+    UNCERTAINTY_DISTRIBUTIONS,
+    UNCERTAINTY_SOURCES,
     VALIDATION_KINDS,
     VALIDATION_RUN_RESULTS,
     VALIDATION_STATUSES,
@@ -55,54 +123,123 @@ from meltmark.specs_launch import (
     VISIT_PURPOSES,
     WARRANTY_STATUSES,
     WEAR_ZONES,
+    WELD_REPAIR_STATUSES,
 )
 
 __all__ = [
+    "AGREEMENT_STATUSES",
+    "AGREEMENT_TRANSITIONS",
+    "ALLOCATION_MODES",
+    "ALLOY_FAMILIES",
+    "ALLOY_STATUSES",
     "APQP_PHASES",
     "APQP_STATUSES",
     "APQP_TRANSITIONS",
+    "CAMPAIGN_END_REASONS",
+    "CAMPAIGN_STATUSES",
     "CARBON_SOURCES",
+    "CHARACTERISTIC_CLASSES",
+    "CHARACTERISTIC_STATUSES",
+    "CLAIM_CATEGORIES",
+    "CLAIM_STATUSES",
+    "CLAUSE_KINDS",
     "CONTAINMENT_REASONS",
     "CONTAINMENT_STATUSES",
     "COQ_CATEGORIES",
     "COQ_CONFORMANCE",
     "COQ_ENTRY_STATUSES",
     "COQ_SUBCATEGORIES",
+    "CREDIT_NOTE_STATUSES",
     "CRITERION_KINDS",
+    "CSR_CATEGORIES",
+    "CSR_STATUSES",
     "DELIVERABLE_STATUSES",
     "DEVELOPMENT_PLAN_STATUSES",
+    "DEVIATION_STATUSES",
+    "DISCIPLINE_STATUSES",
+    "DISTRIBUTION_DIVISOR_SQUARED",
     "DOWNTIME_CATEGORIES",
     "DOWNTIME_REASONS",
+    "EIGHT_D_DISCIPLINES",
+    "EIGHT_D_STATUSES",
+    "ELEMENTS",
     "ENERGY_ACTION_STATUSES",
     "ENERGY_BUDGET_WARN_BP",
     "ENERGY_REVIEW_STATUSES",
     "FAILURE_MODES",
+    "FAI_DISPOSITIONS",
+    "FAI_REASONS",
+    "FURNACE_KINDS",
+    "FURNACE_STATUSES",
     "GATE_DECISIONS",
     "HANDOVER_AREAS",
     "HANDOVER_ITEM_STATUSES",
     "HANDOVER_SEVERITIES",
     "HANDOVER_STATUSES",
+    "HEAT_DECISIONS",
     "HT_CYCLE_TYPES",
     "HT_QUAL_STATUSES",
     "HT_SURVEY_KINDS",
     "IMPROVEMENT_STATUSES",
+    "INVOICE_STATUSES",
+    "LINE_STATUSES",
     "LINING_ASSET_KINDS",
     "LINING_CAMPAIGN_STATUSES",
     "LINING_END_REASONS",
+    "LINING_LOCATIONS",
     "LINING_MATERIALS",
     "LPA_GRACE_DAYS",
+    "MAX_CORRECTION_BP",
+    "MEASURABLE_CLAUSES",
+    "MELT_TREATMENT_KINDS",
     "MRP_RUN_STATUSES",
     "PATCH_KINDS",
+    "PAYMENT_METHODS",
     "PHASE_OUT_REASONS",
     "PHASE_OUT_STATUSES",
+    "POWER_READING_KINDS",
+    "PURCHASE_ORDER_STATUSES",
+    "PURCHASE_ORDER_TRANSITIONS",
+    "QUOTE_STATUSES",
+    "QUOTE_TRANSITIONS",
+    "RATE_CARD_STATUSES",
     "READINESS_AREAS",
     "READINESS_STATUSES",
+    "REFRACTORY_KINDS",
+    "REFRACTORY_STATUSES",
+    "REFRACTORY_USE_KINDS",
     "REQUIREMENT_KINDS",
     "RESOURCE_KINDS",
+    "REVIEW_OUTCOMES",
+    "SAMPLE_KINDS",
+    "SAND_BATCH_STATUSES",
+    "SAND_EVENT_KINDS",
+    "SAND_KINDS",
+    "SAND_VERDICTS",
     "SCENARIO_STATUSES",
+    "SCHEDULE_KINDS",
+    "SCHEDULE_STATUSES",
     "SCORECARD_ACTION_STATUSES",
     "SCORECARD_METRICS",
     "SCORECARD_STATUSES",
+    "SHIPMENT_STATUSES",
+    "SHIPMENT_TRANSITIONS",
+    "STATION_KINDS",
+    "SUPPLIER_PPAP_SCOPES",
+    "SUPPLIER_PPAP_STATUSES",
+    "SUPPLIER_STATUSES",
+    "SWITCHING_SEVERITIES",
+    "TOOLING_INSPECTION_KINDS",
+    "TOOLING_INSPECTION_RESULTS",
+    "TOOLING_KINDS",
+    "TOOLING_MATERIALS",
+    "TOOLING_REPAIR_STATUSES",
+    "TOOLING_RETIREMENT_REASONS",
+    "TOOLING_STATUSES",
+    "TRIAL_STATUSES",
+    "TUR_ADEQUATE_BP",
+    "UNCERTAINTY_DISTRIBUTIONS",
+    "UNCERTAINTY_SOURCES",
     "VALIDATION_KINDS",
     "VALIDATION_RUN_RESULTS",
     "VALIDATION_STATUSES",
@@ -110,62 +247,8 @@ __all__ = [
     "VISIT_PURPOSES",
     "WARRANTY_STATUSES",
     "WEAR_ZONES",
+    "WELD_REPAIR_STATUSES",
 ]
-
-ALLOY_FAMILIES = ("iron", "steel", "aluminium", "copper", "zinc", "magnesium", "nickel", "other")
-ALLOY_STATUSES = ("active", "retired")
-
-# Element symbols that may appear in a chemistry specification. A closed list
-# keeps typos ("SI" vs "Si") from becoming two different elements.
-ELEMENTS = (
-    "C",
-    "Si",
-    "Mn",
-    "P",
-    "S",
-    "Cr",
-    "Ni",
-    "Mo",
-    "Cu",
-    "Al",
-    "Mg",
-    "Zn",
-    "Ti",
-    "V",
-    "Nb",
-    "W",
-    "Co",
-    "Sn",
-    "Pb",
-    "Fe",
-    "B",
-    "N",
-    "Ca",
-    "Ce",
-)
-
-TOOLING_KINDS = ("pattern", "core_box")
-TOOLING_STATUSES = ("available", "maintenance", "retired")
-TOOLING_MATERIALS = ("wood", "aluminium", "steel", "resin", "other")
-# Pattern-shop lifecycle. A conditional inspection keeps the tool in
-# service with a repair expected; a failed one puts it in maintenance.
-TOOLING_INSPECTION_KINDS = ("visual", "dimensional", "trial_casting", "storage_audit")
-TOOLING_INSPECTION_RESULTS = ("pass", "conditional", "fail")
-TOOLING_REPAIR_STATUSES = ("open", "completed", "cancelled")
-TOOLING_RETIREMENT_REASONS = ("worn_out", "damaged", "superseded", "part_discontinued", "other")
-
-FURNACE_KINDS = ("induction", "cupola", "arc", "crucible", "reverberatory")
-FURNACE_STATUSES = ("available", "maintenance", "relining", "retired")
-# Furnace campaigns and refractory. Lining thickness is integer tenths
-# of a millimetre; a campaign ends on heats, thickness, age, damage or
-# a planned reline, whichever the shop records first.
-REFRACTORY_KINDS = ("brick", "castable", "ramming", "mortar", "insulation", "other")
-REFRACTORY_STATUSES = ("active", "retired")
-CAMPAIGN_STATUSES = ("active", "ended")
-CAMPAIGN_END_REASONS = ("heat_limit", "lining_thin", "age", "damage", "planned_reline", "other")
-REFRACTORY_USE_KINDS = ("reline", "patch", "repair", "top_up")
-LINING_LOCATIONS = ("sidewall", "bottom", "slag_line", "roof", "spout", "other")
-POWER_READING_KINDS = ("coil", "power_supply", "busbar", "cooling")
 
 ORDER_STATUSES = ("draft", "confirmed", "in_production", "completed", "cancelled")
 # The order state machine. Terminal states map to the empty tuple.
@@ -264,65 +347,6 @@ NCR_SEVERITIES = ("minor", "major", "critical")
 NCR_STATUSES = ("open", "closed")
 NCR_DISPOSITIONS = ("scrap", "rework", "use_as_is", "return_to_melt")
 
-# Commercial vocabularies. Quotations move draft -> sent -> a decision;
-# expiry is a decision the calendar makes, recorded like any other.
-RATE_CARD_STATUSES = ("active", "retired")
-QUOTE_STATUSES = ("draft", "sent", "accepted", "rejected", "expired", "cancelled")
-QUOTE_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("sent", "cancelled"),
-    "sent": ("accepted", "rejected", "expired", "cancelled"),
-    "accepted": (),
-    "rejected": (),
-    "expired": (),
-    "cancelled": (),
-}
-
-SUPPLIER_STATUSES = ("active", "inactive")
-PURCHASE_ORDER_STATUSES = ("draft", "sent", "partially_received", "received", "cancelled")
-# Receipts drive partially_received/received; the manual transitions are
-# sending a draft and cancelling before anything has arrived.
-PURCHASE_ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("sent", "cancelled"),
-    "sent": ("partially_received", "received", "cancelled"),
-    "partially_received": ("received",),
-    "received": (),
-    "cancelled": (),
-}
-
-SHIPMENT_STATUSES = ("draft", "dispatched", "delivered", "cancelled")
-SHIPMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("dispatched", "cancelled"),
-    "dispatched": ("delivered",),
-    "delivered": (),
-    "cancelled": (),
-}
-
-INVOICE_STATUSES = ("draft", "issued", "partially_paid", "paid", "void")
-CREDIT_NOTE_STATUSES = ("issued", "applied", "void")
-PAYMENT_METHODS = ("bank_transfer", "card", "cash", "cheque", "other")
-ALLOCATION_MODES = ("oldest", "proportional")
-
-# Calendar entries book one asset for one window. A maintenance entry is a
-# window that blocks production bookings on that asset, not work itself.
-SCHEDULE_KINDS = ("heat", "treatment", "pour", "maintenance")
-SCHEDULE_STATUSES = ("planned", "done", "cancelled")
-
-# Molding sand. A batch is judged by its latest test against the ranges it
-# declares; moisture and clay are basis points, permeability is the AFS
-# number, green strength is deci-kPa so every value stays an integer.
-SAND_KINDS = ("green", "resin", "silicate", "core", "facing", "backing")
-SAND_BATCH_STATUSES = ("active", "quarantined", "retired")
-SAND_EVENT_KINDS = ("prepare", "reclaim", "discard", "adjust")
-SAND_VERDICTS = ("in_spec", "out_of_spec")
-
-# Melt chemistry lab. Spectrometer readings are integer ppm per element
-# (100 ppm = 1 bp); a heat with a final reading needs a release decision
-# before pouring, and an explicit hold always blocks the pour.
-SAMPLE_KINDS = ("preliminary", "final")
-HEAT_DECISIONS = ("released", "held")
-# A single correction addition may not exceed this share of the melt mass.
-MAX_CORRECTION_BP = 500
-
 # Crew, shifts and labour. Rates are integer cents per minute; overtime
 # past the daily threshold pays time-and-a-half, kept exact in milli-cents.
 # Skills gate sign-off: pouring, heat treatment and inspection decisions
@@ -359,10 +383,10 @@ SPC_STATUSES = ("active", "retired")
 SPC_RULES = ("beyond_3sigma", "run_8", "trend_6", "two_of_three_2sigma")
 # Cycle counts. Expected quantities snapshot at session creation;
 # variances are investigated and adjustments approved by a second actor.
-COUNT_KINDS = ("material", "tooling", "core", "all")
+COUNT_KINDS = ("material", "tooling", "core", "finished", "all")
 COUNT_SESSION_STATUSES = ("scheduled", "counting", "investigating", "closed")
 COUNT_LINE_STATUSES = ("pending", "counted", "variance", "adjusted", "accepted")
-COUNT_ITEM_KINDS = ("material_lot", "tooling", "core_part")
+COUNT_ITEM_KINDS = ("material_lot", "tooling", "core_part", "finished_stock")
 # Cost roll-up. Standard costs are per good casting in cents by
 # component; actuals are exact milli-cents allocated from heats, sand,
 # lab readings, labour, energy and tooling amortisation.

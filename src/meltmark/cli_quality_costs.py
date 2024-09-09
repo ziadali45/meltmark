@@ -52,7 +52,7 @@ _COMMANDS: tuple[Command, ...] = (
 )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _quality_cost_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     sales = parse_cents(a.sales) if a.sales else None
     report = quality_costs.period_report(s, a.period, sales_cents=sales)
     return report, 1 if report["over_target_buckets"] else 0
@@ -82,7 +82,7 @@ _ACTIONS: Actions = {
     "target-set": lambda s, c, a: ok(
         quality_costs.set_target(s, c.actor, a.code, a.period, a.category, parse_cents(a.target))
     ),
-    "report": _report,
+    "report": _quality_cost_report,
     "by-customer": lambda s, c, a: ok(quality_costs.customer_report(s, a.period)),
     "trend": lambda s, c, a: ok(quality_costs.trend(s, a.months)),
 }

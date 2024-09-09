@@ -45,7 +45,7 @@ _COMMANDS: tuple[Command, ...] = (
 )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _handover_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     result = handover.handover_report(s, as_of=a.as_of)
     return result, 1 if result["urgent_open_items"] else 0
 
@@ -82,7 +82,7 @@ _ACTIONS: Actions = {
     "resolve": lambda s, c, a: ok(handover.resolve_item(s, c.actor, a.code, a.resolution)),
     "carry": lambda s, c, a: ok(handover.carry_item(s, c.actor, a.code, a.to)),
     "close": lambda s, c, a: ok(handover.close_handover(s, c.actor, a.code)),
-    "report": _report,
+    "report": _handover_report,
 }
 
 register = group_register("handover", "shift handovers", "handover_command", _COMMANDS, _ACTIONS)

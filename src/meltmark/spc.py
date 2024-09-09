@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import alloys, specs, transitions
 from meltmark.errors import ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text
 
 _SELECT = (
@@ -84,7 +84,7 @@ def list_series(
     kind: str | None = None,
     alloy_code: str | None = None,
     part_number: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     kind_filter = specs.check_member(kind, specs.SPC_KINDS, "SPC kind") if kind else None
     alloy_filter = clean_code(alloy_code, "alloy code") if alloy_code else None
     part_filter = part_number.strip() if part_number else None

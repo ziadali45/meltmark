@@ -61,7 +61,7 @@ def _build(grp: SubParsers) -> None:
     add_command(grp, "report", "APQP overdue and slippage report", "--as-of")
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _apqp_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = apqp.apqp_report(s, a.as_of)
     flagged = bool(report["overdue_deliverables"] or report["slipping_milestones"])
     return report, 1 if flagged else 0
@@ -133,7 +133,7 @@ _ACTIONS: Actions = {
     "readiness-close": lambda s, c, a: ok(
         apqp.close_readiness_item(s, c.actor, a.code, a.outcome, a.evidence, a.closed_on)
     ),
-    "report": _report,
+    "report": _apqp_report,
 }
 
 register = group_builder(

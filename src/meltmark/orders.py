@@ -7,7 +7,7 @@ from typing import Any
 
 from meltmark import alloys, customers, engineering, specs, tooling
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     clean_text,
@@ -99,7 +99,7 @@ def get_order(store: Store, code: str) -> dict[str, Any]:
 
 def list_orders(
     store: Store, status: str | None = None, search: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     s = specs.check_member(status, specs.ORDER_STATUSES, "status") if status else None
     rows = store.rows(
         _SELECT + "WHERE (? IS NULL OR o.status = ?) "

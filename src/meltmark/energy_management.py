@@ -11,7 +11,7 @@ from typing import Any
 from meltmark import assets, specs, units
 from meltmark.errors import ConflictError
 from meltmark.quality_costs import clean_period
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date, require_positive
 
 
@@ -65,7 +65,7 @@ def get_budget(store: Store, code: str) -> dict[str, Any]:
 
 def list_budgets(
     store: Store, period: str | None = None, asset_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM energy_budgets",
         [

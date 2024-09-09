@@ -12,7 +12,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 # d2 constants by subgroup size (trials per operator-part cell).
@@ -62,7 +62,7 @@ def get_study(store: Store, code: str) -> dict[str, Any]:
 
 def list_studies(
     store: Store, instrument_code: str | None = None, verdict: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM msa_studies",
         [

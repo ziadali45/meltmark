@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common as cc
-from meltmark import ppap, specs
+from meltmark import ppap, specs, supplier_ppap
 from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
@@ -43,6 +43,26 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         ("--by", _R), "--on", "--interim-until", ("--notes", _E),
     )  # fmt: skip
     add_command(grp, "report", "ppap report", "--as-of")
+    add_command(
+        grp, "supplier-link", "require supplier PPAP evidence",
+        ("--code", _R), ("--supplier", _R),
+        ("--scope", {"required": True, "choices": specs.SUPPLIER_PPAP_SCOPES}),
+        ("--submission", _E), ("--part", _E), ("--due-on", _E), ("--reference", _E),
+    )  # fmt: skip
+    add_command(
+        grp, "supplier-links", "list supplier PPAP links",
+        ("--supplier", _E),
+        ("--status", {"choices": specs.SUPPLIER_PPAP_STATUSES}), ("--as-of", _E),
+    )  # fmt: skip
+    add_command(
+        grp, "supplier-link-status", "move a supplier PPAP link", "code",
+        ("status", {"choices": specs.SUPPLIER_PPAP_STATUSES}),
+        ("--on", _E), ("--expires-on", _E),
+    )  # fmt: skip
+    add_command(
+        grp, "supplier-report", "overdue, expiring and uncovered suppliers",
+        ("--as-of", _E), ("--within-days", {"type": int, "default": 90}),
+    )  # fmt: skip
     return {_GROUP: dispatcher(_ACTIONS, "ppap_command")}
 
 
@@ -68,9 +88,15 @@ def _disposition(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 0 if result["disposition"] == "approved" else 1
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _ppap_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = ppap.ppap_report(s, a.as_of)
     return report, 1 if report["interim_expired"] else 0
+
+
+def _supplier_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    report = supplier_ppap.supplier_ppap_report(s, a.as_of or None, a.within_days)
+    flagged = bool(report["overdue"] or report["uncovered_suppliers"])
+    return report, 1 if flagged else 0
 
 
 _ACTIONS: Actions = {
@@ -82,5 +108,27 @@ _ACTIONS: Actions = {
     "element": _element,
     "submit": lambda s, c, a: ok(ppap.submit(s, c.actor, a.code, a.submitted_on)),
     "disposition": _disposition,
-    "report": _report,
+    "report": _ppap_report,
+    "supplier-link": lambda s, c, a: ok(
+        supplier_ppap.create_link(
+            s,
+            c.actor,
+            a.code,
+            a.supplier,
+            a.scope,
+            submission_code=a.submission or None,
+            part_number=a.part,
+            due_on=a.due_on or None,
+            reference=a.reference,
+        )
+    ),
+    "supplier-links": lambda s, c, a: ok(
+        {"links": supplier_ppap.list_links(s, a.supplier or None, a.status, a.as_of or None)}
+    ),
+    "supplier-link-status": lambda s, c, a: ok(
+        supplier_ppap.set_link_status(
+            s, c.actor, a.code, a.status, on=a.on or None, expires_on=a.expires_on or None
+        )
+    ),
+    "supplier-report": _supplier_report,
 }
