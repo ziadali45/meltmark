@@ -113,7 +113,8 @@ rates by customer and alloy.
 ## Moving data
 
 `export --out bundle.json` writes the whole database as JSON by
-business code (bundle version 5; version 1, 2, 3 and 4 bundles still import).
+business code (bundle version 8; version 1 to 7 bundles still import,
+with sections they do not carry importing as empty).
 `import bundle.json` restores row by row with a savepoint per row: good
 rows land, bad rows are reported by section and index, and a partial
 import exits 1. Imported audit rows append; the existing trail is never

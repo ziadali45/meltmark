@@ -6,8 +6,16 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common as cc
-from meltmark import quotations, quote_costing, quote_decisions, quote_margin, rate_cards, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark import (
+    quotations,
+    quote_conversion,
+    quote_costing,
+    quote_decisions,
+    quote_margin,
+    rate_cards,
+    specs,
+)
+from meltmark.cli_common import Action, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams, parse_kwh
@@ -18,7 +26,9 @@ _INT_R = {"required": True, "type": int}
 _AS_OF = {"help": "YYYY-MM-DD, defaults to today"}
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     card = group_subparsers(
         sub, "rate-card", "cost rate cards for quotation pricing", "rate_card_command"
     )
@@ -80,6 +90,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(
         quote, "margin", "quote-versus-actual margin for an accepted quote", "code"
     )  # fmt: skip
+    add_command(quote, "conversion", "quotation win rate by customer", "--as-of")
     return {"rate-card": _rate_card, "quote": _quote}
 
 
@@ -155,4 +166,5 @@ _QUOTE: dict[str, Action] = {
     "expire-overdue": lambda s, c, a: ok(quote_decisions.expire_overdue(s, c.actor, a.as_of)),
     "margin": lambda s, c, a: ok(quote_margin.quote_vs_actual(s, a.code)),
     "cancel": lambda s, c, a: ok(quote_decisions.cancel_quotation(s, c.actor, a.code)),
+    "conversion": lambda s, c, a: ok(quote_conversion.quote_conversion(s, as_of=a.as_of)),
 }

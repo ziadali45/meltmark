@@ -5,7 +5,14 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import goods_receipts, purchasing, specs, supplier_reports, suppliers
+from meltmark import (
+    goods_receipts,
+    purchasing,
+    specs,
+    supplier_delivery,
+    supplier_reports,
+    suppliers,
+)
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import (
@@ -34,6 +41,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 ("status", {"choices": specs.SUPPLIER_STATUSES}))  # fmt: skip
     add_command(supplier_sub, "performance", "spend and lead-time report",
                 "--since", "--until")  # fmt: skip
+    add_command(supplier_sub, "delivery", "delivery adherence by supplier", "--as-of")
     purchase_sub = group_subparsers(sub, "purchase", "purchase orders and goods receipt",
                                     "purchase_command")  # fmt: skip
     add_command(purchase_sub, "add", "draft a purchase order", ("--code", _REQ),
@@ -97,6 +105,7 @@ _SUPPLIER_ACTIONS: Actions = {
     "show": lambda s, c, a: ok(suppliers.get_supplier(s, a.code)),
     "list": lambda s, c, a: ok({"suppliers": suppliers.list_suppliers(s, a.status, a.search)}),
     "performance": lambda s, c, a: ok(supplier_reports.supplier_performance(s, a.since, a.until)),
+    "delivery": lambda s, c, a: ok(supplier_delivery.supplier_delivery(s, a.as_of)),
     "set-status": lambda s, c, a: ok(suppliers.set_supplier_status(s, c.actor, a.code, a.status)),
 }
 _PURCHASE_ACTIONS: Actions = {

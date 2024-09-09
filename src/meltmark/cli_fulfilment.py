@@ -5,14 +5,16 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import fulfilment, shipments, specs
-from meltmark.cli_common import Handler, group_subparsers, ok
+from meltmark import fulfilment, on_time_delivery, shipments, specs
+from meltmark.cli_common import Handlers, SubParsers, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_grams
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     shipment_sub = group_subparsers(
         sub, "shipment", "shipments of finished castings", "shipment_command"
     )
@@ -43,6 +45,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     report.add_argument("--as-of", help="YYYY-MM-DD, defaults to today")
     backorder = shipment_sub.add_parser("backorders", help="orders still owed castings")
     backorder.add_argument("--as-of", help="YYYY-MM-DD, defaults to today")
+    shipment_sub.add_parser("on-time", help="customer on-time delivery against due dates")
     return {"shipment": _shipment}
 
 
@@ -77,4 +80,6 @@ def _shipment(store: Store, config: Config, args: argparse.Namespace) -> tuple[A
         return ok(shipments.cancel_shipment(store, config.actor, args.code))
     if command == "fulfilment":
         return ok(fulfilment.fulfilment_report(store, args.as_of))
+    if command == "on-time":
+        return ok(on_time_delivery.on_time_delivery(store))
     return ok(fulfilment.backorder_report(store, args.as_of))

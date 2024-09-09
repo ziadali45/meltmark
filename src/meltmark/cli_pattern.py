@@ -5,17 +5,30 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import pattern_dimensions, pattern_shop, specs, tooling_forecast, tooling_life
+from meltmark import (
+    pattern_dimensions,
+    pattern_shop,
+    pattern_yield,
+    specs,
+    tooling_costs,
+    tooling_forecast,
+    tooling_life,
+    tooling_locations,
+)
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Handlers, add_command, group_subparsers, ok
+from meltmark.cli_common import SubParsers as _PatternSubs
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_micrometres
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: _PatternSubs,
+) -> Handlers:
+    """Register pattern shop tooling commands."""
     psub = group_subparsers(sub, "pattern", "pattern shop: tooling lifecycle", "pattern_command")
     add_command(psub, "profile-set", "set storage location and tooling cost", "code",
                 ("--location", _EMPTY), ("--purchase-cost", {"default": "0"}),
@@ -67,6 +80,14 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 ("--within-days", {"type": int, "default": 180}))  # fmt: skip
     add_command(psub, "overdue-inspections", "tools owing an inspection", ("--as-of", _REQ))
     add_command(psub, "repair-burden", "repair spend against purchase price")
+    add_command(psub, "fleet-costs", "fleet cost per casting and replacement shortlist")
+    add_command(psub, "repair-by-kind", "repair spend concentrated by tool kind")
+    add_command(psub, "yield", "piece and metal yield by pattern", "--since", "--until")
+    add_command(psub, "move", "record a tooling location movement",
+                ("--code", _REQ), ("--tooling", _REQ), ("--location", _REQ),
+                "--reason", "--moved-on")  # fmt: skip
+    add_command(psub, "locate", "current location and movement history", "code")
+    add_command(psub, "location-report", "unlocated and stale tools", "--as-of")
     return {"pattern": _pattern}
 
 
@@ -134,6 +155,31 @@ def _pattern_dimensions_usage(
     if command == "repair-burden":
         burden = tooling_forecast.repair_burden(store)
         return burden, 1 if burden["exceeding_count"] else 0
+    if command == "fleet-costs":
+        fleet = tooling_costs.fleet_costs(store)
+        return fleet, 1 if fleet["replacement_candidates"] else 0
+    if command == "repair-by-kind":
+        return ok(tooling_costs.repair_burden_by_kind(store))
+    if command == "yield":
+        return ok(pattern_yield.pattern_yield(store, args.since, args.until))
+    if command == "move":
+        return ok(
+            tooling_locations.move_tooling(
+                store,
+                config.actor,
+                args.code,
+                args.tooling,
+                args.location,
+                reason=args.reason or "",
+                moved_on=args.moved_on,
+            )
+        )
+    if command == "locate":
+        return ok(tooling_locations.current_location(store, args.code))
+    if command == "location-report":
+        report = tooling_locations.location_report(store, args.as_of)
+        flagged = bool(report["unlocated_active_tools"] or report["stale_locations"])
+        return report, 1 if flagged else 0
     return None
 
 

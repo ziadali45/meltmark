@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import alloys, specs, supplier_quality, suppliers
 from meltmark.errors import ConflictError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import (
     clean_code,
     parse_date,
@@ -121,7 +121,7 @@ def get_purchase_order(store: Store, code: str) -> dict[str, Any]:
 
 def list_purchase_orders(
     store: Store, status: str | None = None, supplier_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     wanted = specs.check_member(status, specs.PURCHASE_ORDER_STATUSES, "status") if status else None
     supplier = clean_code(supplier_code, "supplier code") if supplier_code else None
     return store.rows(

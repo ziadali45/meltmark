@@ -11,7 +11,26 @@ from meltmark.exporting_commercial import (
     scheduling_sections,
     shipment_sections,
 )
-from meltmark.exporting_depth import crew_sections, safety_rma_sections, sand_lab_sections
+from meltmark.exporting_depth import (
+    agreement_sections,
+    characteristic_sections,
+    claim_sections,
+    crew_sections,
+    deviation_sections,
+    eight_d_sections,
+    fai_sections,
+    line_sections,
+    location_sections,
+    requirement_sections,
+    safety_rma_sections,
+    sand_lab_sections,
+    supplier_ppap_sections,
+    switching_sections,
+    treatment_sections,
+    trial_sections,
+    uncertainty_sections,
+    weld_sections,
+)
 from meltmark.exporting_launch import (
     apqp_sections,
     capacity_sections,
@@ -57,7 +76,7 @@ from meltmark.exporting_shop import (
 )
 from meltmark.store import Store
 
-BUNDLE_VERSION = 7
+BUNDLE_VERSION = 8
 # Version 1 bundles (reference data, orders, heats), version 2 bundles
 # (production, inventory, operations), version 3 bundles (commercial),
 # version 4 bundles (sand, lab, crew, safety, returns), version 5
@@ -66,8 +85,10 @@ BUNDLE_VERSION = 7
 # Version 7 adds the launch and operations sections: APQP, cost of
 # quality, energy management, supplier development, planning, capacity,
 # scorecards, warranty, containment, OEE, LPA scheduling and
-# heat-treatment qualification.
-SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3, 4, 5, 6, 7)
+# heat-treatment qualification. Version 8 adds customer quality
+# agreements, calibration uncertainty budgets, moulding line
+# balancing and supplier PPAP linkage.
+SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8)
 
 
 def export_bundle(store: Store) -> dict[str, Any]:
@@ -174,6 +195,21 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **validation_sections(store),
         **handover_sections(store),
         **carbon_sections(store),
+        **agreement_sections(store),
+        **uncertainty_sections(store),
+        **line_sections(store),
+        **supplier_ppap_sections(store),
+        **characteristic_sections(store),
+        **requirement_sections(store),
+        **fai_sections(store),
+        **eight_d_sections(store),
+        **claim_sections(store),
+        **deviation_sections(store),
+        **switching_sections(store),
+        **trial_sections(store),
+        **location_sections(store),
+        **treatment_sections(store),
+        **weld_sections(store),
     }
 
 

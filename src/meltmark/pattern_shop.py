@@ -12,7 +12,7 @@ from typing import Any
 
 from meltmark import specs, tooling
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import as_of_date, clean_code, clean_text, parse_date, require_non_negative
 
 
@@ -150,7 +150,7 @@ def get_inspection(store: Store, code: str) -> dict[str, Any]:
 
 def list_inspections(
     store: Store, tooling_code: str | None = None, result: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     wanted_tool = clean_code(tooling_code, "tooling code") if tooling_code else None
     wanted_result = (
         specs.check_member(result, specs.TOOLING_INSPECTION_RESULTS, "inspection result")
@@ -306,7 +306,7 @@ def cancel_repair(store: Store, actor: str | None, code: str, reason: str) -> di
 
 def list_repairs(
     store: Store, tooling_code: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     repair_tool = clean_code(tooling_code, "tooling code") if tooling_code else None
     wanted_status = (
         specs.check_member(status, specs.TOOLING_REPAIR_STATUSES, "repair status")

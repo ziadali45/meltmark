@@ -11,3 +11,6 @@ class Config:
     actor: str | None = None
     json_output: bool = False
     log_level: str = "WARNING"
+    # Optional Sentry DSN; None keeps error tracking (and all network
+    # egress) off. The CLI fills it from MELTMARK_SENTRY_DSN.
+    sentry_dsn: str | None = None

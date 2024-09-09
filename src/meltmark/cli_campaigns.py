@@ -5,8 +5,15 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import campaign_forecast, campaign_life, campaigns, cli_common, specs
-from meltmark.cli_common import Actions, Handler, add_command, group_subparsers, ok
+from meltmark import (
+    campaign_forecast,
+    campaign_life,
+    campaign_summary,
+    campaigns,
+    cli_common,
+    specs,
+)
+from meltmark.cli_common import Actions, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_cents, parse_grams, parse_micrometres, parse_tenths
@@ -16,7 +23,9 @@ _E = cli_common.EMPTY_DEFAULT
 _INT = {"type": int}
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     grp = group_subparsers(sub, "campaign", "furnace campaigns and refractory", "campaign_command")
     add_command(
         grp, "refractory-add", "add a refractory material",
@@ -75,6 +84,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         grp, "forecast", "project lining and heat limit dates", "code",
         ("--as-of", _R),
     )  # fmt: skip
+    add_command(grp, "summary", "campaign lining life and refractory cost")
     return {"campaign": _campaign}
 
 
@@ -178,4 +188,5 @@ _ACTIONS: Actions = {
     ),
     "forecast": lambda s, c, a: ok(campaign_forecast.forecast(s, a.code, a.as_of)),
     "power": _power,
+    "summary": lambda s, c, a: ok(campaign_summary.campaign_summary(s)),
 }

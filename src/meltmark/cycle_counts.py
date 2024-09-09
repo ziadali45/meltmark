@@ -1,13 +1,13 @@
-"""Cycle counts: scheduled counts of material lots, tooling and core
-stock, with expected quantities snapshotted when the session is
-created, variances investigated, and adjustments approved by a second
-actor before they touch inventory.
+"""Cycle counts: scheduled counts of material lots, tooling, core
+stock and finished warehouse stock, with expected quantities
+snapshotted when the session is created, variances investigated, and
+adjustments approved by a second actor before they touch inventory.
 """
 
 from typing import Any
 
 from meltmark import core_inventory, specs
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, parse_date
 
 
@@ -22,6 +22,11 @@ def _snapshot_lines(store: Store, kind: str) -> list[tuple[str, str, int, str]]:
     if kind in ("core", "all"):
         for row in core_inventory.core_inventory(store):
             lines.append(("core_part", row["part_number"], int(row["on_hand"]), "count"))
+    if kind in ("finished", "all"):
+        for row in store.rows(
+            "SELECT code, quantity FROM finished_stock WHERE quantity > 0 ORDER BY code"
+        ):
+            lines.append(("finished_stock", row["code"], int(row["quantity"]), "count"))
     return lines
 
 
@@ -76,7 +81,7 @@ def get_session(store: Store, code: str) -> dict[str, Any]:
 
 def list_sessions(
     store: Store, status: str | None = None, kind: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     status_filter = (
         specs.check_member(status, specs.COUNT_SESSION_STATUSES, "session status")
         if status

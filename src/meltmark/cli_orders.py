@@ -5,15 +5,27 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import cli_common, heats, orders, specs
+from meltmark import (
+    charge_mix,
+    cli_common,
+    heat_sizes,
+    heats,
+    order_book,
+    order_intake,
+    orders,
+    specs,
+)
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Handler, add_command, group_subparsers, ok
+from meltmark.cli_common import Actions, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp, parse_cents, parse_grams
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
+    """Register the order and heat groups."""
     order_sub = group_subparsers(sub, "order", "casting orders", "order_command")
     add_command(order_sub, "add", "add an order (weight kg, price USD)", ("--code", _REQ),
                 ("--customer", _REQ), ("--alloy", _REQ), "--tooling", ("--part", _REQ),
@@ -25,6 +37,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
                 ("--status", {"choices": specs.ORDER_STATUSES}), "--search")  # fmt: skip
     add_command(order_sub, "transition", "move an order to a new status", "code",
                 ("status", {"choices": specs.ORDER_STATUSES}))  # fmt: skip
+    add_command(order_sub, "book", "order book due-date risk", "--as-of")
+    add_command(order_sub, "intake", "monthly order intake castings, mass and value")
     heat_sub = group_subparsers(sub, "heat", "heats, charge, and pour outcomes", "heat_command")
     add_command(heat_sub, "add", "plan a heat on a furnace", ("--code", _REQ),
                 ("--furnace", _REQ), ("--alloy", _REQ))  # fmt: skip
@@ -42,6 +56,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     add_command(heat_sub, "plan-charge", "split a target mass by recipe percents",
                 ("--total-kg", _REQ),
                 ("recipe", {"nargs": "+", "metavar": "KIND=PCT"}))  # fmt: skip
+    add_command(heat_sub, "charge-mix", "charge mix composition by alloy", "--alloy")
+    add_command(heat_sub, "sizes", "heat size distribution by furnace")
     return {"order": _order, "heat": _heat}
 
 
@@ -81,6 +97,8 @@ _ORDER_ACTIONS: Actions = {
     "show": lambda s, c, a: ok(orders.get_order(s, a.code)),
     "list": lambda s, c, a: ok({"orders": orders.list_orders(s, a.status, a.search)}),
     "transition": lambda s, c, a: ok(orders.transition(s, c.actor, a.code, a.status)),
+    "book": lambda s, c, a: ok(order_book.order_book(s, as_of=a.as_of)),
+    "intake": lambda s, c, a: ok(order_intake.order_intake(s)),
 }
 _HEAT_ACTIONS: Actions = {
     "add": lambda s, c, a: ok(heats.create_heat(s, c.actor, a.code, a.furnace, a.alloy)),
@@ -109,4 +127,6 @@ _HEAT_ACTIONS: Actions = {
         )
     ),
     "plan-charge": _plan_charge,
+    "charge-mix": lambda s, c, a: ok(charge_mix.charge_mix(s, alloy_code=a.alloy)),
+    "sizes": lambda s, c, a: ok(heat_sizes.heat_sizes(s)),
 }

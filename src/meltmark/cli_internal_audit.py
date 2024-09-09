@@ -7,7 +7,15 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import internal_audit, specs
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import (
+    Actions,
+    Handlers,
+    SubParsers,
+    add_command,
+    group_subparsers,
+    ok,
+)
+from meltmark.cli_common import dispatcher as _dispatcher
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -16,7 +24,9 @@ _E = cc.EMPTY_DEFAULT
 _GROUP = "internal-audit"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     grp = group_subparsers(sub, _GROUP, "internal audit programme", "internal_audit_command")
     add_command(
         grp, "schedule", "schedule an internal audit",
@@ -46,7 +56,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     )  # fmt: skip
     add_command(grp, "report", "audit programme report", "--as-of")
     add_command(grp, "next", "next scheduled audit per area", "--as-of")
-    return {_GROUP: dispatcher(_ACTIONS, "internal_audit_command")}
+    return {_GROUP: _dispatcher(_ACTIONS, "internal_audit_command")}
 
 
 def _schedule(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
@@ -64,7 +74,7 @@ def _finding(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     ))  # fmt: skip
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _audit_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = internal_audit.audit_report(s, a.as_of)
     bad = report["overdue_actions"] or report["scheduled_overdue"]
     return report, 1 if bad else 0
@@ -82,6 +92,6 @@ _ACTIONS: Actions = {
     "verify": lambda s, c, a: ok(
         internal_audit.verify_finding(s, c.actor, a.code, a.verified_by, a.verified_on)
     ),
-    "report": _report,
+    "report": _audit_report,
     "next": lambda s, c, a: ok(internal_audit.next_audits(s, a.as_of)),
 }

@@ -12,7 +12,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, parse_date, require_non_negative, require_positive
 
 _PERIOD = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -82,7 +82,7 @@ def list_entries(
     category: str | None = None,
     customer_code: str | None = None,
     status: str | None = None,
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         "SELECT * FROM quality_cost_entries",
         [

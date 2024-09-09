@@ -4,13 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "meltmark"
-version = "0.8.0"
+version = "0.9.0"
 description = "Metal casting foundry operations: alloys, patterns, furnaces, heats, and casting orders."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [{ name = "Ziad Ali", email = "dev@meltmark.dev" }]
 dependencies = [
+    "prometheus-client>=0.27",
+    "sentry-sdk>=3.1",
     "structlog>=26.1.0",
 ]
 

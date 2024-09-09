@@ -6,14 +6,22 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import lab, specs
-from meltmark.cli_common import Handler, group_subparsers, ok, parse_int_assignments
+from meltmark import chemistry_capability, lab, specs
+from meltmark.cli_common import (
+    Handlers,
+    SubParsers,
+    group_subparsers,
+    ok,
+    parse_int_assignments,
+)
 from meltmark.config import Config
 from meltmark.store import Store
 from meltmark.units import parse_bp
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     lab_sub = group_subparsers(sub, "lab", "melt chemistry lab", "lab_command")
     reading = lab_sub.add_parser("reading-add", help="record a spectrometer reading (ELEMENT=PPM)")
     reading.add_argument("--code", required=True)
@@ -48,6 +56,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
     cert = lab_sub.add_parser("certificate", help="certificate of analysis for a heat or lot")
     cert.add_argument("code")
     cert.add_argument("--lot", action="store_true", help="code is a lot, not a heat")
+    capability = lab_sub.add_parser("capability", help="chemistry capability by alloy element")
+    capability.add_argument("--alloy")
     return {"lab": _lab}
 
 
@@ -102,6 +112,9 @@ def _lab(store: Store, config: Config, args: argparse.Namespace) -> tuple[Any, i
     if args.lab_command == "status":
         status = lab.heat_lab_status(store, args.heat)
         return status, 1 if status["pour_blocked"] else 0
+    if args.lab_command == "capability":
+        result = chemistry_capability.chemistry_capability(store, args.alloy)
+        return result, 1 if result["incapable"] else 0
     if args.lot:
         return ok(lab.lot_certificate(store, args.code))
     return ok(lab.certificate_of_analysis(store, args.code))

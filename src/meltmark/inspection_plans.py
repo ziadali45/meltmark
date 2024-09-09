@@ -7,7 +7,7 @@ from typing import Any
 
 from meltmark import alloys, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, require_positive
 
 _PLAN_SQL = """
@@ -55,7 +55,7 @@ def get_plan(store: Store, code: str) -> dict[str, Any]:
 
 def list_plans(
     store: Store, status: str | None = None, part_number: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     rows = store.filtered(
         _PLAN_SQL,
         [

@@ -10,7 +10,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, parse_date
 
 
@@ -64,7 +64,7 @@ def get_document(store: Store, code: str) -> dict[str, Any]:
 
 def list_documents(
     store: Store, kind: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     return store.filtered(
         "SELECT * FROM controlled_documents",
         [
@@ -163,7 +163,7 @@ def link_document(
 
 def documents_for(
     store: Store, link_kind: str, link_ref: str, current_only: bool = True
-) -> list[dict[str, Any]]:
+) -> Rows:
     """Documents linked to a step/part/operation; by default only
     the approved current revisions the floor should be using."""
     link_kind = specs.check_member(link_kind, specs.DOCUMENT_LINK_KINDS, "link kind")

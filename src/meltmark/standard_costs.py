@@ -5,7 +5,7 @@ from typing import Any
 
 from meltmark import alloys, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, require_non_negative
 
 
@@ -123,7 +123,7 @@ def retire_standard_cost(store: Store, actor: str | None, code: str) -> dict[str
 
 def list_standard_costs(
     store: Store, part_number: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     part_filter = part_number.strip() if part_number else None
     status_filter = (
         specs.check_member(status, specs.STANDARD_COST_STATUSES, "standard status")

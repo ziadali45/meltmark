@@ -5,7 +5,7 @@ from typing import Any
 
 from meltmark import alloys, specs, transitions
 from meltmark.errors import ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text
 
 
@@ -49,7 +49,7 @@ def get_tooling(store: Store, code: str) -> dict[str, Any]:
 
 def list_tooling(
     store: Store, kind: str | None = None, status: str | None = None
-) -> list[dict[str, Any]]:
+) -> Rows:
     k = specs.check_member(kind, specs.TOOLING_KINDS, "kind") if kind else None
     s = specs.check_member(status, specs.TOOLING_STATUSES, "status") if status else None
     return store.rows(

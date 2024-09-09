@@ -8,8 +8,23 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common as cc
-from meltmark import inspection_plans, inspections, nonconformances, specs
-from meltmark.cli_common import Action, Handler, add_command, group_subparsers, ok
+from meltmark import (
+    inspection_outcomes,
+    inspection_plans,
+    inspections,
+    ncr_ageing,
+    nonconformances,
+    plan_coverage,
+    specs,
+)
+from meltmark.cli_common import (
+    Action,
+    Handlers,
+    SubParsers,
+    add_command,
+    group_subparsers,
+    ok,
+)
 from meltmark.config import Config
 from meltmark.errors import ValidationError
 from meltmark.store import Store
@@ -18,7 +33,9 @@ from meltmark.units import parse_micrometres
 _R = cc.REQUIRED
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     plan = group_subparsers(sub, "plan", "inspection plans", "plan_command")
     add_command(
         plan, "add", "add an inspection plan for a part and alloy",
@@ -41,6 +58,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         plan, "set-status", "activate or retire a plan", "code",
         ("status", {"choices": specs.PLAN_STATUSES}),
     )  # fmt: skip
+    add_command(plan, "coverage", "inspection plan coverage of live part numbers")
     insp = group_subparsers(sub, "inspection", "lot inspections", "inspection_command")
     add_command(
         insp, "open", "open an inspection of a lot against a plan",
@@ -61,6 +79,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         insp, "list", "list inspections",
         ("--status", {"choices": specs.INSPECTION_STATUSES}), "--lot",
     )  # fmt: skip
+    add_command(insp, "outcomes", "inspection acceptance by plan, worst first")
     ncr = group_subparsers(sub, "ncr", "nonconformance records", "ncr_command")
     add_command(
         ncr, "raise", "raise a nonconformance against a lot",
@@ -79,6 +98,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         ("--disposition", {"required": True, "choices": specs.NCR_DISPOSITIONS}),
         "--note",
     )  # fmt: skip
+    add_command(ncr, "ageing", "open NCR ageing and closure performance", "--as-of")
     return {"plan": _plan, "inspection": _inspection, "ncr": _ncr}
 
 
@@ -153,6 +173,7 @@ _PLAN: dict[str, Action] = {
     "set-status": lambda s, c, a: ok(
         inspection_plans.set_plan_status(s, c.actor, a.code, a.status)
     ),
+    "coverage": lambda s, c, a: ok(plan_coverage.plan_coverage(s)),
 }
 
 _INSPECTION: dict[str, Action] = {
@@ -165,6 +186,7 @@ _INSPECTION: dict[str, Action] = {
     "list": lambda s, c, a: ok(
         {"inspections": inspections.list_inspections(s, status=a.status, lot_code=a.lot)}
     ),
+    "outcomes": lambda s, c, a: ok(inspection_outcomes.inspection_outcomes(s)),
 }
 
 _NCR: dict[str, Action] = {
@@ -185,4 +207,5 @@ _NCR: dict[str, Action] = {
     "close": lambda s, c, a: ok(
         nonconformances.close_ncr(s, c.actor, a.code, a.disposition, closure_note=a.note)
     ),
+    "ageing": lambda s, c, a: ok(ncr_ageing.ncr_ageing(s, as_of=a.as_of)),
 }

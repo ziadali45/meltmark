@@ -55,7 +55,7 @@ _COMMANDS: tuple[Command, ...] = (
 )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _containment_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = containment.containment_report(s, a.as_of)
     return report, 1 if report["review_overdue"] else 0
 
@@ -94,7 +94,7 @@ _ACTIONS: Actions = {
     ),
     "show": lambda s, c, a: ok(containment.get_plan(s, a.code)),
     "list": lambda s, c, a: ok({"plans": containment.list_plans(s, a.status)}),
-    "report": _report,
+    "report": _containment_report,
 }
 
 register = group_register(

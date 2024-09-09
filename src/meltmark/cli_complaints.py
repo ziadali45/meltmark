@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common, complaints, specs
-from meltmark.cli_common import Actions, Handler, add_command, dispatcher, group_subparsers, ok
+from meltmark.cli_common import Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -15,7 +15,9 @@ _E = cli_common.EMPTY_DEFAULT
 _GROUP = "complaint"
 
 
-def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[str, Handler]:
+def register(
+    sub: SubParsers,
+) -> Handlers:
     grp = group_subparsers(sub, _GROUP, "customer complaints", "complaint_command")
     add_command(
         grp, "raise", "raise a customer complaint",
@@ -38,7 +40,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> dict[s
         ("--evidence", _R), "--closed-on",
     )  # fmt: skip
     add_command(grp, "report", "complaint report", "--as-of")
-    return {_GROUP: dispatcher(_ACTIONS, "complaint_command")}
+    return {_GROUP: cli_common.dispatcher(_ACTIONS, "complaint_command")}
 
 
 def _raise(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
@@ -62,13 +64,13 @@ def _raise(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _complaint_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     report = complaints.complaint_report(s, a.as_of)
     bad = report["response_overdue"] or report["critical_open"]
     return report, 1 if bad else 0
 
 
-_ACTIONS: Actions = {
+_ACTIONS: cli_common.Actions = {
     "raise": _raise,
     "list": lambda s, c, a: ok(
         {"complaints": complaints.list_complaints(s, a.customer, a.status, a.severity)}
@@ -77,5 +79,5 @@ _ACTIONS: Actions = {
     "advance": lambda s, c, a: ok(
         complaints.advance_complaint(s, c.actor, a.code, a.step, a.evidence, closed_on=a.closed_on)
     ),
-    "report": _report,
+    "report": _complaint_report,
 }

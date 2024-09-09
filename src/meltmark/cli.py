@@ -11,6 +11,7 @@ from pathlib import Path
 from meltmark import (
     __version__,
     backup,
+    cli_agreements,
     cli_apqp,
     cli_audit,
     cli_billing,
@@ -18,6 +19,8 @@ from meltmark import (
     cli_campaigns,
     cli_capacity,
     cli_carbon,
+    cli_characteristics,
+    cli_claims,
     cli_commercial,
     cli_complaints,
     cli_containment,
@@ -25,11 +28,14 @@ from meltmark import (
     cli_costs,
     cli_counts,
     cli_crew,
+    cli_deviations,
     cli_documents,
+    cli_eight_d,
     cli_energy,
     cli_energy_mgmt,
     cli_engineering,
     cli_environment,
+    cli_first_article,
     cli_fmea,
     cli_fulfilment,
     cli_handover,
@@ -37,15 +43,18 @@ from meltmark import (
     cli_inspection,
     cli_internal_audit,
     cli_lab,
+    cli_lines,
     cli_lots,
     cli_lpa,
     cli_maintenance,
     cli_materials,
+    cli_melt,
     cli_molding,
     cli_msa,
     cli_oee,
     cli_orders,
     cli_packaging,
+    cli_pareto,
     cli_pattern,
     cli_planning,
     cli_pouring,
@@ -56,6 +65,7 @@ from meltmark import (
     cli_recall,
     cli_reference,
     cli_refractory,
+    cli_requirements,
     cli_rma,
     cli_safety,
     cli_sand,
@@ -64,17 +74,27 @@ from meltmark import (
     cli_spc,
     cli_supplier_dev,
     cli_supplier_quality,
+    cli_switching,
     cli_system,
     cli_training,
     cli_treatment,
+    cli_trials,
+    cli_uncertainty,
     cli_validation,
     cli_warehouse,
     cli_warranty,
+    cli_weld,
 )
 from meltmark.cli_common import Handler
 from meltmark.config import Config
 from meltmark.errors import MeltmarkError
-from meltmark.observability import LOG_LEVELS, configure_logging, get_logger
+from meltmark.observability import (
+    LOG_LEVELS,
+    capture_unexpected,
+    configure_error_tracking,
+    configure_logging,
+    get_logger,
+)
 from meltmark.render import render
 from meltmark.store import Store
 
@@ -138,6 +158,20 @@ _GROUPS = (
     cli_validation,
     cli_handover,
     cli_carbon,
+    cli_agreements,
+    cli_pareto,
+    cli_uncertainty,
+    cli_lines,
+    cli_characteristics,
+    cli_requirements,
+    cli_first_article,
+    cli_eight_d,
+    cli_claims,
+    cli_deviations,
+    cli_switching,
+    cli_trials,
+    cli_melt,
+    cli_weld,
     cli_audit,
 )
 _HANDLERS: dict[str, Handler] = {}
@@ -177,9 +211,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     config = Config(
-        db_path=Path(args.db), actor=args.actor, json_output=args.json, log_level=args.log_level
+        db_path=Path(args.db),
+        actor=args.actor,
+        json_output=args.json,
+        log_level=args.log_level,
+        sentry_dsn=os.environ.get("MELTMARK_SENTRY_DSN") or None,
     )
     configure_logging(config.log_level)
+    configure_error_tracking(config.sentry_dsn)
     log = get_logger()
     started = time.monotonic()
     log.info("command_started", command=args.command, actor=config.actor)
@@ -205,6 +244,11 @@ def main(argv: list[str] | None = None) -> int:
         error = {"error": exc.message, "code": exc.code}
         print(render(error, config.json_output), file=sys.stderr)
         return exc.exit_code
+    except Exception as exc:
+        # A bug, not a domain answer: report it if the operator opted
+        # into error tracking, then let the traceback stand.
+        capture_unexpected(exc)
+        raise
     log.info(
         "command_completed",
         command=args.command,

@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 0.9.0
+
+- Observability: Prometheus metrics command emitting recorded foundry
+  state, optional Sentry error tracking initialised only from
+  `MELTMARK_SENTRY_DSN` (off by default), compose and devcontainer
+  for the existing Dockerfile.
+- Quality depth: customer quality agreements, special characteristics,
+  customer-specific requirements, first-article inspection, 8D problem
+  solving, deviation/concession requests, sampling severity switching,
+  calibration uncertainty budgets, layered-audit effectiveness.
+- Operations depth: supplier PPAP linkage and cost-recovery claims,
+  moulding line balancing, core-shop capacity and trend, heat
+  sequencing, tooling locations and fleet costs, melt treatments with
+  fade checks, weld repairs, sample casting trials.
+- Reporting depth: scrap/rework Pareto, melt-shop and finishing
+  queues, sand trend, chemistry capability, traceability completeness,
+  alloy mix, customer concentration, stock cover and velocity, heat
+  and mold yield, campaign summary, supplier delivery adherence,
+  inspection plan coverage and outcomes, WIP and NCR ageing, order
+  book, intake and on-time delivery, charge mix, heat sizes, quote
+  conversion.
+- Bundle version 8 carries every new section; older bundles still
+  import. 725 CLI commands.
+
 ## 0.8.0
 
 - Launch and operations depth: APQP programmes with phase gates and
