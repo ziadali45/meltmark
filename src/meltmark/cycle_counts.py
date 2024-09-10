@@ -79,9 +79,7 @@ def get_session(store: Store, code: str) -> dict[str, Any]:
     return session
 
 
-def list_sessions(
-    store: Store, status: str | None = None, kind: str | None = None
-) -> Rows:
+def list_sessions(store: Store, status: str | None = None, kind: str | None = None) -> Rows:
     status_filter = (
         specs.check_member(status, specs.COUNT_SESSION_STATUSES, "session status")
         if status
