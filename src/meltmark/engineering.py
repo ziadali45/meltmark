@@ -89,9 +89,7 @@ def revision_of(store: Store, part_number: str, revision: str) -> dict[str, Any]
     )
 
 
-def list_revisions(
-    store: Store, part_number: str | None = None, status: str | None = None
-) -> Rows:
+def list_revisions(store: Store, part_number: str | None = None, status: str | None = None) -> Rows:
     return store.filtered(
         "SELECT * FROM part_revisions",
         [
