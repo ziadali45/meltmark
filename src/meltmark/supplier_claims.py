@@ -71,9 +71,7 @@ def get_claim(store: Store, code: str) -> dict[str, Any]:
     )
 
 
-def list_claims(
-    store: Store, supplier_code: str | None = None, status: str | None = None
-) -> Rows:
+def list_claims(store: Store, supplier_code: str | None = None, status: str | None = None) -> Rows:
     supplier_id = None
     if supplier_code:
         supplier_id = suppliers.get_supplier(store, supplier_code)["id"]
