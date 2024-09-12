@@ -53,9 +53,7 @@ def get_plan(store: Store, code: str) -> dict[str, Any]:
     return plan
 
 
-def list_plans(
-    store: Store, status: str | None = None, part_number: str | None = None
-) -> Rows:
+def list_plans(store: Store, status: str | None = None, part_number: str | None = None) -> Rows:
     rows = store.filtered(
         _PLAN_SQL,
         [
