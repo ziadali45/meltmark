@@ -46,9 +46,7 @@ def get_course(store: Store, code: str) -> dict[str, Any]:
     )
 
 
-def list_courses(
-    store: Store, skill: str | None = None, status: str | None = None
-) -> Rows:
+def list_courses(store: Store, skill: str | None = None, status: str | None = None) -> Rows:
     return store.filtered(
         "SELECT * FROM training_courses",
         [
