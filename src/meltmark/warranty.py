@@ -64,9 +64,7 @@ def get_claim(store: Store, code: str) -> dict[str, Any]:
     )  # fmt: skip
 
 
-def list_claims(
-    store: Store, status: str | None = None, customer_code: str | None = None
-) -> Rows:
+def list_claims(store: Store, status: str | None = None, customer_code: str | None = None) -> Rows:
     customer_id = customers.get_customer(store, customer_code)["id"] if customer_code else None
     return store.filtered(
         "SELECT w.*, c.code AS customer_code FROM warranty_claims w "
