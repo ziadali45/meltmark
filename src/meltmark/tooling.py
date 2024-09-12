@@ -47,9 +47,7 @@ def get_tooling(store: Store, code: str) -> dict[str, Any]:
     )
 
 
-def list_tooling(
-    store: Store, kind: str | None = None, status: str | None = None
-) -> Rows:
+def list_tooling(store: Store, kind: str | None = None, status: str | None = None) -> Rows:
     k = specs.check_member(kind, specs.TOOLING_KINDS, "kind") if kind else None
     s = specs.check_member(status, specs.TOOLING_STATUSES, "status") if status else None
     return store.rows(
