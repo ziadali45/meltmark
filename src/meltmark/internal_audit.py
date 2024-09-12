@@ -58,9 +58,7 @@ def get_audit(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_audits(
-    store: Store, area: str | None = None, status: str | None = None
-) -> Rows:
+def list_audits(store: Store, area: str | None = None, status: str | None = None) -> Rows:
     return store.filtered(
         "SELECT * FROM internal_audits",
         [
