@@ -13,8 +13,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
       - name: Verify tag matches package version
@@ -32,13 +32,14 @@ jobs:
           assert f'__version__ = "{version}"' in init, "__init__ version mismatch"
           print(f"version {version} verified")
           PY
-      - run: pip install -e ".[dev]"
-      - run: python -m flake8 .
-      - run: python -m mypy
-      - run: python scripts/check_duplication.py
-      - run: python -m pytest
+      - run: pip install -e .
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: uv run python scripts/check_duplication.py
+      - run: pytest
       - name: Build sdist and wheel
-        run: python -m build
+        run: uv build
       - name: Build container image
         run: docker build -t meltmark:${{ github.ref_name }} .
       - name: Smoke-test container health and a mutation

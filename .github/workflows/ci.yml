@@ -11,15 +11,15 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev]"
-      - run: python -m ruff check .
-      - run: python -m ruff format --check .
-      - run: python -m mypy
-      - run: python scripts/check_duplication.py
+      - run: pip install -e .
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: uv run python scripts/check_duplication.py
       - run: pip-audit
 
   test:
@@ -30,9 +30,9 @@ jobs:
         python: ["3.10", "3.11", "3.12"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e ".[dev]"
-      - run: python -m pytest --cov=meltmark --cov-fail-under=94
+      - run: pip install -e .
+      - run: pytest --cov=meltmark --cov-fail-under=94
