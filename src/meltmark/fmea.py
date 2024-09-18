@@ -149,9 +149,7 @@ def get_item(store: Store, code: str) -> dict[str, Any]:
     return _decorate(row)
 
 
-def list_studies(
-    store: Store, part_number: str | None = None, status: str | None = None
-) -> Rows:
+def list_studies(store: Store, part_number: str | None = None, status: str | None = None) -> Rows:
     from meltmark import specs
 
     return store.filtered(
