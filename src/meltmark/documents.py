@@ -62,9 +62,7 @@ def get_document(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_documents(
-    store: Store, kind: str | None = None, status: str | None = None
-) -> Rows:
+def list_documents(store: Store, kind: str | None = None, status: str | None = None) -> Rows:
     return store.filtered(
         "SELECT * FROM controlled_documents",
         [
@@ -161,9 +159,7 @@ def link_document(
     return get_document(store, document_code)
 
 
-def documents_for(
-    store: Store, link_kind: str, link_ref: str, current_only: bool = True
-) -> Rows:
+def documents_for(store: Store, link_kind: str, link_ref: str, current_only: bool = True) -> Rows:
     """Documents linked to a step/part/operation; by default only
     the approved current revisions the floor should be using."""
     link_kind = specs.check_member(link_kind, specs.DOCUMENT_LINK_KINDS, "link kind")
