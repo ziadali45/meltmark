@@ -141,9 +141,7 @@ def get_packed_unit(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_packed_units(
-    store: Store, status: str | None = None, lot_code: str | None = None
-) -> Rows:
+def list_packed_units(store: Store, status: str | None = None, lot_code: str | None = None) -> Rows:
     rows = store.filtered(
         "SELECT u.code FROM packed_units u LEFT JOIN lots l ON l.id = u.lot_id",
         [
