@@ -304,9 +304,7 @@ def cancel_repair(store: Store, actor: str | None, code: str, reason: str) -> di
     return get_repair(store, code)
 
 
-def list_repairs(
-    store: Store, tooling_code: str | None = None, status: str | None = None
-) -> Rows:
+def list_repairs(store: Store, tooling_code: str | None = None, status: str | None = None) -> Rows:
     repair_tool = clean_code(tooling_code, "tooling code") if tooling_code else None
     wanted_status = (
         specs.check_member(status, specs.TOOLING_REPAIR_STATUSES, "repair status")

@@ -109,9 +109,7 @@ def _open_pour(store: Store, pour_code: str, consequence: str) -> dict[str, Any]
     return pour
 
 
-def list_pours(
-    store: Store, status: str | None = None, heat_code: str | None = None
-) -> Rows:
+def list_pours(store: Store, status: str | None = None, heat_code: str | None = None) -> Rows:
     s = specs.check_member(status, specs.POUR_STATUSES, "status") if status else None
     heat = clean_code(heat_code, "heat code") if heat_code else None
     return store.rows(
