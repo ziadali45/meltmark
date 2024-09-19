@@ -121,9 +121,7 @@ def get_return(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_returns(
-    store: Store, status: str | None = None, customer_code: str | None = None
-) -> Rows:
+def list_returns(store: Store, status: str | None = None, customer_code: str | None = None) -> Rows:
     return store.filtered(
         "SELECT r.code, r.status, r.reason_code, r.created_at, "
         "c.code AS customer_code, s.code AS shipment_code, "
