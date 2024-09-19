@@ -97,9 +97,7 @@ def get_order(store: Store, code: str) -> dict[str, Any]:
     return _with_order_totals(store.by_code(_SELECT + "WHERE o.code = ?", code, "order"))
 
 
-def list_orders(
-    store: Store, status: str | None = None, search: str | None = None
-) -> Rows:
+def list_orders(store: Store, status: str | None = None, search: str | None = None) -> Rows:
     s = specs.check_member(status, specs.ORDER_STATUSES, "status") if status else None
     rows = store.rows(
         _SELECT + "WHERE (? IS NULL OR o.status = ?) "

@@ -106,9 +106,7 @@ def add_question(
     )  # fmt: skip
 
 
-def list_questions(
-    store: Store, layer: str | None = None, area: str | None = None
-) -> Rows:
+def list_questions(store: Store, layer: str | None = None, area: str | None = None) -> Rows:
     return store.filtered(
         "SELECT * FROM lpa_questions",
         [
