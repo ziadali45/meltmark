@@ -181,9 +181,7 @@ def get_cycle(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_cycles(
-    store: Store, status: str | None = None, unit_code: str | None = None
-) -> Rows:
+def list_cycles(store: Store, status: str | None = None, unit_code: str | None = None) -> Rows:
     return store.filtered(
         _CYCLE_SELECT,
         [
