@@ -59,9 +59,7 @@ def get_plan(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_plans(
-    store: Store, supplier_code: str | None = None, status: str | None = None
-) -> Rows:
+def list_plans(store: Store, supplier_code: str | None = None, status: str | None = None) -> Rows:
     supplier_id = _supplier_id(store, supplier_code) if supplier_code else None
     rows = store.filtered(
         "SELECT p.*, s.code AS supplier_code FROM supplier_development_plans p "
@@ -149,9 +147,7 @@ def get_visit(store: Store, code: str) -> dict[str, Any]:
     )  # fmt: skip
 
 
-def list_visits(
-    store: Store, supplier_code: str | None = None, outcome: str | None = None
-) -> Rows:
+def list_visits(store: Store, supplier_code: str | None = None, outcome: str | None = None) -> Rows:
     supplier_id = _supplier_id(store, supplier_code) if supplier_code else None
     return store.filtered(
         "SELECT v.*, s.code AS supplier_code FROM supplier_visits v "
