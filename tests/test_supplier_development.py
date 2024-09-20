@@ -91,3 +91,19 @@ def test_bundle_round_trip(two_suppliers: Store, tmp_path: Path) -> None:
         assert dev.get_phase_out(fresh, "PO-1")["stock_cover_days"] == 45
     finally:
         fresh.close()
+
+
+def test_list_plans_counts_projects_in_one_pass(two_suppliers: Store) -> None:
+    dev.create_plan(two_suppliers, ACTOR, "DP-1", "PIG-1", "Plan", objective="Fewer inclusions")
+    dev.create_plan(two_suppliers, ACTOR, "DP-2", "PIG-2", "Empty plan", objective="Grow share")
+    dev.add_project(two_suppliers, ACTOR, "IP-1", "PIG-1", "Filtration", plan_code="DP-1")
+    dev.add_project(two_suppliers, ACTOR, "IP-2", "PIG-1", "Degassing", plan_code="DP-1")
+    dev.set_project_status(two_suppliers, ACTOR, "IP-1", "completed", result="12 ppm")
+    plans = {plan["code"]: plan for plan in dev.list_plans(two_suppliers)}
+    assert plans["DP-1"]["projects_total"] == 2
+    assert plans["DP-1"]["projects_completed"] == 1
+    assert plans["DP-1"]["supplier_code"] == "PIG-1"
+    assert plans["DP-2"]["projects_total"] == 0
+    assert plans["DP-2"]["projects_completed"] == 0
+    only_pig2 = dev.list_plans(two_suppliers, supplier_code="PIG-2")
+    assert [plan["code"] for plan in only_pig2] == ["DP-2"]
