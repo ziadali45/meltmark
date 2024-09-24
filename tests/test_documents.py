@@ -82,13 +82,13 @@ def test_documents_for_batches_approvals_and_links(foundry: Store) -> None:
         )  # fmt: skip
         documents.approve_document(foundry, ACTOR, f"WI-{suffix}", "lee", f"APR-{suffix}")
         documents.link_document(
-            foundry, ACTOR, f"LNK-{suffix}", f"WI-{suffix}", "route_step", "pouring"
+            foundry, ACTOR, f"LNK-{suffix}", f"WI-{suffix}", "route_step", "grinding"
         )
     documents.link_document(foundry, ACTOR, "LNK-X", "WI-A", "part", "PH-200")
-    found = documents.documents_for(foundry, "route_step", "pouring")
+    found = documents.documents_for(foundry, "route_step", "grinding")
     assert [doc["code"] for doc in found] == ["WI-B", "WI-A"]
     by_code = {doc["code"]: doc for doc in found}
     assert [a["code"] for a in by_code["WI-A"]["approvals"]] == ["APR-A"]
     assert [link["code"] for link in by_code["WI-A"]["links"]] == ["LNK-X", "LNK-A"]
     assert [link["code"] for link in by_code["WI-B"]["links"]] == ["LNK-B"]
-    assert documents.documents_for(foundry, "route_step", "shakeout") == []
+    assert documents.documents_for(foundry, "route_step", "machining") == []
