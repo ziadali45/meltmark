@@ -69,3 +69,14 @@ def test_audited_writes_audit_only_on_success(store: Store) -> None:
     with pytest.raises(RuntimeError), store.audited("sam", "create", "alloy", "X2"):
         raise RuntimeError("mutation fails")
     assert store.aggregate("SELECT COUNT(*) AS n FROM audit") == {"n": 1}
+
+
+def test_attach_children_batches_and_keeps_empty_parents(store: Store) -> None:
+    assert store.attach_children([], "audit", "id", "entries", "id") == []
+    for code in ("A1", "A2"):
+        store.audit("sam", "create", "alloy", code)
+    parents = [{"id": 1}, {"id": 2}, {"id": 99}]
+    attached = store.attach_children(parents, "audit", "id", "entries", "entity_code")
+    assert [entry["entity_code"] for entry in attached[0]["entries"]] == ["A1"]
+    assert [entry["entity_code"] for entry in attached[1]["entries"]] == ["A2"]
+    assert attached[2]["entries"] == []
