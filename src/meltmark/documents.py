@@ -47,28 +47,8 @@ def create_document(
 def _attach_children(store: Store, rows: Rows) -> Rows:
     """Attach approvals and links to document rows with two batched
     fetches, however many documents are being listed."""
-    if not rows:
-        return rows
-    ids = [row["id"] for row in rows]
-    approvals = store.in_rows(
-        "SELECT * FROM document_approvals WHERE document_id IN "
-        "(SELECT value FROM json_each(?)) ORDER BY decided_on, id",
-        ids,
-    )
-    links = store.in_rows(
-        "SELECT * FROM document_links WHERE document_id IN "
-        "(SELECT value FROM json_each(?)) ORDER BY link_kind, link_ref",
-        ids,
-    )
-    by_document: dict[int, dict[str, list[dict[str, Any]]]] = {
-        int(row["id"]): {"approvals": [], "links": []} for row in rows
-    }
-    for approval in approvals:
-        by_document[int(approval["document_id"])]["approvals"].append(approval)
-    for link in links:
-        by_document[int(link["document_id"])]["links"].append(link)
-    for row in rows:
-        row.update(by_document[int(row["id"])])
+    store.attach_children(rows, "document_approvals", "document_id", "approvals", "decided_on, id")
+    store.attach_children(rows, "document_links", "document_id", "links", "link_kind, link_ref")
     return rows
 
 
