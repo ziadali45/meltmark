@@ -262,3 +262,31 @@ class Store:
     def in_rows(self, table_sql: str, values: Sequence[Any]) -> list[dict[str, Any]]:
         """Fetch rows whose code is in ``values`` with one bound JSON parameter."""
         return self.rows(table_sql, (json.dumps(list(values)),))
+
+    def attach_children(
+        self,
+        rows: list[dict[str, Any]],
+        table: str,
+        foreign_key: str,
+        key: str,
+        order_by: str,
+    ) -> list[dict[str, Any]]:
+        """Attach child rows to parent rows under ``key`` with one batched
+        fetch for the whole list, replacing a getter call per parent.
+        Table, key and ordering are internal constants from the caller;
+        parent ids stay bound through one JSON parameter."""
+        for row in rows:
+            row[key] = []
+        if not rows:
+            return rows
+        children = self.in_rows(
+            f"SELECT * FROM {table} WHERE {foreign_key} IN "
+            f"(SELECT value FROM json_each(?)) ORDER BY {order_by}",
+            [row["id"] for row in rows],
+        )
+        by_parent = {int(row["id"]): row for row in rows}
+        for child in children:
+            parent = by_parent.get(int(child[foreign_key]))
+            if parent is not None:
+                parent[key].append(child)
+        return rows
