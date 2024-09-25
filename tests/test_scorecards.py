@@ -67,3 +67,17 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
         assert card["grade"] == "A"
     finally:
         fresh.close()
+
+
+def test_list_scorecards_batches_metrics_and_actions(foundry: Store) -> None:
+    _card(foundry, "SC-1", "2027-01", 8_000)
+    scorecards.create_scorecard(foundry, ACTOR, "SC-2", "ACME", "2027-02")
+    scorecards.add_action(foundry, ACTOR, "ACT-1", "SC-1", "Improve OTIF", due_on="2027-03-01")
+    cards = {card["code"]: card for card in scorecards.list_scorecards(foundry, "ACME")}
+    assert cards["SC-1"]["weighted_score_bp"] == 8_000
+    assert cards["SC-1"]["grade"] == "B"
+    assert len(cards["SC-1"]["metrics"]) == 5
+    assert [action["code"] for action in cards["SC-1"]["actions"]] == ["ACT-1"]
+    assert cards["SC-2"]["metrics"] == []
+    assert cards["SC-2"]["weighted_score_bp"] is None
+    assert cards["SC-2"]["customer_code"] == "ACME"
