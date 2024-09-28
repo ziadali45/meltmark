@@ -69,16 +69,19 @@ def qualify(
     return get_qualification(store, cleaned)
 
 
+def _decorate(store: Store, rows: Rows) -> Rows:
+    store.attach_children(
+        rows, "ht_surveys", "qualification_id", "surveys", "surveyed_on DESC, code"
+    )
+    return rows
+
+
 def get_qualification(store: Store, code: str) -> dict[str, Any]:
     row = store.by_code(
         "SELECT * FROM ht_qualifications WHERE code = ?", code, "ht qualification",
         "qualification code",
     )  # fmt: skip
-    row["surveys"] = store.rows(
-        "SELECT * FROM ht_surveys WHERE qualification_id = ? ORDER BY surveyed_on DESC, code",
-        (row["id"],),
-    )
-    return row
+    return _decorate(store, [row])[0]
 
 
 def record_survey(
@@ -148,14 +151,14 @@ def list_qualifications(
     store: Store, asset_code: str | None = None, status: str | None = None
 ) -> Rows:
     rows = store.filtered(
-        "SELECT code FROM ht_qualifications",
+        "SELECT * FROM ht_qualifications",
         [
             ("asset_code = ?", asset_code.strip() if asset_code else None),
             specs.member_filter("status = ?", status, specs.HT_QUAL_STATUSES, "status"),
         ],
         "asset_code, cycle_type",
     )
-    return [get_qualification(store, row["code"]) for row in rows]
+    return _decorate(store, rows)
 
 
 def require_qualified(
