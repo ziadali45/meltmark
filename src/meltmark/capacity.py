@@ -141,21 +141,24 @@ def create_scenario(
     return get_scenario(store, cleaned)
 
 
+def _decorate(store: Store, rows: Rows) -> Rows:
+    store.attach_children(rows, "capacity_demands", "scenario_id", "demands", "due_on, code")
+    store.attach_children(
+        rows,
+        "capacity_evaluations",
+        "scenario_id",
+        "evaluations",
+        "utilisation_bp DESC, resource_kind",
+    )
+    return rows
+
+
 def get_scenario(store: Store, code: str) -> dict[str, Any]:
     row = store.by_code(
         "SELECT * FROM capacity_scenarios WHERE code = ?", code, "capacity scenario",
         "scenario code",
     )  # fmt: skip
-    row["demands"] = store.rows(
-        "SELECT * FROM capacity_demands WHERE scenario_id = ? ORDER BY due_on, code",
-        (row["id"],),
-    )
-    row["evaluations"] = store.rows(
-        "SELECT * FROM capacity_evaluations WHERE scenario_id = ? "
-        "ORDER BY utilisation_bp DESC, resource_kind",
-        (row["id"],),
-    )
-    return row
+    return _decorate(store, [row])[0]
 
 
 def add_demand(
@@ -308,7 +311,7 @@ def list_scenarios(store: Store, status: str | None = None) -> Rows:
         [specs.member_filter("status = ?", status, specs.SCENARIO_STATUSES, "status")],
         "code",
     )
-    return [get_scenario(store, row["code"]) for row in rows]
+    return _decorate(store, rows)
 
 
 def archive_scenario(store: Store, actor: str | None, code: str) -> dict[str, Any]:
