@@ -76,3 +76,18 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
         assert len(scenario["evaluations"]) == 2
     finally:
         fresh.close()
+
+
+def test_list_scenarios_batches_demands_and_evaluations(foundry: Store) -> None:
+    _setup(foundry)
+    capacity.create_scenario(foundry, ACTOR, "SC-1", "March plan", 28)
+    capacity.add_demand(foundry, ACTOR, "D-1", "SC-1", "PH-100", 100, "2027-03-31")
+    capacity.evaluate_scenario(foundry, ACTOR, "SC-1", as_of="2027-03-01")
+    capacity.create_scenario(foundry, ACTOR, "SC-2", "Empty plan", 28)
+    scenarios = {s["code"]: s for s in capacity.list_scenarios(foundry)}
+    assert [d["code"] for d in scenarios["SC-1"]["demands"]] == ["D-1"]
+    assert scenarios["SC-1"]["evaluations"][0]["resource_kind"] == "finishing"
+    assert scenarios["SC-2"]["demands"] == []
+    assert scenarios["SC-2"]["evaluations"] == []
+    evaluated = capacity.list_scenarios(foundry, status="evaluated")
+    assert [s["code"] for s in evaluated] == ["SC-1"]
