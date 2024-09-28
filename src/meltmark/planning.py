@@ -64,24 +64,24 @@ def set_profile(
     return get_profile(store, part)
 
 
+def _decorate_profiles(store: Store, rows: Rows) -> Rows:
+    store.attach_children(rows, "charge_profile_lines", "profile_id", "lines", "material_kind")
+    for row in rows:
+        row["share_total_bp"] = sum(int(line["share_bp"]) for line in row["lines"])
+    return rows
+
+
 def get_profile(store: Store, part_number: str) -> dict[str, Any]:
     part = clean_text(part_number, "part number")
     row = store.one("SELECT * FROM charge_profiles WHERE part_number = ?", (part,))
     if row is None:
         raise ConflictError(f"no charge profile for part {part}")
-    row["lines"] = store.rows(
-        "SELECT * FROM charge_profile_lines WHERE profile_id = ? ORDER BY material_kind",
-        (row["id"],),
-    )
-    row["share_total_bp"] = sum(int(line["share_bp"]) for line in row["lines"])
-    return row
+    return _decorate_profiles(store, [row])[0]
 
 
 def list_profiles(store: Store) -> Rows:
-    return [
-        get_profile(store, row["part_number"])
-        for row in store.rows("SELECT part_number FROM charge_profiles ORDER BY part_number")
-    ]
+    rows = store.rows("SELECT * FROM charge_profiles ORDER BY part_number")
+    return _decorate_profiles(store, rows)
 
 
 def set_profile_line(
@@ -132,14 +132,16 @@ def set_profile_line(
     return get_profile(store, part_number)
 
 
+def _decorate_runs(store: Store, rows: Rows) -> Rows:
+    store.attach_children(rows, "mrp_requirements", "run_id", "requirements", "kind, item_code")
+    for row in rows:
+        row["shortages"] = [r for r in row["requirements"] if int(r["shortage_qty"]) > 0]
+    return rows
+
+
 def get_run(store: Store, code: str) -> dict[str, Any]:
     row = store.by_code("SELECT * FROM mrp_runs WHERE code = ?", code, "mrp run", "mrp run code")
-    row["requirements"] = store.rows(
-        "SELECT * FROM mrp_requirements WHERE run_id = ? ORDER BY kind, item_code",
-        (row["id"],),
-    )
-    row["shortages"] = [r for r in row["requirements"] if int(r["shortage_qty"]) > 0]
-    return row
+    return _decorate_runs(store, [row])[0]
 
 
 def list_runs(store: Store, status: str | None = None) -> Rows:
@@ -148,7 +150,7 @@ def list_runs(store: Store, status: str | None = None) -> Rows:
         [specs.member_filter("status = ?", status, specs.MRP_RUN_STATUSES, "status")],
         "run_on DESC, code",
     )
-    return [get_run(store, row["code"]) for row in rows]
+    return _decorate_runs(store, rows)
 
 
 def set_run_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:

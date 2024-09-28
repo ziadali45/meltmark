@@ -74,3 +74,21 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
         assert len(planning.get_run(fresh, "MRP-1")["requirements"]) == 3
     finally:
         fresh.close()
+
+
+def test_lists_batch_profile_lines_and_run_requirements(foundry: Store) -> None:
+    _profile(foundry)
+    planning.set_profile(foundry, ACTOR, "CP-2", "PH-200", 10_000)
+    planning.run_mrp(foundry, ACTOR, "MRP-1", as_of="2027-01-01")
+    planning.run_mrp(foundry, ACTOR, "MRP-2", as_of="2027-01-02")
+    profiles = {p["part_number"]: p for p in planning.list_profiles(foundry)}
+    assert profiles["PH-100"]["share_total_bp"] == 10_000
+    assert [line["material_kind"] for line in profiles["PH-100"]["lines"]] == [
+        "pig_iron",
+        "scrap",
+    ]
+    assert profiles["PH-200"]["lines"] == []
+    runs = planning.list_runs(foundry)
+    assert [run["code"] for run in runs] == ["MRP-2", "MRP-1"]
+    assert all(run["requirements"] for run in runs)
+    assert all(run["shortages"] for run in runs)
