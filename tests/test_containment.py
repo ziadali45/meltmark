@@ -63,3 +63,20 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
         assert plan["inspected_total"] == 1_000
     finally:
         fresh.close()
+
+
+def test_list_plans_batches_inspections(foundry: Store) -> None:
+    _plan(foundry)
+    containment.create_plan(
+        foundry, ACTOR, "CP-2", "ACME", "PH-200", "customer_escape", 500, started_on="2027-01-05"
+    )
+    containment.record_inspection(foundry, ACTOR, "CI-1", "CP-1", 600, defects_found=3)
+    containment.record_inspection(foundry, ACTOR, "CI-2", "CP-1", 500, defects_found=2)
+    plans = {plan["code"]: plan for plan in containment.list_plans(foundry)}
+    assert plans["CP-1"]["inspected_total"] == 1_100
+    assert plans["CP-1"]["defect_bp"] == 45
+    assert plans["CP-1"]["exit_ready"] is True
+    assert plans["CP-1"]["customer_code"] == "ACME"
+    assert plans["CP-2"]["inspections"] == []
+    assert plans["CP-2"]["inspected_total"] == 0
+    assert plans["CP-2"]["exit_ready"] is False
