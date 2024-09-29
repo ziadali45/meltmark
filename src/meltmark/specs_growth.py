@@ -1,0 +1,21 @@
+"""Growth vocabularies: non-destructive testing, mechanical testing,
+microstructure, gating design and the operations added alongside
+them. Split from specs.py; specs re-exports every name so callers
+keep one import home."""
+
+# Non-destructive testing. An examination covers a quantity of one
+# part (optionally one lot) by one method against a named standard;
+# indications are recorded while it is open and completion derives
+# the result from their dispositions, never from a typed verdict.
+NDT_METHODS = (
+    "radiography",
+    "ultrasonic",
+    "magnetic_particle",
+    "dye_penetrant",
+    "visual",
+    "eddy_current",
+)
+NDT_STATUSES = ("open", "completed", "cancelled")
+NDT_RESULTS = ("accept", "reject", "accept_with_repair")
+INDICATION_KINDS = ("crack", "porosity", "shrinkage", "inclusion", "cold_shut", "other")
+INDICATION_DISPOSITIONS = ("accept", "reject", "repair", "monitor")
