@@ -2,6 +2,13 @@
 layer validates against. One home per piece of knowledge."""
 
 from meltmark.errors import TransitionError, ValidationError
+from meltmark.specs_growth import (
+    INDICATION_DISPOSITIONS,
+    INDICATION_KINDS,
+    NDT_METHODS,
+    NDT_RESULTS,
+    NDT_STATUSES,
+)
 from meltmark.specs_launch import (
     AGREEMENT_STATUSES,
     AGREEMENT_TRANSITIONS,
@@ -181,6 +188,8 @@ __all__ = [
     "HT_QUAL_STATUSES",
     "HT_SURVEY_KINDS",
     "IMPROVEMENT_STATUSES",
+    "INDICATION_DISPOSITIONS",
+    "INDICATION_KINDS",
     "INVOICE_STATUSES",
     "LINE_STATUSES",
     "LINING_ASSET_KINDS",
@@ -193,6 +202,9 @@ __all__ = [
     "MEASURABLE_CLAUSES",
     "MELT_TREATMENT_KINDS",
     "MRP_RUN_STATUSES",
+    "NDT_METHODS",
+    "NDT_RESULTS",
+    "NDT_STATUSES",
     "PATCH_KINDS",
     "PAYMENT_METHODS",
     "PHASE_OUT_REASONS",
