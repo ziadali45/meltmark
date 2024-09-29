@@ -106,3 +106,19 @@ def test_repair_burden_against_purchase_price(store: Store) -> None:
     assert other["tooling_code"] == "CB-1"
     assert other["repair_burden_bp"] is None
     assert other["repairs_exceed_purchase"] is False
+
+
+def test_fleet_forecast_aggregates_every_tool(store: Store) -> None:
+    _tools(store)
+    pattern_shop.set_profile(store, "sam", "CB-1", expected_castings=500)
+    tooling_life.record_usage(store, "sam", "TU-1", "PAT-1", 100, "2026-01-01")
+    tooling_life.record_usage(store, "sam", "TU-2", "PAT-1", 50, "2026-01-06")
+    fleet = tooling_forecast.fleet_forecast(store, "2026-01-11", within_days=365)
+    tools = {tool["tooling_code"]: tool for tool in fleet["tools"]}
+    assert tools["PAT-1"]["castings_made"] == 150
+    assert tools["PAT-1"]["recorded_castings"] == 150
+    assert tools["PAT-1"]["first_used_on"] == "2026-01-01"
+    assert tools["PAT-1"]["last_used_on"] == "2026-01-06"
+    assert tools["CB-1"]["castings_made"] == 0
+    assert tools["CB-1"]["forecast"] == "no recorded usage to rate"
+    assert fleet["tools"][-1]["tooling_code"] == "CB-1"
