@@ -74,3 +74,25 @@ def test_impact_report_since_last_good(foundry: Store) -> None:
     report = calibration.calibration_report(foundry, "2026-12-25")
     assert report["quarantined"] == ["PYRO-1"]
     assert report["verdicts"] == {"fail": 1, "pass": 1}
+
+
+def test_history_derives_errors_for_every_row(foundry: Store) -> None:
+    calibration.register_instrument(
+        foundry, ACTOR, "PYRO-9", "Pyrometer", "pyrometer", 5000, 90, unit="C"
+    )
+    calibration.record_calibration(
+        foundry, ACTOR, "CAL-A", "PYRO-9", 1_400_000, 1_403_000, calibrated_on="2026-10-01"
+    )
+    calibration.record_calibration(
+        foundry, ACTOR, "CAL-B", "PYRO-9", 1_400_000, 1_412_000, 1_401_000,
+        calibrated_on="2026-12-20",
+    )  # fmt: skip
+    history = calibration.calibration_history(foundry, "PYRO-9")
+    assert [row["code"] for row in history] == ["CAL-A", "CAL-B"]
+    assert history[0]["as_found_error_milli"] == 3000
+    assert history[0]["out_of_tolerance"] is False
+    assert history[1]["as_found_error_milli"] == 12_000
+    assert history[1]["as_left_error_milli"] == 1000
+    assert history[1]["out_of_tolerance"] is True
+    assert history[1]["instrument_code"] == "PYRO-9"
+    assert history[1]["unit"] == "C"
