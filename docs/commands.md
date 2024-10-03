@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (725)
+## Commands (732)
 
 | Command | Purpose |
 | --- | --- |
@@ -745,6 +745,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `weld weld CODE --welder [--welded-on]` | Record welding by a named welder |
 | `weld inspect CODE --method --result` | Post-weld inspection result |
 | `weld report` | Repairs by status and acceptance; exit 1 if awaiting inspection |
+| `ndt create --code --part --method --quantity [--lot] [--standard] [--inspector] [--examined-on] [--notes]` | Open an NDT examination |
+| `ndt list [--part] [--method] [--status]` | List NDT examinations |
+| `ndt show CODE` | Show an examination with indications |
+| `ndt indication --code --examination --kind --disposition [--size-milli-mm] [--location]` | Record one indication on an open examination |
+| `ndt complete CODE [--completed-on]` | Complete an examination; result derives from indications, exit 1 on reject |
+| `ndt cancel CODE --reason` | Cancel an open examination |
+| `ndt report` | Reject rate by method and worst parts; exit 1 if any rejected |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
