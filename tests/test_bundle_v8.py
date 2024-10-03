@@ -12,7 +12,7 @@ def test_v8_sections_round_trip(foundry: Store, tmp_path: Path) -> None:
     agreements.create_agreement(foundry, ACTOR, "QA-1", "ACME", "Quality agreement", "2027-01-01")
     line_balance.create_line(foundry, ACTOR, "LINE-1", "Main line", 450, 30)
     bundle = exporting.export_bundle(foundry)
-    assert bundle["version"] == 8
+    assert bundle["version"] == 9
     assert [row["code"] for row in bundle["quality_agreements"]] == ["QA-1"]
     assert [row["code"] for row in bundle["moulding_lines"]] == ["LINE-1"]
     fresh = bundle_round_trip(foundry, tmp_path)

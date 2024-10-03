@@ -38,6 +38,7 @@ from meltmark.importing_depth import (
     UNCERTAINTY_SECTIONS,
     WELD_SECTIONS,
 )
+from meltmark.importing_growth import NDT_SECTIONS
 from meltmark.importing_launch import (
     APQP_SECTIONS,
     CAPACITY_SECTIONS,
@@ -387,6 +388,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *LOCATION_SECTIONS,
     *TREATMENT_SECTIONS,
     *WELD_SECTIONS,
+    *NDT_SECTIONS,
 )
 
 
