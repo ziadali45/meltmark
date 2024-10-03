@@ -147,3 +147,92 @@ def add_indication(
             cleaned,
         )
     return get_examination(store, examination_code)
+
+
+def complete_examination(
+    store: Store, actor: str | None, code: str, completed_on: str | None = None
+) -> dict[str, Any]:
+    """Close an open examination, deriving the result from its
+    indications: reject beats repair, repair beats accept."""
+    day = date_or_today(completed_on, "completed on")
+    with store.audited(actor, "complete", "ndt_examination", code) as entry:
+        examination = get_examination(store, code)
+        entry.code = examination["code"]
+        if examination["status"] != "open":
+            raise ConflictError(
+                f"examination {examination['code']} is {examination['status']}; "
+                "only an open examination completes"
+            )
+        if day < str(examination["examined_on"]):
+            raise ValidationError(
+                f"completed on {day} is before examined on {examination['examined_on']}"
+            )
+        dispositions = {item["disposition"] for item in examination["indications"]}
+        if "reject" in dispositions:
+            result = "reject"
+        elif "repair" in dispositions:
+            result = "accept_with_repair"
+        else:
+            result = "accept"
+        entry.detail = f"result={result} indications={examination['indication_count']}"
+        store.conn.execute(
+            "UPDATE ndt_examinations SET status = 'completed', result = ?, "
+            "completed_on = ? WHERE id = ?",
+            (result, day, examination["id"]),
+        )
+    return get_examination(store, code)
+
+
+def cancel_examination(store: Store, actor: str | None, code: str, reason: str) -> dict[str, Any]:
+    """Cancel an open examination; the reason is the audit detail."""
+    if not reason.strip():
+        raise ValidationError("cancelling an examination needs a reason")
+    with store.audited(actor, "cancel", "ndt_examination", code) as entry:
+        examination = get_examination(store, code)
+        entry.code = examination["code"]
+        if examination["status"] != "open":
+            raise ConflictError(
+                f"examination {examination['code']} is {examination['status']}; "
+                "only an open examination cancels"
+            )
+        entry.detail = reason.strip()
+        store.conn.execute(
+            "UPDATE ndt_examinations SET status = 'cancelled' WHERE id = ?",
+            (examination["id"],),
+        )
+    return get_examination(store, code)
+
+
+def ndt_report(store: Store) -> dict[str, Any]:
+    """Completed examinations by method and result, with the reject
+    rate in basis points of completed examinations, and the parts
+    carrying the most reject indications."""
+    by_method = store.rows(
+        "SELECT method, COUNT(*) AS examinations, "
+        "SUM(status = 'completed') AS completed, "
+        "SUM(result = 'reject') AS rejected, "
+        "SUM(result = 'accept_with_repair') AS repaired "
+        "FROM ndt_examinations GROUP BY method ORDER BY method"
+    )
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS examinations, SUM(status = 'open') AS open_count, "
+        "SUM(status = 'completed') AS completed, SUM(result = 'reject') AS rejected "
+        "FROM ndt_examinations"
+    )
+    completed = int(totals["completed"] or 0)
+    rejected = int(totals["rejected"] or 0)
+    worst_parts = store.rows(
+        "SELECT e.part_number, COUNT(*) AS reject_indications "
+        "FROM ndt_indications i JOIN ndt_examinations e ON e.id = i.examination_id "
+        "WHERE i.disposition = 'reject' GROUP BY e.part_number "
+        "ORDER BY reject_indications DESC, e.part_number LIMIT 10"
+    )
+    return {
+        "examinations": int(totals["examinations"]),
+        "open": int(totals["open_count"] or 0),
+        "completed": completed,
+        "rejected": rejected,
+        "reject_rate_bp": rejected * 10_000 // completed if completed else 0,
+        "by_method": by_method,
+        "worst_parts": worst_parts,
+    }
