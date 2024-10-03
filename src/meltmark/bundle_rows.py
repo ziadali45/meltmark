@@ -219,6 +219,8 @@ TABLES = {
     "tooling_location": "tooling_locations",
     "melt_treatment": "melt_treatments",
     "weld_repair": "weld_repairs",
+    "ndt_examination": "ndt_examinations",
+    "ndt_indication": "ndt_indications",
 }
 
 
