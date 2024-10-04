@@ -5,9 +5,14 @@ from meltmark.errors import TransitionError, ValidationError
 from meltmark.specs_growth import (
     INDICATION_DISPOSITIONS,
     INDICATION_KINDS,
+    MECH_BATCH_STATUSES,
+    MECH_RESULTS,
+    MECH_TEST_KINDS,
     NDT_METHODS,
     NDT_RESULTS,
     NDT_STATUSES,
+    SPECIMEN_SOURCES,
+    SPECIMEN_VERDICTS,
 )
 from meltmark.specs_launch import (
     AGREEMENT_STATUSES,
@@ -200,6 +205,9 @@ __all__ = [
     "LPA_GRACE_DAYS",
     "MAX_CORRECTION_BP",
     "MEASURABLE_CLAUSES",
+    "MECH_BATCH_STATUSES",
+    "MECH_RESULTS",
+    "MECH_TEST_KINDS",
     "MELT_TREATMENT_KINDS",
     "MRP_RUN_STATUSES",
     "NDT_METHODS",
@@ -236,6 +244,8 @@ __all__ = [
     "SCORECARD_STATUSES",
     "SHIPMENT_STATUSES",
     "SHIPMENT_TRANSITIONS",
+    "SPECIMEN_SOURCES",
+    "SPECIMEN_VERDICTS",
     "STATION_KINDS",
     "SUPPLIER_PPAP_SCOPES",
     "SUPPLIER_PPAP_STATUSES",
