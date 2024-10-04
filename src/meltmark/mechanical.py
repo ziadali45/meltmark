@@ -11,9 +11,9 @@ pass over a failed specimen."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import NotFoundError, ValidationError
+from meltmark.errors import ConflictError, NotFoundError, ValidationError
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, date_or_today
+from meltmark.units import clean_code, date_or_today, require_non_negative
 
 _SELECT = (
     "SELECT b.*, h.code AS heat_code FROM mech_test_batches b LEFT JOIN heats h ON h.id = b.heat_id"
@@ -111,3 +111,85 @@ def _verdict(
         if minimum and (measured is None or measured < minimum):
             return "fail"
     return "pass"
+
+
+def record_specimen(
+    store: Store,
+    actor: str | None,
+    code: str,
+    batch_code: str,
+    kind: str,
+    source: str,
+    tensile_mpa: int | None = None,
+    yield_mpa: int | None = None,
+    elongation_bp: int | None = None,
+    hardness_hb: int | None = None,
+    impact_j: int | None = None,
+    min_tensile_mpa: int = 0,
+    min_yield_mpa: int = 0,
+    min_elongation_bp: int = 0,
+) -> dict[str, Any]:
+    """Record one specimen on an open batch; its verdict is derived
+    from measured values against the stated minima."""
+    cleaned = clean_code(code, "specimen code")
+    chosen_kind = specs.check_member(kind, specs.MECH_TEST_KINDS, "test kind")
+    chosen_source = specs.check_member(source, specs.SPECIMEN_SOURCES, "specimen source")
+    measured = (tensile_mpa, yield_mpa, elongation_bp, hardness_hb, impact_j)
+    if all(value is None for value in measured):
+        raise ValidationError("a specimen needs at least one measured value")
+    for value, label in zip(
+        measured,
+        ("tensile", "yield", "elongation", "hardness", "impact"),
+        strict=True,
+    ):
+        if value is not None:
+            require_non_negative(value, f"{label} value")
+    for minimum, label in (
+        (min_tensile_mpa, "minimum tensile"),
+        (min_yield_mpa, "minimum yield"),
+        (min_elongation_bp, "minimum elongation"),
+    ):
+        require_non_negative(minimum, label)
+    verdict = _verdict(
+        tensile_mpa,
+        yield_mpa,
+        elongation_bp,
+        min_tensile_mpa,
+        min_yield_mpa,
+        min_elongation_bp,
+    )
+    with store.audited(actor, "record_specimen", "mech_test_batch", batch_code) as entry:
+        batch = get_batch(store, batch_code)
+        entry.code = batch["code"]
+        if batch["status"] != "open":
+            raise ConflictError(
+                f"batch {batch['code']} is {batch['status']}; "
+                "specimens are recorded while it is open"
+            )
+        entry.detail = f"kind={chosen_kind} verdict={verdict}"
+        store.insert_unique(
+            "INSERT INTO mech_specimens (code, batch_id, kind, source, tensile_mpa, "
+            "yield_mpa, elongation_bp, hardness_hb, impact_j, min_tensile_mpa, "
+            "min_yield_mpa, min_elongation_bp, verdict, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                cleaned,
+                batch["id"],
+                chosen_kind,
+                chosen_source,
+                tensile_mpa,
+                yield_mpa,
+                elongation_bp,
+                hardness_hb,
+                impact_j,
+                min_tensile_mpa,
+                min_yield_mpa,
+                min_elongation_bp,
+                verdict,
+                entry.actor,
+                utc_now(),
+            ),
+            "mech specimen",
+            cleaned,
+        )
+    return get_batch(store, batch_code)
