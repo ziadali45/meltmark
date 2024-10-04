@@ -193,3 +193,58 @@ def record_specimen(
             cleaned,
         )
     return get_batch(store, batch_code)
+
+
+def complete_batch(
+    store: Store, actor: str | None, code: str, completed_on: str | None = None
+) -> dict[str, Any]:
+    """Close an open batch with at least one specimen; the result is
+    fail when any specimen failed, pass otherwise."""
+    day = date_or_today(completed_on, "completed on")
+    with store.audited(actor, "complete", "mech_test_batch", code) as entry:
+        batch = get_batch(store, code)
+        entry.code = batch["code"]
+        if batch["status"] != "open":
+            raise ConflictError(
+                f"batch {batch['code']} is {batch['status']}; only an open batch completes"
+            )
+        if not batch["specimens"]:
+            raise ConflictError(f"batch {batch['code']} has no specimens to judge")
+        if day < str(batch["tested_on"]):
+            raise ValidationError(f"completed on {day} is before tested on {batch['tested_on']}")
+        result = "fail" if batch["failed_count"] else "pass"
+        entry.detail = f"result={result} specimens={batch['specimen_count']}"
+        store.conn.execute(
+            "UPDATE mech_test_batches SET status = 'completed', result = ?, "
+            "completed_on = ? WHERE id = ?",
+            (result, day, batch["id"]),
+        )
+    return get_batch(store, code)
+
+
+def mechanical_report(store: Store) -> dict[str, Any]:
+    """Batch pass rate and average tensile strength by alloy, counted
+    from recorded specimens only."""
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS batches, SUM(status = 'open') AS open_count, "
+        "SUM(status = 'completed') AS completed, SUM(result = 'fail') AS failed "
+        "FROM mech_test_batches"
+    )
+    completed = int(totals["completed"] or 0)
+    failed = int(totals["failed"] or 0)
+    by_alloy = store.rows(
+        "SELECT b.alloy_code, COUNT(s.id) AS specimens, "
+        "CAST(AVG(s.tensile_mpa) AS INTEGER) AS avg_tensile_mpa, "
+        "MIN(s.tensile_mpa) AS min_tensile_mpa, SUM(s.verdict = 'fail') AS failed "
+        "FROM mech_test_batches b JOIN mech_specimens s ON s.batch_id = b.id "
+        "WHERE b.alloy_code != '' AND s.tensile_mpa IS NOT NULL "
+        "GROUP BY b.alloy_code ORDER BY b.alloy_code"
+    )
+    return {
+        "batches": int(totals["batches"]),
+        "open": int(totals["open_count"] or 0),
+        "completed": completed,
+        "failed": failed,
+        "pass_rate_bp": (completed - failed) * 10_000 // completed if completed else 0,
+        "by_alloy": by_alloy,
+    }
