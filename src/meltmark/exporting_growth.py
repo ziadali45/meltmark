@@ -21,3 +21,21 @@ def ndt_sections(store: Store) -> dict[str, Any]:
             "ORDER BY i.code"
         ),
     }
+
+
+def mechanical_sections(store: Store) -> dict[str, Any]:
+    return {
+        "mech_test_batches": store.rows(
+            "SELECT b.code, h.code AS heat_code, b.part_number, b.alloy_code, "
+            "b.standard, b.lab, b.tested_on, b.status, b.result, b.completed_on, "
+            "b.notes, b.actor, b.created_at FROM mech_test_batches b "
+            "LEFT JOIN heats h ON h.id = b.heat_id ORDER BY b.code"
+        ),
+        "mech_specimens": store.rows(
+            "SELECT s.code, b.code AS batch_code, s.kind, s.source, s.tensile_mpa, "
+            "s.yield_mpa, s.elongation_bp, s.hardness_hb, s.impact_j, "
+            "s.min_tensile_mpa, s.min_yield_mpa, s.min_elongation_bp, s.verdict, "
+            "s.actor, s.created_at FROM mech_specimens s "
+            "JOIN mech_test_batches b ON b.id = s.batch_id ORDER BY s.code"
+        ),
+    }
