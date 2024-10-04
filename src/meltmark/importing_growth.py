@@ -42,3 +42,45 @@ NDT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+MECHANICAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "mech_test_batches",
+        "mech_test_batch",
+        (
+            _CODE,
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("part_number", "text0"),
+            ("alloy_code", "text0"),
+            ("standard", "text0"),
+            ("lab", "text0"),
+            ("tested_on", "text"),
+            ("status", "member", specs.MECH_BATCH_STATUSES, "open"),
+            ("result", "opt_member", specs.MECH_RESULTS),
+            ("completed_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "mech_specimens",
+        "mech_specimen",
+        (
+            _CODE,
+            ("batch_id", "ref", "mech_test_batch", "batch_code"),
+            ("kind", "member", specs.MECH_TEST_KINDS, None),
+            ("source", "member", specs.SPECIMEN_SOURCES, None),
+            ("tensile_mpa", "opt_int"),
+            ("yield_mpa", "opt_int"),
+            ("elongation_bp", "opt_int"),
+            ("hardness_hb", "opt_int"),
+            ("impact_j", "opt_int"),
+            ("min_tensile_mpa", "int0"),
+            ("min_yield_mpa", "int0"),
+            ("min_elongation_bp", "int0"),
+            ("verdict", "member", specs.SPECIMEN_VERDICTS, None),
+            _ACTOR,
+        ),
+    ),
+)
