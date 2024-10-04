@@ -19,3 +19,12 @@ NDT_STATUSES = ("open", "completed", "cancelled")
 NDT_RESULTS = ("accept", "reject", "accept_with_repair")
 INDICATION_KINDS = ("crack", "porosity", "shrinkage", "inclusion", "cold_shut", "other")
 INDICATION_DISPOSITIONS = ("accept", "reject", "repair", "monitor")
+
+# Mechanical testing. A batch groups specimens from one heat or part;
+# each specimen verdict is derived from measured values against the
+# minima recorded with it, and the batch result from its specimens.
+MECH_TEST_KINDS = ("tensile", "impact", "hardness", "bend", "fatigue")
+SPECIMEN_SOURCES = ("separately_cast", "cast_on", "cut_from_casting")
+MECH_BATCH_STATUSES = ("open", "completed", "cancelled")
+MECH_RESULTS = ("pass", "fail")
+SPECIMEN_VERDICTS = ("pass", "fail")
