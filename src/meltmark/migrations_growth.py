@@ -37,4 +37,41 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON ndt_indications (examination_id, disposition);
         """,
     ),
+    (
+        76,
+        f"""
+        CREATE TABLE mech_test_batches (
+            {_ID_CODE}
+            heat_id INTEGER REFERENCES heats(id),
+            part_number TEXT NOT NULL DEFAULT '',
+            alloy_code TEXT NOT NULL DEFAULT '',
+            standard TEXT NOT NULL DEFAULT '',
+            lab TEXT NOT NULL DEFAULT '',
+            tested_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            result TEXT,
+            completed_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE mech_specimens (
+            {_ID_CODE}
+            batch_id INTEGER NOT NULL REFERENCES mech_test_batches(id),
+            kind TEXT NOT NULL,
+            source TEXT NOT NULL,
+            tensile_mpa INTEGER,
+            yield_mpa INTEGER,
+            elongation_bp INTEGER,
+            hardness_hb INTEGER,
+            impact_j INTEGER,
+            min_tensile_mpa INTEGER NOT NULL DEFAULT 0,
+            min_yield_mpa INTEGER NOT NULL DEFAULT 0,
+            min_elongation_bp INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_mech_batches_heat
+            ON mech_test_batches (heat_id, status);
+        CREATE INDEX idx_mech_specimens_batch
+            ON mech_specimens (batch_id, verdict);
+        """,
+    ),
 )

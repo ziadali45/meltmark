@@ -221,6 +221,8 @@ TABLES = {
     "weld_repair": "weld_repairs",
     "ndt_examination": "ndt_examinations",
     "ndt_indication": "ndt_indications",
+    "mech_test_batch": "mech_test_batches",
+    "mech_specimen": "mech_specimens",
 }
 
 
