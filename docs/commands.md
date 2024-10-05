@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (732)
+## Commands (738)
 
 | Command | Purpose |
 | --- | --- |
@@ -752,6 +752,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `ndt complete CODE [--completed-on]` | Complete an examination; result derives from indications, exit 1 on reject |
 | `ndt cancel CODE --reason` | Cancel an open examination |
 | `ndt report` | Reject rate by method and worst parts; exit 1 if any rejected |
+| `mechanical create --code [--tested-on] [--heat] [--part] [--alloy] [--standard] [--lab] [--notes]` | Open a mechanical test batch |
+| `mechanical list [--heat] [--status]` | List mechanical test batches |
+| `mechanical show CODE` | Show a batch with specimens |
+| `mechanical specimen --code --batch --kind --source [--tensile-mpa] [--yield-mpa] [--elongation-bp] [--hardness-hb] [--impact-j] [--min-tensile-mpa] [--min-yield-mpa] [--min-elongation-bp]` | Record one specimen; verdict derives from minima |
+| `mechanical complete CODE [--completed-on]` | Complete a batch; exit 1 on fail |
+| `mechanical report` | Pass rate and tensile by alloy; exit 1 if any failed |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
