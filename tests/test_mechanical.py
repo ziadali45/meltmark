@@ -2,6 +2,7 @@
 result derives from specimens, empty batches cannot complete."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -18,22 +19,20 @@ def _batch(store: Store, code: str = "MTB-1") -> None:
     )  # fmt: skip
 
 
+def _tensile(store: Store, code: str, batch: str, mpa: int) -> dict[str, Any]:
+    return mechanical.record_specimen(
+        store, ACTOR, code, batch, "tensile", "separately_cast",
+        tensile_mpa=mpa, min_tensile_mpa=250,
+    )  # fmt: skip
+
+
 def test_specimen_verdicts_derive_from_minima(foundry: Store) -> None:
     _batch(foundry)
     batch = mechanical.record_specimen(
-        foundry,
-        ACTOR,
-        "SP-1",
-        "MTB-1",
-        "tensile",
-        "separately_cast",
-        tensile_mpa=270,
-        yield_mpa=180,
-        elongation_bp=800,
-        min_tensile_mpa=250,
-        min_yield_mpa=170,
-        min_elongation_bp=500,
-    )
+        foundry, ACTOR, "SP-1", "MTB-1", "tensile", "separately_cast",
+        tensile_mpa=270, yield_mpa=180, elongation_bp=800,
+        min_tensile_mpa=250, min_yield_mpa=170, min_elongation_bp=500,
+    )  # fmt: skip
     assert batch["specimens"][0]["verdict"] == "pass"
     batch = mechanical.record_specimen(
         foundry,
@@ -60,15 +59,9 @@ def test_specimen_verdicts_derive_from_minima(foundry: Store) -> None:
 def test_missing_measurement_against_minimum_fails(foundry: Store) -> None:
     _batch(foundry)
     batch = mechanical.record_specimen(
-        foundry,
-        ACTOR,
-        "SP-1",
-        "MTB-1",
-        "tensile",
-        "separately_cast",
-        hardness_hb=200,
-        min_tensile_mpa=250,
-    )
+        foundry, ACTOR, "SP-1", "MTB-1", "tensile", "separately_cast",
+        hardness_hb=200, min_tensile_mpa=250,
+    )  # fmt: skip
     assert batch["specimens"][0]["verdict"] == "fail"
     with pytest.raises(ValidationError, match="at least one measured value"):
         mechanical.record_specimen(foundry, ACTOR, "SP-2", "MTB-1", "bend", "cast_on")
@@ -92,38 +85,11 @@ def test_batch_needs_heat_or_part_and_specimens(foundry: Store) -> None:
 
 def test_report_pass_rate_and_alloy_tensile(foundry: Store) -> None:
     _batch(foundry)
-    mechanical.record_specimen(
-        foundry,
-        ACTOR,
-        "SP-1",
-        "MTB-1",
-        "tensile",
-        "separately_cast",
-        tensile_mpa=270,
-        min_tensile_mpa=250,
-    )
-    mechanical.record_specimen(
-        foundry,
-        ACTOR,
-        "SP-2",
-        "MTB-1",
-        "tensile",
-        "separately_cast",
-        tensile_mpa=290,
-        min_tensile_mpa=250,
-    )
+    _tensile(foundry, "SP-1", "MTB-1", 270)
+    _tensile(foundry, "SP-2", "MTB-1", 290)
     mechanical.complete_batch(foundry, ACTOR, "MTB-1", "2027-01-11")
     _batch(foundry, "MTB-2")
-    mechanical.record_specimen(
-        foundry,
-        ACTOR,
-        "SP-3",
-        "MTB-2",
-        "tensile",
-        "cast_on",
-        tensile_mpa=200,
-        min_tensile_mpa=250,
-    )
+    _tensile(foundry, "SP-3", "MTB-2", 200)
     mechanical.complete_batch(foundry, ACTOR, "MTB-2", "2027-01-11")
     report = mechanical.mechanical_report(foundry)
     assert report["completed"] == 2
