@@ -263,6 +263,14 @@ class Store:
         """Fetch rows whose code is in ``values`` with one bound JSON parameter."""
         return self.rows(table_sql, (json.dumps(list(values)),))
 
+    def resolve_code(self, table: str, code: str, what: str) -> int:
+        """Row id for a business code in an internal table, or the typed
+        not-found error every reference lookup reports."""
+        found = self.one(f"SELECT id FROM {table} WHERE code = ?", (code.strip(),))
+        if found is None:
+            raise NotFoundError(f"{what} not found: {code}")
+        return int(found["id"])
+
     def attach_children(
         self,
         rows: list[dict[str, Any]],
