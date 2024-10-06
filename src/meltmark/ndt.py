@@ -11,7 +11,7 @@ over a recorded reject indication."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, require_non_negative
 
@@ -41,12 +41,7 @@ def create_examination(
         raise ValidationError(f"quantity must be at least 1, got {quantity}")
     day = date_or_today(examined_on, "examined on")
     with store.audited(actor, "create", "ndt_examination", cleaned) as entry:
-        lot_id = None
-        if lot_code:
-            lot = store.one("SELECT id FROM lots WHERE code = ?", (lot_code.strip(),))
-            if lot is None:
-                raise NotFoundError(f"lot not found: {lot_code}")
-            lot_id = int(lot["id"])
+        lot_id = store.resolve_code("lots", lot_code, "lot") if lot_code else None
         entry.detail = f"part={part} method={chosen} quantity={quantity}"
         store.insert_unique(
             "INSERT INTO ndt_examinations (code, lot_id, part_number, method, "

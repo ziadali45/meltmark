@@ -9,7 +9,7 @@ mismatch and blocks sealing until resolved."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, require_non_negative, require_positive
 from meltmark.units import date_or_today as _today
@@ -108,12 +108,7 @@ def pack_unit(
             raise ConflictError(
                 f"gross {gross_g}g exceeds pack spec maximum {spec['max_gross_g']}g"
             )
-        lot_id = None
-        if lot_code:
-            lot = store.one("SELECT id FROM lots WHERE code = ?", (lot_code.strip(),))
-            if lot is None:
-                raise NotFoundError(f"lot not found: {lot_code}")
-            lot_id = int(lot["id"])
+        lot_id = store.resolve_code("lots", lot_code, "lot") if lot_code else None
         entry.detail = f"{spec['code']} x{quantity} serial {serial}"
         store.insert_unique(
             "INSERT INTO packed_units (code, spec_id, lot_id, quantity, gross_g, "
