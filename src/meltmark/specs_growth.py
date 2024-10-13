@@ -28,3 +28,11 @@ SPECIMEN_SOURCES = ("separately_cast", "cast_on", "cut_from_casting")
 MECH_BATCH_STATUSES = ("open", "completed", "cancelled")
 MECH_RESULTS = ("pass", "fail")
 SPECIMEN_VERDICTS = ("pass", "fail")
+
+# Microstructure examination. A sample is rated for graphite form,
+# size and nodularity plus matrix fractions; the verdict compares
+# nodularity and ferrite share against targets recorded on the sample.
+GRAPHITE_FORMS = ("flake", "nodular", "vermicular", "compacted", "mixed")
+MICRO_SAMPLE_STATUSES = ("open", "rated", "cancelled")
+MICRO_VERDICTS = ("pass", "fail")
+ETCHANTS = ("nital", "picral", "klemm", "unetched", "other")
