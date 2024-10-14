@@ -223,6 +223,8 @@ TABLES = {
     "ndt_indication": "ndt_indications",
     "mech_test_batch": "mech_test_batches",
     "mech_specimen": "mech_specimens",
+    "micro_sample": "micro_samples",
+    "micro_field": "micro_fields",
 }
 
 

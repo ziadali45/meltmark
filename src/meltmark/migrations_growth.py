@@ -74,4 +74,39 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON mech_specimens (batch_id, verdict);
         """,
     ),
+    (
+        77,
+        f"""
+        CREATE TABLE micro_samples (
+            {_ID_CODE}
+            heat_id INTEGER REFERENCES heats(id),
+            part_number TEXT NOT NULL DEFAULT '',
+            alloy_code TEXT NOT NULL DEFAULT '',
+            location TEXT NOT NULL DEFAULT '',
+            etchant TEXT NOT NULL DEFAULT 'nital',
+            prepared_on TEXT NOT NULL,
+            target_nodularity_bp INTEGER NOT NULL DEFAULT 0,
+            ferrite_min_bp INTEGER NOT NULL DEFAULT 0,
+            ferrite_max_bp INTEGER NOT NULL DEFAULT 10000,
+            status TEXT NOT NULL DEFAULT 'open',
+            verdict TEXT,
+            rated_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE micro_fields (
+            {_ID_CODE}
+            sample_id INTEGER NOT NULL REFERENCES micro_samples(id),
+            magnification INTEGER NOT NULL,
+            graphite_form TEXT NOT NULL,
+            graphite_size INTEGER NOT NULL,
+            nodularity_bp INTEGER NOT NULL,
+            ferrite_bp INTEGER NOT NULL,
+            pearlite_bp INTEGER NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_micro_samples_heat
+            ON micro_samples (heat_id, status);
+        CREATE INDEX idx_micro_fields_sample
+            ON micro_fields (sample_id, graphite_form);
+        """,
+    ),
 )
