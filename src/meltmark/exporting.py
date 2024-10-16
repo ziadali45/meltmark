@@ -31,7 +31,7 @@ from meltmark.exporting_depth import (
     uncertainty_sections,
     weld_sections,
 )
-from meltmark.exporting_growth import mechanical_sections, ndt_sections
+from meltmark.exporting_growth import mechanical_sections, microstructure_sections, ndt_sections
 from meltmark.exporting_launch import (
     apqp_sections,
     capacity_sections,
@@ -214,6 +214,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **weld_sections(store),
         **ndt_sections(store),
         **mechanical_sections(store),
+        **microstructure_sections(store),
     }
 
 
