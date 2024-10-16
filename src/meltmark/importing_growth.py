@@ -84,3 +84,43 @@ MECHANICAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+MICROSTRUCTURE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "micro_samples",
+        "micro_sample",
+        (
+            _CODE,
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("part_number", "text0"),
+            ("alloy_code", "text0"),
+            ("location", "text0"),
+            ("etchant", "member", specs.ETCHANTS, "nital"),
+            ("prepared_on", "text"),
+            ("target_nodularity_bp", "int0"),
+            ("ferrite_min_bp", "int0"),
+            ("ferrite_max_bp", "int"),
+            ("status", "member", specs.MICRO_SAMPLE_STATUSES, "open"),
+            ("verdict", "opt_member", specs.MICRO_VERDICTS),
+            ("rated_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "micro_fields",
+        "micro_field",
+        (
+            _CODE,
+            ("sample_id", "ref", "micro_sample", "sample_code"),
+            ("magnification", "int"),
+            ("graphite_form", "member", specs.GRAPHITE_FORMS, None),
+            ("graphite_size", "int"),
+            ("nodularity_bp", "int"),
+            ("ferrite_bp", "int"),
+            ("pearlite_bp", "int"),
+            _ACTOR,
+        ),
+    ),
+)
