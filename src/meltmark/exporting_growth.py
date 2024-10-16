@@ -39,3 +39,21 @@ def mechanical_sections(store: Store) -> dict[str, Any]:
             "JOIN mech_test_batches b ON b.id = s.batch_id ORDER BY s.code"
         ),
     }
+
+
+def microstructure_sections(store: Store) -> dict[str, Any]:
+    return {
+        "micro_samples": store.rows(
+            "SELECT s.code, h.code AS heat_code, s.part_number, s.alloy_code, "
+            "s.location, s.etchant, s.prepared_on, s.target_nodularity_bp, "
+            "s.ferrite_min_bp, s.ferrite_max_bp, s.status, s.verdict, s.rated_on, "
+            "s.notes, s.actor, s.created_at FROM micro_samples s "
+            "LEFT JOIN heats h ON h.id = s.heat_id ORDER BY s.code"
+        ),
+        "micro_fields": store.rows(
+            "SELECT f.code, s.code AS sample_code, f.magnification, f.graphite_form, "
+            "f.graphite_size, f.nodularity_bp, f.ferrite_bp, f.pearlite_bp, "
+            "f.actor, f.created_at FROM micro_fields f "
+            "JOIN micro_samples s ON s.id = f.sample_id ORDER BY f.code"
+        ),
+    }
