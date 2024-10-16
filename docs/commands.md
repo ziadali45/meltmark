@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (738)
+## Commands (744)
 
 | Command | Purpose |
 | --- | --- |
@@ -758,6 +758,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `mechanical specimen --code --batch --kind --source [--tensile-mpa] [--yield-mpa] [--elongation-bp] [--hardness-hb] [--impact-j] [--min-tensile-mpa] [--min-yield-mpa] [--min-elongation-bp]` | Record one specimen; verdict derives from minima |
 | `mechanical complete CODE [--completed-on]` | Complete a batch; exit 1 on fail |
 | `mechanical report` | Pass rate and tensile by alloy; exit 1 if any failed |
+| `microstructure create --code [--prepared-on] [--heat] [--part] [--alloy] [--location] [--etchant] [--target-nodularity-bp] [--ferrite-min-bp] [--ferrite-max-bp] [--notes]` | Prepare a microstructure sample |
+| `microstructure list [--heat] [--status]` | List microstructure samples |
+| `microstructure show CODE` | Show a sample with fields |
+| `microstructure field --code --sample --magnification --form --size --nodularity-bp --ferrite-bp --pearlite-bp` | Record one microscope field |
+| `microstructure rate CODE [--rated-on]` | Rate a sample from field averages; exit 1 on fail |
+| `microstructure report` | Pass rate and nodularity by alloy; exit 1 if any failed |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
