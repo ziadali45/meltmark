@@ -112,3 +112,123 @@ def list_samples(store: Store, heat_code: str | None = None, status: str | None 
         "s.prepared_on DESC, s.code",
     )
     return _decorate(store, rows)
+
+
+def record_field(
+    store: Store,
+    actor: str | None,
+    code: str,
+    sample_code: str,
+    magnification: int,
+    graphite_form: str,
+    graphite_size: int,
+    nodularity_bp: int,
+    ferrite_bp: int,
+    pearlite_bp: int,
+) -> dict[str, Any]:
+    """Rate one microscope field on an open sample. Matrix fractions
+    must not claim more than the whole field between them."""
+    cleaned = clean_code(code, "field code")
+    form = specs.check_member(graphite_form, specs.GRAPHITE_FORMS, "graphite form")
+    if magnification < 1:
+        raise ValidationError(f"magnification must be at least 1, got {magnification}")
+    if not 1 <= graphite_size <= 8:
+        raise ValidationError(f"graphite size must be 1..8, got {graphite_size}")
+    _bp(nodularity_bp, "nodularity")
+    _bp(ferrite_bp, "ferrite")
+    _bp(pearlite_bp, "pearlite")
+    if ferrite_bp + pearlite_bp > 10_000:
+        raise ValidationError(
+            f"ferrite {ferrite_bp} bp plus pearlite {pearlite_bp} bp exceeds the field"
+        )
+    with store.audited(actor, "record_field", "micro_sample", sample_code) as entry:
+        sample = get_sample(store, sample_code)
+        entry.code = sample["code"]
+        if sample["status"] != "open":
+            raise ConflictError(
+                f"sample {sample['code']} is {sample['status']}; "
+                "fields are recorded while it is open"
+            )
+        entry.detail = f"form={form} nodularity_bp={nodularity_bp}"
+        store.insert_unique(
+            "INSERT INTO micro_fields (code, sample_id, magnification, graphite_form, "
+            "graphite_size, nodularity_bp, ferrite_bp, pearlite_bp, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                cleaned,
+                sample["id"],
+                magnification,
+                form,
+                graphite_size,
+                nodularity_bp,
+                ferrite_bp,
+                pearlite_bp,
+                entry.actor,
+                utc_now(),
+            ),
+            "micro field",
+            cleaned,
+        )
+    return get_sample(store, sample_code)
+
+
+def rate_sample(
+    store: Store, actor: str | None, code: str, rated_on: str | None = None
+) -> dict[str, Any]:
+    """Close an open sample, deriving the verdict from field averages
+    against the recorded targets."""
+    day = date_or_today(rated_on, "rated on")
+    with store.audited(actor, "rate", "micro_sample", code) as entry:
+        sample = get_sample(store, code)
+        entry.code = sample["code"]
+        if sample["status"] != "open":
+            raise ConflictError(
+                f"sample {sample['code']} is {sample['status']}; only an open sample rates"
+            )
+        if not sample["fields"]:
+            raise ConflictError(f"sample {sample['code']} has no fields to rate")
+        if day < str(sample["prepared_on"]):
+            raise ValidationError(f"rated on {day} is before prepared on {sample['prepared_on']}")
+        nodularity_ok = int(sample["avg_nodularity_bp"]) >= int(sample["target_nodularity_bp"])
+        ferrite_ok = (
+            int(sample["ferrite_min_bp"])
+            <= int(sample["avg_ferrite_bp"])
+            <= int(sample["ferrite_max_bp"])
+        )
+        verdict = "pass" if nodularity_ok and ferrite_ok else "fail"
+        entry.detail = (
+            f"verdict={verdict} nodularity_bp={sample['avg_nodularity_bp']} "
+            f"ferrite_bp={sample['avg_ferrite_bp']}"
+        )
+        store.conn.execute(
+            "UPDATE micro_samples SET status = 'rated', verdict = ?, rated_on = ? WHERE id = ?",
+            (verdict, day, sample["id"]),
+        )
+    return get_sample(store, code)
+
+
+def microstructure_report(store: Store) -> dict[str, Any]:
+    """Rated samples by verdict and average nodularity by alloy,
+    counted from recorded fields only."""
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS samples, SUM(status = 'open') AS open_count, "
+        "SUM(status = 'rated') AS rated, SUM(verdict = 'fail') AS failed "
+        "FROM micro_samples"
+    )
+    rated = int(totals["rated"] or 0)
+    failed = int(totals["failed"] or 0)
+    by_alloy = store.rows(
+        "SELECT s.alloy_code, COUNT(f.id) AS fields, "
+        "CAST(AVG(f.nodularity_bp) AS INTEGER) AS avg_nodularity_bp, "
+        "CAST(AVG(f.ferrite_bp) AS INTEGER) AS avg_ferrite_bp "
+        "FROM micro_samples s JOIN micro_fields f ON f.sample_id = s.id "
+        "WHERE s.alloy_code != '' GROUP BY s.alloy_code ORDER BY s.alloy_code"
+    )
+    return {
+        "samples": int(totals["samples"]),
+        "open": int(totals["open_count"] or 0),
+        "rated": rated,
+        "failed": failed,
+        "pass_rate_bp": (rated - failed) * 10_000 // rated if rated else 0,
+        "by_alloy": by_alloy,
+    }
