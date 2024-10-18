@@ -36,3 +36,10 @@ GRAPHITE_FORMS = ("flake", "nodular", "vermicular", "compacted", "mixed")
 MICRO_SAMPLE_STATUSES = ("open", "rated", "cancelled")
 MICRO_VERDICTS = ("pass", "fail")
 ETCHANTS = ("nital", "picral", "klemm", "unetched", "other")
+
+# Gating system design. A design states sprue, runner and ingate
+# areas plus casting and gating mass; yield and area ratios are
+# derived. Approval needs a passed trial pour on record.
+GATING_SYSTEMS = ("pressurised", "unpressurised", "stepped", "other")
+GATING_DESIGN_STATUSES = ("draft", "approved", "retired")
+GATING_TRIAL_VERDICTS = ("pass", "fail")
