@@ -225,6 +225,8 @@ TABLES = {
     "mech_specimen": "mech_specimens",
     "micro_sample": "micro_samples",
     "micro_field": "micro_fields",
+    "gating_design": "gating_designs",
+    "gating_trial": "gating_trials",
 }
 
 
