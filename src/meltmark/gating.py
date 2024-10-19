@@ -10,9 +10,9 @@ revision of the same part in the same transaction."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, clean_text, require_positive
+from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def create_design(
@@ -111,3 +111,118 @@ def approved_design(store: Store, part_number: str) -> dict[str, Any] | None:
         (part_number.strip(),),
     )
     return _decorate(store, [row])[0] if row else None
+
+
+def record_trial(
+    store: Store,
+    actor: str | None,
+    code: str,
+    design_code: str,
+    molds_poured: int,
+    molds_good: int,
+    poured_on: str | None = None,
+    heat_code: str | None = None,
+    misruns: int = 0,
+) -> dict[str, Any]:
+    """Pour a trial of a draft design; the verdict derives from good
+    molds against poured molds with no misruns allowed to pass."""
+    cleaned = clean_code(code, "trial code")
+    require_positive(molds_poured, "molds poured")
+    if not 0 <= molds_good <= molds_poured:
+        raise ValidationError(f"good molds {molds_good} outside 0..{molds_poured} poured")
+    if misruns < 0 or misruns > molds_poured - molds_good:
+        raise ValidationError(f"misruns {misruns} exceed the defective molds")
+    day = date_or_today(poured_on, "poured on")
+    verdict = "pass" if molds_good == molds_poured and misruns == 0 else "fail"
+    with store.audited(actor, "record_trial", "gating_design", design_code) as entry:
+        design = get_design(store, design_code)
+        entry.code = design["code"]
+        if design["status"] == "retired":
+            raise ConflictError(f"design {design['code']} is retired; trials are closed")
+        entry.detail = f"good={molds_good}/{molds_poured} verdict={verdict}"
+        heat_id = store.resolve_code("heats", heat_code, "heat") if heat_code else None
+        store.insert_unique(
+            "INSERT INTO gating_trials (code, design_id, heat_id, poured_on, "
+            "molds_poured, molds_good, misruns, verdict, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                cleaned,
+                design["id"],
+                heat_id,
+                day,
+                molds_poured,
+                molds_good,
+                misruns,
+                verdict,
+                entry.actor,
+                utc_now(),
+            ),
+            "gating trial",
+            cleaned,
+        )
+    return get_design(store, design_code)
+
+
+def approve_design(
+    store: Store,
+    actor: str | None,
+    code: str,
+    approved_by: str,
+    approved_on: str | None = None,
+) -> dict[str, Any]:
+    """Approve a design that has passed a trial; any previously
+    approved revision of the part retires in the same transaction."""
+    approver = clean_text(approved_by, "approved by")
+    day = date_or_today(approved_on, "approved on")
+    with store.audited(actor, "approve", "gating_design", code) as entry:
+        design = get_design(store, code)
+        entry.code = design["code"]
+        if design["status"] != "draft":
+            raise ConflictError(
+                f"design {design['code']} is {design['status']}; only a draft approves"
+            )
+        if not design["passed_trials"]:
+            raise ConflictError(f"design {design['code']} has no passed trial pour on record")
+        entry.detail = f"part={design['part_number']} yield_bp={design['yield_bp']}"
+        store.conn.execute(
+            "UPDATE gating_designs SET status = 'retired' "
+            "WHERE part_number = ? AND status = 'approved'",
+            (design["part_number"],),
+        )
+        store.conn.execute(
+            "UPDATE gating_designs SET status = 'approved', approved_by = ?, "
+            "approved_on = ? WHERE id = ?",
+            (approver, day, design["id"]),
+        )
+    return get_design(store, code)
+
+
+def gating_report(store: Store) -> dict[str, Any]:
+    """Approved designs by yield, lowest first, with trial outcomes."""
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS designs, SUM(status = 'approved') AS approved, "
+        "SUM(status = 'draft') AS drafts FROM gating_designs"
+    )
+    trials = store.aggregate(
+        "SELECT COUNT(*) AS trials, SUM(verdict = 'pass') AS passed, "
+        "COALESCE(SUM(misruns), 0) AS misruns FROM gating_trials"
+    )
+    approved = [
+        {
+            "code": row["code"],
+            "part_number": row["part_number"],
+            "revision": row["revision"],
+            "yield_bp": row["yield_bp"],
+        }
+        for row in list_designs(store, status="approved")
+    ]
+    approved.sort(key=lambda item: int(item["yield_bp"]))
+    return {
+        "designs": int(totals["designs"]),
+        "approved": int(totals["approved"] or 0),
+        "drafts": int(totals["drafts"] or 0),
+        "trials": int(trials["trials"]),
+        "passed_trials": int(trials["passed"] or 0),
+        "misruns": int(trials["misruns"]),
+        "approved_by_yield": approved,
+    }
