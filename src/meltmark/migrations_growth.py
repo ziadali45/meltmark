@@ -109,4 +109,40 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON micro_fields (sample_id, graphite_form);
         """,
     ),
+    (
+        78,
+        f"""
+        CREATE TABLE gating_designs (
+            {_ID_CODE}
+            part_number TEXT NOT NULL,
+            revision TEXT NOT NULL DEFAULT 'A',
+            system TEXT NOT NULL,
+            sprue_area_mm2 INTEGER NOT NULL,
+            runner_area_mm2 INTEGER NOT NULL,
+            ingate_area_mm2 INTEGER NOT NULL,
+            casting_g INTEGER NOT NULL,
+            gating_g INTEGER NOT NULL,
+            pour_time_s INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'draft',
+            approved_by TEXT NOT NULL DEFAULT '',
+            approved_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (part_number, revision));
+        CREATE TABLE gating_trials (
+            {_ID_CODE}
+            design_id INTEGER NOT NULL REFERENCES gating_designs(id),
+            heat_id INTEGER REFERENCES heats(id),
+            poured_on TEXT NOT NULL,
+            molds_poured INTEGER NOT NULL,
+            molds_good INTEGER NOT NULL,
+            misruns INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_gating_designs_part
+            ON gating_designs (part_number, status);
+        CREATE INDEX idx_gating_trials_design
+            ON gating_trials (design_id, verdict);
+        """,
+    ),
 )
