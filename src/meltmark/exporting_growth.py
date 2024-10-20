@@ -57,3 +57,20 @@ def microstructure_sections(store: Store) -> dict[str, Any]:
             "JOIN micro_samples s ON s.id = f.sample_id ORDER BY f.code"
         ),
     }
+
+
+def gating_sections(store: Store) -> dict[str, Any]:
+    return {
+        "gating_designs": store.rows(
+            "SELECT code, part_number, revision, system, sprue_area_mm2, "
+            "runner_area_mm2, ingate_area_mm2, casting_g, gating_g, pour_time_s, "
+            "status, approved_by, approved_on, notes, actor, created_at "
+            "FROM gating_designs ORDER BY code"
+        ),
+        "gating_trials": store.rows(
+            "SELECT t.code, d.code AS design_code, h.code AS heat_code, t.poured_on, "
+            "t.molds_poured, t.molds_good, t.misruns, t.verdict, t.actor, t.created_at "
+            "FROM gating_trials t JOIN gating_designs d ON d.id = t.design_id "
+            "LEFT JOIN heats h ON h.id = t.heat_id ORDER BY t.code"
+        ),
+    }
