@@ -124,3 +124,43 @@ MICROSTRUCTURE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+GATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "gating_designs",
+        "gating_design",
+        (
+            _CODE,
+            ("part_number", "text"),
+            ("revision", "text"),
+            ("system", "member", specs.GATING_SYSTEMS, None),
+            ("sprue_area_mm2", "int"),
+            ("runner_area_mm2", "int"),
+            ("ingate_area_mm2", "int"),
+            ("casting_g", "int"),
+            ("gating_g", "int"),
+            ("pour_time_s", "int0"),
+            ("status", "member", specs.GATING_DESIGN_STATUSES, "draft"),
+            ("approved_by", "text0"),
+            ("approved_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "gating_trials",
+        "gating_trial",
+        (
+            _CODE,
+            ("design_id", "ref", "gating_design", "design_code"),
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("poured_on", "text"),
+            ("molds_poured", "int"),
+            ("molds_good", "int"),
+            ("misruns", "int0"),
+            ("verdict", "member", specs.GATING_TRIAL_VERDICTS, None),
+            _ACTOR,
+        ),
+    ),
+)
