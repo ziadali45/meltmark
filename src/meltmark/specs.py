@@ -3,6 +3,9 @@ layer validates against. One home per piece of knowledge."""
 
 from meltmark.errors import TransitionError, ValidationError
 from meltmark.specs_growth import (
+    CUP_KINDS,
+    CURVE_SAMPLE_STATUSES,
+    CURVE_VERDICTS,
     ETCHANTS,
     GATING_DESIGN_STATUSES,
     GATING_SYSTEMS,
@@ -172,6 +175,9 @@ __all__ = [
     "CRITERION_KINDS",
     "CSR_CATEGORIES",
     "CSR_STATUSES",
+    "CUP_KINDS",
+    "CURVE_SAMPLE_STATUSES",
+    "CURVE_VERDICTS",
     "DELIVERABLE_STATUSES",
     "DEVELOPMENT_PLAN_STATUSES",
     "DEVIATION_STATUSES",

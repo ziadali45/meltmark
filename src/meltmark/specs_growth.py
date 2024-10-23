@@ -43,3 +43,10 @@ ETCHANTS = ("nital", "picral", "klemm", "unetched", "other")
 GATING_SYSTEMS = ("pressurised", "unpressurised", "stepped", "other")
 GATING_DESIGN_STATUSES = ("draft", "approved", "retired")
 GATING_TRIAL_VERDICTS = ("pass", "fail")
+
+# Thermal analysis cooling curves. A sample cup records temperature
+# points over time; analysis derives the liquidus arrest, cooling
+# rate and a verdict against the liquidus window on the sample.
+CURVE_SAMPLE_STATUSES = ("recording", "analysed", "cancelled")
+CURVE_VERDICTS = ("in_window", "below_window", "above_window")
+CUP_KINDS = ("plain", "tellurium", "other")
