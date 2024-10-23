@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (744)
+## Commands (751)
 
 | Command | Purpose |
 | --- | --- |
@@ -764,6 +764,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `microstructure field --code --sample --magnification --form --size --nodularity-bp --ferrite-bp --pearlite-bp` | Record one microscope field |
 | `microstructure rate CODE [--rated-on]` | Rate a sample from field averages; exit 1 on fail |
 | `microstructure report` | Pass rate and nodularity by alloy; exit 1 if any failed |
+| `gating create --code --part --system --sprue-area-mm2 --runner-area-mm2 --ingate-area-mm2 --casting-g --gating-g [--revision] [--pour-time-s] [--notes]` | Draft a gating design |
+| `gating list [--part] [--status]` | List gating designs |
+| `gating show CODE` | Show a design with trials |
+| `gating approved PART` | Show the approved design for a part; exit 1 if none |
+| `gating trial --code --design --molds-poured --molds-good [--poured-on] [--heat] [--misruns]` | Record a trial pour; exit 1 on fail |
+| `gating approve CODE --approved-by [--approved-on]` | Approve a design with a passed trial |
+| `gating report` | Gating yield and trial report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
