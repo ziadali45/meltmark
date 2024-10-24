@@ -145,4 +145,33 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON gating_trials (design_id, verdict);
         """,
     ),
+    (
+        79,
+        f"""
+        CREATE TABLE curve_samples (
+            {_ID_CODE}
+            heat_id INTEGER REFERENCES heats(id),
+            alloy_code TEXT NOT NULL DEFAULT '',
+            cup_kind TEXT NOT NULL DEFAULT 'plain',
+            sampled_on TEXT NOT NULL,
+            liquidus_min_c INTEGER NOT NULL DEFAULT 0,
+            liquidus_max_c INTEGER NOT NULL DEFAULT 2000,
+            status TEXT NOT NULL DEFAULT 'recording',
+            verdict TEXT,
+            liquidus_c INTEGER,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE curve_points (
+            {_ID_CODE}
+            sample_id INTEGER NOT NULL REFERENCES curve_samples(id),
+            elapsed_s INTEGER NOT NULL,
+            temp_c INTEGER NOT NULL,
+            {_ACTOR},
+            UNIQUE (sample_id, elapsed_s));
+        CREATE INDEX idx_curve_samples_heat
+            ON curve_samples (heat_id, status);
+        CREATE INDEX idx_curve_points_sample
+            ON curve_points (sample_id, elapsed_s);
+        """,
+    ),
 )

@@ -227,6 +227,8 @@ TABLES = {
     "micro_field": "micro_fields",
     "gating_design": "gating_designs",
     "gating_trial": "gating_trials",
+    "curve_sample": "curve_samples",
+    "curve_point": "curve_points",
 }
 
 
