@@ -7,6 +7,7 @@ cooling rate across the whole curve, and a verdict against the
 liquidus window recorded on the sample. Points must be recorded in
 strictly increasing elapsed time so the curve stays a curve."""
 
+from itertools import pairwise
 from typing import Any
 
 from meltmark import specs
@@ -129,3 +130,73 @@ def record_point(
             cleaned,
         )
     return get_sample(store, sample_code)
+
+
+def _liquidus_arrest(points: Rows) -> int:
+    """Temperature where cooling slowest: the segment with the least
+    drop per second, stated at the segment start. Exact fractions
+    compare by cross-multiplication, never floats."""
+    best_temp = int(points[0]["temp_c"])
+    best_drop: int | None = None
+    best_span = 1
+    for earlier, later in pairwise(points):
+        span = int(later["elapsed_s"]) - int(earlier["elapsed_s"])
+        drop = int(earlier["temp_c"]) - int(later["temp_c"])
+        if best_drop is None or drop * best_span < best_drop * span:
+            best_drop, best_span = drop, span
+            best_temp = int(earlier["temp_c"])
+    return best_temp
+
+
+def analyse_sample(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Close a recording sample, deriving liquidus and window verdict
+    from its recorded points."""
+    with store.audited(actor, "analyse", "curve_sample", code) as entry:
+        sample = get_sample(store, code)
+        entry.code = sample["code"]
+        if sample["status"] != "recording":
+            raise ConflictError(
+                f"sample {sample['code']} is {sample['status']}; only recording analyses"
+            )
+        if len(sample["points"]) < 3:
+            raise ConflictError(
+                f"sample {sample['code']} has {len(sample['points'])} points; "
+                "analysis needs at least 3"
+            )
+        liquidus = _liquidus_arrest(sample["points"])
+        if liquidus < int(sample["liquidus_min_c"]):
+            verdict = "below_window"
+        elif liquidus > int(sample["liquidus_max_c"]):
+            verdict = "above_window"
+        else:
+            verdict = "in_window"
+        entry.detail = f"liquidus_c={liquidus} verdict={verdict}"
+        store.conn.execute(
+            "UPDATE curve_samples SET status = 'analysed', liquidus_c = ?, "
+            "verdict = ? WHERE id = ?",
+            (liquidus, verdict, sample["id"]),
+        )
+    return get_sample(store, code)
+
+
+def thermal_report(store: Store) -> dict[str, Any]:
+    """Analysed samples by verdict and mean liquidus by alloy."""
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS samples, SUM(status = 'analysed') AS analysed, "
+        "SUM(verdict = 'in_window') AS in_window FROM curve_samples"
+    )
+    analysed = int(totals["analysed"] or 0)
+    in_window = int(totals["in_window"] or 0)
+    by_alloy = store.rows(
+        "SELECT alloy_code, COUNT(*) AS samples, "
+        "CAST(AVG(liquidus_c) AS INTEGER) AS avg_liquidus_c "
+        "FROM curve_samples WHERE status = 'analysed' AND alloy_code != '' "
+        "GROUP BY alloy_code ORDER BY alloy_code"
+    )
+    return {
+        "samples": int(totals["samples"]),
+        "analysed": analysed,
+        "in_window": in_window,
+        "in_window_bp": in_window * 10_000 // analysed if analysed else 0,
+        "by_alloy": by_alloy,
+    }
