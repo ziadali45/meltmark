@@ -164,3 +164,36 @@ GATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+THERMAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "curve_samples",
+        "curve_sample",
+        (
+            _CODE,
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("alloy_code", "text0"),
+            ("cup_kind", "member", specs.CUP_KINDS, "plain"),
+            ("sampled_on", "text"),
+            ("liquidus_min_c", "int0"),
+            ("liquidus_max_c", "int"),
+            ("status", "member", specs.CURVE_SAMPLE_STATUSES, "recording"),
+            ("verdict", "opt_member", specs.CURVE_VERDICTS),
+            ("liquidus_c", "opt_int"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "curve_points",
+        "curve_point",
+        (
+            _CODE,
+            ("sample_id", "ref", "curve_sample", "sample_code"),
+            ("elapsed_s", "int"),
+            ("temp_c", "int"),
+            _ACTOR,
+        ),
+    ),
+)

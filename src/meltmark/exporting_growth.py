@@ -74,3 +74,19 @@ def gating_sections(store: Store) -> dict[str, Any]:
             "LEFT JOIN heats h ON h.id = t.heat_id ORDER BY t.code"
         ),
     }
+
+
+def thermal_sections(store: Store) -> dict[str, Any]:
+    return {
+        "curve_samples": store.rows(
+            "SELECT s.code, h.code AS heat_code, s.alloy_code, s.cup_kind, "
+            "s.sampled_on, s.liquidus_min_c, s.liquidus_max_c, s.status, s.verdict, "
+            "s.liquidus_c, s.notes, s.actor, s.created_at FROM curve_samples s "
+            "LEFT JOIN heats h ON h.id = s.heat_id ORDER BY s.code"
+        ),
+        "curve_points": store.rows(
+            "SELECT p.code, s.code AS sample_code, p.elapsed_s, p.temp_c, "
+            "p.actor, p.created_at FROM curve_points p "
+            "JOIN curve_samples s ON s.id = p.sample_id ORDER BY p.code"
+        ),
+    }
