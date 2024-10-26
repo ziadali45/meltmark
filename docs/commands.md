@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (751)
+## Commands (757)
 
 | Command | Purpose |
 | --- | --- |
@@ -771,6 +771,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `gating trial --code --design --molds-poured --molds-good [--poured-on] [--heat] [--misruns]` | Record a trial pour; exit 1 on fail |
 | `gating approve CODE --approved-by [--approved-on]` | Approve a design with a passed trial |
 | `gating report` | Gating yield and trial report |
+| `thermal create --code [--sampled-on] [--heat] [--alloy] [--cup] [--liquidus-min-c] [--liquidus-max-c] [--notes]` | Start a cooling curve sample |
+| `thermal list [--heat] [--status]` | List cooling curve samples |
+| `thermal show CODE` | Show a sample with points |
+| `thermal point --code --sample --elapsed-s --temp-c` | Record one temperature point |
+| `thermal analyse CODE` | Derive liquidus and window verdict; exit 1 outside window |
+| `thermal report` | Thermal analysis report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
