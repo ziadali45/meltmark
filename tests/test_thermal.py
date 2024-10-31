@@ -8,7 +8,7 @@ import pytest
 from meltmark import thermal
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from seed import ACTOR, bundle_round_trip
+from seed import ACTOR, restored
 
 
 def _sample(store: Store, code: str = "CS-1") -> None:
@@ -71,11 +71,8 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
     _sample(foundry)
     _curve(foundry, [1_350, 1_250, 1_160, 1_150, 1_148, 1_100])
     thermal.analyse_sample(foundry, ACTOR, "CS-1")
-    fresh = bundle_round_trip(foundry, tmp_path)
-    try:
-        restored = thermal.get_sample(fresh, "CS-1")
-        assert restored["liquidus_c"] == 1_150
-        assert restored["heat_code"] == "H-1"
-        assert restored["point_count"] == 6
-    finally:
-        fresh.close()
+    with restored(foundry, tmp_path) as fresh:
+        sample = thermal.get_sample(fresh, "CS-1")
+        assert sample["liquidus_c"] == 1_150
+        assert sample["heat_code"] == "H-1"
+        assert sample["point_count"] == 6

@@ -2,6 +2,8 @@
 core box, furnace, confirmed order, and a charged heat. Seeding goes through
 the domain creators so tests exercise the same rules as the CLI."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from meltmark import (
@@ -164,3 +166,13 @@ def bundle_round_trip(store: Store, tmp_path: Path) -> Store:
     result = transfer.import_bundle(fresh, ACTOR, bundle)
     assert result["errors"] == [], result["errors"]
     return fresh
+
+
+@contextmanager
+def restored(store: Store, tmp_path: Path) -> Iterator[Store]:
+    """Bundle round-trip as a context manager that always closes."""
+    fresh = bundle_round_trip(store, tmp_path)
+    try:
+        yield fresh
+    finally:
+        fresh.close()
