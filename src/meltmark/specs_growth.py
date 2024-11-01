@@ -50,3 +50,9 @@ GATING_TRIAL_VERDICTS = ("pass", "fail")
 CURVE_SAMPLE_STATUSES = ("recording", "analysed", "cancelled")
 CURVE_VERDICTS = ("in_window", "below_window", "above_window")
 CUP_KINDS = ("plain", "tellurium", "other")
+
+# Material declarations. A declaration for a part lists substances
+# with masses against the part weight; prohibited share derives from
+# substance masses and submission refuses any prohibited substance.
+DECLARATION_STATUSES = ("draft", "submitted", "accepted", "rejected")
+SUBSTANCE_CATEGORIES = ("declarable", "prohibited", "other")
