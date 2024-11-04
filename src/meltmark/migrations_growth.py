@@ -174,4 +174,33 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON curve_points (sample_id, elapsed_s);
         """,
     ),
+    (
+        80,
+        f"""
+        CREATE TABLE material_declarations (
+            {_ID_CODE}
+            part_number TEXT NOT NULL,
+            customer_code TEXT NOT NULL DEFAULT '',
+            part_weight_g INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            submitted_on TEXT,
+            decided_on TEXT,
+            decision_reason TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE declared_substances (
+            {_ID_CODE}
+            declaration_id INTEGER NOT NULL
+                REFERENCES material_declarations(id),
+            name TEXT NOT NULL,
+            cas_number TEXT NOT NULL DEFAULT '',
+            category TEXT NOT NULL,
+            mass_g INTEGER NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_declarations_part
+            ON material_declarations (part_number, status);
+        CREATE INDEX idx_substances_declaration
+            ON declared_substances (declaration_id, category);
+        """,
+    ),
 )
