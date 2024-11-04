@@ -229,6 +229,8 @@ TABLES = {
     "gating_trial": "gating_trials",
     "curve_sample": "curve_samples",
     "curve_point": "curve_points",
+    "material_declaration": "material_declarations",
+    "declared_substance": "declared_substances",
 }
 
 
