@@ -10,9 +10,9 @@ accepts or rejects with a recorded reason."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, clean_text, require_positive
+from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def create_declaration(
@@ -130,3 +130,96 @@ def add_substance(
             cleaned,
         )
     return get_declaration(store, declaration_code)
+
+
+def submit_declaration(
+    store: Store, actor: str | None, code: str, submitted_on: str | None = None
+) -> dict[str, Any]:
+    """Submit a draft whose substances fit the part weight with no
+    prohibited substance declared."""
+    day = date_or_today(submitted_on, "submitted on")
+    with store.audited(actor, "submit", "material_declaration", code) as entry:
+        declaration = get_declaration(store, code)
+        entry.code = declaration["code"]
+        if declaration["status"] != "draft":
+            raise ConflictError(
+                f"declaration {declaration['code']} is {declaration['status']}; "
+                "only a draft submits"
+            )
+        if not declaration["substances"]:
+            raise ConflictError(f"declaration {declaration['code']} declares no substances")
+        if int(declaration["declared_g"]) > int(declaration["part_weight_g"]):
+            raise ValidationError(
+                f"declared {declaration['declared_g']} g exceeds part weight "
+                f"{declaration['part_weight_g']} g"
+            )
+        if int(declaration["prohibited_g"]) > 0:
+            raise ValidationError(
+                f"declaration {declaration['code']} contains "
+                f"{declaration['prohibited_g']} g of prohibited substances"
+            )
+        entry.detail = f"declared_bp={declaration['declared_bp']}"
+        store.conn.execute(
+            "UPDATE material_declarations SET status = 'submitted', submitted_on = ? WHERE id = ?",
+            (day, declaration["id"]),
+        )
+    return get_declaration(store, code)
+
+
+def decide_declaration(
+    store: Store,
+    actor: str | None,
+    code: str,
+    decision: str,
+    reason: str = "",
+    decided_on: str | None = None,
+) -> dict[str, Any]:
+    """Record the customer decision on a submitted declaration."""
+    if decision not in ("accepted", "rejected"):
+        raise ValidationError(f"decision must be accepted or rejected, got {decision!r}")
+    if decision == "rejected" and not reason.strip():
+        raise ValidationError("a rejected declaration needs a decision reason")
+    day = date_or_today(decided_on, "decided on")
+    with store.audited(actor, "decide", "material_declaration", code) as entry:
+        declaration = get_declaration(store, code)
+        entry.code = declaration["code"]
+        if declaration["status"] != "submitted":
+            raise ConflictError(
+                f"declaration {declaration['code']} is {declaration['status']}; "
+                "only a submitted declaration is decided"
+            )
+        if declaration["submitted_on"] and day < str(declaration["submitted_on"]):
+            raise ValidationError(
+                f"decided on {day} is before submitted on {declaration['submitted_on']}"
+            )
+        entry.detail = f"decision={decision}"
+        store.conn.execute(
+            "UPDATE material_declarations SET status = ?, decided_on = ?, "
+            "decision_reason = ? WHERE id = ?",
+            (decision, day, reason.strip(), declaration["id"]),
+        )
+    return get_declaration(store, code)
+
+
+def declarations_report(store: Store) -> dict[str, Any]:
+    """Declarations by status and prohibited mass still in drafts."""
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS declarations, SUM(status = 'accepted') AS accepted, "
+        "SUM(status = 'rejected') AS rejected, SUM(status = 'submitted') AS submitted "
+        "FROM material_declarations"
+    )
+    prohibited = store.aggregate(
+        "SELECT COALESCE(SUM(s.mass_g), 0) AS prohibited_g "
+        "FROM declared_substances s "
+        "JOIN material_declarations d ON d.id = s.declaration_id "
+        "WHERE s.category = 'prohibited' AND d.status = 'draft'"
+    )
+    decided = int(totals["accepted"] or 0) + int(totals["rejected"] or 0)
+    return {
+        "declarations": int(totals["declarations"]),
+        "submitted": int(totals["submitted"] or 0),
+        "accepted": int(totals["accepted"] or 0),
+        "rejected": int(totals["rejected"] or 0),
+        "acceptance_bp": (int(totals["accepted"] or 0) * 10_000 // decided if decided else 0),
+        "draft_prohibited_g": int(prohibited["prohibited_g"]),
+    }
