@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (757)
+## Commands (764)
 
 | Command | Purpose |
 | --- | --- |
@@ -777,6 +777,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `thermal point --code --sample --elapsed-s --temp-c` | Record one temperature point |
 | `thermal analyse CODE` | Derive liquidus and window verdict; exit 1 outside window |
 | `thermal report` | Thermal analysis report |
+| `declarations create --code --part --part-weight-g [--customer] [--notes]` | Draft a material declaration |
+| `declarations list [--part] [--status]` | List material declarations |
+| `declarations show CODE` | Show a declaration with substances |
+| `declarations substance --code --declaration --name --category --mass-g [--cas]` | Declare one substance |
+| `declarations submit CODE [--submitted-on]` | Submit a declaration |
+| `declarations decide CODE {accepted,rejected} [--reason] [--decided-on]` | Record the customer decision; exit 1 on rejected |
+| `declarations report` | Material declaration report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
