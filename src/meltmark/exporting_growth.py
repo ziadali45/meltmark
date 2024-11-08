@@ -105,3 +105,17 @@ def declaration_sections(store: Store) -> dict[str, Any]:
             "JOIN material_declarations d ON d.id = s.declaration_id ORDER BY s.code"
         ),
     }
+
+
+def lifting_sections(store: Store) -> dict[str, Any]:
+    return {
+        "lifting_equipment": store.rows(
+            "SELECT code, kind, description, rated_kg, interval_days, status, "
+            "next_due_on, notes, actor, created_at FROM lifting_equipment ORDER BY code"
+        ),
+        "lifting_inspections": store.rows(
+            "SELECT i.code, e.code AS equipment_code, i.inspected_on, i.inspector, "
+            "i.result, i.defects, i.actor, i.created_at FROM lifting_inspections i "
+            "JOIN lifting_equipment e ON e.id = i.equipment_id ORDER BY i.code"
+        ),
+    }

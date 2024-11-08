@@ -230,3 +230,35 @@ DECLARATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+LIFTING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "lifting_equipment",
+        "lifting_equipment",
+        (
+            _CODE,
+            ("kind", "member", specs.LIFTING_KINDS, None),
+            ("description", "text0"),
+            ("rated_kg", "int"),
+            ("interval_days", "int"),
+            ("status", "member", specs.LIFTING_STATUSES, "in_service"),
+            ("next_due_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "lifting_inspections",
+        "lifting_inspection",
+        (
+            _CODE,
+            ("equipment_id", "ref", "lifting_equipment", "equipment_code"),
+            ("inspected_on", "text"),
+            ("inspector", "text"),
+            ("result", "member", specs.LIFTING_RESULTS, None),
+            ("defects", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
