@@ -231,6 +231,8 @@ TABLES = {
     "curve_point": "curve_points",
     "material_declaration": "material_declarations",
     "declared_substance": "declared_substances",
+    "lifting_equipment": "lifting_equipment",
+    "lifting_inspection": "lifting_inspections",
 }
 
 
