@@ -197,3 +197,36 @@ THERMAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+DECLARATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "material_declarations",
+        "material_declaration",
+        (
+            _CODE,
+            ("part_number", "text"),
+            ("customer_code", "text0"),
+            ("part_weight_g", "int"),
+            ("status", "member", specs.DECLARATION_STATUSES, "draft"),
+            ("submitted_on", "opt_text"),
+            ("decided_on", "opt_text"),
+            ("decision_reason", "text0"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "declared_substances",
+        "declared_substance",
+        (
+            _CODE,
+            ("declaration_id", "ref", "material_declaration", "declaration_code"),
+            ("name", "text"),
+            ("cas_number", "text0"),
+            ("category", "member", specs.SUBSTANCE_CATEGORIES, None),
+            ("mass_g", "int"),
+            _ACTOR,
+        ),
+    ),
+)
