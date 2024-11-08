@@ -56,3 +56,10 @@ CUP_KINDS = ("plain", "tellurium", "other")
 # substance masses and submission refuses any prohibited substance.
 DECLARATION_STATUSES = ("draft", "submitted", "accepted", "rejected")
 SUBSTANCE_CATEGORIES = ("declarable", "prohibited", "other")
+
+# Lifting equipment. Slings, shackles and hooks carry a rated load
+# and an inspection interval; a failed inspection quarantines the
+# item, a passed one sets the next due date from the interval.
+LIFTING_KINDS = ("sling", "shackle", "chain_block", "crane_hook", "spreader", "other")
+LIFTING_STATUSES = ("in_service", "quarantined", "retired")
+LIFTING_RESULTS = ("pass", "fail")
