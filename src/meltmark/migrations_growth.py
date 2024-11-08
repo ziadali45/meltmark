@@ -203,4 +203,31 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON declared_substances (declaration_id, category);
         """,
     ),
+    (
+        81,
+        f"""
+        CREATE TABLE lifting_equipment (
+            {_ID_CODE}
+            kind TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            rated_kg INTEGER NOT NULL,
+            interval_days INTEGER NOT NULL DEFAULT 180,
+            status TEXT NOT NULL DEFAULT 'in_service',
+            next_due_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE lifting_inspections (
+            {_ID_CODE}
+            equipment_id INTEGER NOT NULL REFERENCES lifting_equipment(id),
+            inspected_on TEXT NOT NULL,
+            inspector TEXT NOT NULL,
+            result TEXT NOT NULL,
+            defects TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_lifting_status_due
+            ON lifting_equipment (status, next_due_on);
+        CREATE INDEX idx_lifting_inspections_equipment
+            ON lifting_inspections (equipment_id, inspected_on);
+        """,
+    ),
 )
