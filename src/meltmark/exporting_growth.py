@@ -90,3 +90,18 @@ def thermal_sections(store: Store) -> dict[str, Any]:
             "JOIN curve_samples s ON s.id = p.sample_id ORDER BY p.code"
         ),
     }
+
+
+def declaration_sections(store: Store) -> dict[str, Any]:
+    return {
+        "material_declarations": store.rows(
+            "SELECT code, part_number, customer_code, part_weight_g, status, "
+            "submitted_on, decided_on, decision_reason, notes, actor, created_at "
+            "FROM material_declarations ORDER BY code"
+        ),
+        "declared_substances": store.rows(
+            "SELECT s.code, d.code AS declaration_code, s.name, s.cas_number, "
+            "s.category, s.mass_g, s.actor, s.created_at FROM declared_substances s "
+            "JOIN material_declarations d ON d.id = s.declaration_id ORDER BY s.code"
+        ),
+    }
