@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (764)
+## Commands (770)
 
 | Command | Purpose |
 | --- | --- |
@@ -784,6 +784,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `declarations submit CODE [--submitted-on]` | Submit a declaration |
 | `declarations decide CODE {accepted,rejected} [--reason] [--decided-on]` | Record the customer decision; exit 1 on rejected |
 | `declarations report` | Material declaration report |
+| `lifting create --code --kind --rated-kg [--description] [--interval-days] [--next-due-on] [--notes]` | Register lifting equipment |
+| `lifting list [--kind] [--status] [--as-of] [--overdue-only]` | List lifting equipment |
+| `lifting show CODE [--as-of]` | Show equipment with inspections |
+| `lifting inspect --code --equipment --inspector --result [--inspected-on] [--defects]` | Record a thorough examination; exit 1 if quarantined |
+| `lifting retire CODE --reason` | Retire equipment permanently |
+| `lifting report --as-of` | Lifting register report; exit 1 if overdue or quarantined |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
