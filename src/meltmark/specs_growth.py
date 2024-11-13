@@ -63,3 +63,10 @@ SUBSTANCE_CATEGORIES = ("declarable", "prohibited", "other")
 LIFTING_KINDS = ("sling", "shackle", "chain_block", "crane_hook", "spreader", "other")
 LIFTING_STATUSES = ("in_service", "quarantined", "retired")
 LIFTING_RESULTS = ("pass", "fail")
+
+# Vibration surveys. Readings state velocity in milli-mm/s at a
+# measurement point; the zone derives from thresholds recorded on
+# the survey, and the survey zone is its worst reading zone.
+VIBRATION_ZONES = ("A", "B", "C", "D")
+SURVEY_STATUSES = ("open", "closed")
+MEASUREMENT_AXES = ("horizontal", "vertical", "axial")
