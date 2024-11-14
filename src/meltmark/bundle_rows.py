@@ -233,6 +233,8 @@ TABLES = {
     "declared_substance": "declared_substances",
     "lifting_equipment": "lifting_equipment",
     "lifting_inspection": "lifting_inspections",
+    "vibration_survey": "vibration_surveys",
+    "vibration_reading": "vibration_readings",
 }
 
 
