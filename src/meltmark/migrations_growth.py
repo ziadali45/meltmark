@@ -230,4 +230,32 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON lifting_inspections (equipment_id, inspected_on);
         """,
     ),
+    (
+        82,
+        f"""
+        CREATE TABLE vibration_surveys (
+            {_ID_CODE}
+            machine_code TEXT NOT NULL,
+            surveyed_on TEXT NOT NULL,
+            zone_b_milli INTEGER NOT NULL,
+            zone_c_milli INTEGER NOT NULL,
+            zone_d_milli INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            worst_zone TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE vibration_readings (
+            {_ID_CODE}
+            survey_id INTEGER NOT NULL REFERENCES vibration_surveys(id),
+            point TEXT NOT NULL,
+            axis TEXT NOT NULL,
+            velocity_milli INTEGER NOT NULL,
+            zone TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_vibration_surveys_machine
+            ON vibration_surveys (machine_code, surveyed_on);
+        CREATE INDEX idx_vibration_readings_survey
+            ON vibration_readings (survey_id, zone);
+        """,
+    ),
 )
