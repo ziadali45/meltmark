@@ -9,7 +9,7 @@ reading zone; an empty survey cannot close."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
@@ -105,3 +105,107 @@ def list_surveys(store: Store, machine_code: str | None = None, status: str | No
         "surveyed_on DESC, code",
     )
     return _decorate(store, rows)
+
+
+def record_reading(
+    store: Store,
+    actor: str | None,
+    code: str,
+    survey_code: str,
+    point: str,
+    axis: str,
+    velocity_milli: int,
+) -> dict[str, Any]:
+    """Record one velocity reading, zoned at record time against the
+    survey thresholds so later threshold changes cannot rewrite it."""
+    cleaned = clean_code(code, "reading code")
+    location = clean_text(point, "measurement point")
+    chosen_axis = specs.check_member(axis, specs.MEASUREMENT_AXES, "axis")
+    if velocity_milli < 0:
+        raise ValidationError(f"velocity must not be negative, got {velocity_milli}")
+    with store.audited(actor, "record_reading", "vibration_survey", survey_code) as entry:
+        survey = get_survey(store, survey_code)
+        entry.code = survey["code"]
+        if survey["status"] != "open":
+            raise ConflictError(f"survey {survey['code']} is closed; readings are closed")
+        zone = zone_for(velocity_milli, survey)
+        entry.detail = f"point={location} axis={chosen_axis} zone={zone}"
+        store.insert_unique(
+            "INSERT INTO vibration_readings (code, survey_id, point, axis, "
+            "velocity_milli, zone, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                cleaned,
+                survey["id"],
+                location,
+                chosen_axis,
+                velocity_milli,
+                zone,
+                entry.actor,
+                utc_now(),
+            ),
+            "vibration reading",
+            cleaned,
+        )
+    return get_survey(store, survey_code)
+
+
+def close_survey(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Close an open survey, recording its worst reading zone."""
+    with store.audited(actor, "close", "vibration_survey", code) as entry:
+        survey = get_survey(store, code)
+        entry.code = survey["code"]
+        if survey["status"] != "open":
+            raise ConflictError(f"survey {survey['code']} is already closed")
+        if not survey["readings"]:
+            raise ConflictError(f"survey {survey['code']} has no readings to close on")
+        worst = max(
+            (str(r["zone"]) for r in survey["readings"]),
+            key=specs.VIBRATION_ZONES.index,
+        )
+        entry.detail = f"worst_zone={worst} readings={len(survey['readings'])}"
+        store.conn.execute(
+            "UPDATE vibration_surveys SET status = 'closed', worst_zone = ? WHERE id = ?",
+            (worst, survey["id"]),
+        )
+    return get_survey(store, code)
+
+
+def machine_trend(store: Store, machine_code: str) -> dict[str, Any]:
+    """Closed surveys for one machine in date order with the change
+    in worst zone since the previous closed survey."""
+    surveys = [survey for survey in list_surveys(store, machine_code=machine_code, status="closed")]
+    surveys.sort(key=lambda s: (str(s["surveyed_on"]), str(s["code"])))
+    history = [
+        {
+            "code": s["code"],
+            "surveyed_on": s["surveyed_on"],
+            "worst_zone": s["worst_zone"],
+            "max_velocity_milli": s["max_velocity_milli"],
+        }
+        for s in surveys
+    ]
+    change = None
+    if len(history) >= 2:
+        change = specs.VIBRATION_ZONES.index(str(history[-1]["worst_zone"])) - (
+            specs.VIBRATION_ZONES.index(str(history[-2]["worst_zone"]))
+        )
+    return {"machine_code": machine_code.strip(), "surveys": history, "zone_change": change}
+
+
+def vibration_report(store: Store) -> dict[str, Any]:
+    """Closed surveys by worst zone and machines in zone C or D."""
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS surveys, SUM(status = 'closed') AS closed, "
+        "SUM(worst_zone IN ('C', 'D')) AS alarming FROM vibration_surveys"
+    )
+    alarming = store.rows(
+        "SELECT machine_code, code, surveyed_on, worst_zone FROM vibration_surveys "
+        "WHERE status = 'closed' AND worst_zone IN ('C', 'D') "
+        "ORDER BY worst_zone DESC, surveyed_on DESC"
+    )
+    return {
+        "surveys": int(totals["surveys"]),
+        "closed": int(totals["closed"] or 0),
+        "alarming": int(totals["alarming"] or 0),
+        "alarming_surveys": alarming,
+    }
