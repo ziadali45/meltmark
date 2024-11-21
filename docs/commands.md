@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (770)
+## Commands (777)
 
 | Command | Purpose |
 | --- | --- |
@@ -790,6 +790,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lifting inspect --code --equipment --inspector --result [--inspected-on] [--defects]` | Record a thorough examination; exit 1 if quarantined |
 | `lifting retire CODE --reason` | Retire equipment permanently |
 | `lifting report --as-of` | Lifting register report; exit 1 if overdue or quarantined |
+| `vibration create --code --machine --zone-b-milli --zone-c-milli --zone-d-milli [--surveyed-on] [--notes]` | Open a vibration survey |
+| `vibration list [--machine] [--status]` | List vibration surveys |
+| `vibration show CODE` | Show a survey with readings |
+| `vibration reading --code --survey --point --axis --velocity-milli` | Record one velocity reading |
+| `vibration close CODE` | Close a survey on its worst zone; exit 1 on zone C/D |
+| `vibration trend MACHINE` | Closed survey trend for a machine; exit 1 if worsened |
+| `vibration report` | Vibration survey report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
