@@ -119,3 +119,19 @@ def lifting_sections(store: Store) -> dict[str, Any]:
             "JOIN lifting_equipment e ON e.id = i.equipment_id ORDER BY i.code"
         ),
     }
+
+
+def vibration_sections(store: Store) -> dict[str, Any]:
+    return {
+        "vibration_surveys": store.rows(
+            "SELECT code, machine_code, surveyed_on, zone_b_milli, zone_c_milli, "
+            "zone_d_milli, status, worst_zone, notes, actor, created_at "
+            "FROM vibration_surveys ORDER BY code"
+        ),
+        "vibration_readings": store.rows(
+            "SELECT r.code, s.code AS survey_code, r.point, r.axis, "
+            "r.velocity_milli, r.zone, r.actor, r.created_at "
+            "FROM vibration_readings r JOIN vibration_surveys s ON s.id = r.survey_id "
+            "ORDER BY r.code"
+        ),
+    }
