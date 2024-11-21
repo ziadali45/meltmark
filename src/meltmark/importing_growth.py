@@ -262,3 +262,36 @@ LIFTING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+VIBRATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "vibration_surveys",
+        "vibration_survey",
+        (
+            _CODE,
+            ("machine_code", "text"),
+            ("surveyed_on", "text"),
+            ("zone_b_milli", "int"),
+            ("zone_c_milli", "int"),
+            ("zone_d_milli", "int"),
+            ("status", "member", specs.SURVEY_STATUSES, "open"),
+            ("worst_zone", "opt_member", specs.VIBRATION_ZONES),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "vibration_readings",
+        "vibration_reading",
+        (
+            _CODE,
+            ("survey_id", "ref", "vibration_survey", "survey_code"),
+            ("point", "text"),
+            ("axis", "member", specs.MEASUREMENT_AXES, None),
+            ("velocity_milli", "int"),
+            ("zone", "member", specs.VIBRATION_ZONES, None),
+            _ACTOR,
+        ),
+    ),
+)
