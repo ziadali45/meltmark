@@ -46,6 +46,7 @@ from meltmark.importing_growth import (
     MICROSTRUCTURE_SECTIONS,
     NDT_SECTIONS,
     THERMAL_SECTIONS,
+    VIBRATION_SECTIONS,
 )
 from meltmark.importing_launch import (
     APQP_SECTIONS,
@@ -403,6 +404,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *THERMAL_SECTIONS,
     *DECLARATION_SECTIONS,
     *LIFTING_SECTIONS,
+    *VIBRATION_SECTIONS,
 )
 
 
