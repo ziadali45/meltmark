@@ -70,3 +70,10 @@ LIFTING_RESULTS = ("pass", "fail")
 VIBRATION_ZONES = ("A", "B", "C", "D")
 SURVEY_STATUSES = ("open", "closed")
 MEASUREMENT_AXES = ("horizontal", "vertical", "axial")
+
+# Lubricant oil analysis. A sample states viscosity and water
+# against limits recorded on the sample, plus wear-metal readings;
+# the verdict derives from every limit at report time.
+OIL_SAMPLE_STATUSES = ("open", "reported")
+OIL_VERDICTS = ("normal", "caution", "critical")
+WEAR_METALS = ("iron", "copper", "lead", "tin", "aluminium", "chromium", "silicon", "sodium")
