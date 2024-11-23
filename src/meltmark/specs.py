@@ -26,11 +26,14 @@ from meltmark.specs_growth import (
     NDT_METHODS,
     NDT_RESULTS,
     NDT_STATUSES,
+    OIL_SAMPLE_STATUSES,
+    OIL_VERDICTS,
     SPECIMEN_SOURCES,
     SPECIMEN_VERDICTS,
     SUBSTANCE_CATEGORIES,
     SURVEY_STATUSES,
     VIBRATION_ZONES,
+    WEAR_METALS,
 )
 from meltmark.specs_launch import (
     AGREEMENT_STATUSES,
@@ -246,6 +249,8 @@ __all__ = [
     "NDT_METHODS",
     "NDT_RESULTS",
     "NDT_STATUSES",
+    "OIL_SAMPLE_STATUSES",
+    "OIL_VERDICTS",
     "PATCH_KINDS",
     "PAYMENT_METHODS",
     "PHASE_OUT_REASONS",
@@ -304,6 +309,7 @@ __all__ = [
     "VISIT_OUTCOMES",
     "VISIT_PURPOSES",
     "WARRANTY_STATUSES",
+    "WEAR_METALS",
     "WEAR_ZONES",
     "WELD_REPAIR_STATUSES",
 ]
