@@ -639,10 +639,14 @@ REASON_CODES = (
 
 
 def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
+    """Canonical vocabulary member for a value, matched without case
+    sensitivity so uppercase vocabularies (zones A-D) and lowercase
+    ones share one validation path."""
     cleaned = value.strip().lower()
-    if cleaned not in allowed:
-        raise ValidationError(f"{what} must be one of {', '.join(allowed)}; got {value!r}")
-    return cleaned
+    for candidate in allowed:
+        if candidate.lower() == cleaned:
+            return candidate
+    raise ValidationError(f"{what} must be one of {', '.join(allowed)}; got {value!r}")
 
 
 def member_filter(
