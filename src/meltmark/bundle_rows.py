@@ -235,6 +235,8 @@ TABLES = {
     "lifting_inspection": "lifting_inspections",
     "vibration_survey": "vibration_surveys",
     "vibration_reading": "vibration_readings",
+    "oil_sample": "oil_samples",
+    "oil_metal": "oil_metals",
 }
 
 
