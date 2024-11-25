@@ -258,4 +258,34 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON vibration_readings (survey_id, zone);
         """,
     ),
+    (
+        83,
+        f"""
+        CREATE TABLE oil_samples (
+            {_ID_CODE}
+            machine_code TEXT NOT NULL,
+            sampled_on TEXT NOT NULL,
+            viscosity_milli INTEGER NOT NULL,
+            viscosity_min_milli INTEGER NOT NULL,
+            viscosity_max_milli INTEGER NOT NULL,
+            water_ppm INTEGER NOT NULL DEFAULT 0,
+            max_water_ppm INTEGER NOT NULL,
+            metal_limit_ppm INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            verdict TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE oil_metals (
+            {_ID_CODE}
+            sample_id INTEGER NOT NULL REFERENCES oil_samples(id),
+            metal TEXT NOT NULL,
+            ppm INTEGER NOT NULL,
+            {_ACTOR},
+            UNIQUE (sample_id, metal));
+        CREATE INDEX idx_oil_samples_machine
+            ON oil_samples (machine_code, sampled_on);
+        CREATE INDEX idx_oil_metals_sample
+            ON oil_metals (sample_id, metal);
+        """,
+    ),
 )
