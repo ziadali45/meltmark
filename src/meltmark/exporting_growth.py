@@ -135,3 +135,19 @@ def vibration_sections(store: Store) -> dict[str, Any]:
             "ORDER BY r.code"
         ),
     }
+
+
+def oil_sections(store: Store) -> dict[str, Any]:
+    return {
+        "oil_samples": store.rows(
+            "SELECT code, machine_code, sampled_on, viscosity_milli, "
+            "viscosity_min_milli, viscosity_max_milli, water_ppm, max_water_ppm, "
+            "metal_limit_ppm, status, verdict, notes, actor, created_at "
+            "FROM oil_samples ORDER BY code"
+        ),
+        "oil_metals": store.rows(
+            "SELECT m.code, s.code AS sample_code, m.metal, m.ppm, m.actor, "
+            "m.created_at FROM oil_metals m JOIN oil_samples s ON s.id = m.sample_id "
+            "ORDER BY m.code"
+        ),
+    }

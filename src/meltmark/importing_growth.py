@@ -295,3 +295,37 @@ VIBRATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+OIL_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "oil_samples",
+        "oil_sample",
+        (
+            _CODE,
+            ("machine_code", "text"),
+            ("sampled_on", "text"),
+            ("viscosity_milli", "int"),
+            ("viscosity_min_milli", "int"),
+            ("viscosity_max_milli", "int"),
+            ("water_ppm", "int0"),
+            ("max_water_ppm", "int"),
+            ("metal_limit_ppm", "int"),
+            ("status", "member", specs.OIL_SAMPLE_STATUSES, "open"),
+            ("verdict", "opt_member", specs.OIL_VERDICTS),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "oil_metals",
+        "oil_metal",
+        (
+            _CODE,
+            ("sample_id", "ref", "oil_sample", "sample_code"),
+            ("metal", "member", specs.WEAR_METALS, None),
+            ("ppm", "int"),
+            _ACTOR,
+        ),
+    ),
+)
