@@ -9,7 +9,7 @@ normal. Exact integer comparisons only; viscosity is milli-cSt."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
@@ -97,3 +97,86 @@ def list_samples(store: Store, machine_code: str | None = None, status: str | No
         "sampled_on DESC, code",
     )
     return _decorate(store, rows)
+
+
+def record_metal(
+    store: Store,
+    actor: str | None,
+    code: str,
+    sample_code: str,
+    metal: str,
+    ppm: int,
+) -> dict[str, Any]:
+    """Record one wear-metal reading on an open sample, once per metal."""
+    cleaned = clean_code(code, "metal reading code")
+    chosen = specs.check_member(metal, specs.WEAR_METALS, "wear metal")
+    if ppm < 0:
+        raise ValidationError(f"metal content must not be negative, got {ppm}")
+    with store.audited(actor, "record_metal", "oil_sample", sample_code) as entry:
+        sample = get_sample(store, sample_code)
+        entry.code = sample["code"]
+        if sample["status"] != "open":
+            raise ConflictError(f"sample {sample['code']} is reported; readings closed")
+        if any(str(m["metal"]) == chosen for m in sample["metals"]):
+            raise ConflictError(f"sample {sample['code']} already reports {chosen}")
+        entry.detail = f"metal={chosen} ppm={ppm}"
+        store.insert_unique(
+            "INSERT INTO oil_metals (code, sample_id, metal, ppm, actor, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (cleaned, sample["id"], chosen, ppm, entry.actor, utc_now()),
+            "oil metal reading",
+            cleaned,
+        )
+    return get_sample(store, sample_code)
+
+
+def _verdict(sample: dict[str, Any]) -> str:
+    viscosity = int(sample["viscosity_milli"])
+    low, high = int(sample["viscosity_min_milli"]), int(sample["viscosity_max_milli"])
+    water, water_limit = int(sample["water_ppm"]), int(sample["max_water_ppm"])
+    metal, metal_limit = int(sample["max_metal_ppm"]), int(sample["metal_limit_ppm"])
+    if water > 2 * water_limit or metal > 2 * metal_limit:
+        return "critical"
+    if viscosity * 4 < low * 3 or viscosity * 4 > high * 5:
+        return "critical"
+    if water > water_limit or metal > metal_limit or not low <= viscosity <= high:
+        return "caution"
+    return "normal"
+
+
+def report_sample(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Close an open sample, deriving the three-level verdict from
+    every recorded limit."""
+    with store.audited(actor, "report", "oil_sample", code) as entry:
+        sample = get_sample(store, code)
+        entry.code = sample["code"]
+        if sample["status"] != "open":
+            raise ConflictError(f"sample {sample['code']} is already reported")
+        verdict = _verdict(sample)
+        entry.detail = f"verdict={verdict} max_metal_ppm={sample['max_metal_ppm']}"
+        store.conn.execute(
+            "UPDATE oil_samples SET status = 'reported', verdict = ? WHERE id = ?",
+            (verdict, sample["id"]),
+        )
+    return get_sample(store, code)
+
+
+def oil_report(store: Store) -> dict[str, Any]:
+    """Reported samples by verdict and the worst metal per machine."""
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS samples, SUM(verdict = 'critical') AS critical, "
+        "SUM(verdict = 'caution') AS caution, SUM(verdict = 'normal') AS normal "
+        "FROM oil_samples WHERE status = 'reported'"
+    )
+    worst = store.rows(
+        "SELECT s.machine_code, m.metal, MAX(m.ppm) AS max_ppm "
+        "FROM oil_samples s JOIN oil_metals m ON m.sample_id = s.id "
+        "GROUP BY s.machine_code, m.metal ORDER BY max_ppm DESC LIMIT 10"
+    )
+    return {
+        "reported": int(totals["samples"]),
+        "critical": int(totals["critical"] or 0),
+        "caution": int(totals["caution"] or 0),
+        "normal": int(totals["normal"] or 0),
+        "worst_metals": worst,
+    }
