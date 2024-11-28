@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (777)
+## Commands (783)
 
 | Command | Purpose |
 | --- | --- |
@@ -797,6 +797,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `vibration close CODE` | Close a survey on its worst zone; exit 1 on zone C/D |
 | `vibration trend MACHINE` | Closed survey trend for a machine; exit 1 if worsened |
 | `vibration report` | Vibration survey report |
+| `oil create --code --machine --viscosity-milli --viscosity-min-milli --viscosity-max-milli --max-water-ppm --metal-limit-ppm [--sampled-on] [--water-ppm] [--notes]` | Open an oil sample |
+| `oil list [--machine] [--status]` | List oil samples |
+| `oil show CODE` | Show a sample with metals |
+| `oil metal --code --sample --metal --ppm` | Record one wear-metal reading |
+| `oil report-sample CODE` | Derive the sample verdict; exit 1 unless normal |
+| `oil report` | Oil analysis report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
