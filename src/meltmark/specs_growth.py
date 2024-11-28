@@ -77,3 +77,9 @@ MEASUREMENT_AXES = ("horizontal", "vertical", "axial")
 OIL_SAMPLE_STATUSES = ("open", "reported")
 OIL_VERDICTS = ("normal", "caution", "critical")
 WEAR_METALS = ("iron", "copper", "lead", "tin", "aluminium", "chromium", "silicon", "sodium")
+
+# Kaizen suggestions. A suggestion is evaluated, then implemented
+# through recorded actions; annual saving is stated in cents and
+# only counts once implementation completes.
+KAIZEN_STATUSES = ("submitted", "approved", "implementing", "implemented", "rejected")
+KAIZEN_CATEGORIES = ("safety", "quality", "cost", "delivery", "morale", "environment")
