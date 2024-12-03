@@ -288,4 +288,35 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON oil_metals (sample_id, metal);
         """,
     ),
+    (
+        84,
+        f"""
+        CREATE TABLE kaizen_suggestions (
+            {_ID_CODE}
+            title TEXT NOT NULL,
+            area TEXT NOT NULL DEFAULT '',
+            category TEXT NOT NULL,
+            proposer TEXT NOT NULL,
+            submitted_on TEXT NOT NULL,
+            annual_saving_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'submitted',
+            decided_on TEXT,
+            decision_reason TEXT NOT NULL DEFAULT '',
+            implemented_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE kaizen_actions (
+            {_ID_CODE}
+            suggestion_id INTEGER NOT NULL REFERENCES kaizen_suggestions(id),
+            description TEXT NOT NULL,
+            owner TEXT NOT NULL,
+            due_on TEXT,
+            done_on TEXT,
+            {_ACTOR});
+        CREATE INDEX idx_kaizen_status
+            ON kaizen_suggestions (status, category);
+        CREATE INDEX idx_kaizen_actions_suggestion
+            ON kaizen_actions (suggestion_id, done_on);
+        """,
+    ),
 )
