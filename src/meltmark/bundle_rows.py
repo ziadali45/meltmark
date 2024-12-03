@@ -237,6 +237,8 @@ TABLES = {
     "vibration_reading": "vibration_readings",
     "oil_sample": "oil_samples",
     "oil_metal": "oil_metals",
+    "kaizen_suggestion": "kaizen_suggestions",
+    "kaizen_action": "kaizen_actions",
 }
 
 
