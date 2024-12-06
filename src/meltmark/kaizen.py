@@ -121,3 +121,98 @@ def decide_suggestion(
             (decision, day, reason.strip(), suggestion["id"]),
         )
     return get_suggestion(store, code)
+
+
+def add_action(
+    store: Store,
+    actor: str | None,
+    code: str,
+    suggestion_code: str,
+    description: str,
+    owner: str,
+    due_on: str | None = None,
+) -> dict[str, Any]:
+    """Add an implementation action to an approved suggestion,
+    moving it to implementing."""
+    cleaned = clean_code(code, "action code")
+    what = clean_text(description, "action description")
+    who = clean_text(owner, "action owner")
+    due = date_or_today(due_on, "due on") if due_on else None
+    with store.audited(actor, "add_action", "kaizen_suggestion", suggestion_code) as entry:
+        suggestion = get_suggestion(store, suggestion_code)
+        entry.code = suggestion["code"]
+        if suggestion["status"] not in ("approved", "implementing"):
+            raise ConflictError(
+                f"suggestion {suggestion['code']} is {suggestion['status']}; "
+                "actions need an approved suggestion"
+            )
+        entry.detail = f"owner={who}"
+        store.insert_unique(
+            "INSERT INTO kaizen_actions (code, suggestion_id, description, owner, "
+            "due_on, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (cleaned, suggestion["id"], what, who, due, entry.actor, utc_now()),
+            "kaizen action",
+            cleaned,
+        )
+        store.conn.execute(
+            "UPDATE kaizen_suggestions SET status = 'implementing' WHERE id = ?",
+            (suggestion["id"],),
+        )
+    return get_suggestion(store, suggestion_code)
+
+
+def complete_action(
+    store: Store, actor: str | None, code: str, done_on: str | None = None
+) -> dict[str, Any]:
+    """Mark one action done; when the last open action completes,
+    the suggestion implements and its saving starts counting."""
+    cleaned = clean_code(code, "action code")
+    day = date_or_today(done_on, "done on")
+    with store.audited(actor, "complete_action", "kaizen_action", cleaned) as entry:
+        action = store.by_code(
+            "SELECT a.*, s.code AS suggestion_code FROM kaizen_actions a "
+            "JOIN kaizen_suggestions s ON s.id = a.suggestion_id WHERE a.code = ?",
+            cleaned,
+            "kaizen action",
+            "action code",
+        )
+        entry.code = action["code"]
+        if action["done_on"]:
+            raise ConflictError(f"action {action['code']} is already done")
+        entry.detail = f"suggestion={action['suggestion_code']}"
+        store.conn.execute(
+            "UPDATE kaizen_actions SET done_on = ? WHERE id = ?", (day, action["id"])
+        )
+        suggestion = get_suggestion(store, str(action["suggestion_code"]))
+        if suggestion["open_actions"] == 0:
+            store.conn.execute(
+                "UPDATE kaizen_suggestions SET status = 'implemented', "
+                "implemented_on = ? WHERE id = ?",
+                (day, suggestion["id"]),
+            )
+    return get_suggestion(store, str(action["suggestion_code"]))
+
+
+def kaizen_report(store: Store) -> dict[str, Any]:
+    """Participation and counted savings: only implemented
+    suggestions contribute their annual saving."""
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS suggestions, SUM(status = 'implemented') AS implemented, "
+        "SUM(status = 'rejected') AS rejected, "
+        "COALESCE(SUM(CASE WHEN status = 'implemented' "
+        "THEN annual_saving_cents ELSE 0 END), 0) AS counted_saving_cents, "
+        "COUNT(DISTINCT proposer) AS proposers FROM kaizen_suggestions"
+    )
+    by_category = store.rows(
+        "SELECT category, COUNT(*) AS suggestions, "
+        "SUM(status = 'implemented') AS implemented FROM kaizen_suggestions "
+        "GROUP BY category ORDER BY category"
+    )
+    return {
+        "suggestions": int(totals["suggestions"]),
+        "implemented": int(totals["implemented"] or 0),
+        "rejected": int(totals["rejected"] or 0),
+        "proposers": int(totals["proposers"]),
+        "counted_saving_cents": int(totals["counted_saving_cents"]),
+        "by_category": by_category,
+    }
