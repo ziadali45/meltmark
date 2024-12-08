@@ -151,3 +151,19 @@ def oil_sections(store: Store) -> dict[str, Any]:
             "ORDER BY m.code"
         ),
     }
+
+
+def kaizen_sections(store: Store) -> dict[str, Any]:
+    return {
+        "kaizen_suggestions": store.rows(
+            "SELECT code, title, area, category, proposer, submitted_on, "
+            "annual_saving_cents, status, decided_on, decision_reason, "
+            "implemented_on, notes, actor, created_at "
+            "FROM kaizen_suggestions ORDER BY code"
+        ),
+        "kaizen_actions": store.rows(
+            "SELECT a.code, s.code AS suggestion_code, a.description, a.owner, "
+            "a.due_on, a.done_on, a.actor, a.created_at FROM kaizen_actions a "
+            "JOIN kaizen_suggestions s ON s.id = a.suggestion_id ORDER BY a.code"
+        ),
+    }

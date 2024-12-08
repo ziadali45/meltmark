@@ -329,3 +329,39 @@ OIL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+KAIZEN_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "kaizen_suggestions",
+        "kaizen_suggestion",
+        (
+            _CODE,
+            ("title", "text"),
+            ("area", "text0"),
+            ("category", "member", specs.KAIZEN_CATEGORIES, None),
+            ("proposer", "text"),
+            ("submitted_on", "text"),
+            ("annual_saving_cents", "int0"),
+            ("status", "member", specs.KAIZEN_STATUSES, "submitted"),
+            ("decided_on", "opt_text"),
+            ("decision_reason", "text0"),
+            ("implemented_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "kaizen_actions",
+        "kaizen_action",
+        (
+            _CODE,
+            ("suggestion_id", "ref", "kaizen_suggestion", "suggestion_code"),
+            ("description", "text"),
+            ("owner", "text"),
+            ("due_on", "opt_text"),
+            ("done_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+)
