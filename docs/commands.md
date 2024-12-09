@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (783)
+## Commands (790)
 
 | Command | Purpose |
 | --- | --- |
@@ -803,6 +803,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `oil metal --code --sample --metal --ppm` | Record one wear-metal reading |
 | `oil report-sample CODE` | Derive the sample verdict; exit 1 unless normal |
 | `oil report` | Oil analysis report |
+| `kaizen submit --code --title --category --proposer [--area] [--annual-saving-cents] [--submitted-on] [--notes]` | Submit an improvement suggestion |
+| `kaizen list [--category] [--status]` | List suggestions |
+| `kaizen show CODE` | Show a suggestion with actions |
+| `kaizen decide CODE {approved,rejected} [--reason] [--decided-on]` | Approve or reject; exit 1 on rejected |
+| `kaizen action --code --suggestion --description --owner [--due-on]` | Add an implementation action |
+| `kaizen complete CODE [--done-on]` | Complete an implementation action |
+| `kaizen report` | Kaizen participation and savings report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
