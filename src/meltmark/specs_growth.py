@@ -83,3 +83,8 @@ WEAR_METALS = ("iron", "copper", "lead", "tin", "aluminium", "chromium", "silico
 # only counts once implementation completes.
 KAIZEN_STATUSES = ("submitted", "approved", "implementing", "implemented", "rejected")
 KAIZEN_CATEGORIES = ("safety", "quality", "cost", "delivery", "morale", "environment")
+
+# 5S workplace audits. Each pillar scores 0..5 once per audit; the
+# total, percentage and weakest pillar derive from pillar scores.
+FIVE_S_PILLARS = ("sort", "set_in_order", "shine", "standardize", "sustain")
+FIVE_S_STATUSES = ("open", "closed")
