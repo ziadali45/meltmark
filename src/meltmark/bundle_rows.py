@@ -239,6 +239,8 @@ TABLES = {
     "oil_metal": "oil_metals",
     "kaizen_suggestion": "kaizen_suggestions",
     "kaizen_action": "kaizen_actions",
+    "five_s_audit": "five_s_audits",
+    "five_s_score": "five_s_scores",
 }
 
 
