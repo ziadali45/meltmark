@@ -319,4 +319,31 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON kaizen_actions (suggestion_id, done_on);
         """,
     ),
+    (
+        85,
+        f"""
+        CREATE TABLE five_s_audits (
+            {_ID_CODE}
+            area TEXT NOT NULL,
+            audited_on TEXT NOT NULL,
+            auditor TEXT NOT NULL,
+            target_bp INTEGER NOT NULL DEFAULT 8000,
+            status TEXT NOT NULL DEFAULT 'open',
+            total_score INTEGER,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE five_s_scores (
+            {_ID_CODE}
+            audit_id INTEGER NOT NULL REFERENCES five_s_audits(id),
+            pillar TEXT NOT NULL,
+            score INTEGER NOT NULL,
+            findings TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (audit_id, pillar));
+        CREATE INDEX idx_five_s_area
+            ON five_s_audits (area, audited_on);
+        CREATE INDEX idx_five_s_scores_audit
+            ON five_s_scores (audit_id, pillar);
+        """,
+    ),
 )
