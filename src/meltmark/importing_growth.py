@@ -365,3 +365,34 @@ KAIZEN_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+FIVE_S_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "five_s_audits",
+        "five_s_audit",
+        (
+            _CODE,
+            ("area", "text"),
+            ("audited_on", "text"),
+            ("auditor", "text"),
+            ("target_bp", "int"),
+            ("status", "member", specs.FIVE_S_STATUSES, "open"),
+            ("total_score", "opt_int"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "five_s_scores",
+        "five_s_score",
+        (
+            _CODE,
+            ("audit_id", "ref", "five_s_audit", "audit_code"),
+            ("pillar", "member", specs.FIVE_S_PILLARS, None),
+            ("score", "int"),
+            ("findings", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
