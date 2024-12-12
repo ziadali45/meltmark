@@ -33,6 +33,7 @@ from meltmark.exporting_depth import (
 )
 from meltmark.exporting_growth import (
     declaration_sections,
+    five_s_sections,
     gating_sections,
     kaizen_sections,
     lifting_sections,
@@ -233,6 +234,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **vibration_sections(store),
         **oil_sections(store),
         **kaizen_sections(store),
+        **five_s_sections(store),
     }
 
 
