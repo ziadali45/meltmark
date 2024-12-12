@@ -108,3 +108,54 @@ def record_score(
             cleaned,
         )
     return get_audit(store, audit_code)
+
+
+def close_audit(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Close an audit once every pillar is scored, recording the
+    derived total out of 25."""
+    with store.audited(actor, "close", "five_s_audit", code) as entry:
+        audit = get_audit(store, code)
+        entry.code = audit["code"]
+        if audit["status"] != "open":
+            raise ConflictError(f"audit {audit['code']} is already closed")
+        scored = {str(s["pillar"]) for s in audit["scores"]}
+        missing = [p for p in specs.FIVE_S_PILLARS if p not in scored]
+        if missing:
+            raise ConflictError(
+                f"audit {audit['code']} is missing pillar scores: {', '.join(missing)}"
+            )
+        entry.detail = f"total={audit['derived_total']}/25 score_bp={audit['score_bp']}"
+        store.conn.execute(
+            "UPDATE five_s_audits SET status = 'closed', total_score = ? WHERE id = ?",
+            (audit["derived_total"], audit["id"]),
+        )
+    return get_audit(store, code)
+
+
+def five_s_report(store: Store) -> dict[str, Any]:
+    """Closed audits by area with mean score and target attainment,
+    plus the weakest pillar across all closed audits."""
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS audits, SUM(status = 'closed') AS closed, "
+        "COALESCE(AVG(total_score), 0) AS avg_total FROM five_s_audits"
+    )
+    by_area = store.rows(
+        "SELECT area, COUNT(*) AS audits, "
+        "CAST(AVG(total_score) * 400 AS INTEGER) AS avg_score_bp "
+        "FROM five_s_audits WHERE status = 'closed' "
+        "GROUP BY area ORDER BY avg_score_bp, area"
+    )
+    weakest = store.one(
+        "SELECT s.pillar, CAST(AVG(s.score) * 1000 AS INTEGER) AS avg_milli "
+        "FROM five_s_scores s JOIN five_s_audits a ON a.id = s.audit_id "
+        "WHERE a.status = 'closed' GROUP BY s.pillar "
+        "ORDER BY avg_milli, s.pillar LIMIT 1"
+    )
+    closed = int(totals["closed"] or 0)
+    return {
+        "audits": int(totals["audits"]),
+        "closed": closed,
+        "avg_total_milli": int(float(totals["avg_total"]) * 1000) if closed else 0,
+        "by_area": by_area,
+        "weakest_pillar": weakest,
+    }
