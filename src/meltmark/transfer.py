@@ -40,6 +40,7 @@ from meltmark.importing_depth import (
 )
 from meltmark.importing_growth import (
     DECLARATION_SECTIONS,
+    FIVE_S_SECTIONS,
     GATING_SECTIONS,
     KAIZEN_SECTIONS,
     LIFTING_SECTIONS,
@@ -409,6 +410,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *VIBRATION_SECTIONS,
     *OIL_SECTIONS,
     *KAIZEN_SECTIONS,
+    *FIVE_S_SECTIONS,
 )
 
 
