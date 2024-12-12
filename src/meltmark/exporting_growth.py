@@ -167,3 +167,17 @@ def kaizen_sections(store: Store) -> dict[str, Any]:
             "JOIN kaizen_suggestions s ON s.id = a.suggestion_id ORDER BY a.code"
         ),
     }
+
+
+def five_s_sections(store: Store) -> dict[str, Any]:
+    return {
+        "five_s_audits": store.rows(
+            "SELECT code, area, audited_on, auditor, target_bp, status, "
+            "total_score, notes, actor, created_at FROM five_s_audits ORDER BY code"
+        ),
+        "five_s_scores": store.rows(
+            "SELECT s.code, a.code AS audit_code, s.pillar, s.score, s.findings, "
+            "s.actor, s.created_at FROM five_s_scores s "
+            "JOIN five_s_audits a ON a.id = s.audit_id ORDER BY s.code"
+        ),
+    }
