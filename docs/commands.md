@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (790)
+## Commands (796)
 
 | Command | Purpose |
 | --- | --- |
@@ -810,6 +810,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `kaizen action --code --suggestion --description --owner [--due-on]` | Add an implementation action |
 | `kaizen complete CODE [--done-on]` | Complete an implementation action |
 | `kaizen report` | Kaizen participation and savings report |
+| `five-s create --code --area --auditor [--audited-on] [--target-bp] [--notes]` | Open a 5S audit |
+| `five-s list [--area] [--status]` | List 5S audits |
+| `five-s show CODE` | Show an audit with pillar scores |
+| `five-s score --code --audit --pillar --score [--findings]` | Score one pillar 0..5 |
+| `five-s close CODE` | Close an audit; exit 1 below target |
+| `five-s report` | 5S audit report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
