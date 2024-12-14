@@ -31,19 +31,7 @@ from meltmark.exporting_depth import (
     uncertainty_sections,
     weld_sections,
 )
-from meltmark.exporting_growth import (
-    declaration_sections,
-    five_s_sections,
-    gating_sections,
-    kaizen_sections,
-    lifting_sections,
-    mechanical_sections,
-    microstructure_sections,
-    ndt_sections,
-    oil_sections,
-    thermal_sections,
-    vibration_sections,
-)
+from meltmark.exporting_growth import growth_sections
 from meltmark.exporting_launch import (
     apqp_sections,
     capacity_sections,
@@ -224,17 +212,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **location_sections(store),
         **treatment_sections(store),
         **weld_sections(store),
-        **ndt_sections(store),
-        **mechanical_sections(store),
-        **microstructure_sections(store),
-        **gating_sections(store),
-        **thermal_sections(store),
-        **declaration_sections(store),
-        **lifting_sections(store),
-        **vibration_sections(store),
-        **oil_sections(store),
-        **kaizen_sections(store),
-        **five_s_sections(store),
+        **growth_sections(store),
     }
 
 

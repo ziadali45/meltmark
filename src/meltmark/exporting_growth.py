@@ -181,3 +181,28 @@ def five_s_sections(store: Store) -> dict[str, Any]:
             "JOIN five_s_audits a ON a.id = s.audit_id ORDER BY s.code"
         ),
     }
+
+
+_GROWTH_EXPORTS = (
+    ndt_sections,
+    mechanical_sections,
+    microstructure_sections,
+    gating_sections,
+    thermal_sections,
+    declaration_sections,
+    lifting_sections,
+    vibration_sections,
+    oil_sections,
+    kaizen_sections,
+    five_s_sections,
+)
+
+
+def growth_sections(store: Store) -> dict[str, Any]:
+    """Every growth-module export section, merged in module order.
+    New growth areas register here once instead of widening the
+    bundle assembler's import and spread lists."""
+    merged: dict[str, Any] = {}
+    for export in _GROWTH_EXPORTS:
+        merged.update(export(store))
+    return merged
