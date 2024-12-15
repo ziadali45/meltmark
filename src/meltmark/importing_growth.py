@@ -396,3 +396,21 @@ FIVE_S_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+# Every growth import section in dependency order. New growth areas
+# register here once instead of widening the import assembler's
+# import and spread lists in transfer.py.
+GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    *NDT_SECTIONS,
+    *MECHANICAL_SECTIONS,
+    *MICROSTRUCTURE_SECTIONS,
+    *GATING_SECTIONS,
+    *THERMAL_SECTIONS,
+    *DECLARATION_SECTIONS,
+    *LIFTING_SECTIONS,
+    *VIBRATION_SECTIONS,
+    *OIL_SECTIONS,
+    *KAIZEN_SECTIONS,
+    *FIVE_S_SECTIONS,
+)
