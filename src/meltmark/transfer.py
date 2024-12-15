@@ -38,19 +38,7 @@ from meltmark.importing_depth import (
     UNCERTAINTY_SECTIONS,
     WELD_SECTIONS,
 )
-from meltmark.importing_growth import (
-    DECLARATION_SECTIONS,
-    FIVE_S_SECTIONS,
-    GATING_SECTIONS,
-    KAIZEN_SECTIONS,
-    LIFTING_SECTIONS,
-    MECHANICAL_SECTIONS,
-    MICROSTRUCTURE_SECTIONS,
-    NDT_SECTIONS,
-    OIL_SECTIONS,
-    THERMAL_SECTIONS,
-    VIBRATION_SECTIONS,
-)
+from meltmark.importing_growth import GROWTH_SECTIONS
 from meltmark.importing_launch import (
     APQP_SECTIONS,
     CAPACITY_SECTIONS,
@@ -400,17 +388,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *LOCATION_SECTIONS,
     *TREATMENT_SECTIONS,
     *WELD_SECTIONS,
-    *NDT_SECTIONS,
-    *MECHANICAL_SECTIONS,
-    *MICROSTRUCTURE_SECTIONS,
-    *GATING_SECTIONS,
-    *THERMAL_SECTIONS,
-    *DECLARATION_SECTIONS,
-    *LIFTING_SECTIONS,
-    *VIBRATION_SECTIONS,
-    *OIL_SECTIONS,
-    *KAIZEN_SECTIONS,
-    *FIVE_S_SECTIONS,
+    *GROWTH_SECTIONS,
 )
 
 
