@@ -18,6 +18,7 @@ from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
 from meltmark.importing_agreements import AGREEMENT_SECTIONS, UNCERTAINTY_SECTIONS
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
+from meltmark.importing_complaints import COMPLAINT_SECTIONS, LPA_SECTIONS
 from meltmark.importing_corrective import CLAIM_SECTIONS, EIGHT_D_SECTIONS
 from meltmark.importing_customer_quality import (
     CHARACTERISTIC_SECTIONS,
@@ -60,13 +61,11 @@ from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTI
 from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.importing_quality import (
     CALIBRATION_SECTIONS,
-    COMPLAINT_SECTIONS,
     DOCUMENT_SECTIONS,
     ENGINEERING_SECTIONS,
     ENVIRONMENT_SECTIONS,
     FMEA_SECTIONS,
     INTERNAL_AUDIT_SECTIONS,
-    LPA_SECTIONS,
     MSA_SECTIONS,
     PACKAGING_SECTIONS,
     PPAP_SECTIONS,
