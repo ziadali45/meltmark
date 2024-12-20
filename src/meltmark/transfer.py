@@ -27,19 +27,18 @@ from meltmark.importing_depth import (
     AGREEMENT_SECTIONS,
     CREW_SECTIONS,
     DEPTH_SECTIONS,
-    DEVIATION_SECTIONS,
     FAI_SECTIONS,
     LINE_SECTIONS,
     LOCATION_SECTIONS,
     RETURN_SECTIONS,
     SAFETY_RMA_SECTIONS,
-    SWITCHING_SECTIONS,
     TREATMENT_SECTIONS,
     TRIAL_SECTIONS,
     UNCERTAINTY_SECTIONS,
     WELD_SECTIONS,
 )
 from meltmark.importing_growth import GROWTH_SECTIONS
+from meltmark.importing_inspection_control import DEVIATION_SECTIONS, SWITCHING_SECTIONS
 from meltmark.importing_launch import (
     APQP_SECTIONS,
     CAPACITY_SECTIONS,
