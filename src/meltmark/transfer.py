@@ -59,6 +59,7 @@ from meltmark.importing_launch import (
     WARRANTY_SECTIONS,
 )
 from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
+from meltmark.importing_packaging_audit import INTERNAL_AUDIT_SECTIONS, PACKAGING_SECTIONS
 from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.importing_quality import (
     CALIBRATION_SECTIONS,
@@ -66,8 +67,6 @@ from meltmark.importing_quality import (
     ENGINEERING_SECTIONS,
     ENVIRONMENT_SECTIONS,
     FMEA_SECTIONS,
-    INTERNAL_AUDIT_SECTIONS,
-    PACKAGING_SECTIONS,
     RECALL_SECTIONS,
     SUPPLIER_QUALITY_SECTIONS,
     TRAINING_SECTIONS,
