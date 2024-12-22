@@ -88,3 +88,19 @@ KAIZEN_CATEGORIES = ("safety", "quality", "cost", "delivery", "morale", "environ
 # total, percentage and weakest pillar derive from pillar scores.
 FIVE_S_PILLARS = ("sort", "set_in_order", "shine", "standardize", "sustain")
 FIVE_S_STATUSES = ("open", "closed")
+
+# Respirable silica exposure sampling. Readings state concentration
+# in micrograms per cubic metre over sampled minutes; the 8-hour
+# time-weighted average and verdict derive from the readings
+# against the limit recorded on the sample.
+SILICA_TASKS = (
+    "shakeout",
+    "cleaning",
+    "molding",
+    "core_making",
+    "finishing",
+    "maintenance",
+    "other",
+)
+SILICA_STATUSES = ("open", "reported")
+SILICA_VERDICTS = ("within", "action_level", "over_limit")

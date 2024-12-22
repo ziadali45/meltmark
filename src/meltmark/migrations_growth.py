@@ -4,6 +4,8 @@ migration; add the next number here."""
 
 _ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
 _ACTOR = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
+_NOTES_COL = "notes TEXT NOT NULL DEFAULT '',"
+_STATUS_OPEN_COL = "status TEXT NOT NULL DEFAULT 'open',"
 
 GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
@@ -344,6 +346,35 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON five_s_audits (area, audited_on);
         CREATE INDEX idx_five_s_scores_audit
             ON five_s_scores (audit_id, pillar);
+        """,
+    ),
+    (
+        86,
+        f"""
+        CREATE TABLE silica_samples (
+            {_ID_CODE}
+            area TEXT NOT NULL,
+            task TEXT NOT NULL,
+            worker TEXT NOT NULL,
+            sampled_on TEXT NOT NULL,
+            shift_minutes INTEGER NOT NULL,
+            limit_ug_m3 INTEGER NOT NULL DEFAULT 50,
+            {_STATUS_OPEN_COL}
+            twa_ug_m3 INTEGER,
+            verdict TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE silica_readings (
+            {_ID_CODE}
+            sample_id INTEGER NOT NULL REFERENCES silica_samples(id),
+            period_minutes INTEGER NOT NULL,
+            concentration_ug_m3 INTEGER NOT NULL,
+            location TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_silica_samples_area
+            ON silica_samples (area, sampled_on);
+        CREATE INDEX idx_silica_readings_sample
+            ON silica_readings (sample_id, period_minutes);
         """,
     ),
 )
