@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (796)
+## Commands (802)
 
 | Command | Purpose |
 | --- | --- |
@@ -816,6 +816,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `five-s score --code --audit --pillar --score [--findings]` | Score one pillar 0..5 |
 | `five-s close CODE` | Close an audit; exit 1 below target |
 | `five-s report` | 5S audit report |
+| `silica create --code --area --task --worker [--sampled-on] [--shift-minutes] [--limit-ug-m3] [--notes]` | Open a silica exposure sample |
+| `silica list [--area] [--task] [--status]` | List silica samples |
+| `silica show CODE` | Show a sample with its readings |
+| `silica reading --code --sample --period-minutes --concentration-ug-m3 [--location]` | Record a timed concentration reading |
+| `silica report-sample CODE` | Report a sample; exit 1 over the limit |
+| `silica report` | Silica exposure report by area |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
