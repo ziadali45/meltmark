@@ -398,6 +398,40 @@ FIVE_S_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+SILICA_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "silica_samples",
+        "silica_sample",
+        (
+            _CODE,
+            ("area", "text"),
+            ("task", "member", specs.SILICA_TASKS, None),
+            ("worker", "text"),
+            ("sampled_on", "text"),
+            ("shift_minutes", "int"),
+            ("limit_ug_m3", "int"),
+            ("status", "member", specs.SILICA_STATUSES, "open"),
+            ("twa_ug_m3", "opt_int"),
+            ("verdict", "opt_member", specs.SILICA_VERDICTS),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "silica_readings",
+        "silica_reading",
+        (
+            _CODE,
+            ("sample_id", "ref", "silica_sample", "sample_code"),
+            ("period_minutes", "int"),
+            ("concentration_ug_m3", "int"),
+            ("location", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 # Every growth import section in dependency order. New growth areas
 # register here once instead of widening the import assembler's
 # import and spread lists in transfer.py.
@@ -413,4 +447,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *OIL_SECTIONS,
     *KAIZEN_SECTIONS,
     *FIVE_S_SECTIONS,
+    *SILICA_SECTIONS,
 )

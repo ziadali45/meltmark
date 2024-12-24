@@ -241,6 +241,8 @@ TABLES = {
     "kaizen_action": "kaizen_actions",
     "five_s_audit": "five_s_audits",
     "five_s_score": "five_s_scores",
+    "silica_sample": "silica_samples",
+    "silica_reading": "silica_readings",
 }
 
 

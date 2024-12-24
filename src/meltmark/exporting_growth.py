@@ -183,6 +183,22 @@ def five_s_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def silica_sections(store: Store) -> dict[str, Any]:
+    return {
+        "silica_samples": store.rows(
+            "SELECT code, area, task, worker, sampled_on, shift_minutes, "
+            "limit_ug_m3, status, twa_ug_m3, verdict, notes, actor, created_at "
+            "FROM silica_samples ORDER BY code"
+        ),
+        "silica_readings": store.rows(
+            "SELECT r.code, s.code AS sample_code, r.period_minutes, "
+            "r.concentration_ug_m3, r.location, r.actor, r.created_at "
+            "FROM silica_readings r JOIN silica_samples s ON s.id = r.sample_id "
+            "ORDER BY r.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -195,6 +211,7 @@ _GROWTH_EXPORTS = (
     oil_sections,
     kaizen_sections,
     five_s_sections,
+    silica_sections,
 )
 
 
