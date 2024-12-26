@@ -377,4 +377,35 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON silica_readings (sample_id, period_minutes);
         """,
     ),
+    (
+        87,
+        f"""
+        CREATE TABLE noise_surveys (
+            {_ID_CODE}
+            area TEXT NOT NULL,
+            task TEXT NOT NULL,
+            worker TEXT NOT NULL,
+            surveyed_on TEXT NOT NULL,
+            shift_minutes INTEGER NOT NULL,
+            criterion_db INTEGER NOT NULL DEFAULT 85,
+            exchange_db INTEGER NOT NULL DEFAULT 3,
+            {_STATUS_OPEN_COL}
+            dose_bp INTEGER,
+            twa_db_milli INTEGER,
+            verdict TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE noise_readings (
+            {_ID_CODE}
+            survey_id INTEGER NOT NULL REFERENCES noise_surveys(id),
+            period_minutes INTEGER NOT NULL,
+            level_db INTEGER NOT NULL,
+            location TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_noise_surveys_area
+            ON noise_surveys (area, surveyed_on);
+        CREATE INDEX idx_noise_readings_survey
+            ON noise_readings (survey_id, period_minutes);
+        """,
+    ),
 )

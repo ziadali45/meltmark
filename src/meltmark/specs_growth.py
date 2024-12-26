@@ -104,3 +104,10 @@ SILICA_TASKS = (
 )
 SILICA_STATUSES = ("open", "reported")
 SILICA_VERDICTS = ("within", "action_level", "over_limit")
+
+# Noise dosimetry. Readings state sound level in whole decibels
+# over sampled minutes; dose and the 8-hour TWA derive from the
+# criterion level and exchange rate recorded on the survey.
+NOISE_TASKS = ("furnace", "shakeout", "grinding", "fettling", "molding", "maintenance", "other")
+NOISE_STATUSES = ("open", "reported")
+NOISE_VERDICTS = ("within", "action_level", "over_dose")
