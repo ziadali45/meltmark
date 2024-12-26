@@ -13,7 +13,7 @@ from typing import Any
 from meltmark import specs, transitions
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, clean_text
+from meltmark.units import clean_code, clean_part_number, clean_text
 
 
 def create_characteristic(
@@ -44,7 +44,7 @@ def create_characteristic(
             "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)",
             (
                 code,
-                clean_text(part_number, "part number"),
+                clean_part_number(part_number),
                 clean_text(name, "name"),
                 char_class,
                 control_method,
