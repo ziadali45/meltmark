@@ -12,7 +12,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, clean_text, parse_date
+from meltmark.units import clean_code, clean_part_number, clean_text, parse_date
 
 
 def create_programme(
@@ -27,7 +27,7 @@ def create_programme(
     sop_on: str | None = None,
 ) -> dict[str, Any]:
     code = clean_code(code, "programme code")
-    part = clean_text(part_number, "part number")
+    part = clean_part_number(part_number)
     customer = clean_code(customer_code, "customer code")
     heading = clean_text(title, "programme title")
     sop = parse_date(sop_on, "start of production").isoformat() if sop_on else None

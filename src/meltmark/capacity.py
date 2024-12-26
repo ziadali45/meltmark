@@ -12,7 +12,13 @@ from typing import Any
 from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, clean_text, require_non_negative, require_positive
+from meltmark.units import (
+    clean_code,
+    clean_part_number,
+    clean_text,
+    require_non_negative,
+    require_positive,
+)
 
 
 def set_resource(
@@ -76,7 +82,7 @@ def set_routing(
     minutes_per_casting: int,
     setup_minutes: int = 0,
 ) -> dict[str, Any]:
-    part = clean_text(part_number, "part number")
+    part = clean_part_number(part_number)
     kind = specs.check_member(resource_kind, specs.RESOURCE_KINDS, "resource kind")
     require_positive(minutes_per_casting, "minutes per casting")
     require_non_negative(setup_minutes, "setup minutes")
@@ -111,7 +117,7 @@ def set_routing(
 
 
 def get_routing(store: Store, part_number: str) -> dict[str, Any]:
-    part = clean_text(part_number, "part number")
+    part = clean_part_number(part_number)
     lines = store.rows(
         "SELECT * FROM part_routings WHERE part_number = ? ORDER BY resource_kind", (part,)
     )
@@ -183,7 +189,7 @@ def add_demand(
             {
                 "code": clean_code(code, "demand code"),
                 "scenario_id": scenario["id"],
-                "part_number": clean_text(part_number, "part number"),
+                "part_number": clean_part_number(part_number),
                 "quantity": quantity,
                 "due_on": due,
             },
