@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (802)
+## Commands (808)
 
 | Command | Purpose |
 | --- | --- |
@@ -822,6 +822,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `silica reading --code --sample --period-minutes --concentration-ug-m3 [--location]` | Record a timed concentration reading |
 | `silica report-sample CODE` | Report a sample; exit 1 over the limit |
 | `silica report` | Silica exposure report by area |
+| `noise create --code --area --task --worker [--surveyed-on] [--shift-minutes] [--criterion-db] [--exchange-db] [--notes]` | Open a noise dosimetry survey |
+| `noise list [--area] [--task] [--status]` | List noise surveys |
+| `noise show CODE` | Show a survey with its readings |
+| `noise reading --code --survey --period-minutes --level-db [--location]` | Record a timed sound-level reading |
+| `noise report-survey CODE` | Report a survey; exit 1 over dose |
+| `noise report` | Noise dose report by area |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
