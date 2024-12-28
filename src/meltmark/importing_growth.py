@@ -432,6 +432,42 @@ SILICA_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+NOISE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "noise_surveys",
+        "noise_survey",
+        (
+            _CODE,
+            ("area", "text"),
+            ("task", "member", specs.NOISE_TASKS, None),
+            ("worker", "text"),
+            ("surveyed_on", "text"),
+            ("shift_minutes", "int"),
+            ("criterion_db", "int"),
+            ("exchange_db", "int"),
+            ("status", "member", specs.NOISE_STATUSES, "open"),
+            ("dose_bp", "opt_int"),
+            ("twa_db_milli", "opt_int"),
+            ("verdict", "opt_member", specs.NOISE_VERDICTS),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "noise_readings",
+        "noise_reading",
+        (
+            _CODE,
+            ("survey_id", "ref", "noise_survey", "survey_code"),
+            ("period_minutes", "int"),
+            ("level_db", "int"),
+            ("location", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 # Every growth import section in dependency order. New growth areas
 # register here once instead of widening the import assembler's
 # import and spread lists in transfer.py.
@@ -448,4 +484,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *KAIZEN_SECTIONS,
     *FIVE_S_SECTIONS,
     *SILICA_SECTIONS,
+    *NOISE_SECTIONS,
 )
