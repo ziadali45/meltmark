@@ -199,6 +199,21 @@ def silica_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def noise_sections(store: Store) -> dict[str, Any]:
+    return {
+        "noise_surveys": store.rows(
+            "SELECT code, area, task, worker, surveyed_on, shift_minutes, "
+            "criterion_db, exchange_db, status, dose_bp, twa_db_milli, verdict, "
+            "notes, actor, created_at FROM noise_surveys ORDER BY code"
+        ),
+        "noise_readings": store.rows(
+            "SELECT r.code, s.code AS survey_code, r.period_minutes, r.level_db, "
+            "r.location, r.actor, r.created_at FROM noise_readings r "
+            "JOIN noise_surveys s ON s.id = r.survey_id ORDER BY r.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -212,6 +227,7 @@ _GROWTH_EXPORTS = (
     kaizen_sections,
     five_s_sections,
     silica_sections,
+    noise_sections,
 )
 
 
