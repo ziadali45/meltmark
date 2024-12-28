@@ -243,6 +243,8 @@ TABLES = {
     "five_s_score": "five_s_scores",
     "silica_sample": "silica_samples",
     "silica_reading": "silica_readings",
+    "noise_survey": "noise_surveys",
+    "noise_reading": "noise_readings",
 }
 
 
