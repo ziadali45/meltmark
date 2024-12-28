@@ -168,7 +168,12 @@ def report_survey(store: Store, actor: str | None, code: str) -> dict[str, Any]:
                 f"{survey['shift_minutes']} minutes; three quarters required"
             )
         dose_bp = int(survey["derived_dose_bp"])
-        verdict = "over_dose" if dose_bp > 10_000 else "action_level" if dose_bp >= 5_000 else "within"
+        if dose_bp > 10_000:
+            verdict = "over_dose"
+        elif dose_bp >= 5_000:
+            verdict = "action_level"
+        else:
+            verdict = "within"
         entry.detail = f"dose_bp={dose_bp} verdict={verdict}"
         store.conn.execute(
             "UPDATE noise_surveys SET status = 'reported', dose_bp = ?, "
