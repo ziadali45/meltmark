@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (808)
+## Commands (814)
 
 | Command | Purpose |
 | --- | --- |
@@ -828,6 +828,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `noise reading --code --survey --period-minutes --level-db [--location]` | Record a timed sound-level reading |
 | `noise report-survey CODE` | Report a survey; exit 1 over dose |
 | `noise report` | Noise dose report by area |
+| `heat-stress create --code --area --category --worker [--surveyed-on] [--shift-minutes] [--unacclimatised] [--limit-wbgt-milli] [--notes]` | Open a heat-stress WBGT survey |
+| `heat-stress list [--area] [--category] [--status]` | List heat-stress surveys |
+| `heat-stress show CODE` | Show a survey with its readings |
+| `heat-stress reading --code --survey --period-minutes --wbgt-milli [--location]` | Record a timed WBGT reading |
+| `heat-stress report-survey CODE` | Report a survey; exit 1 over the limit |
+| `heat-stress report` | Heat-stress report by area |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
