@@ -9,7 +9,7 @@ the time-weighted average WBGT with that recorded limit."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today
 
@@ -114,3 +114,107 @@ def list_surveys(
         "surveyed_on DESC, code",
     )
     return _with_average(store, rows)
+
+
+def record_reading(
+    store: Store,
+    actor: str | None,
+    code: str,
+    survey_code: str,
+    period_minutes: int,
+    wbgt_milli: int,
+    location: str = "",
+) -> dict[str, Any]:
+    """Add one timed WBGT reading to an open survey. The sampled
+    minutes may not exceed the shift the survey covers."""
+    cleaned = clean_code(code, "reading code")
+    if period_minutes <= 0:
+        raise ValidationError(f"period must be positive minutes, got {period_minutes}")
+    if not 0 <= wbgt_milli <= 50_000:
+        raise ValidationError(f"WBGT must be 0..50000 milli-C, got {wbgt_milli}")
+    with store.audited(actor, "record_reading", "heat_stress_survey", survey_code) as entry:
+        survey = get_survey(store, survey_code)
+        entry.code = survey["code"]
+        if survey["status"] != "open":
+            raise ConflictError(f"survey {survey['code']} is reported; readings are closed")
+        total = int(survey["sampled_minutes"]) + period_minutes
+        if total > int(survey["shift_minutes"]):
+            raise ConflictError(
+                f"readings would cover {total} of {survey['shift_minutes']} shift minutes"
+            )
+        entry.detail = f"minutes={period_minutes} wbgt_milli={wbgt_milli}"
+        store.insert_audited_row(
+            entry,
+            "heat_stress_readings",
+            {
+                "code": cleaned,
+                "survey_id": survey["id"],
+                "period_minutes": period_minutes,
+                "wbgt_milli": wbgt_milli,
+                "location": location.strip(),
+            },
+            "heat-stress reading",
+            cleaned,
+        )
+    return get_survey(store, survey_code)
+
+
+def report_survey(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Report a survey once readings cover at least three quarters
+    of the shift, recording the average WBGT and its verdict. An
+    average within one degree of the limit is near the limit."""
+    with store.audited(actor, "report", "heat_stress_survey", code) as entry:
+        survey = get_survey(store, code)
+        entry.code = survey["code"]
+        if survey["status"] != "open":
+            raise ConflictError(f"survey {survey['code']} is already reported")
+        if int(survey["sampled_minutes"]) * 4 < int(survey["shift_minutes"]) * 3:
+            raise ConflictError(
+                f"survey {survey['code']} covers {survey['sampled_minutes']} of "
+                f"{survey['shift_minutes']} minutes; three quarters required"
+            )
+        average = int(survey["derived_avg_wbgt_milli"])
+        limit = int(survey["limit_wbgt_milli"])
+        if average > limit:
+            verdict = "over_limit"
+        elif average >= limit - 1_000:
+            verdict = "near_limit"
+        else:
+            verdict = "within"
+        entry.detail = f"avg_wbgt_milli={average} limit={limit} verdict={verdict}"
+        store.conn.execute(
+            "UPDATE heat_stress_surveys SET status = 'reported', "
+            "avg_wbgt_milli = ?, verdict = ? WHERE id = ?",
+            (average, verdict, survey["id"]),
+        )
+    return get_survey(store, code)
+
+
+def heat_stress_report(store: Store) -> dict[str, Any]:
+    """Reported surveys by area with mean WBGT and over-limit count,
+    plus the category with the highest mean WBGT."""
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS surveys, SUM(status = 'reported') AS reported, "
+        "SUM(verdict = 'over_limit') AS over_limit, "
+        "COALESCE(AVG(avg_wbgt_milli), 0) AS avg_wbgt FROM heat_stress_surveys"
+    )
+    by_area = store.rows(
+        "SELECT area, COUNT(*) AS surveys, "
+        "CAST(AVG(avg_wbgt_milli) AS INTEGER) AS avg_wbgt_milli, "
+        "SUM(verdict = 'over_limit') AS over_limit FROM heat_stress_surveys "
+        "WHERE status = 'reported' GROUP BY area ORDER BY avg_wbgt_milli DESC, area"
+    )
+    worst_category = store.one(
+        "SELECT category, CAST(AVG(avg_wbgt_milli) AS INTEGER) AS avg_wbgt_milli "
+        "FROM heat_stress_surveys WHERE status = 'reported' GROUP BY category "
+        "ORDER BY avg_wbgt_milli DESC, category LIMIT 1"
+    )
+    reported = int(totals["reported"] or 0)
+    return {
+        "surveys": int(totals["surveys"]),
+        "reported": reported,
+        "over_limit": int(totals["over_limit"] or 0),
+        "avg_wbgt_milli": int(float(totals["avg_wbgt"])) if reported else 0,
+        "by_area": by_area,
+        "worst_category": worst_category,
+    }
