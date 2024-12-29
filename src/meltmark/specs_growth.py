@@ -111,3 +111,11 @@ SILICA_VERDICTS = ("within", "action_level", "over_limit")
 NOISE_TASKS = ("furnace", "shakeout", "grinding", "fettling", "molding", "maintenance", "other")
 NOISE_STATUSES = ("open", "reported")
 NOISE_VERDICTS = ("within", "action_level", "over_dose")
+
+# Heat-stress WBGT surveys. Readings state wet-bulb globe
+# temperature in milli-degrees over sampled minutes; the weighted
+# average derives against the limit for the metabolic category
+# and acclimatisation recorded on the survey.
+METABOLIC_CATEGORIES = ("light", "moderate", "heavy", "very_heavy")
+HEAT_STRESS_STATUSES = ("open", "reported")
+HEAT_STRESS_VERDICTS = ("within", "near_limit", "over_limit")
