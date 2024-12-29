@@ -408,4 +408,34 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON noise_readings (survey_id, period_minutes);
         """,
     ),
+    (
+        88,
+        f"""
+        CREATE TABLE heat_stress_surveys (
+            {_ID_CODE}
+            area TEXT NOT NULL,
+            category TEXT NOT NULL,
+            worker TEXT NOT NULL,
+            surveyed_on TEXT NOT NULL,
+            shift_minutes INTEGER NOT NULL,
+            acclimatised INTEGER NOT NULL DEFAULT 1,
+            limit_wbgt_milli INTEGER NOT NULL,
+            {_STATUS_OPEN_COL}
+            avg_wbgt_milli INTEGER,
+            verdict TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE heat_stress_readings (
+            {_ID_CODE}
+            survey_id INTEGER NOT NULL REFERENCES heat_stress_surveys(id),
+            period_minutes INTEGER NOT NULL,
+            wbgt_milli INTEGER NOT NULL,
+            location TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_heat_stress_area
+            ON heat_stress_surveys (area, surveyed_on);
+        CREATE INDEX idx_heat_stress_readings
+            ON heat_stress_readings (survey_id, period_minutes);
+        """,
+    ),
 )
