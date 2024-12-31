@@ -245,6 +245,8 @@ TABLES = {
     "silica_reading": "silica_readings",
     "noise_survey": "noise_surveys",
     "noise_reading": "noise_readings",
+    "heat_stress_survey": "heat_stress_surveys",
+    "heat_stress_reading": "heat_stress_readings",
 }
 
 
