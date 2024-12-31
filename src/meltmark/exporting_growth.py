@@ -214,6 +214,21 @@ def noise_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def heat_stress_sections(store: Store) -> dict[str, Any]:
+    return {
+        "heat_stress_surveys": store.rows(
+            "SELECT code, area, category, worker, surveyed_on, shift_minutes, "
+            "acclimatised, limit_wbgt_milli, status, avg_wbgt_milli, verdict, "
+            "notes, actor, created_at FROM heat_stress_surveys ORDER BY code"
+        ),
+        "heat_stress_readings": store.rows(
+            "SELECT r.code, s.code AS survey_code, r.period_minutes, r.wbgt_milli, "
+            "r.location, r.actor, r.created_at FROM heat_stress_readings r "
+            "JOIN heat_stress_surveys s ON s.id = r.survey_id ORDER BY r.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -228,6 +243,7 @@ _GROWTH_EXPORTS = (
     five_s_sections,
     silica_sections,
     noise_sections,
+    heat_stress_sections,
 )
 
 

@@ -468,6 +468,41 @@ NOISE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+HEAT_STRESS_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "heat_stress_surveys",
+        "heat_stress_survey",
+        (
+            _CODE,
+            ("area", "text"),
+            ("category", "member", specs.METABOLIC_CATEGORIES, None),
+            ("worker", "text"),
+            ("surveyed_on", "text"),
+            ("shift_minutes", "int"),
+            ("acclimatised", "int"),
+            ("limit_wbgt_milli", "int"),
+            ("status", "member", specs.HEAT_STRESS_STATUSES, "open"),
+            ("avg_wbgt_milli", "opt_int"),
+            ("verdict", "opt_member", specs.HEAT_STRESS_VERDICTS),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "heat_stress_readings",
+        "heat_stress_reading",
+        (
+            _CODE,
+            ("survey_id", "ref", "heat_stress_survey", "survey_code"),
+            ("period_minutes", "int"),
+            ("wbgt_milli", "int"),
+            ("location", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 # Every growth import section in dependency order. New growth areas
 # register here once instead of widening the import assembler's
 # import and spread lists in transfer.py.
@@ -485,4 +520,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *FIVE_S_SECTIONS,
     *SILICA_SECTIONS,
     *NOISE_SECTIONS,
+    *HEAT_STRESS_SECTIONS,
 )
