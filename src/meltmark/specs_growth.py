@@ -119,3 +119,22 @@ NOISE_VERDICTS = ("within", "action_level", "over_dose")
 METABOLIC_CATEGORIES = ("light", "moderate", "heavy", "very_heavy")
 HEAT_STRESS_STATUSES = ("open", "reported")
 HEAT_STRESS_VERDICTS = ("within", "near_limit", "over_limit")
+
+# Respirator fit testing. Each exercise records a fit factor for
+# quantitative tests or a pass/fail for qualitative ones; the
+# overall factor is the harmonic mean across exercises and the
+# verdict compares it with the factor the facepiece requires.
+RESPIRATOR_KINDS = ("half_mask", "full_face", "powered")
+FIT_METHODS = ("quantitative", "qualitative")
+FIT_EXERCISES = (
+    "normal_breathing",
+    "deep_breathing",
+    "head_side_to_side",
+    "head_up_and_down",
+    "talking",
+    "grimace",
+    "bending_over",
+    "normal_breathing_repeat",
+)
+FIT_STATUSES = ("open", "reported")
+FIT_VERDICTS = ("pass", "fail")

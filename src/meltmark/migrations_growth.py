@@ -438,4 +438,37 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON heat_stress_readings (survey_id, period_minutes);
         """,
     ),
+    (
+        89,
+        f"""
+        CREATE TABLE respirator_fit_tests (
+            {_ID_CODE}
+            worker TEXT NOT NULL,
+            area TEXT NOT NULL DEFAULT '',
+            mask_model TEXT NOT NULL,
+            mask_size TEXT NOT NULL DEFAULT '',
+            kind TEXT NOT NULL,
+            method TEXT NOT NULL,
+            tested_on TEXT NOT NULL,
+            required_factor INTEGER NOT NULL,
+            {_STATUS_OPEN_COL}
+            overall_factor INTEGER,
+            verdict TEXT,
+            next_due_on TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE respirator_fit_exercises (
+            {_ID_CODE}
+            test_id INTEGER NOT NULL REFERENCES respirator_fit_tests(id),
+            exercise TEXT NOT NULL,
+            fit_factor INTEGER,
+            result TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (test_id, exercise));
+        CREATE INDEX idx_fit_tests_worker
+            ON respirator_fit_tests (worker, tested_on);
+        CREATE INDEX idx_fit_exercises_test
+            ON respirator_fit_exercises (test_id, exercise);
+        """,
+    ),
 )
