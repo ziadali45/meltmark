@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (814)
+## Commands (820)
 
 | Command | Purpose |
 | --- | --- |
@@ -834,6 +834,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `heat-stress reading --code --survey --period-minutes --wbgt-milli [--location]` | Record a timed WBGT reading |
 | `heat-stress report-survey CODE` | Report a survey; exit 1 over the limit |
 | `heat-stress report` | Heat-stress report by area |
+| `respirator create --code --worker --mask-model [--kind] [--method] [--area] [--mask-size] [--tested-on] [--notes]` | Open a respirator fit test |
+| `respirator list [--worker] [--kind] [--status]` | List respirator fit tests |
+| `respirator show CODE` | Show a fit test with its exercises |
+| `respirator exercise --code --test --exercise [--fit-factor] [--result]` | Record one protocol exercise |
+| `respirator report-test CODE` | Report a fit test; exit 1 on fail |
+| `respirator report [--as-of]` | Fit-test report with overdue retests |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
