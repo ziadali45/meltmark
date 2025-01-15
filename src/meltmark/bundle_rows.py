@@ -247,6 +247,8 @@ TABLES = {
     "noise_reading": "noise_readings",
     "heat_stress_survey": "heat_stress_surveys",
     "heat_stress_reading": "heat_stress_readings",
+    "respirator_fit_test": "respirator_fit_tests",
+    "respirator_fit_exercise": "respirator_fit_exercises",
 }
 
 
