@@ -10,7 +10,7 @@ is the level that would give the same dose over 480 minutes."""
 import math
 from typing import Any
 
-from meltmark import specs
+from meltmark import exposure, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today
@@ -162,11 +162,7 @@ def report_survey(store: Store, actor: str | None, code: str) -> dict[str, Any]:
         entry.code = survey["code"]
         if survey["status"] != "open":
             raise ConflictError(f"survey {survey['code']} is already reported")
-        if int(survey["sampled_minutes"]) * 4 < int(survey["shift_minutes"]) * 3:
-            raise ConflictError(
-                f"survey {survey['code']} covers {survey['sampled_minutes']} of "
-                f"{survey['shift_minutes']} minutes; three quarters required"
-            )
+        exposure.require_coverage(survey, "survey")
         dose_bp = int(survey["derived_dose_bp"])
         if dose_bp > 10_000:
             verdict = "over_dose"
@@ -186,28 +182,6 @@ def report_survey(store: Store, actor: str | None, code: str) -> dict[str, Any]:
 def noise_report(store: Store) -> dict[str, Any]:
     """Reported surveys by area with mean dose and over-dose count,
     plus the task with the highest mean dose."""
-    totals = store.aggregate(
-        "SELECT COUNT(*) AS surveys, SUM(status = 'reported') AS reported, "
-        "SUM(verdict = 'over_dose') AS over_dose, "
-        "COALESCE(AVG(dose_bp), 0) AS avg_dose_bp FROM noise_surveys"
+    return exposure.area_report(
+        store, "noise_surveys", "dose_bp", "over_dose", "task", "avg_dose_bp", "worst_task"
     )
-    by_area = store.rows(
-        "SELECT area, COUNT(*) AS surveys, "
-        "CAST(AVG(dose_bp) AS INTEGER) AS avg_dose_bp, "
-        "SUM(verdict = 'over_dose') AS over_dose FROM noise_surveys "
-        "WHERE status = 'reported' GROUP BY area ORDER BY avg_dose_bp DESC, area"
-    )
-    worst_task = store.one(
-        "SELECT task, CAST(AVG(dose_bp) AS INTEGER) AS avg_dose_bp "
-        "FROM noise_surveys WHERE status = 'reported' GROUP BY task "
-        "ORDER BY avg_dose_bp DESC, task LIMIT 1"
-    )
-    reported = int(totals["reported"] or 0)
-    return {
-        "surveys": int(totals["surveys"]),
-        "reported": reported,
-        "over_dose": int(totals["over_dose"] or 0),
-        "avg_dose_bp": int(float(totals["avg_dose_bp"])) if reported else 0,
-        "by_area": by_area,
-        "worst_task": worst_task,
-    }
