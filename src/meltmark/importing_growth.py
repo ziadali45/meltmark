@@ -503,6 +503,43 @@ HEAT_STRESS_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+RESPIRATOR_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "respirator_fit_tests",
+        "respirator_fit_test",
+        (
+            _CODE,
+            ("worker", "text"),
+            ("area", "text0"),
+            ("mask_model", "text"),
+            ("mask_size", "text0"),
+            ("kind", "member", specs.RESPIRATOR_KINDS, None),
+            ("method", "member", specs.FIT_METHODS, None),
+            ("tested_on", "text"),
+            ("required_factor", "int"),
+            ("status", "member", specs.FIT_STATUSES, "open"),
+            ("overall_factor", "opt_int"),
+            ("verdict", "opt_member", specs.FIT_VERDICTS),
+            ("next_due_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "respirator_fit_exercises",
+        "respirator_fit_exercise",
+        (
+            _CODE,
+            ("test_id", "ref", "respirator_fit_test", "test_code"),
+            ("exercise", "member", specs.FIT_EXERCISES, None),
+            ("fit_factor", "opt_int"),
+            ("result", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 # Every growth import section in dependency order. New growth areas
 # register here once instead of widening the import assembler's
 # import and spread lists in transfer.py.
@@ -521,4 +558,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SILICA_SECTIONS,
     *NOISE_SECTIONS,
     *HEAT_STRESS_SECTIONS,
+    *RESPIRATOR_SECTIONS,
 )
