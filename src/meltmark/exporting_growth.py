@@ -229,6 +229,22 @@ def heat_stress_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def respirator_sections(store: Store) -> dict[str, Any]:
+    return {
+        "respirator_fit_tests": store.rows(
+            "SELECT code, worker, area, mask_model, mask_size, kind, method, "
+            "tested_on, required_factor, status, overall_factor, verdict, "
+            "next_due_on, notes, actor, created_at FROM respirator_fit_tests "
+            "ORDER BY code"
+        ),
+        "respirator_fit_exercises": store.rows(
+            "SELECT e.code, t.code AS test_code, e.exercise, e.fit_factor, "
+            "e.result, e.actor, e.created_at FROM respirator_fit_exercises e "
+            "JOIN respirator_fit_tests t ON t.id = e.test_id ORDER BY e.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -244,6 +260,7 @@ _GROWTH_EXPORTS = (
     silica_sections,
     noise_sections,
     heat_stress_sections,
+    respirator_sections,
 )
 
 
