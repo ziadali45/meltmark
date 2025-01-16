@@ -8,7 +8,7 @@ the time-weighted average WBGT with that recorded limit."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import exposure, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today
@@ -168,11 +168,7 @@ def report_survey(store: Store, actor: str | None, code: str) -> dict[str, Any]:
         entry.code = survey["code"]
         if survey["status"] != "open":
             raise ConflictError(f"survey {survey['code']} is already reported")
-        if int(survey["sampled_minutes"]) * 4 < int(survey["shift_minutes"]) * 3:
-            raise ConflictError(
-                f"survey {survey['code']} covers {survey['sampled_minutes']} of "
-                f"{survey['shift_minutes']} minutes; three quarters required"
-            )
+        exposure.require_coverage(survey, "survey")
         average = int(survey["derived_avg_wbgt_milli"])
         limit = int(survey["limit_wbgt_milli"])
         if average > limit:
@@ -193,28 +189,12 @@ def report_survey(store: Store, actor: str | None, code: str) -> dict[str, Any]:
 def heat_stress_report(store: Store) -> dict[str, Any]:
     """Reported surveys by area with mean WBGT and over-limit count,
     plus the category with the highest mean WBGT."""
-    totals = store.aggregate(
-        "SELECT COUNT(*) AS surveys, SUM(status = 'reported') AS reported, "
-        "SUM(verdict = 'over_limit') AS over_limit, "
-        "COALESCE(AVG(avg_wbgt_milli), 0) AS avg_wbgt FROM heat_stress_surveys"
+    return exposure.area_report(
+        store,
+        "heat_stress_surveys",
+        "avg_wbgt_milli",
+        "over_limit",
+        "category",
+        "avg_wbgt_milli",
+        "worst_category",
     )
-    by_area = store.rows(
-        "SELECT area, COUNT(*) AS surveys, "
-        "CAST(AVG(avg_wbgt_milli) AS INTEGER) AS avg_wbgt_milli, "
-        "SUM(verdict = 'over_limit') AS over_limit FROM heat_stress_surveys "
-        "WHERE status = 'reported' GROUP BY area ORDER BY avg_wbgt_milli DESC, area"
-    )
-    worst_category = store.one(
-        "SELECT category, CAST(AVG(avg_wbgt_milli) AS INTEGER) AS avg_wbgt_milli "
-        "FROM heat_stress_surveys WHERE status = 'reported' GROUP BY category "
-        "ORDER BY avg_wbgt_milli DESC, category LIMIT 1"
-    )
-    reported = int(totals["reported"] or 0)
-    return {
-        "surveys": int(totals["surveys"]),
-        "reported": reported,
-        "over_limit": int(totals["over_limit"] or 0),
-        "avg_wbgt_milli": int(float(totals["avg_wbgt"])) if reported else 0,
-        "by_area": by_area,
-        "worst_category": worst_category,
-    }
