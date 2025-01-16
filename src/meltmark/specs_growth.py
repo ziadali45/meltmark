@@ -138,3 +138,19 @@ FIT_EXERCISES = (
 )
 FIT_STATUSES = ("open", "reported")
 FIT_VERDICTS = ("pass", "fail")
+
+# Lockout/tagout: one procedure per equipment item, listing every
+# energy source with its isolation point and verification step. A
+# procedure activates only when each source is fully described,
+# and a passed periodic audit sets the next annual review.
+LOTO_ENERGY_KINDS = (
+    "electrical",
+    "hydraulic",
+    "pneumatic",
+    "gravity",
+    "thermal",
+    "chemical",
+    "stored",
+)
+LOTO_STATUSES = ("draft", "active", "retired")
+LOTO_AUDIT_RESULTS = ("pass", "fail")
