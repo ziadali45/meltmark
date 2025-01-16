@@ -9,7 +9,7 @@ the limit is the action level, above the limit is over."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import exposure, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today
@@ -149,12 +149,7 @@ def report_sample(store: Store, actor: str | None, code: str) -> dict[str, Any]:
         entry.code = sample["code"]
         if sample["status"] != "open":
             raise ConflictError(f"sample {sample['code']} is already reported")
-        covered = int(sample["sampled_minutes"]) * 4
-        if covered < int(sample["shift_minutes"]) * 3:
-            raise ConflictError(
-                f"sample {sample['code']} covers {sample['sampled_minutes']} of "
-                f"{sample['shift_minutes']} minutes; three quarters required"
-            )
+        exposure.require_coverage(sample, "sample")
         twa = int(sample["derived_twa_ug_m3"])
         limit = int(sample["limit_ug_m3"])
         verdict = "over_limit" if twa > limit else "action_level" if twa * 2 >= limit else "within"
@@ -170,28 +165,14 @@ def report_sample(store: Store, actor: str | None, code: str) -> dict[str, Any]:
 def silica_report(store: Store) -> dict[str, Any]:
     """Reported samples by area with mean TWA and over-limit count,
     plus the task with the highest mean TWA."""
-    totals = store.aggregate(
-        "SELECT COUNT(*) AS samples, SUM(status = 'reported') AS reported, "
-        "SUM(verdict = 'over_limit') AS over_limit, "
-        "COALESCE(AVG(twa_ug_m3), 0) AS avg_twa FROM silica_samples"
+    return exposure.area_report(
+        store,
+        "silica_samples",
+        "twa_ug_m3",
+        "over_limit",
+        "task",
+        "avg_twa_milli",
+        "worst_task",
+        scale=1000,
+        count_key="samples",
     )
-    by_area = store.rows(
-        "SELECT area, COUNT(*) AS samples, "
-        "CAST(AVG(twa_ug_m3) * 1000 AS INTEGER) AS avg_twa_milli, "
-        "SUM(verdict = 'over_limit') AS over_limit FROM silica_samples "
-        "WHERE status = 'reported' GROUP BY area ORDER BY avg_twa_milli DESC, area"
-    )
-    worst_task = store.one(
-        "SELECT task, CAST(AVG(twa_ug_m3) * 1000 AS INTEGER) AS avg_twa_milli "
-        "FROM silica_samples WHERE status = 'reported' GROUP BY task "
-        "ORDER BY avg_twa_milli DESC, task LIMIT 1"
-    )
-    reported = int(totals["reported"] or 0)
-    return {
-        "samples": int(totals["samples"]),
-        "reported": reported,
-        "over_limit": int(totals["over_limit"] or 0),
-        "avg_twa_milli": int(float(totals["avg_twa"]) * 1000) if reported else 0,
-        "by_area": by_area,
-        "worst_task": worst_task,
-    }
