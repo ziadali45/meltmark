@@ -7,12 +7,13 @@ isolation point, a lock device and a verification step; only then
 can it be activated. A passed periodic audit records the review
 and sets the next annual due date."""
 
+from datetime import timedelta
 from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 
 def create_procedure(
@@ -122,3 +123,142 @@ def add_energy_source(
             cleaned,
         )
     return get_procedure(store, procedure_code)
+
+
+def complete_energy_source(
+    store: Store,
+    actor: str | None,
+    source_code: str,
+    lock_device: str,
+    verification: str,
+) -> dict[str, Any]:
+    """Fill in the lock device and verification step a draft energy
+    source was missing, so the procedure can be activated."""
+    device = clean_text(lock_device, "lock device")
+    step = clean_text(verification, "verification")
+    with store.audited(actor, "complete_energy_source", "loto_energy_source", source_code) as entry:
+        source = store.by_code(
+            "SELECT e.*, p.code AS procedure_code, p.status AS procedure_status "
+            "FROM loto_energy_sources e JOIN loto_procedures p ON p.id = e.procedure_id "
+            "WHERE e.code = ?",
+            source_code,
+            "loto energy source",
+            "energy source code",
+        )
+        entry.code = source["code"]
+        if source["procedure_status"] != "draft":
+            raise ConflictError(
+                f"procedure {source['procedure_code']} is {source['procedure_status']}; "
+                "energy sources change only in draft"
+            )
+        entry.detail = f"device={device}"
+        store.conn.execute(
+            "UPDATE loto_energy_sources SET lock_device = ?, verification = ? WHERE id = ?",
+            (device, step, source["id"]),
+        )
+    return get_procedure(store, source["procedure_code"])
+
+
+def activate_procedure(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Activate a draft procedure once every energy source is fully
+    described; an incomplete source names itself in the refusal."""
+    with store.audited(actor, "activate", "loto_procedure", code) as entry:
+        procedure = get_procedure(store, code)
+        entry.code = procedure["code"]
+        if procedure["status"] != "draft":
+            raise ConflictError(
+                f"procedure {procedure['code']} is {procedure['status']}, not draft"
+            )
+        if not procedure["energy_sources"]:
+            raise ConflictError(f"procedure {procedure['code']} names no energy sources")
+        if procedure["incomplete_sources"]:
+            missing = ", ".join(procedure["incomplete_sources"])
+            raise ConflictError(f"energy sources incomplete: {missing}")
+        entry.detail = f"sources={len(procedure['energy_sources'])}"
+        store.conn.execute(
+            "UPDATE loto_procedures SET status = 'active' WHERE id = ?", (procedure["id"],)
+        )
+    return get_procedure(store, code)
+
+
+def record_audit(
+    store: Store,
+    actor: str | None,
+    code: str,
+    procedure_code: str,
+    auditor: str,
+    result: str,
+    audited_on: str | None = None,
+    findings: int = 0,
+) -> dict[str, Any]:
+    """Record the periodic audit of an active procedure. A pass is
+    the annual review: it stamps reviewed_on and the next due date.
+    A fail leaves the due date standing so the report keeps it red."""
+    cleaned = clean_code(code, "audit code")
+    person = clean_text(auditor, "auditor")
+    outcome = specs.check_member(result, specs.LOTO_AUDIT_RESULTS, "result")
+    if findings < 0:
+        raise ValidationError(f"findings must not be negative, got {findings}")
+    day = date_or_today(audited_on, "audited on")
+    with store.audited(actor, "record_audit", "loto_procedure", procedure_code) as entry:
+        procedure = get_procedure(store, procedure_code)
+        entry.code = procedure["code"]
+        if procedure["status"] != "active":
+            raise ConflictError(
+                f"procedure {procedure['code']} is {procedure['status']}; "
+                "only active procedures are audited"
+            )
+        entry.detail = f"auditor={person} result={outcome} findings={findings}"
+        store.insert_audited_row(
+            entry,
+            "loto_audits",
+            {
+                "code": cleaned,
+                "procedure_id": procedure["id"],
+                "auditor": person,
+                "audited_on": day,
+                "result": outcome,
+                "findings": findings,
+            },
+            "loto audit",
+            cleaned,
+        )
+        if outcome == "pass":
+            due = (parse_date(day, "audited on") + timedelta(days=365)).isoformat()
+            store.conn.execute(
+                "UPDATE loto_procedures SET reviewed_on = ?, next_review_due_on = ? WHERE id = ?",
+                (day, due, procedure["id"]),
+            )
+    return get_procedure(store, procedure_code)
+
+
+def loto_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Procedures by status, active procedures never audited, and
+    reviews overdue at the as-of date."""
+    day = as_of_date(as_of)
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS procedures, SUM(status = 'active') AS active, "
+        "SUM(status = 'draft') AS draft, SUM(status = 'retired') AS retired "
+        "FROM loto_procedures"
+    )
+    never_audited = store.rows(
+        "SELECT p.code, p.equipment, p.area FROM loto_procedures p "
+        "WHERE p.status = 'active' AND NOT EXISTS "
+        "(SELECT 1 FROM loto_audits a WHERE a.procedure_id = p.id) "
+        "ORDER BY p.code"
+    )
+    overdue = store.rows(
+        "SELECT code, equipment, area, next_review_due_on FROM loto_procedures "
+        "WHERE status = 'active' AND next_review_due_on < ? "
+        "ORDER BY next_review_due_on, code",
+        (day.isoformat(),),
+    )
+    return {
+        "as_of": day.isoformat(),
+        "procedures": int(totals["procedures"]),
+        "active": int(totals["active"] or 0),
+        "draft": int(totals["draft"] or 0),
+        "retired": int(totals["retired"] or 0),
+        "never_audited": never_audited,
+        "overdue_reviews": overdue,
+    }
