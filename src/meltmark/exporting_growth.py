@@ -245,6 +245,27 @@ def respirator_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def loto_sections(store: Store) -> dict[str, Any]:
+    return {
+        "loto_procedures": store.rows(
+            "SELECT code, equipment, area, revision, status, reviewed_on, "
+            "next_review_due_on, notes, actor, created_at FROM loto_procedures "
+            "ORDER BY code"
+        ),
+        "loto_energy_sources": store.rows(
+            "SELECT e.code, p.code AS procedure_code, e.energy_kind, "
+            "e.isolation_point, e.lock_device, e.verification, e.actor, "
+            "e.created_at FROM loto_energy_sources e "
+            "JOIN loto_procedures p ON p.id = e.procedure_id ORDER BY e.code"
+        ),
+        "loto_audits": store.rows(
+            "SELECT a.code, p.code AS procedure_code, a.auditor, a.audited_on, "
+            "a.result, a.findings, a.actor, a.created_at FROM loto_audits a "
+            "JOIN loto_procedures p ON p.id = a.procedure_id ORDER BY a.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -261,6 +282,7 @@ _GROWTH_EXPORTS = (
     noise_sections,
     heat_stress_sections,
     respirator_sections,
+    loto_sections,
 )
 
 
