@@ -249,6 +249,9 @@ TABLES = {
     "heat_stress_reading": "heat_stress_readings",
     "respirator_fit_test": "respirator_fit_tests",
     "respirator_fit_exercise": "respirator_fit_exercises",
+    "loto_procedure": "loto_procedures",
+    "loto_energy_source": "loto_energy_sources",
+    "loto_audit": "loto_audits",
 }
 
 

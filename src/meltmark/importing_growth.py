@@ -540,6 +540,51 @@ RESPIRATOR_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+LOTO_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "loto_procedures",
+        "loto_procedure",
+        (
+            _CODE,
+            ("equipment", "text"),
+            ("area", "text0"),
+            ("revision", "int"),
+            ("status", "member", specs.LOTO_STATUSES, "draft"),
+            ("reviewed_on", "opt_text"),
+            ("next_review_due_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "loto_energy_sources",
+        "loto_energy_source",
+        (
+            _CODE,
+            ("procedure_id", "ref", "loto_procedure", "procedure_code"),
+            ("energy_kind", "member", specs.LOTO_ENERGY_KINDS, None),
+            ("isolation_point", "text"),
+            ("lock_device", "text0"),
+            ("verification", "text0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "loto_audits",
+        "loto_audit",
+        (
+            _CODE,
+            ("procedure_id", "ref", "loto_procedure", "procedure_code"),
+            ("auditor", "text"),
+            ("audited_on", "text"),
+            ("result", "member", specs.LOTO_AUDIT_RESULTS, None),
+            ("findings", "int"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 # Every growth import section in dependency order. New growth areas
 # register here once instead of widening the import assembler's
 # import and spread lists in transfer.py.
@@ -559,4 +604,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *NOISE_SECTIONS,
     *HEAT_STRESS_SECTIONS,
     *RESPIRATOR_SECTIONS,
+    *LOTO_SECTIONS,
 )
