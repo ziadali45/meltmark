@@ -262,3 +262,18 @@ def loto_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
         "never_audited": never_audited,
         "overdue_reviews": overdue,
     }
+
+
+def retire_procedure(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Retire a procedure when its equipment leaves service. The
+    record stays for audit history; it leaves the active report."""
+    with store.audited(actor, "retire", "loto_procedure", code) as entry:
+        procedure = get_procedure(store, code)
+        entry.code = procedure["code"]
+        if procedure["status"] == "retired":
+            raise ConflictError(f"procedure {procedure['code']} is already retired")
+        entry.detail = f"equipment={procedure['equipment']}"
+        store.conn.execute(
+            "UPDATE loto_procedures SET status = 'retired' WHERE id = ?", (procedure["id"],)
+        )
+    return get_procedure(store, code)
