@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (820)
+## Commands (829)
 
 | Command | Purpose |
 | --- | --- |
@@ -840,6 +840,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `respirator exercise --code --test --exercise [--fit-factor] [--result]` | Record one protocol exercise |
 | `respirator report-test CODE` | Report a fit test; exit 1 on fail |
 | `respirator report [--as-of]` | Fit-test report with overdue retests |
+| `loto create --code --equipment [--area] [--revision] [--notes]` | Open a draft lockout procedure |
+| `loto list [--area] [--status]` | List lockout procedures |
+| `loto show CODE` | Show a procedure with energy sources and audits |
+| `loto source --code --procedure --energy-kind --isolation-point [--lock-device] [--verification]` | Add an energy source to a draft procedure |
+| `loto complete-source CODE --lock-device --verification` | Fill in a source lock device and verification |
+| `loto activate CODE` | Activate a complete draft procedure |
+| `loto audit --code --procedure --auditor --result [--audited-on] [--findings]` | Record a periodic audit; exit 1 on fail |
+| `loto retire CODE` | Retire a procedure |
+| `loto report [--as-of]` | Lockout report with overdue reviews |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
