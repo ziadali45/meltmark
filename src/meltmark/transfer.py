@@ -29,7 +29,6 @@ from meltmark.importing_customer_quality import (
 from meltmark.importing_depth import (
     CREW_SECTIONS,
     DEPTH_SECTIONS,
-    FAI_SECTIONS,
     LINE_SECTIONS,
     LOCATION_SECTIONS,
     RETURN_SECTIONS,
@@ -38,6 +37,7 @@ from meltmark.importing_depth import (
     TRIAL_SECTIONS,
     WELD_SECTIONS,
 )
+from meltmark.importing_fai import FAI_SECTIONS
 from meltmark.importing_growth import GROWTH_SECTIONS
 from meltmark.importing_inspection_control import DEVIATION_SECTIONS, SWITCHING_SECTIONS
 from meltmark.importing_launch import (
