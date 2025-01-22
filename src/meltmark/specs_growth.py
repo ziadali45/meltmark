@@ -154,3 +154,18 @@ LOTO_ENERGY_KINDS = (
 )
 LOTO_STATUSES = ("draft", "active", "retired")
 LOTO_AUDIT_RESULTS = ("pass", "fail")
+
+# Hot-work permits: welding, cutting and grinding outside the
+# designated hot-work area run under a time-boxed permit. Every
+# required check must pass before work starts, and the fire watch
+# stays at least thirty minutes after the work ends.
+HOT_WORK_KINDS = ("welding", "cutting", "grinding", "torch_heating")
+HOT_WORK_STATUSES = ("issued", "active", "closed")
+HOT_WORK_CHECKS = (
+    "gas_test",
+    "combustibles_cleared",
+    "extinguisher_present",
+    "fire_watch_assigned",
+    "drains_covered",
+)
+HOT_WORK_CHECK_RESULTS = ("pass", "fail")
