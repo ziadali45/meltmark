@@ -13,7 +13,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today
 
 
 def issue_permit(
@@ -132,3 +132,102 @@ def record_check(
                 cleaned,
             )
     return get_permit(store, permit_code)
+
+
+def _minutes_of_day(value: str, label: str) -> int:
+    """Parse an HH:MM clock time into minutes after midnight."""
+    parts = value.strip().split(":")
+    if len(parts) != 2 or not all(part.isdigit() for part in parts):
+        raise ValidationError(f"{label} must be HH:MM, got {value!r}")
+    hours, minutes = int(parts[0]), int(parts[1])
+    if hours > 23 or minutes > 59:
+        raise ValidationError(f"{label} must be HH:MM, got {value!r}")
+    return hours * 60 + minutes
+
+
+def start_work(store: Store, actor: str | None, code: str, started_at: str) -> dict[str, Any]:
+    """Start the work once every required check has passed. The
+    permit names any check still missing or failed."""
+    start = _minutes_of_day(started_at, "started at")
+    with store.audited(actor, "start", "hot_work_permit", code) as entry:
+        permit = get_permit(store, code)
+        entry.code = permit["code"]
+        if permit["status"] != "issued":
+            raise ConflictError(f"permit {permit['code']} is {permit['status']}, not issued")
+        if permit["failed_checks"]:
+            raise ConflictError(f"checks failed: {', '.join(permit['failed_checks'])}")
+        if permit["missing_checks"]:
+            raise ConflictError(f"checks missing: {', '.join(permit['missing_checks'])}")
+        entry.detail = f"started={started_at.strip()} minutes={start}"
+        store.conn.execute(
+            "UPDATE hot_work_permits SET status = 'active', started_at = ? WHERE id = ?",
+            (started_at.strip(), permit["id"]),
+        )
+    return get_permit(store, code)
+
+
+def close_permit(
+    store: Store,
+    actor: str | None,
+    code: str,
+    work_ended_at: str,
+    watch_ended_at: str,
+) -> dict[str, Any]:
+    """Close an active permit. The fire watch must stand at least
+    thirty minutes past the end of the work, and the work itself
+    must fit inside the permit validity window."""
+    ended = _minutes_of_day(work_ended_at, "work ended at")
+    watch = _minutes_of_day(watch_ended_at, "watch ended at")
+    with store.audited(actor, "close", "hot_work_permit", code) as entry:
+        permit = get_permit(store, code)
+        entry.code = permit["code"]
+        if permit["status"] != "active":
+            raise ConflictError(f"permit {permit['code']} is {permit['status']}, not active")
+        started = _minutes_of_day(str(permit["started_at"]), "started at")
+        if ended < started:
+            raise ValidationError("work cannot end before it started")
+        if ended - started > int(permit["valid_minutes"]):
+            raise ConflictError(
+                f"work ran {ended - started} minutes beyond the "
+                f"{permit['valid_minutes']} minute permit"
+            )
+        if watch - ended < 30:
+            raise ConflictError(
+                f"fire watch stood {watch - ended} minutes after the work; thirty required"
+            )
+        entry.detail = f"work={work_ended_at.strip()} watch={watch_ended_at.strip()}"
+        store.conn.execute(
+            "UPDATE hot_work_permits SET status = 'closed', work_ended_at = ?, "
+            "watch_ended_at = ? WHERE id = ?",
+            (work_ended_at.strip(), watch_ended_at.strip(), permit["id"]),
+        )
+    return get_permit(store, code)
+
+
+def hot_work_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Permits by status and area, plus issued or active permits
+    whose valid day has passed without closure."""
+    day = as_of_date(as_of)
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS permits, SUM(status = 'issued') AS issued, "
+        "SUM(status = 'active') AS active, SUM(status = 'closed') AS closed "
+        "FROM hot_work_permits"
+    )
+    by_area = store.rows(
+        "SELECT area, COUNT(*) AS permits, SUM(status = 'closed') AS closed "
+        "FROM hot_work_permits GROUP BY area ORDER BY permits DESC, area"
+    )
+    stale = store.rows(
+        "SELECT code, area, work_kind, valid_on, status FROM hot_work_permits "
+        "WHERE status != 'closed' AND valid_on < ? ORDER BY valid_on, code",
+        (day.isoformat(),),
+    )
+    return {
+        "as_of": day.isoformat(),
+        "permits": int(totals["permits"]),
+        "issued": int(totals["issued"] or 0),
+        "active": int(totals["active"] or 0),
+        "closed": int(totals["closed"] or 0),
+        "by_area": by_area,
+        "stale_open": stale,
+    }
