@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (829)
+## Commands (836)
 
 | Command | Purpose |
 | --- | --- |
@@ -849,6 +849,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `loto audit --code --procedure --auditor --result [--audited-on] [--findings]` | Record a periodic audit; exit 1 on fail |
 | `loto retire CODE` | Retire a procedure |
 | `loto report [--as-of]` | Lockout report with overdue reviews |
+| `hot-work issue --code --area --work-kind [--valid-minutes] [--location] [--fire-watch] [--valid-on] [--notes]` | Issue a hot-work permit |
+| `hot-work list [--area] [--status]` | List hot-work permits |
+| `hot-work show CODE` | Show a permit with its checks |
+| `hot-work check --code --permit --check-kind --result --checked-by` | Record one required check |
+| `hot-work start CODE --started-at` | Start work once checks pass |
+| `hot-work close CODE --work-ended-at --watch-ended-at` | Close a permit after the fire watch |
+| `hot-work report [--as-of]` | Hot-work report with stale permits |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
