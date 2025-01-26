@@ -266,6 +266,21 @@ def loto_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def hot_work_sections(store: Store) -> dict[str, Any]:
+    return {
+        "hot_work_permits": store.rows(
+            "SELECT code, area, location, work_kind, valid_on, valid_minutes, "
+            "status, fire_watch, started_at, work_ended_at, watch_ended_at, "
+            "notes, actor, created_at FROM hot_work_permits ORDER BY code"
+        ),
+        "hot_work_checks": store.rows(
+            "SELECT c.code, p.code AS permit_code, c.check_kind, c.result, "
+            "c.checked_by, c.actor, c.created_at FROM hot_work_checks c "
+            "JOIN hot_work_permits p ON p.id = c.permit_id ORDER BY c.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -283,6 +298,7 @@ _GROWTH_EXPORTS = (
     heat_stress_sections,
     respirator_sections,
     loto_sections,
+    hot_work_sections,
 )
 
 
