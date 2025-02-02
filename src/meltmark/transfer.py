@@ -48,8 +48,6 @@ from meltmark.importing_launch import (
     ENERGY_MGMT_SECTIONS,
     HANDOVER_SECTIONS,
     HEAT_TREATMENT_SECTIONS,
-    LPA_SCHEDULING_SECTIONS,
-    OEE_SECTIONS,
     PLANNING_SECTIONS,
     QUALITY_COST_SECTIONS,
     REFRACTORY_SECTIONS,
@@ -58,6 +56,7 @@ from meltmark.importing_launch import (
     VALIDATION_SECTIONS,
     WARRANTY_SECTIONS,
 )
+from meltmark.importing_oee_lpa import LPA_SCHEDULING_SECTIONS, OEE_SECTIONS
 from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
 from meltmark.importing_packaging_audit import INTERNAL_AUDIT_SECTIONS, PACKAGING_SECTIONS
 from meltmark.importing_production import PRODUCTION_SECTIONS
