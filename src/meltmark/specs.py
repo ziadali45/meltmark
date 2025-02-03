@@ -3,10 +3,14 @@ layer validates against. One home per piece of knowledge."""
 
 from meltmark.errors import TransitionError, ValidationError
 from meltmark.specs_growth import (
+    COLLECTOR_COMPONENTS,
+    COLLECTOR_CONDITIONS,
+    COLLECTOR_VERDICTS,
     CUP_KINDS,
     CURVE_SAMPLE_STATUSES,
     CURVE_VERDICTS,
     DECLARATION_STATUSES,
+    DUST_STATUSES,
     ETCHANTS,
     FIT_EXERCISES,
     FIT_METHODS,
@@ -201,6 +205,9 @@ __all__ = [
     "CLAIM_CATEGORIES",
     "CLAIM_STATUSES",
     "CLAUSE_KINDS",
+    "COLLECTOR_COMPONENTS",
+    "COLLECTOR_CONDITIONS",
+    "COLLECTOR_VERDICTS",
     "CONTAINMENT_REASONS",
     "CONTAINMENT_STATUSES",
     "COQ_CATEGORIES",
@@ -222,6 +229,7 @@ __all__ = [
     "DISTRIBUTION_DIVISOR_SQUARED",
     "DOWNTIME_CATEGORIES",
     "DOWNTIME_REASONS",
+    "DUST_STATUSES",
     "EIGHT_D_DISCIPLINES",
     "EIGHT_D_STATUSES",
     "ELEMENTS",

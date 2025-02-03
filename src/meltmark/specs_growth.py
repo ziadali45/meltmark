@@ -169,3 +169,11 @@ HOT_WORK_CHECKS = (
     "drains_covered",
 )
 HOT_WORK_CHECK_RESULTS = ("pass", "fail")
+
+# Dust-collector (baghouse) inspections: differential pressure is
+# the headline number. Too low suggests torn bags or a leak, too
+# high blinded bags; component findings decide the rest.
+COLLECTOR_COMPONENTS = ("bags", "cages", "ductwork", "hopper", "fan", "dampers", "valves")
+COLLECTOR_CONDITIONS = ("ok", "worn", "damaged")
+COLLECTOR_VERDICTS = ("normal", "watch", "action_required")
+DUST_STATUSES = ("open", "reported")
