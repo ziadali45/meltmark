@@ -537,4 +537,32 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON hot_work_checks (permit_id, check_kind);
         """,
     ),
+    (
+        92,
+        f"""
+        CREATE TABLE dust_inspections (
+            {_ID_CODE}
+            unit TEXT NOT NULL,
+            area TEXT NOT NULL DEFAULT '',
+            inspected_on TEXT NOT NULL,
+            differential_pressure_pa INTEGER NOT NULL,
+            inlet_temp_c INTEGER,
+            {_STATUS_OPEN_COL}
+            verdict TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE dust_findings (
+            {_ID_CODE}
+            inspection_id INTEGER NOT NULL REFERENCES dust_inspections(id),
+            component TEXT NOT NULL,
+            condition TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (inspection_id, component));
+        CREATE INDEX idx_dust_inspections_unit
+            ON dust_inspections (unit, inspected_on);
+        CREATE INDEX idx_dust_findings_inspection
+            ON dust_findings (inspection_id, component);
+        """,
+    ),
 )
