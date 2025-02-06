@@ -13,7 +13,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 # Healthy differential-pressure band in pascals. Below the low
 # edge the media is probably bypassed; above the high edge the
@@ -145,3 +145,60 @@ def record_finding(
             cleaned,
         )
     return get_inspection(store, inspection_code)
+
+
+def report_inspection(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Report an inspection once at least the bags and fan have
+    findings. A critical pressure or any damaged component needs
+    action; a low or high band or worn components go on watch."""
+    with store.audited(actor, "report", "dust_inspection", code) as entry:
+        inspection = get_inspection(store, code)
+        entry.code = inspection["code"]
+        if inspection["status"] != "open":
+            raise ConflictError(f"inspection {inspection['code']} is already reported")
+        recorded = {f["component"] for f in inspection["findings"]}
+        missing = [part for part in ("bags", "fan") if part not in recorded]
+        if missing:
+            raise ConflictError(f"findings missing for: {', '.join(missing)}")
+        band = inspection["pressure_band"]
+        if band == "critical" or inspection["damaged_components"]:
+            verdict = "action_required"
+        elif band in ("low", "high") or inspection["worn_components"]:
+            verdict = "watch"
+        else:
+            verdict = "normal"
+        entry.detail = f"band={band} verdict={verdict}"
+        store.conn.execute(
+            "UPDATE dust_inspections SET status = 'reported', verdict = ? WHERE id = ?",
+            (verdict, inspection["id"]),
+        )
+    return get_inspection(store, code)
+
+
+def dust_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Latest reported verdict per unit, plus units whose last
+    reported inspection is more than thirty days old."""
+    day = as_of_date(as_of)
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS inspections, SUM(status = 'reported') AS reported, "
+        "SUM(verdict = 'action_required') AS action_required, "
+        "SUM(verdict = 'watch') AS watch FROM dust_inspections"
+    )
+    latest = store.rows(
+        "SELECT unit, code, inspected_on, differential_pressure_pa, verdict "
+        "FROM dust_inspections WHERE status = 'reported' AND (unit, inspected_on) IN "
+        "(SELECT unit, MAX(inspected_on) FROM dust_inspections "
+        "WHERE status = 'reported' GROUP BY unit) ORDER BY unit"
+    )
+    overdue = [
+        row for row in latest if (day - parse_date(row["inspected_on"], "inspected on")).days > 30
+    ]
+    return {
+        "as_of": day.isoformat(),
+        "inspections": int(totals["inspections"]),
+        "reported": int(totals["reported"] or 0),
+        "action_required": int(totals["action_required"] or 0),
+        "watch": int(totals["watch"] or 0),
+        "latest_by_unit": latest,
+        "overdue_units": overdue,
+    }
