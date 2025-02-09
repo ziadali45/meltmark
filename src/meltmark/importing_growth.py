@@ -620,6 +620,38 @@ HOT_WORK_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+DUST_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "dust_inspections",
+        "dust_inspection",
+        (
+            _CODE,
+            ("unit", "text"),
+            ("area", "text0"),
+            ("inspected_on", "text"),
+            ("differential_pressure_pa", "int"),
+            ("inlet_temp_c", "opt_int"),
+            ("status", "member", specs.DUST_STATUSES, "open"),
+            ("verdict", "opt_member", specs.COLLECTOR_VERDICTS),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "dust_findings",
+        "dust_finding",
+        (
+            _CODE,
+            ("inspection_id", "ref", "dust_inspection", "inspection_code"),
+            ("component", "member", specs.COLLECTOR_COMPONENTS, None),
+            ("condition", "member", specs.COLLECTOR_CONDITIONS, None),
+            ("note", "text0"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 # Every growth import section in dependency order. New growth areas
 # register here once instead of widening the import assembler's
 # import and spread lists in transfer.py.
@@ -641,4 +673,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *RESPIRATOR_SECTIONS,
     *LOTO_SECTIONS,
     *HOT_WORK_SECTIONS,
+    *DUST_SECTIONS,
 )

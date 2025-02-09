@@ -254,6 +254,8 @@ TABLES = {
     "loto_audit": "loto_audits",
     "hot_work_permit": "hot_work_permits",
     "hot_work_check": "hot_work_checks",
+    "dust_inspection": "dust_inspections",
+    "dust_finding": "dust_findings",
 }
 
 
