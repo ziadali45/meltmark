@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (836)
+## Commands (842)
 
 | Command | Purpose |
 | --- | --- |
@@ -856,6 +856,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `hot-work start CODE --started-at` | Start work once checks pass |
 | `hot-work close CODE --work-ended-at --watch-ended-at` | Close a permit after the fire watch |
 | `hot-work report [--as-of]` | Hot-work report with stale permits |
+| `dust create --code --unit --differential-pressure-pa [--area] [--inlet-temp-c] [--inspected-on] [--notes]` | Open a dust-collector inspection |
+| `dust list [--unit] [--status]` | List dust-collector inspections |
+| `dust show CODE` | Show an inspection with its findings |
+| `dust finding --code --inspection --component --condition [--note]` | Record one component finding |
+| `dust report-inspection CODE` | Report an inspection; exit 1 if action required |
+| `dust report [--as-of]` | Dust report with overdue units |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
