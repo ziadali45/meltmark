@@ -281,6 +281,21 @@ def hot_work_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def dust_sections(store: Store) -> dict[str, Any]:
+    return {
+        "dust_inspections": store.rows(
+            "SELECT code, unit, area, inspected_on, differential_pressure_pa, "
+            "inlet_temp_c, status, verdict, notes, actor, created_at "
+            "FROM dust_inspections ORDER BY code"
+        ),
+        "dust_findings": store.rows(
+            "SELECT f.code, i.code AS inspection_code, f.component, "
+            "f.condition, f.note, f.actor, f.created_at FROM dust_findings f "
+            "JOIN dust_inspections i ON i.id = f.inspection_id ORDER BY f.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -299,6 +314,7 @@ _GROWTH_EXPORTS = (
     respirator_sections,
     loto_sections,
     hot_work_sections,
+    dust_sections,
 )
 
 
