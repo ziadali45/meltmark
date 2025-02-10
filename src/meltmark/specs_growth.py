@@ -177,3 +177,22 @@ COLLECTOR_COMPONENTS = ("bags", "cages", "ductwork", "hopper", "fan", "dampers",
 COLLECTOR_CONDITIONS = ("ok", "worn", "damaged")
 COLLECTOR_VERDICTS = ("normal", "watch", "action_required")
 DUST_STATUSES = ("open", "reported")
+
+# Forklift pre-shift inspections: the operator walks the truck
+# before the shift and records a condition per component. One
+# critical finding takes the truck out of service on the spot.
+FORKLIFT_COMPONENTS = (
+    "forks",
+    "mast_chains",
+    "tires",
+    "brakes",
+    "steering",
+    "horn",
+    "lights",
+    "hydraulic_leaks",
+    "seatbelt",
+    "data_plate",
+)
+FORKLIFT_CONDITIONS = ("ok", "defect", "critical")
+FORKLIFT_VERDICTS = ("fit", "repair_scheduled", "out_of_service")
+FORKLIFT_STATUSES = ("open", "reported")

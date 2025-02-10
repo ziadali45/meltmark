@@ -565,4 +565,32 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON dust_findings (inspection_id, component);
         """,
     ),
+    (
+        93,
+        f"""
+        CREATE TABLE forklift_inspections (
+            {_ID_CODE}
+            truck TEXT NOT NULL,
+            operator TEXT NOT NULL,
+            inspected_on TEXT NOT NULL,
+            shift TEXT NOT NULL DEFAULT '',
+            hour_meter INTEGER,
+            {_STATUS_OPEN_COL}
+            verdict TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE forklift_findings (
+            {_ID_CODE}
+            inspection_id INTEGER NOT NULL REFERENCES forklift_inspections(id),
+            component TEXT NOT NULL,
+            condition TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (inspection_id, component));
+        CREATE INDEX idx_forklift_inspections_truck
+            ON forklift_inspections (truck, inspected_on);
+        CREATE INDEX idx_forklift_findings_inspection
+            ON forklift_findings (inspection_id, component);
+        """,
+    ),
 )
