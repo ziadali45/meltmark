@@ -44,7 +44,6 @@ from meltmark.importing_launch import (
     APQP_SECTIONS,
     CAPACITY_SECTIONS,
     CARBON_SECTIONS,
-    CONTAINMENT_SECTIONS,
     ENERGY_MGMT_SECTIONS,
     HANDOVER_SECTIONS,
     HEAT_TREATMENT_SECTIONS,
@@ -54,7 +53,6 @@ from meltmark.importing_launch import (
     SCORECARD_SECTIONS,
     SUPPLIER_DEV_SECTIONS,
     VALIDATION_SECTIONS,
-    WARRANTY_SECTIONS,
 )
 from meltmark.importing_oee_lpa import LPA_SCHEDULING_SECTIONS, OEE_SECTIONS
 from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
@@ -77,6 +75,7 @@ from meltmark.importing_shop import (
     PATTERN_SECTIONS,
     SPC_COUNT_COST_SECTIONS,
 )
+from meltmark.importing_warranty import CONTAINMENT_SECTIONS, WARRANTY_SECTIONS
 from meltmark.store import Store
 
 
