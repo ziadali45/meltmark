@@ -13,7 +13,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today
 
 
 def create_inspection(
@@ -127,3 +127,65 @@ def record_finding(
             cleaned,
         )
     return get_inspection(store, inspection_code)
+
+
+def report_inspection(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Report an inspection once the whole checklist is recorded.
+    A critical finding takes the truck out of service; a defect
+    schedules repair; a clean checklist is fit for the shift."""
+    with store.audited(actor, "report", "forklift_inspection", code) as entry:
+        inspection = get_inspection(store, code)
+        entry.code = inspection["code"]
+        if inspection["status"] != "open":
+            raise ConflictError(f"inspection {inspection['code']} is already reported")
+        if inspection["unchecked_components"]:
+            missing = ", ".join(inspection["unchecked_components"])
+            raise ConflictError(f"checklist incomplete: {missing}")
+        if inspection["critical_components"]:
+            verdict = "out_of_service"
+        elif inspection["defect_components"]:
+            verdict = "repair_scheduled"
+        else:
+            verdict = "fit"
+        entry.detail = f"truck={inspection['truck']} verdict={verdict}"
+        store.conn.execute(
+            "UPDATE forklift_inspections SET status = 'reported', verdict = ? WHERE id = ?",
+            (verdict, inspection["id"]),
+        )
+    return get_inspection(store, code)
+
+
+def forklift_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Latest verdict per truck, the trucks currently out of
+    service on their latest inspection, and defect counts by
+    component across reported inspections."""
+    day = as_of_date(as_of)
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS inspections, SUM(status = 'reported') AS reported, "
+        "SUM(verdict = 'out_of_service') AS out_of_service, "
+        "SUM(verdict = 'repair_scheduled') AS repair_scheduled "
+        "FROM forklift_inspections"
+    )
+    latest = store.rows(
+        "SELECT truck, code, inspected_on, verdict FROM forklift_inspections "
+        "WHERE status = 'reported' AND (truck, inspected_on, code) IN "
+        "(SELECT truck, MAX(inspected_on), MAX(code) FROM forklift_inspections "
+        "WHERE status = 'reported' GROUP BY truck) ORDER BY truck"
+    )
+    defects = store.rows(
+        "SELECT f.component, COUNT(*) AS defects, "
+        "SUM(f.condition = 'critical') AS critical "
+        "FROM forklift_findings f JOIN forklift_inspections i ON i.id = f.inspection_id "
+        "WHERE i.status = 'reported' AND f.condition != 'ok' "
+        "GROUP BY f.component ORDER BY defects DESC, f.component"
+    )
+    return {
+        "as_of": day.isoformat(),
+        "inspections": int(totals["inspections"]),
+        "reported": int(totals["reported"] or 0),
+        "out_of_service": int(totals["out_of_service"] or 0),
+        "repair_scheduled": int(totals["repair_scheduled"] or 0),
+        "latest_by_truck": latest,
+        "trucks_out_of_service": [row for row in latest if row["verdict"] == "out_of_service"],
+        "defects_by_component": defects,
+    }
