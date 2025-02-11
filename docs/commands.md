@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (842)
+## Commands (848)
 
 | Command | Purpose |
 | --- | --- |
@@ -862,6 +862,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `dust finding --code --inspection --component --condition [--note]` | Record one component finding |
 | `dust report-inspection CODE` | Report an inspection; exit 1 if action required |
 | `dust report [--as-of]` | Dust report with overdue units |
+| `forklift create --code --truck --operator [--shift] [--hour-meter] [--inspected-on] [--notes]` | Open a forklift pre-shift inspection |
+| `forklift list [--truck] [--status]` | List forklift inspections |
+| `forklift show CODE` | Show an inspection with its findings |
+| `forklift finding --code --inspection --component --condition [--note]` | Record one checklist finding |
+| `forklift report-inspection CODE` | Report an inspection; exit 1 unless fit |
+| `forklift report [--as-of]` | Forklift fleet report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
