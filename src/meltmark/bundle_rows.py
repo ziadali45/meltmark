@@ -256,6 +256,8 @@ TABLES = {
     "hot_work_check": "hot_work_checks",
     "dust_inspection": "dust_inspections",
     "dust_finding": "dust_findings",
+    "forklift_inspection": "forklift_inspections",
+    "forklift_finding": "forklift_findings",
 }
 
 
