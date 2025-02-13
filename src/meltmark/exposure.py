@@ -72,3 +72,53 @@ def area_report(
         "by_area": by_area,
         worst_key: worst,
     }
+
+
+def worker_register(store: Store, worker: str) -> dict[str, Any]:
+    """One worker's occupational-hygiene record across every survey
+    area: reported silica, noise and heat-stress results with their
+    worst verdicts, plus the latest respirator fit test. A worker
+    with no record in an area shows an empty section, never a
+    silently assumed pass."""
+    person = worker.strip()
+    if not person:
+        raise ValidationError("worker must not be empty")
+    silica = store.rows(
+        "SELECT code, area, task, sampled_on, twa_ug_m3, limit_ug_m3, verdict "
+        "FROM silica_samples WHERE worker = ? AND status = 'reported' "
+        "ORDER BY sampled_on, code",
+        (person,),
+    )
+    noise = store.rows(
+        "SELECT code, area, task, surveyed_on, dose_bp, twa_db_milli, verdict "
+        "FROM noise_surveys WHERE worker = ? AND status = 'reported' "
+        "ORDER BY surveyed_on, code",
+        (person,),
+    )
+    heat = store.rows(
+        "SELECT code, area, category, surveyed_on, avg_wbgt_milli, "
+        "limit_wbgt_milli, verdict FROM heat_stress_surveys "
+        "WHERE worker = ? AND status = 'reported' ORDER BY surveyed_on, code",
+        (person,),
+    )
+    fit = store.one(
+        "SELECT code, mask_model, kind, tested_on, overall_factor, verdict, "
+        "next_due_on FROM respirator_fit_tests "
+        "WHERE worker = ? AND status = 'reported' "
+        "ORDER BY tested_on DESC, code DESC LIMIT 1",
+        (person,),
+    )
+    over = {
+        "silica": sum(1 for row in silica if row["verdict"] == "over_limit"),
+        "noise": sum(1 for row in noise if row["verdict"] == "over_dose"),
+        "heat_stress": sum(1 for row in heat if row["verdict"] == "over_limit"),
+    }
+    return {
+        "worker": person,
+        "silica_samples": silica,
+        "noise_surveys": noise,
+        "heat_stress_surveys": heat,
+        "latest_fit_test": fit,
+        "over_limit_counts": over,
+        "any_over_limit": any(over.values()),
+    }
