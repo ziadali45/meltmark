@@ -122,3 +122,35 @@ def worker_register(store: Store, worker: str) -> dict[str, Any]:
         "over_limit_counts": over,
         "any_over_limit": any(over.values()),
     }
+
+
+def area_summary(store: Store) -> dict[str, Any]:
+    """Reported exposure results grouped by area across silica,
+    noise and heat stress, so the worst area is visible at once
+    instead of inside three separate reports."""
+    areas: dict[str, dict[str, int]] = {}
+    queries = (
+        ("silica", "silica_samples", "over_limit"),
+        ("noise", "noise_surveys", "over_dose"),
+        ("heat_stress", "heat_stress_surveys", "over_limit"),
+    )
+    for label, table, over_verdict in queries:
+        if table not in _SURVEY_TABLES:
+            raise ValidationError(f"unknown exposure table {table}")
+        rows = store.rows(
+            f"SELECT area, COUNT(*) AS reported, "
+            f"SUM(verdict = ?) AS over_count FROM {table} "
+            "WHERE status = 'reported' GROUP BY area",
+            (over_verdict,),
+        )
+        for row in rows:
+            entry = areas.setdefault(
+                row["area"], {"silica": 0, "noise": 0, "heat_stress": 0, "over": 0}
+            )
+            entry[label] = int(row["reported"])
+            entry["over"] += int(row["over_count"] or 0)
+    ranked = [
+        {"area": area, **counts}
+        for area, counts in sorted(areas.items(), key=lambda item: (-item[1]["over"], item[0]))
+    ]
+    return {"areas": ranked, "worst_area": ranked[0] if ranked else None}
