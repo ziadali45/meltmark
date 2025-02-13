@@ -56,3 +56,21 @@ def test_worker_register_empty_worker_is_explicit(foundry: Store) -> None:
     assert register["any_over_limit"] is False
     with pytest.raises(ValidationError, match="must not be empty"):
         exposure.worker_register(foundry, "  ")
+
+
+def test_area_summary_ranks_worst_area_first(foundry: Store) -> None:
+    silica.create_sample(
+        foundry,
+        ACTOR,
+        "SIL-1",
+        "shakeout bay",
+        "shakeout",
+        "op-7",
+        sampled_on="2027-01-01",
+    )
+    silica.record_reading(foundry, ACTOR, "SR-1", "SIL-1", 480, 80)
+    silica.report_sample(foundry, ACTOR, "SIL-1")
+    summary = exposure.area_summary(foundry)
+    assert summary["worst_area"]["area"] == "shakeout bay"
+    assert summary["worst_area"]["silica"] == 1
+    assert summary["worst_area"]["over"] == 1
