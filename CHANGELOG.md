@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 0.10.0
+
+- Occupational hygiene: respirable silica sampling with 8-hour TWA
+  verdicts, noise dosimetry with criterion/exchange-rate dose,
+  heat-stress WBGT surveys against metabolic-category limits, and
+  respirator fit testing with harmonic-mean overall factor and
+  annual retest tracking. Exposure surveys share one coverage rule
+  and by-area report.
+- Safety systems: lockout/tagout procedures gated on complete
+  energy-source isolation, hot-work permits gated on required
+  checks with a thirty-minute fire watch, dust-collector
+  inspections judged by differential-pressure band and component
+  findings, and forklift pre-shift checklists that take a truck
+  out of service on any critical finding.
+- Bundle version 9 carries every new section; older bundles still
+  import. 848 CLI commands.
+
 ## 0.9.0
 
 - Observability: Prometheus metrics command emitting recorded foundry
