@@ -41,14 +41,14 @@ class Store:
         self.path = path
         self._depth = 0
         try:
-            existed = path.exists()
             if path.parent != Path(""):
                 path.parent.mkdir(parents=True, exist_ok=True)
             self.conn = sqlite3.connect(path)
             self.conn.row_factory = sqlite3.Row
             self.conn.execute("PRAGMA foreign_keys = ON")
-            if not existed:
-                os.chmod(path, 0o600)
+            # The database holds the whole foundry record; keep it
+            # owner-only whether this open created it or found it.
+            os.chmod(path, 0o600)
             self._migrate()
         except sqlite3.Error as exc:
             raise StoreError(f"cannot open database {path}: {exc}") from exc
@@ -71,16 +71,19 @@ class Store:
         for version, sql in MIGRATIONS:
             if version in applied:
                 continue
-            # One transaction per migration: schema and its record land together.
-            self.conn.execute("BEGIN IMMEDIATE")
+            # One transaction per migration: schema and its record land
+            # together. executescript implicitly commits any open
+            # transaction first, so the BEGIN rides inside the script
+            # itself and the record insert joins that transaction.
             try:
-                self.conn.executescript(sql)
+                self.conn.executescript("BEGIN IMMEDIATE;\n" + sql)
                 self.conn.execute(
                     "INSERT INTO schema_migrations VALUES (?, ?)", (version, utc_now())
                 )
                 self.conn.execute("COMMIT")
             except sqlite3.Error as exc:
-                self.conn.execute("ROLLBACK")
+                if self.conn.in_transaction:
+                    self.conn.execute("ROLLBACK")
                 raise StoreError(f"migration {version} failed: {exc}") from exc
 
     @contextmanager
