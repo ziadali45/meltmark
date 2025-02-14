@@ -30,6 +30,32 @@ def test_db_created_0600_and_migrated(tmp_path: Path) -> None:
     store.close()
 
 
+def test_existing_db_tightened_to_0600(tmp_path: Path) -> None:
+    path = tmp_path / "loose.db"
+    Store(path).close()
+    os.chmod(path, 0o644)
+    Store(path).close()
+    assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+
+
+def test_failed_migration_rolls_back_whole_script(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from meltmark import store as store_module
+    from meltmark.errors import StoreError
+
+    path = tmp_path / "bad.db"
+    bad = [(1, "CREATE TABLE partial (x INTEGER); INSERT INTO missing VALUES (1);")]
+    monkeypatch.setattr(store_module, "MIGRATIONS", bad)
+    with pytest.raises(StoreError, match="migration 1 failed"):
+        Store(path)
+    monkeypatch.undo()
+    reopened = Store(path)
+    tables = {r["name"] for r in reopened.rows("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert "partial" not in tables
+    reopened.close()
+
+
 def test_transaction_rolls_back_on_failure(store: Store) -> None:
     with pytest.raises(RuntimeError), store.transaction():
         store.audit("sam", "create", "alloy", "X1")
