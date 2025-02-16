@@ -34,7 +34,7 @@ def seed(store: Store) -> None:
 def test_export_bundle_uses_codes(store: Store) -> None:
     seed(store)
     bundle = exporting.export_bundle(store)
-    assert bundle["version"] == 7
+    assert bundle["version"] == exporting.BUNDLE_VERSION == 9
     assert bundle["alloys"][0]["chemistry"] == [
         {"element": "C", "min_bp": 320, "max_bp": 360, "target_bp": 340}
     ]
@@ -380,7 +380,7 @@ def test_bundle_v2_production_round_trip(store: Store, tmp_path: Path) -> None:
 
 def test_bundle_v6_imports_without_launch_sections(store: Store, tmp_path: Path) -> None:
     bundle = exporting.export_bundle(store)
-    assert bundle["version"] == 7
+    assert bundle["version"] == exporting.BUNDLE_VERSION == 9
     launch_sections = (
         "apqp_programmes",
         "quality_cost_entries",
