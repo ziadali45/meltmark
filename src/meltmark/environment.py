@@ -132,9 +132,7 @@ def get_utility(store: Store, code: str) -> dict[str, Any]:
     )
 
 
-def list_utilities(
-    store: Store, utility: str | None = None, since: str | None = None
-) -> Rows:
+def list_utilities(store: Store, utility: str | None = None, since: str | None = None) -> Rows:
     return store.filtered(
         "SELECT * FROM utility_readings",
         [

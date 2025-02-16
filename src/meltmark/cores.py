@@ -73,9 +73,7 @@ def get_cores(store: Store, code: str) -> dict[str, Any]:
     return _with_binder_share(store.by_code(_SELECT + "WHERE c.code = ?", code, "core batch"))
 
 
-def list_cores(
-    store: Store, mold_code: str | None = None, status: str | None = None
-) -> Rows:
+def list_cores(store: Store, mold_code: str | None = None, status: str | None = None) -> Rows:
     s = specs.check_member(status, specs.CORE_STATUSES, "status") if status else None
     mold = clean_code(mold_code, "mold code") if mold_code else None
     rows = store.rows(

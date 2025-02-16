@@ -53,3 +53,22 @@ def test_drill_fails_on_unaccounted(store: Store) -> None:
     done = recall.complete_drill(store, ACTOR, "DRILL-2", findings="nowhere recorded")
     assert done["status"] == "failed" and done["quantity_unaccounted"] == 4
     assert recall.list_drills(store, status="failed")[0]["code"] == "DRILL-2"
+
+
+def test_list_drills_derives_elapsed_without_refetch(store: Store) -> None:
+    seed_accepted_lot(store)
+    recall.start_drill(
+        store, ACTOR, "DRILL-1", "lot", "LOT-1", started_at="2026-12-25T09:00:00+00:00"
+    )
+    recall.start_drill(
+        store, ACTOR, "DRILL-2", "heat", "H-1", started_at="2026-12-25T11:00:00+00:00"
+    )
+    recall.complete_drill(
+        store, ACTOR, "DRILL-1", findings="traced",
+        completed_at="2026-12-25T09:45:00+00:00",
+    )  # fmt: skip
+    drills = {drill["code"]: drill for drill in recall.list_drills(store)}
+    assert drills["DRILL-1"]["elapsed_minutes"] == 45
+    assert drills["DRILL-1"]["scope_ref"] == "LOT-1"
+    assert drills["DRILL-2"]["elapsed_minutes"] is None
+    assert [d["code"] for d in recall.list_drills(store, status="open")] == ["DRILL-2"]

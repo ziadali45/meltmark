@@ -8,7 +8,7 @@ from meltmark.store import Store
 
 def test_bundle_carries_quality_sections(foundry: Store) -> None:
     bundle = export_bundle(foundry)
-    assert bundle["version"] == BUNDLE_VERSION == 8
+    assert bundle["version"] == BUNDLE_VERSION == 9
     for section in (
         "part_revisions",
         "finished_stock",

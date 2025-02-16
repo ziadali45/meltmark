@@ -142,9 +142,7 @@ def get_permit(store: Store, code: str) -> dict[str, Any]:
     return store.by_code("SELECT * FROM permits WHERE code = ?", code, "permit")
 
 
-def list_incidents(
-    store: Store, status: str | None = None, kind: str | None = None
-) -> Rows:
+def list_incidents(store: Store, status: str | None = None, kind: str | None = None) -> Rows:
     return store.filtered(
         "SELECT * FROM incidents",
         [
@@ -171,9 +169,7 @@ def permit_state(permit: dict[str, Any], as_of: str | None = None) -> str:
     return "active"
 
 
-def list_permits(
-    store: Store, as_of: str | None = None, kind: str | None = None
-) -> Rows:
+def list_permits(store: Store, as_of: str | None = None, kind: str | None = None) -> Rows:
     rows = store.filtered(
         "SELECT * FROM permits",
         [specs.member_filter("kind = ?", kind, specs.PERMIT_KINDS, "permit kind")],
@@ -323,9 +319,7 @@ def complete_inspection(
     return get_inspection(store, code)
 
 
-def list_inspections(
-    store: Store, as_of: str | None = None, overdue_only: bool = False
-) -> Rows:
+def list_inspections(store: Store, as_of: str | None = None, overdue_only: bool = False) -> Rows:
     day = units.as_of_date(as_of)
     rows = store.rows("SELECT * FROM equipment_inspections ORDER BY due_on, code")
     for row in rows:

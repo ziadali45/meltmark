@@ -63,9 +63,7 @@ def get_budget(store: Store, code: str) -> dict[str, Any]:
     )
 
 
-def list_budgets(
-    store: Store, period: str | None = None, asset_code: str | None = None
-) -> Rows:
+def list_budgets(store: Store, period: str | None = None, asset_code: str | None = None) -> Rows:
     return store.filtered(
         "SELECT * FROM energy_budgets",
         [

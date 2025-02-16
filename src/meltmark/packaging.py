@@ -9,7 +9,7 @@ mismatch and blocks sealing until resolved."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError, NotFoundError, ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, require_non_negative, require_positive
 from meltmark.units import date_or_today as _today
@@ -108,12 +108,7 @@ def pack_unit(
             raise ConflictError(
                 f"gross {gross_g}g exceeds pack spec maximum {spec['max_gross_g']}g"
             )
-        lot_id = None
-        if lot_code:
-            lot = store.one("SELECT id FROM lots WHERE code = ?", (lot_code.strip(),))
-            if lot is None:
-                raise NotFoundError(f"lot not found: {lot_code}")
-            lot_id = int(lot["id"])
+        lot_id = store.resolve_code("lots", lot_code, "lot") if lot_code else None
         entry.detail = f"{spec['code']} x{quantity} serial {serial}"
         store.insert_unique(
             "INSERT INTO packed_units (code, spec_id, lot_id, quantity, gross_g, "
@@ -125,34 +120,33 @@ def pack_unit(
     return get_packed_unit(store, code)
 
 
+_UNIT_SELECT = (
+    "SELECT u.*, s.code AS spec_code, s.part_number, s.kind, l.code AS lot_code "
+    "FROM packed_units u JOIN pack_specs s ON s.id = u.spec_id "
+    "LEFT JOIN lots l ON l.id = u.lot_id"
+)
+
+
+def _decorate_units(store: Store, rows: Rows) -> Rows:
+    store.attach_children(rows, "label_checks", "packed_unit_id", "label_checks", "checked_on, id")
+    return rows
+
+
 def get_packed_unit(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT u.*, s.code AS spec_code, s.part_number, s.kind, l.code AS lot_code "
-        "FROM packed_units u JOIN pack_specs s ON s.id = u.spec_id "
-        "LEFT JOIN lots l ON l.id = u.lot_id WHERE u.code = ?",
-        code,
-        "packed unit",
-        "packed unit code",
-    )
-    row["label_checks"] = store.rows(
-        "SELECT * FROM label_checks WHERE packed_unit_id = ? ORDER BY checked_on, id",
-        (row["id"],),
-    )
-    return row
+    row = store.by_code(_UNIT_SELECT + " WHERE u.code = ?", code, "packed unit", "packed unit code")
+    return _decorate_units(store, [row])[0]
 
 
-def list_packed_units(
-    store: Store, status: str | None = None, lot_code: str | None = None
-) -> Rows:
+def list_packed_units(store: Store, status: str | None = None, lot_code: str | None = None) -> Rows:
     rows = store.filtered(
-        "SELECT u.code FROM packed_units u LEFT JOIN lots l ON l.id = u.lot_id",
+        _UNIT_SELECT,
         [
             specs.member_filter("u.status = ?", status, specs.PACK_STATUSES, "status"),
             ("l.code = ?", lot_code.strip() if lot_code else None),
         ],
         "u.packed_on, u.code",
     )
-    return [get_packed_unit(store, row["code"]) for row in rows]
+    return _decorate_units(store, rows)
 
 
 def _label_verdict(unit: dict[str, Any], scanned: str, result: str | None) -> str:

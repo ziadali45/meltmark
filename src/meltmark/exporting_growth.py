@@ -1,0 +1,344 @@
+"""JSON export sections for the growth modules. Bundles use business
+codes, never row ids, so a bundle can move between databases."""
+
+from typing import Any
+
+from meltmark.store import Store
+
+
+def ndt_sections(store: Store) -> dict[str, Any]:
+    return {
+        "ndt_examinations": store.rows(
+            "SELECT e.code, l.code AS lot_code, e.part_number, e.method, e.standard, "
+            "e.inspector, e.examined_on, e.quantity, e.status, e.result, "
+            "e.completed_on, e.notes, e.actor, e.created_at "
+            "FROM ndt_examinations e LEFT JOIN lots l ON l.id = e.lot_id ORDER BY e.code"
+        ),
+        "ndt_indications": store.rows(
+            "SELECT i.code, e.code AS examination_code, i.kind, i.size_milli_mm, "
+            "i.location, i.disposition, i.actor, i.created_at "
+            "FROM ndt_indications i JOIN ndt_examinations e ON e.id = i.examination_id "
+            "ORDER BY i.code"
+        ),
+    }
+
+
+def mechanical_sections(store: Store) -> dict[str, Any]:
+    return {
+        "mech_test_batches": store.rows(
+            "SELECT b.code, h.code AS heat_code, b.part_number, b.alloy_code, "
+            "b.standard, b.lab, b.tested_on, b.status, b.result, b.completed_on, "
+            "b.notes, b.actor, b.created_at FROM mech_test_batches b "
+            "LEFT JOIN heats h ON h.id = b.heat_id ORDER BY b.code"
+        ),
+        "mech_specimens": store.rows(
+            "SELECT s.code, b.code AS batch_code, s.kind, s.source, s.tensile_mpa, "
+            "s.yield_mpa, s.elongation_bp, s.hardness_hb, s.impact_j, "
+            "s.min_tensile_mpa, s.min_yield_mpa, s.min_elongation_bp, s.verdict, "
+            "s.actor, s.created_at FROM mech_specimens s "
+            "JOIN mech_test_batches b ON b.id = s.batch_id ORDER BY s.code"
+        ),
+    }
+
+
+def microstructure_sections(store: Store) -> dict[str, Any]:
+    return {
+        "micro_samples": store.rows(
+            "SELECT s.code, h.code AS heat_code, s.part_number, s.alloy_code, "
+            "s.location, s.etchant, s.prepared_on, s.target_nodularity_bp, "
+            "s.ferrite_min_bp, s.ferrite_max_bp, s.status, s.verdict, s.rated_on, "
+            "s.notes, s.actor, s.created_at FROM micro_samples s "
+            "LEFT JOIN heats h ON h.id = s.heat_id ORDER BY s.code"
+        ),
+        "micro_fields": store.rows(
+            "SELECT f.code, s.code AS sample_code, f.magnification, f.graphite_form, "
+            "f.graphite_size, f.nodularity_bp, f.ferrite_bp, f.pearlite_bp, "
+            "f.actor, f.created_at FROM micro_fields f "
+            "JOIN micro_samples s ON s.id = f.sample_id ORDER BY f.code"
+        ),
+    }
+
+
+def gating_sections(store: Store) -> dict[str, Any]:
+    return {
+        "gating_designs": store.rows(
+            "SELECT code, part_number, revision, system, sprue_area_mm2, "
+            "runner_area_mm2, ingate_area_mm2, casting_g, gating_g, pour_time_s, "
+            "status, approved_by, approved_on, notes, actor, created_at "
+            "FROM gating_designs ORDER BY code"
+        ),
+        "gating_trials": store.rows(
+            "SELECT t.code, d.code AS design_code, h.code AS heat_code, t.poured_on, "
+            "t.molds_poured, t.molds_good, t.misruns, t.verdict, t.actor, t.created_at "
+            "FROM gating_trials t JOIN gating_designs d ON d.id = t.design_id "
+            "LEFT JOIN heats h ON h.id = t.heat_id ORDER BY t.code"
+        ),
+    }
+
+
+def thermal_sections(store: Store) -> dict[str, Any]:
+    return {
+        "curve_samples": store.rows(
+            "SELECT s.code, h.code AS heat_code, s.alloy_code, s.cup_kind, "
+            "s.sampled_on, s.liquidus_min_c, s.liquidus_max_c, s.status, s.verdict, "
+            "s.liquidus_c, s.notes, s.actor, s.created_at FROM curve_samples s "
+            "LEFT JOIN heats h ON h.id = s.heat_id ORDER BY s.code"
+        ),
+        "curve_points": store.rows(
+            "SELECT p.code, s.code AS sample_code, p.elapsed_s, p.temp_c, "
+            "p.actor, p.created_at FROM curve_points p "
+            "JOIN curve_samples s ON s.id = p.sample_id ORDER BY p.code"
+        ),
+    }
+
+
+def declaration_sections(store: Store) -> dict[str, Any]:
+    return {
+        "material_declarations": store.rows(
+            "SELECT code, part_number, customer_code, part_weight_g, status, "
+            "submitted_on, decided_on, decision_reason, notes, actor, created_at "
+            "FROM material_declarations ORDER BY code"
+        ),
+        "declared_substances": store.rows(
+            "SELECT s.code, d.code AS declaration_code, s.name, s.cas_number, "
+            "s.category, s.mass_g, s.actor, s.created_at FROM declared_substances s "
+            "JOIN material_declarations d ON d.id = s.declaration_id ORDER BY s.code"
+        ),
+    }
+
+
+def lifting_sections(store: Store) -> dict[str, Any]:
+    return {
+        "lifting_equipment": store.rows(
+            "SELECT code, kind, description, rated_kg, interval_days, status, "
+            "next_due_on, notes, actor, created_at FROM lifting_equipment ORDER BY code"
+        ),
+        "lifting_inspections": store.rows(
+            "SELECT i.code, e.code AS equipment_code, i.inspected_on, i.inspector, "
+            "i.result, i.defects, i.actor, i.created_at FROM lifting_inspections i "
+            "JOIN lifting_equipment e ON e.id = i.equipment_id ORDER BY i.code"
+        ),
+    }
+
+
+def vibration_sections(store: Store) -> dict[str, Any]:
+    return {
+        "vibration_surveys": store.rows(
+            "SELECT code, machine_code, surveyed_on, zone_b_milli, zone_c_milli, "
+            "zone_d_milli, status, worst_zone, notes, actor, created_at "
+            "FROM vibration_surveys ORDER BY code"
+        ),
+        "vibration_readings": store.rows(
+            "SELECT r.code, s.code AS survey_code, r.point, r.axis, "
+            "r.velocity_milli, r.zone, r.actor, r.created_at "
+            "FROM vibration_readings r JOIN vibration_surveys s ON s.id = r.survey_id "
+            "ORDER BY r.code"
+        ),
+    }
+
+
+def oil_sections(store: Store) -> dict[str, Any]:
+    return {
+        "oil_samples": store.rows(
+            "SELECT code, machine_code, sampled_on, viscosity_milli, "
+            "viscosity_min_milli, viscosity_max_milli, water_ppm, max_water_ppm, "
+            "metal_limit_ppm, status, verdict, notes, actor, created_at "
+            "FROM oil_samples ORDER BY code"
+        ),
+        "oil_metals": store.rows(
+            "SELECT m.code, s.code AS sample_code, m.metal, m.ppm, m.actor, "
+            "m.created_at FROM oil_metals m JOIN oil_samples s ON s.id = m.sample_id "
+            "ORDER BY m.code"
+        ),
+    }
+
+
+def kaizen_sections(store: Store) -> dict[str, Any]:
+    return {
+        "kaizen_suggestions": store.rows(
+            "SELECT code, title, area, category, proposer, submitted_on, "
+            "annual_saving_cents, status, decided_on, decision_reason, "
+            "implemented_on, notes, actor, created_at "
+            "FROM kaizen_suggestions ORDER BY code"
+        ),
+        "kaizen_actions": store.rows(
+            "SELECT a.code, s.code AS suggestion_code, a.description, a.owner, "
+            "a.due_on, a.done_on, a.actor, a.created_at FROM kaizen_actions a "
+            "JOIN kaizen_suggestions s ON s.id = a.suggestion_id ORDER BY a.code"
+        ),
+    }
+
+
+def five_s_sections(store: Store) -> dict[str, Any]:
+    return {
+        "five_s_audits": store.rows(
+            "SELECT code, area, audited_on, auditor, target_bp, status, "
+            "total_score, notes, actor, created_at FROM five_s_audits ORDER BY code"
+        ),
+        "five_s_scores": store.rows(
+            "SELECT s.code, a.code AS audit_code, s.pillar, s.score, s.findings, "
+            "s.actor, s.created_at FROM five_s_scores s "
+            "JOIN five_s_audits a ON a.id = s.audit_id ORDER BY s.code"
+        ),
+    }
+
+
+def silica_sections(store: Store) -> dict[str, Any]:
+    return {
+        "silica_samples": store.rows(
+            "SELECT code, area, task, worker, sampled_on, shift_minutes, "
+            "limit_ug_m3, status, twa_ug_m3, verdict, notes, actor, created_at "
+            "FROM silica_samples ORDER BY code"
+        ),
+        "silica_readings": store.rows(
+            "SELECT r.code, s.code AS sample_code, r.period_minutes, "
+            "r.concentration_ug_m3, r.location, r.actor, r.created_at "
+            "FROM silica_readings r JOIN silica_samples s ON s.id = r.sample_id "
+            "ORDER BY r.code"
+        ),
+    }
+
+
+def noise_sections(store: Store) -> dict[str, Any]:
+    return {
+        "noise_surveys": store.rows(
+            "SELECT code, area, task, worker, surveyed_on, shift_minutes, "
+            "criterion_db, exchange_db, status, dose_bp, twa_db_milli, verdict, "
+            "notes, actor, created_at FROM noise_surveys ORDER BY code"
+        ),
+        "noise_readings": store.rows(
+            "SELECT r.code, s.code AS survey_code, r.period_minutes, r.level_db, "
+            "r.location, r.actor, r.created_at FROM noise_readings r "
+            "JOIN noise_surveys s ON s.id = r.survey_id ORDER BY r.code"
+        ),
+    }
+
+
+def heat_stress_sections(store: Store) -> dict[str, Any]:
+    return {
+        "heat_stress_surveys": store.rows(
+            "SELECT code, area, category, worker, surveyed_on, shift_minutes, "
+            "acclimatised, limit_wbgt_milli, status, avg_wbgt_milli, verdict, "
+            "notes, actor, created_at FROM heat_stress_surveys ORDER BY code"
+        ),
+        "heat_stress_readings": store.rows(
+            "SELECT r.code, s.code AS survey_code, r.period_minutes, r.wbgt_milli, "
+            "r.location, r.actor, r.created_at FROM heat_stress_readings r "
+            "JOIN heat_stress_surveys s ON s.id = r.survey_id ORDER BY r.code"
+        ),
+    }
+
+
+def respirator_sections(store: Store) -> dict[str, Any]:
+    return {
+        "respirator_fit_tests": store.rows(
+            "SELECT code, worker, area, mask_model, mask_size, kind, method, "
+            "tested_on, required_factor, status, overall_factor, verdict, "
+            "next_due_on, notes, actor, created_at FROM respirator_fit_tests "
+            "ORDER BY code"
+        ),
+        "respirator_fit_exercises": store.rows(
+            "SELECT e.code, t.code AS test_code, e.exercise, e.fit_factor, "
+            "e.result, e.actor, e.created_at FROM respirator_fit_exercises e "
+            "JOIN respirator_fit_tests t ON t.id = e.test_id ORDER BY e.code"
+        ),
+    }
+
+
+def loto_sections(store: Store) -> dict[str, Any]:
+    return {
+        "loto_procedures": store.rows(
+            "SELECT code, equipment, area, revision, status, reviewed_on, "
+            "next_review_due_on, notes, actor, created_at FROM loto_procedures "
+            "ORDER BY code"
+        ),
+        "loto_energy_sources": store.rows(
+            "SELECT e.code, p.code AS procedure_code, e.energy_kind, "
+            "e.isolation_point, e.lock_device, e.verification, e.actor, "
+            "e.created_at FROM loto_energy_sources e "
+            "JOIN loto_procedures p ON p.id = e.procedure_id ORDER BY e.code"
+        ),
+        "loto_audits": store.rows(
+            "SELECT a.code, p.code AS procedure_code, a.auditor, a.audited_on, "
+            "a.result, a.findings, a.actor, a.created_at FROM loto_audits a "
+            "JOIN loto_procedures p ON p.id = a.procedure_id ORDER BY a.code"
+        ),
+    }
+
+
+def hot_work_sections(store: Store) -> dict[str, Any]:
+    return {
+        "hot_work_permits": store.rows(
+            "SELECT code, area, location, work_kind, valid_on, valid_minutes, "
+            "status, fire_watch, started_at, work_ended_at, watch_ended_at, "
+            "notes, actor, created_at FROM hot_work_permits ORDER BY code"
+        ),
+        "hot_work_checks": store.rows(
+            "SELECT c.code, p.code AS permit_code, c.check_kind, c.result, "
+            "c.checked_by, c.actor, c.created_at FROM hot_work_checks c "
+            "JOIN hot_work_permits p ON p.id = c.permit_id ORDER BY c.code"
+        ),
+    }
+
+
+def dust_sections(store: Store) -> dict[str, Any]:
+    return {
+        "dust_inspections": store.rows(
+            "SELECT code, unit, area, inspected_on, differential_pressure_pa, "
+            "inlet_temp_c, status, verdict, notes, actor, created_at "
+            "FROM dust_inspections ORDER BY code"
+        ),
+        "dust_findings": store.rows(
+            "SELECT f.code, i.code AS inspection_code, f.component, "
+            "f.condition, f.note, f.actor, f.created_at FROM dust_findings f "
+            "JOIN dust_inspections i ON i.id = f.inspection_id ORDER BY f.code"
+        ),
+    }
+
+
+def forklift_sections(store: Store) -> dict[str, Any]:
+    return {
+        "forklift_inspections": store.rows(
+            "SELECT code, truck, operator, inspected_on, shift, hour_meter, "
+            "status, verdict, notes, actor, created_at "
+            "FROM forklift_inspections ORDER BY code"
+        ),
+        "forklift_findings": store.rows(
+            "SELECT f.code, i.code AS inspection_code, f.component, "
+            "f.condition, f.note, f.actor, f.created_at FROM forklift_findings f "
+            "JOIN forklift_inspections i ON i.id = f.inspection_id ORDER BY f.code"
+        ),
+    }
+
+
+_GROWTH_EXPORTS = (
+    ndt_sections,
+    mechanical_sections,
+    microstructure_sections,
+    gating_sections,
+    thermal_sections,
+    declaration_sections,
+    lifting_sections,
+    vibration_sections,
+    oil_sections,
+    kaizen_sections,
+    five_s_sections,
+    silica_sections,
+    noise_sections,
+    heat_stress_sections,
+    respirator_sections,
+    loto_sections,
+    hot_work_sections,
+    dust_sections,
+    forklift_sections,
+)
+
+
+def growth_sections(store: Store) -> dict[str, Any]:
+    """Every growth-module export section, merged in module order.
+    New growth areas register here once instead of widening the
+    bundle assembler's import and spread lists."""
+    merged: dict[str, Any] = {}
+    for export in _GROWTH_EXPORTS:
+        merged.update(export(store))
+    return merged

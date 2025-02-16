@@ -15,6 +15,7 @@ from meltmark.migrations_core import (
     ID_CODE as _ID_CODE,
 )
 from meltmark.migrations_depth import DEPTH_MIGRATIONS
+from meltmark.migrations_growth import GROWTH_MIGRATIONS
 from meltmark.migrations_launch import LAUNCH_MIGRATIONS
 from meltmark.migrations_ops import OPS_MIGRATIONS
 from meltmark.migrations_shop import SHOP_MIGRATIONS
@@ -430,4 +431,5 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     *LAUNCH_MIGRATIONS,
     *DEPTH_MIGRATIONS,
+    *GROWTH_MIGRATIONS,
 )

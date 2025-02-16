@@ -56,3 +56,17 @@ def test_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
         assert qual["surveys"][0]["result"] == "pass"
     finally:
         fresh.close()
+
+
+def test_list_qualifications_batches_surveys(foundry: Store) -> None:
+    _qualify(foundry)
+    heat_treatment.qualify(
+        foundry, ACTOR, "HTQ-2", "HT-2", "anneal", 650, 10, "2027-01-01", "2027-12-31"
+    )
+    heat_treatment.record_survey(foundry, ACTOR, "SUR-1", "HTQ-1", "tus", 890, 910, "2027-02-01")
+    heat_treatment.record_survey(foundry, ACTOR, "SUR-2", "HTQ-1", "sat", 892, 908, "2027-03-01")
+    quals = {q["code"]: q for q in heat_treatment.list_qualifications(foundry)}
+    assert [s["code"] for s in quals["HTQ-1"]["surveys"]] == ["SUR-2", "SUR-1"]
+    assert quals["HTQ-2"]["surveys"] == []
+    only_ht1 = heat_treatment.list_qualifications(foundry, asset_code="HT-1")
+    assert [q["code"] for q in only_ht1] == ["HTQ-1"]

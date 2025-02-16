@@ -25,9 +25,7 @@ def get_change(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_changes(
-    store: Store, status: str | None = None, part_number: str | None = None
-) -> Rows:
+def list_changes(store: Store, status: str | None = None, part_number: str | None = None) -> Rows:
     rows = store.filtered(
         "SELECT * FROM engineering_changes",
         [

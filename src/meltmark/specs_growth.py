@@ -1,0 +1,198 @@
+"""Growth vocabularies: non-destructive testing, mechanical testing,
+microstructure, gating design and the operations added alongside
+them. Split from specs.py; specs re-exports every name so callers
+keep one import home."""
+
+# Non-destructive testing. An examination covers a quantity of one
+# part (optionally one lot) by one method against a named standard;
+# indications are recorded while it is open and completion derives
+# the result from their dispositions, never from a typed verdict.
+NDT_METHODS = (
+    "radiography",
+    "ultrasonic",
+    "magnetic_particle",
+    "dye_penetrant",
+    "visual",
+    "eddy_current",
+)
+NDT_STATUSES = ("open", "completed", "cancelled")
+NDT_RESULTS = ("accept", "reject", "accept_with_repair")
+INDICATION_KINDS = ("crack", "porosity", "shrinkage", "inclusion", "cold_shut", "other")
+INDICATION_DISPOSITIONS = ("accept", "reject", "repair", "monitor")
+
+# Mechanical testing. A batch groups specimens from one heat or part;
+# each specimen verdict is derived from measured values against the
+# minima recorded with it, and the batch result from its specimens.
+MECH_TEST_KINDS = ("tensile", "impact", "hardness", "bend", "fatigue")
+SPECIMEN_SOURCES = ("separately_cast", "cast_on", "cut_from_casting")
+MECH_BATCH_STATUSES = ("open", "completed", "cancelled")
+MECH_RESULTS = ("pass", "fail")
+SPECIMEN_VERDICTS = ("pass", "fail")
+
+# Microstructure examination. A sample is rated for graphite form,
+# size and nodularity plus matrix fractions; the verdict compares
+# nodularity and ferrite share against targets recorded on the sample.
+GRAPHITE_FORMS = ("flake", "nodular", "vermicular", "compacted", "mixed")
+MICRO_SAMPLE_STATUSES = ("open", "rated", "cancelled")
+MICRO_VERDICTS = ("pass", "fail")
+ETCHANTS = ("nital", "picral", "klemm", "unetched", "other")
+
+# Gating system design. A design states sprue, runner and ingate
+# areas plus casting and gating mass; yield and area ratios are
+# derived. Approval needs a passed trial pour on record.
+GATING_SYSTEMS = ("pressurised", "unpressurised", "stepped", "other")
+GATING_DESIGN_STATUSES = ("draft", "approved", "retired")
+GATING_TRIAL_VERDICTS = ("pass", "fail")
+
+# Thermal analysis cooling curves. A sample cup records temperature
+# points over time; analysis derives the liquidus arrest, cooling
+# rate and a verdict against the liquidus window on the sample.
+CURVE_SAMPLE_STATUSES = ("recording", "analysed", "cancelled")
+CURVE_VERDICTS = ("in_window", "below_window", "above_window")
+CUP_KINDS = ("plain", "tellurium", "other")
+
+# Material declarations. A declaration for a part lists substances
+# with masses against the part weight; prohibited share derives from
+# substance masses and submission refuses any prohibited substance.
+DECLARATION_STATUSES = ("draft", "submitted", "accepted", "rejected")
+SUBSTANCE_CATEGORIES = ("declarable", "prohibited", "other")
+
+# Lifting equipment. Slings, shackles and hooks carry a rated load
+# and an inspection interval; a failed inspection quarantines the
+# item, a passed one sets the next due date from the interval.
+LIFTING_KINDS = ("sling", "shackle", "chain_block", "crane_hook", "spreader", "other")
+LIFTING_STATUSES = ("in_service", "quarantined", "retired")
+LIFTING_RESULTS = ("pass", "fail")
+
+# Vibration surveys. Readings state velocity in milli-mm/s at a
+# measurement point; the zone derives from thresholds recorded on
+# the survey, and the survey zone is its worst reading zone.
+VIBRATION_ZONES = ("A", "B", "C", "D")
+SURVEY_STATUSES = ("open", "closed")
+MEASUREMENT_AXES = ("horizontal", "vertical", "axial")
+
+# Lubricant oil analysis. A sample states viscosity and water
+# against limits recorded on the sample, plus wear-metal readings;
+# the verdict derives from every limit at report time.
+OIL_SAMPLE_STATUSES = ("open", "reported")
+OIL_VERDICTS = ("normal", "caution", "critical")
+WEAR_METALS = ("iron", "copper", "lead", "tin", "aluminium", "chromium", "silicon", "sodium")
+
+# Kaizen suggestions. A suggestion is evaluated, then implemented
+# through recorded actions; annual saving is stated in cents and
+# only counts once implementation completes.
+KAIZEN_STATUSES = ("submitted", "approved", "implementing", "implemented", "rejected")
+KAIZEN_CATEGORIES = ("safety", "quality", "cost", "delivery", "morale", "environment")
+
+# 5S workplace audits. Each pillar scores 0..5 once per audit; the
+# total, percentage and weakest pillar derive from pillar scores.
+FIVE_S_PILLARS = ("sort", "set_in_order", "shine", "standardize", "sustain")
+FIVE_S_STATUSES = ("open", "closed")
+
+# Respirable silica exposure sampling. Readings state concentration
+# in micrograms per cubic metre over sampled minutes; the 8-hour
+# time-weighted average and verdict derive from the readings
+# against the limit recorded on the sample.
+SILICA_TASKS = (
+    "shakeout",
+    "cleaning",
+    "molding",
+    "core_making",
+    "finishing",
+    "maintenance",
+    "other",
+)
+SILICA_STATUSES = ("open", "reported")
+SILICA_VERDICTS = ("within", "action_level", "over_limit")
+
+# Noise dosimetry. Readings state sound level in whole decibels
+# over sampled minutes; dose and the 8-hour TWA derive from the
+# criterion level and exchange rate recorded on the survey.
+NOISE_TASKS = ("furnace", "shakeout", "grinding", "fettling", "molding", "maintenance", "other")
+NOISE_STATUSES = ("open", "reported")
+NOISE_VERDICTS = ("within", "action_level", "over_dose")
+
+# Heat-stress WBGT surveys. Readings state wet-bulb globe
+# temperature in milli-degrees over sampled minutes; the weighted
+# average derives against the limit for the metabolic category
+# and acclimatisation recorded on the survey.
+METABOLIC_CATEGORIES = ("light", "moderate", "heavy", "very_heavy")
+HEAT_STRESS_STATUSES = ("open", "reported")
+HEAT_STRESS_VERDICTS = ("within", "near_limit", "over_limit")
+
+# Respirator fit testing. Each exercise records a fit factor for
+# quantitative tests or a pass/fail for qualitative ones; the
+# overall factor is the harmonic mean across exercises and the
+# verdict compares it with the factor the facepiece requires.
+RESPIRATOR_KINDS = ("half_mask", "full_face", "powered")
+FIT_METHODS = ("quantitative", "qualitative")
+FIT_EXERCISES = (
+    "normal_breathing",
+    "deep_breathing",
+    "head_side_to_side",
+    "head_up_and_down",
+    "talking",
+    "grimace",
+    "bending_over",
+    "normal_breathing_repeat",
+)
+FIT_STATUSES = ("open", "reported")
+FIT_VERDICTS = ("pass", "fail")
+
+# Lockout/tagout: one procedure per equipment item, listing every
+# energy source with its isolation point and verification step. A
+# procedure activates only when each source is fully described,
+# and a passed periodic audit sets the next annual review.
+LOTO_ENERGY_KINDS = (
+    "electrical",
+    "hydraulic",
+    "pneumatic",
+    "gravity",
+    "thermal",
+    "chemical",
+    "stored",
+)
+LOTO_STATUSES = ("draft", "active", "retired")
+LOTO_AUDIT_RESULTS = ("pass", "fail")
+
+# Hot-work permits: welding, cutting and grinding outside the
+# designated hot-work area run under a time-boxed permit. Every
+# required check must pass before work starts, and the fire watch
+# stays at least thirty minutes after the work ends.
+HOT_WORK_KINDS = ("welding", "cutting", "grinding", "torch_heating")
+HOT_WORK_STATUSES = ("issued", "active", "closed")
+HOT_WORK_CHECKS = (
+    "gas_test",
+    "combustibles_cleared",
+    "extinguisher_present",
+    "fire_watch_assigned",
+    "drains_covered",
+)
+HOT_WORK_CHECK_RESULTS = ("pass", "fail")
+
+# Dust-collector (baghouse) inspections: differential pressure is
+# the headline number. Too low suggests torn bags or a leak, too
+# high blinded bags; component findings decide the rest.
+COLLECTOR_COMPONENTS = ("bags", "cages", "ductwork", "hopper", "fan", "dampers", "valves")
+COLLECTOR_CONDITIONS = ("ok", "worn", "damaged")
+COLLECTOR_VERDICTS = ("normal", "watch", "action_required")
+DUST_STATUSES = ("open", "reported")
+
+# Forklift pre-shift inspections: the operator walks the truck
+# before the shift and records a condition per component. One
+# critical finding takes the truck out of service on the spot.
+FORKLIFT_COMPONENTS = (
+    "forks",
+    "mast_chains",
+    "tires",
+    "brakes",
+    "steering",
+    "horn",
+    "lights",
+    "hydraulic_leaks",
+    "seatbelt",
+    "data_plate",
+)
+FORKLIFT_CONDITIONS = ("ok", "defect", "critical")
+FORKLIFT_VERDICTS = ("fit", "repair_scheduled", "out_of_service")
+FORKLIFT_STATUSES = ("open", "reported")

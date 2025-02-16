@@ -59,20 +59,28 @@ def get_plan(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_plans(
-    store: Store, supplier_code: str | None = None, status: str | None = None
-) -> Rows:
+def list_plans(store: Store, supplier_code: str | None = None, status: str | None = None) -> Rows:
+    """Plans with project counts from one grouped join, not a re-fetch
+    per plan through get_plan."""
     supplier_id = _supplier_id(store, supplier_code) if supplier_code else None
     rows = store.filtered(
-        "SELECT p.*, s.code AS supplier_code FROM supplier_development_plans p "
-        "JOIN suppliers s ON s.id = p.supplier_id",
+        "SELECT p.*, s.code AS supplier_code, "
+        "COUNT(pr.id) AS projects_total, "
+        "COALESCE(SUM(pr.status = 'completed'), 0) AS projects_completed "
+        "FROM supplier_development_plans p "
+        "JOIN suppliers s ON s.id = p.supplier_id "
+        "LEFT JOIN supplier_improvement_projects pr ON pr.plan_id = p.id",
         [
             ("p.supplier_id = ?", supplier_id),
             specs.member_filter("p.status = ?", status, specs.DEVELOPMENT_PLAN_STATUSES, "status"),
         ],
         "p.target_on IS NULL, p.target_on, p.code",
+        group_by="p.id",
     )
-    return [get_plan(store, row["code"]) for row in rows]
+    for row in rows:
+        row["projects_total"] = int(row["projects_total"])
+        row["projects_completed"] = int(row["projects_completed"])
+    return rows
 
 
 def set_plan_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
@@ -149,9 +157,7 @@ def get_visit(store: Store, code: str) -> dict[str, Any]:
     )  # fmt: skip
 
 
-def list_visits(
-    store: Store, supplier_code: str | None = None, outcome: str | None = None
-) -> Rows:
+def list_visits(store: Store, supplier_code: str | None = None, outcome: str | None = None) -> Rows:
     supplier_id = _supplier_id(store, supplier_code) if supplier_code else None
     return store.filtered(
         "SELECT v.*, s.code AS supplier_code FROM supplier_visits v "
