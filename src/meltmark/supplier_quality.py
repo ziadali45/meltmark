@@ -68,9 +68,7 @@ def get_audit(store: Store, code: str) -> dict[str, Any]:
     )
 
 
-def list_audits(
-    store: Store, supplier_code: str | None = None, result: str | None = None
-) -> Rows:
+def list_audits(store: Store, supplier_code: str | None = None, result: str | None = None) -> Rows:
     return store.filtered(
         "SELECT a.*, s.code AS supplier_code FROM supplier_audits a "
         "JOIN suppliers s ON s.id = a.supplier_id",

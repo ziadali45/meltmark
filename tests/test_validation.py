@@ -76,9 +76,7 @@ def test_run_pass_fail_and_coverage(store: Store) -> None:
 
 
 def _passing_run(store: Store, code: str = "VR-1", protocol: str = "VP-1") -> None:
-    validation.record_run(
-        store, ACTOR, code, protocol, {"pour_temp_c": 1400, "fill_seconds": 40}
-    )
+    validation.record_run(store, ACTOR, code, protocol, {"pour_temp_c": 1400, "fill_seconds": 40})
 
 
 def test_supersession_and_report(store: Store) -> None:

@@ -1,0 +1,156 @@
+"""Shared machinery for the occupational-exposure surveys
+(silica, noise, heat stress): the three-quarter coverage rule
+before a survey may be reported, and the by-area report shape
+every exposure area publishes. Table and column names come from
+the closed allowlists below, never from caller input."""
+
+from typing import Any
+
+from meltmark.errors import ConflictError, ValidationError
+from meltmark.store import Store
+
+_SURVEY_TABLES = ("silica_samples", "noise_surveys", "heat_stress_surveys")
+_MEASURES = ("twa_ug_m3", "dose_bp", "avg_wbgt_milli")
+_GROUPS = ("task", "category")
+
+
+def require_coverage(survey: dict[str, Any], label: str) -> None:
+    """A survey reports only once readings cover at least three
+    quarters of the shift, so a verdict never rests on a fragment."""
+    if int(survey["sampled_minutes"]) * 4 < int(survey["shift_minutes"]) * 3:
+        raise ConflictError(
+            f"{label} {survey['code']} covers {survey['sampled_minutes']} of "
+            f"{survey['shift_minutes']} minutes; three quarters required"
+        )
+
+
+def area_report(
+    store: Store,
+    table: str,
+    measure: str,
+    over_verdict: str,
+    group: str,
+    avg_key: str,
+    worst_key: str,
+    scale: int = 1,
+    count_key: str = "surveys",
+) -> dict[str, Any]:
+    """Totals, by-area means with over-limit counts, and the worst
+    group by mean measure, for one reported exposure survey table."""
+    if (
+        table not in _SURVEY_TABLES
+        or measure not in _MEASURES
+        or group not in _GROUPS
+        or count_key not in ("surveys", "samples")
+        or scale not in (1, 1000)
+    ):
+        raise ValidationError(f"unknown exposure report shape {table}/{measure}/{group}")
+    totals = store.aggregate(
+        f"SELECT COUNT(*) AS total, SUM(status = 'reported') AS reported, "
+        f"SUM(verdict = ?) AS over_count, "
+        f"COALESCE(AVG({measure}), 0) AS avg_measure FROM {table}",
+        (over_verdict,),
+    )
+    by_area = store.rows(
+        f"SELECT area, COUNT(*) AS {count_key}, "
+        f"CAST(AVG({measure}) * {scale} AS INTEGER) AS {avg_key}, "
+        f"SUM(verdict = ?) AS {over_verdict} FROM {table} "
+        f"WHERE status = 'reported' GROUP BY area ORDER BY {avg_key} DESC, area",
+        (over_verdict,),
+    )
+    worst = store.one(
+        f"SELECT {group}, CAST(AVG({measure}) * {scale} AS INTEGER) AS {avg_key} "
+        f"FROM {table} WHERE status = 'reported' GROUP BY {group} "
+        f"ORDER BY {avg_key} DESC, {group} LIMIT 1"
+    )
+    reported = int(totals["reported"] or 0)
+    return {
+        count_key: int(totals["total"]),
+        "reported": reported,
+        over_verdict: int(totals["over_count"] or 0),
+        avg_key: int(float(totals["avg_measure"]) * scale) if reported else 0,
+        "by_area": by_area,
+        worst_key: worst,
+    }
+
+
+def worker_register(store: Store, worker: str) -> dict[str, Any]:
+    """One worker's occupational-hygiene record across every survey
+    area: reported silica, noise and heat-stress results with their
+    worst verdicts, plus the latest respirator fit test. A worker
+    with no record in an area shows an empty section, never a
+    silently assumed pass."""
+    person = worker.strip()
+    if not person:
+        raise ValidationError("worker must not be empty")
+    silica = store.rows(
+        "SELECT code, area, task, sampled_on, twa_ug_m3, limit_ug_m3, verdict "
+        "FROM silica_samples WHERE worker = ? AND status = 'reported' "
+        "ORDER BY sampled_on, code",
+        (person,),
+    )
+    noise = store.rows(
+        "SELECT code, area, task, surveyed_on, dose_bp, twa_db_milli, verdict "
+        "FROM noise_surveys WHERE worker = ? AND status = 'reported' "
+        "ORDER BY surveyed_on, code",
+        (person,),
+    )
+    heat = store.rows(
+        "SELECT code, area, category, surveyed_on, avg_wbgt_milli, "
+        "limit_wbgt_milli, verdict FROM heat_stress_surveys "
+        "WHERE worker = ? AND status = 'reported' ORDER BY surveyed_on, code",
+        (person,),
+    )
+    fit = store.one(
+        "SELECT code, mask_model, kind, tested_on, overall_factor, verdict, "
+        "next_due_on FROM respirator_fit_tests "
+        "WHERE worker = ? AND status = 'reported' "
+        "ORDER BY tested_on DESC, code DESC LIMIT 1",
+        (person,),
+    )
+    over = {
+        "silica": sum(1 for row in silica if row["verdict"] == "over_limit"),
+        "noise": sum(1 for row in noise if row["verdict"] == "over_dose"),
+        "heat_stress": sum(1 for row in heat if row["verdict"] == "over_limit"),
+    }
+    return {
+        "worker": person,
+        "silica_samples": silica,
+        "noise_surveys": noise,
+        "heat_stress_surveys": heat,
+        "latest_fit_test": fit,
+        "over_limit_counts": over,
+        "any_over_limit": any(over.values()),
+    }
+
+
+def area_summary(store: Store) -> dict[str, Any]:
+    """Reported exposure results grouped by area across silica,
+    noise and heat stress, so the worst area is visible at once
+    instead of inside three separate reports."""
+    areas: dict[str, dict[str, int]] = {}
+    queries = (
+        ("silica", "silica_samples", "over_limit"),
+        ("noise", "noise_surveys", "over_dose"),
+        ("heat_stress", "heat_stress_surveys", "over_limit"),
+    )
+    for label, table, over_verdict in queries:
+        if table not in _SURVEY_TABLES:
+            raise ValidationError(f"unknown exposure table {table}")
+        rows = store.rows(
+            f"SELECT area, COUNT(*) AS reported, "
+            f"SUM(verdict = ?) AS over_count FROM {table} "
+            "WHERE status = 'reported' GROUP BY area",
+            (over_verdict,),
+        )
+        for row in rows:
+            entry = areas.setdefault(
+                row["area"], {"silica": 0, "noise": 0, "heat_stress": 0, "over": 0}
+            )
+            entry[label] = int(row["reported"])
+            entry["over"] += int(row["over_count"] or 0)
+    ranked = [
+        {"area": area, **counts}
+        for area, counts in sorted(areas.items(), key=lambda item: (-item[1]["over"], item[0]))
+    ]
+    return {"areas": ranked, "worst_area": ranked[0] if ranked else None}

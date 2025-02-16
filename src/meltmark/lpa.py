@@ -53,9 +53,7 @@ def get_check(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_checks(
-    store: Store, layer: str | None = None, area: str | None = None
-) -> Rows:
+def list_checks(store: Store, layer: str | None = None, area: str | None = None) -> Rows:
     return store.filtered(
         "SELECT * FROM lpa_checks",
         [

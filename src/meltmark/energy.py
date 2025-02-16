@@ -81,9 +81,7 @@ def record_meter(
     }
 
 
-def list_meters(
-    store: Store, asset_kind: str | None = None, asset_code: str | None = None
-) -> Rows:
+def list_meters(store: Store, asset_kind: str | None = None, asset_code: str | None = None) -> Rows:
     kind = specs.check_member(asset_kind, specs.ASSET_KINDS, "asset kind") if asset_kind else None
     code = clean_code(asset_code, "asset code") if asset_code else None
     return store.rows(

@@ -8,7 +8,7 @@ from typing import Any
 
 from meltmark import customers, specs, units
 from meltmark.errors import ConflictError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date, require_non_negative
 
 
@@ -55,29 +55,37 @@ def create_plan(
     return get_plan(store, cleaned)
 
 
+_SELECT = (
+    "SELECT p.*, c.code AS customer_code FROM containment_plans p "
+    "JOIN customers c ON c.id = p.customer_id"
+)
+
+
+def _decorate(store: Store, rows: Rows) -> Rows:
+    store.attach_children(
+        rows, "containment_inspections", "plan_id", "inspections", "inspected_on, code"
+    )
+    for row in rows:
+        row["inspected_total"] = sum(int(i["quantity_inspected"]) for i in row["inspections"])
+        row["defects_total"] = sum(int(i["defects_found"]) for i in row["inspections"])
+        row["escapes_total"] = sum(int(i["escapes"]) for i in row["inspections"])
+        row["defect_bp"] = (
+            row["defects_total"] * 10_000 // row["inspected_total"] if row["inspected_total"] else 0
+        )
+        row["exit_ready"] = (
+            row["status"] != "exited"
+            and row["inspected_total"] >= int(row["exit_quantity"])
+            and row["defect_bp"] <= int(row["exit_defect_bp"])
+            and row["escapes_total"] == 0
+        )
+    return rows
+
+
 def get_plan(store: Store, code: str) -> dict[str, Any]:
     row = store.by_code(
-        "SELECT p.*, c.code AS customer_code FROM containment_plans p "
-        "JOIN customers c ON c.id = p.customer_id WHERE p.code = ?",
-        code, "containment plan", "containment plan code",
-    )  # fmt: skip
-    row["inspections"] = store.rows(
-        "SELECT * FROM containment_inspections WHERE plan_id = ? ORDER BY inspected_on, code",
-        (row["id"],),
+        _SELECT + " WHERE p.code = ?", code, "containment plan", "containment plan code"
     )
-    row["inspected_total"] = sum(int(i["quantity_inspected"]) for i in row["inspections"])
-    row["defects_total"] = sum(int(i["defects_found"]) for i in row["inspections"])
-    row["escapes_total"] = sum(int(i["escapes"]) for i in row["inspections"])
-    row["defect_bp"] = (
-        row["defects_total"] * 10_000 // row["inspected_total"] if row["inspected_total"] else 0
-    )
-    row["exit_ready"] = (
-        row["status"] != "exited"
-        and row["inspected_total"] >= int(row["exit_quantity"])
-        and row["defect_bp"] <= int(row["exit_defect_bp"])
-        and row["escapes_total"] == 0
-    )
-    return row
+    return _decorate(store, [row])[0]
 
 
 def record_inspection(
@@ -178,11 +186,11 @@ def extend_plan(
 
 def list_plans(store: Store, status: str | None = None) -> list[dict[str, Any]]:
     rows = store.filtered(
-        "SELECT code FROM containment_plans",
-        [specs.member_filter("status = ?", status, specs.CONTAINMENT_STATUSES, "status")],
-        "started_on DESC, code",
+        _SELECT,
+        [specs.member_filter("p.status = ?", status, specs.CONTAINMENT_STATUSES, "status")],
+        "p.started_on DESC, p.code",
     )
-    return [get_plan(store, row["code"]) for row in rows]
+    return _decorate(store, rows)
 
 
 def containment_report(store: Store, as_of: str | None = None) -> dict[str, Any]:

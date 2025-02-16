@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (725)
+## Commands (848)
 
 | Command | Purpose |
 | --- | --- |
@@ -745,6 +745,129 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `weld weld CODE --welder [--welded-on]` | Record welding by a named welder |
 | `weld inspect CODE --method --result` | Post-weld inspection result |
 | `weld report` | Repairs by status and acceptance; exit 1 if awaiting inspection |
+| `ndt create --code --part --method --quantity [--lot] [--standard] [--inspector] [--examined-on] [--notes]` | Open an NDT examination |
+| `ndt list [--part] [--method] [--status]` | List NDT examinations |
+| `ndt show CODE` | Show an examination with indications |
+| `ndt indication --code --examination --kind --disposition [--size-milli-mm] [--location]` | Record one indication on an open examination |
+| `ndt complete CODE [--completed-on]` | Complete an examination; result derives from indications, exit 1 on reject |
+| `ndt cancel CODE --reason` | Cancel an open examination |
+| `ndt report` | Reject rate by method and worst parts; exit 1 if any rejected |
+| `mechanical create --code [--tested-on] [--heat] [--part] [--alloy] [--standard] [--lab] [--notes]` | Open a mechanical test batch |
+| `mechanical list [--heat] [--status]` | List mechanical test batches |
+| `mechanical show CODE` | Show a batch with specimens |
+| `mechanical specimen --code --batch --kind --source [--tensile-mpa] [--yield-mpa] [--elongation-bp] [--hardness-hb] [--impact-j] [--min-tensile-mpa] [--min-yield-mpa] [--min-elongation-bp]` | Record one specimen; verdict derives from minima |
+| `mechanical complete CODE [--completed-on]` | Complete a batch; exit 1 on fail |
+| `mechanical report` | Pass rate and tensile by alloy; exit 1 if any failed |
+| `microstructure create --code [--prepared-on] [--heat] [--part] [--alloy] [--location] [--etchant] [--target-nodularity-bp] [--ferrite-min-bp] [--ferrite-max-bp] [--notes]` | Prepare a microstructure sample |
+| `microstructure list [--heat] [--status]` | List microstructure samples |
+| `microstructure show CODE` | Show a sample with fields |
+| `microstructure field --code --sample --magnification --form --size --nodularity-bp --ferrite-bp --pearlite-bp` | Record one microscope field |
+| `microstructure rate CODE [--rated-on]` | Rate a sample from field averages; exit 1 on fail |
+| `microstructure report` | Pass rate and nodularity by alloy; exit 1 if any failed |
+| `gating create --code --part --system --sprue-area-mm2 --runner-area-mm2 --ingate-area-mm2 --casting-g --gating-g [--revision] [--pour-time-s] [--notes]` | Draft a gating design |
+| `gating list [--part] [--status]` | List gating designs |
+| `gating show CODE` | Show a design with trials |
+| `gating approved PART` | Show the approved design for a part; exit 1 if none |
+| `gating trial --code --design --molds-poured --molds-good [--poured-on] [--heat] [--misruns]` | Record a trial pour; exit 1 on fail |
+| `gating approve CODE --approved-by [--approved-on]` | Approve a design with a passed trial |
+| `gating report` | Gating yield and trial report |
+| `thermal create --code [--sampled-on] [--heat] [--alloy] [--cup] [--liquidus-min-c] [--liquidus-max-c] [--notes]` | Start a cooling curve sample |
+| `thermal list [--heat] [--status]` | List cooling curve samples |
+| `thermal show CODE` | Show a sample with points |
+| `thermal point --code --sample --elapsed-s --temp-c` | Record one temperature point |
+| `thermal analyse CODE` | Derive liquidus and window verdict; exit 1 outside window |
+| `thermal report` | Thermal analysis report |
+| `declarations create --code --part --part-weight-g [--customer] [--notes]` | Draft a material declaration |
+| `declarations list [--part] [--status]` | List material declarations |
+| `declarations show CODE` | Show a declaration with substances |
+| `declarations substance --code --declaration --name --category --mass-g [--cas]` | Declare one substance |
+| `declarations submit CODE [--submitted-on]` | Submit a declaration |
+| `declarations decide CODE {accepted,rejected} [--reason] [--decided-on]` | Record the customer decision; exit 1 on rejected |
+| `declarations report` | Material declaration report |
+| `lifting create --code --kind --rated-kg [--description] [--interval-days] [--next-due-on] [--notes]` | Register lifting equipment |
+| `lifting list [--kind] [--status] [--as-of] [--overdue-only]` | List lifting equipment |
+| `lifting show CODE [--as-of]` | Show equipment with inspections |
+| `lifting inspect --code --equipment --inspector --result [--inspected-on] [--defects]` | Record a thorough examination; exit 1 if quarantined |
+| `lifting retire CODE --reason` | Retire equipment permanently |
+| `lifting report --as-of` | Lifting register report; exit 1 if overdue or quarantined |
+| `vibration create --code --machine --zone-b-milli --zone-c-milli --zone-d-milli [--surveyed-on] [--notes]` | Open a vibration survey |
+| `vibration list [--machine] [--status]` | List vibration surveys |
+| `vibration show CODE` | Show a survey with readings |
+| `vibration reading --code --survey --point --axis --velocity-milli` | Record one velocity reading |
+| `vibration close CODE` | Close a survey on its worst zone; exit 1 on zone C/D |
+| `vibration trend MACHINE` | Closed survey trend for a machine; exit 1 if worsened |
+| `vibration report` | Vibration survey report |
+| `oil create --code --machine --viscosity-milli --viscosity-min-milli --viscosity-max-milli --max-water-ppm --metal-limit-ppm [--sampled-on] [--water-ppm] [--notes]` | Open an oil sample |
+| `oil list [--machine] [--status]` | List oil samples |
+| `oil show CODE` | Show a sample with metals |
+| `oil metal --code --sample --metal --ppm` | Record one wear-metal reading |
+| `oil report-sample CODE` | Derive the sample verdict; exit 1 unless normal |
+| `oil report` | Oil analysis report |
+| `kaizen submit --code --title --category --proposer [--area] [--annual-saving-cents] [--submitted-on] [--notes]` | Submit an improvement suggestion |
+| `kaizen list [--category] [--status]` | List suggestions |
+| `kaizen show CODE` | Show a suggestion with actions |
+| `kaizen decide CODE {approved,rejected} [--reason] [--decided-on]` | Approve or reject; exit 1 on rejected |
+| `kaizen action --code --suggestion --description --owner [--due-on]` | Add an implementation action |
+| `kaizen complete CODE [--done-on]` | Complete an implementation action |
+| `kaizen report` | Kaizen participation and savings report |
+| `five-s create --code --area --auditor [--audited-on] [--target-bp] [--notes]` | Open a 5S audit |
+| `five-s list [--area] [--status]` | List 5S audits |
+| `five-s show CODE` | Show an audit with pillar scores |
+| `five-s score --code --audit --pillar --score [--findings]` | Score one pillar 0..5 |
+| `five-s close CODE` | Close an audit; exit 1 below target |
+| `five-s report` | 5S audit report |
+| `silica create --code --area --task --worker [--sampled-on] [--shift-minutes] [--limit-ug-m3] [--notes]` | Open a silica exposure sample |
+| `silica list [--area] [--task] [--status]` | List silica samples |
+| `silica show CODE` | Show a sample with its readings |
+| `silica reading --code --sample --period-minutes --concentration-ug-m3 [--location]` | Record a timed concentration reading |
+| `silica report-sample CODE` | Report a sample; exit 1 over the limit |
+| `silica report` | Silica exposure report by area |
+| `noise create --code --area --task --worker [--surveyed-on] [--shift-minutes] [--criterion-db] [--exchange-db] [--notes]` | Open a noise dosimetry survey |
+| `noise list [--area] [--task] [--status]` | List noise surveys |
+| `noise show CODE` | Show a survey with its readings |
+| `noise reading --code --survey --period-minutes --level-db [--location]` | Record a timed sound-level reading |
+| `noise report-survey CODE` | Report a survey; exit 1 over dose |
+| `noise report` | Noise dose report by area |
+| `heat-stress create --code --area --category --worker [--surveyed-on] [--shift-minutes] [--unacclimatised] [--limit-wbgt-milli] [--notes]` | Open a heat-stress WBGT survey |
+| `heat-stress list [--area] [--category] [--status]` | List heat-stress surveys |
+| `heat-stress show CODE` | Show a survey with its readings |
+| `heat-stress reading --code --survey --period-minutes --wbgt-milli [--location]` | Record a timed WBGT reading |
+| `heat-stress report-survey CODE` | Report a survey; exit 1 over the limit |
+| `heat-stress report` | Heat-stress report by area |
+| `respirator create --code --worker --mask-model [--kind] [--method] [--area] [--mask-size] [--tested-on] [--notes]` | Open a respirator fit test |
+| `respirator list [--worker] [--kind] [--status]` | List respirator fit tests |
+| `respirator show CODE` | Show a fit test with its exercises |
+| `respirator exercise --code --test --exercise [--fit-factor] [--result]` | Record one protocol exercise |
+| `respirator report-test CODE` | Report a fit test; exit 1 on fail |
+| `respirator report [--as-of]` | Fit-test report with overdue retests |
+| `loto create --code --equipment [--area] [--revision] [--notes]` | Open a draft lockout procedure |
+| `loto list [--area] [--status]` | List lockout procedures |
+| `loto show CODE` | Show a procedure with energy sources and audits |
+| `loto source --code --procedure --energy-kind --isolation-point [--lock-device] [--verification]` | Add an energy source to a draft procedure |
+| `loto complete-source CODE --lock-device --verification` | Fill in a source lock device and verification |
+| `loto activate CODE` | Activate a complete draft procedure |
+| `loto audit --code --procedure --auditor --result [--audited-on] [--findings]` | Record a periodic audit; exit 1 on fail |
+| `loto retire CODE` | Retire a procedure |
+| `loto report [--as-of]` | Lockout report with overdue reviews |
+| `hot-work issue --code --area --work-kind [--valid-minutes] [--location] [--fire-watch] [--valid-on] [--notes]` | Issue a hot-work permit |
+| `hot-work list [--area] [--status]` | List hot-work permits |
+| `hot-work show CODE` | Show a permit with its checks |
+| `hot-work check --code --permit --check-kind --result --checked-by` | Record one required check |
+| `hot-work start CODE --started-at` | Start work once checks pass |
+| `hot-work close CODE --work-ended-at --watch-ended-at` | Close a permit after the fire watch |
+| `hot-work report [--as-of]` | Hot-work report with stale permits |
+| `dust create --code --unit --differential-pressure-pa [--area] [--inlet-temp-c] [--inspected-on] [--notes]` | Open a dust-collector inspection |
+| `dust list [--unit] [--status]` | List dust-collector inspections |
+| `dust show CODE` | Show an inspection with its findings |
+| `dust finding --code --inspection --component --condition [--note]` | Record one component finding |
+| `dust report-inspection CODE` | Report an inspection; exit 1 if action required |
+| `dust report [--as-of]` | Dust report with overdue units |
+| `forklift create --code --truck --operator [--shift] [--hour-meter] [--inspected-on] [--notes]` | Open a forklift pre-shift inspection |
+| `forklift list [--truck] [--status]` | List forklift inspections |
+| `forklift show CODE` | Show an inspection with its findings |
+| `forklift finding --code --inspection --component --condition [--note]` | Record one checklist finding |
+| `forklift report-inspection CODE` | Report an inspection; exit 1 unless fit |
+| `forklift report [--as-of]` | Forklift fleet report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |

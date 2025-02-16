@@ -44,6 +44,14 @@ def create_document(
     return get_document(store, code)
 
 
+def _attach_children(store: Store, rows: Rows) -> Rows:
+    """Attach approvals and links to document rows with two batched
+    fetches, however many documents are being listed."""
+    store.attach_children(rows, "document_approvals", "document_id", "approvals", "decided_on, id")
+    store.attach_children(rows, "document_links", "document_id", "links", "link_kind, link_ref")
+    return rows
+
+
 def get_document(store: Store, code: str) -> dict[str, Any]:
     row = store.by_code(
         "SELECT * FROM controlled_documents WHERE code = ?",
@@ -51,20 +59,10 @@ def get_document(store: Store, code: str) -> dict[str, Any]:
         "controlled document",
         "document code",
     )
-    row["approvals"] = store.rows(
-        "SELECT * FROM document_approvals WHERE document_id = ? ORDER BY decided_on, id",
-        (row["id"],),
-    )
-    row["links"] = store.rows(
-        "SELECT * FROM document_links WHERE document_id = ? ORDER BY link_kind, link_ref",
-        (row["id"],),
-    )
-    return row
+    return _attach_children(store, [row])[0]
 
 
-def list_documents(
-    store: Store, kind: str | None = None, status: str | None = None
-) -> Rows:
+def list_documents(store: Store, kind: str | None = None, status: str | None = None) -> Rows:
     return store.filtered(
         "SELECT * FROM controlled_documents",
         [
@@ -161,20 +159,18 @@ def link_document(
     return get_document(store, document_code)
 
 
-def documents_for(
-    store: Store, link_kind: str, link_ref: str, current_only: bool = True
-) -> Rows:
+def documents_for(store: Store, link_kind: str, link_ref: str, current_only: bool = True) -> Rows:
     """Documents linked to a step/part/operation; by default only
     the approved current revisions the floor should be using."""
     link_kind = specs.check_member(link_kind, specs.DOCUMENT_LINK_KINDS, "link kind")
     rows = store.rows(
-        "SELECT d.code FROM controlled_documents d "
+        "SELECT d.* FROM controlled_documents d "
         "JOIN document_links l ON l.document_id = d.id "
         "WHERE l.link_kind = ? AND l.link_ref = ? "
         "AND (? = 0 OR d.status = 'approved') ORDER BY d.document_number",
         (link_kind, link_ref.strip(), 1 if current_only else 0),
     )
-    return [get_document(store, row["code"]) for row in rows]
+    return _attach_children(store, rows)
 
 
 def withdraw_document(store: Store, actor: str | None, code: str) -> dict[str, Any]:

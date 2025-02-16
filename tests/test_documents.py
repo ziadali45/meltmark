@@ -72,3 +72,23 @@ def test_document_report_reviews(foundry: Store) -> None:
     assert report["drafts_waiting"] == ["WI-2"]
     assert report["numbers_without_current"] == ["WI-COAT"]
     assert report["usage_by_document"][0]["uses"] == 0
+
+
+def test_documents_for_batches_approvals_and_links(foundry: Store) -> None:
+    for suffix, number in (("A", "WI-POUR"), ("B", "WI-MELT")):
+        documents.create_document(
+            foundry, ACTOR, f"WI-{suffix}", number, "A", f"{number} instruction",
+            "work_instruction", owner="sam",
+        )  # fmt: skip
+        documents.approve_document(foundry, ACTOR, f"WI-{suffix}", "lee", f"APR-{suffix}")
+        documents.link_document(
+            foundry, ACTOR, f"LNK-{suffix}", f"WI-{suffix}", "route_step", "grinding"
+        )
+    documents.link_document(foundry, ACTOR, "LNK-X", "WI-A", "part", "PH-200")
+    found = documents.documents_for(foundry, "route_step", "grinding")
+    assert [doc["code"] for doc in found] == ["WI-B", "WI-A"]
+    by_code = {doc["code"]: doc for doc in found}
+    assert [a["code"] for a in by_code["WI-A"]["approvals"]] == ["APR-A"]
+    assert [link["code"] for link in by_code["WI-A"]["links"]] == ["LNK-X", "LNK-A"]
+    assert [link["code"] for link in by_code["WI-B"]["links"]] == ["LNK-B"]
+    assert documents.documents_for(foundry, "route_step", "machining") == []

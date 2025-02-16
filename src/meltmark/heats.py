@@ -81,9 +81,7 @@ def get_heat(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_heats(
-    store: Store, status: str | None = None, alloy_code: str | None = None
-) -> Rows:
+def list_heats(store: Store, status: str | None = None, alloy_code: str | None = None) -> Rows:
     s = specs.check_member(status, specs.HEAT_STATUSES, "status") if status else None
     alloy = clean_code(alloy_code, "alloy code") if alloy_code else None
     # One grouped query for the list; charge lines are only loaded by get_heat.

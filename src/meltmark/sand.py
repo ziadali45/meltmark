@@ -232,9 +232,7 @@ def get_test(store: Store, code: str) -> dict[str, Any]:
     )
 
 
-def list_tests(
-    store: Store, batch_code: str | None = None, verdict: str | None = None
-) -> Rows:
+def list_tests(store: Store, batch_code: str | None = None, verdict: str | None = None) -> Rows:
     """Sand tests oldest first, optionally one batch or one verdict."""
     return store.filtered(
         "SELECT t.*, b.code AS batch_code FROM sand_tests t "

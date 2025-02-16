@@ -56,3 +56,16 @@ def test_label_check_gates_sealing(foundry: Store) -> None:
     assert report["by_status"] == {"dispatched": 1}
     assert report["label_checks"] == {"match": 1, "mismatch": 1}
     assert packaging.list_packed_units(foundry, status="dispatched")[0]["code"] == "PU-1"
+
+
+def test_list_packed_units_batches_label_checks(foundry: Store) -> None:
+    packaging.create_pack_spec(foundry, ACTOR, "PK-1", "PH-100", "crate", 4)
+    packaging.pack_unit(foundry, ACTOR, "PU-1", "PK-1", 4, "LBL-001", packed_on="2026-12-25")
+    packaging.pack_unit(foundry, ACTOR, "PU-2", "PK-1", 2, "LBL-002", packed_on="2026-12-25")
+    packaging.check_label(foundry, ACTOR, "LC-1", "PU-1", scanned_serial="LBL-999")
+    packaging.check_label(foundry, ACTOR, "LC-2", "PU-1", scanned_serial="LBL-001")
+    units = {unit["code"]: unit for unit in packaging.list_packed_units(foundry)}
+    assert [check["code"] for check in units["PU-1"]["label_checks"]] == ["LC-1", "LC-2"]
+    assert units["PU-1"]["spec_code"] == "PK-1"
+    assert units["PU-2"]["label_checks"] == []
+    assert units["PU-2"]["quantity"] == 2
