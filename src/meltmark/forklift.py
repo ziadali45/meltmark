@@ -10,7 +10,7 @@ else is fit for the shift."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import checklist, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import as_of_date, clean_code, clean_text, date_or_today
@@ -57,16 +57,11 @@ def create_inspection(
 def _with_findings(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "forklift_findings", "inspection_id", "findings", "component")
     for row in rows:
-        row["critical_components"] = [
-            f["component"] for f in row["findings"] if f["condition"] == "critical"
-        ]
-        row["defect_components"] = [
-            f["component"] for f in row["findings"] if f["condition"] == "defect"
-        ]
-        recorded = {f["component"] for f in row["findings"]}
-        row["unchecked_components"] = [
-            part for part in specs.FORKLIFT_COMPONENTS if part not in recorded
-        ]
+        row["critical_components"] = checklist.components_in_condition(row["findings"], "critical")
+        row["defect_components"] = checklist.components_in_condition(row["findings"], "defect")
+        row["unchecked_components"] = checklist.unchecked_components(
+            specs.FORKLIFT_COMPONENTS, row["findings"]
+        )
     return rows
 
 
@@ -102,30 +97,21 @@ def record_finding(
     note: str = "",
 ) -> dict[str, Any]:
     """Record one checklist component condition on an inspection."""
-    cleaned = clean_code(code, "finding code")
-    part = specs.check_member(component, specs.FORKLIFT_COMPONENTS, "component")
-    state = specs.check_member(condition, specs.FORKLIFT_CONDITIONS, "condition")
-    with store.audited(actor, "record_finding", "forklift_inspection", inspection_code) as entry:
-        inspection = get_inspection(store, inspection_code)
-        entry.code = inspection["code"]
-        if inspection["status"] != "open":
-            raise ConflictError(f"inspection {inspection['code']} is reported; findings are closed")
-        if any(f["component"] == part for f in inspection["findings"]):
-            raise ConflictError(f"inspection {inspection['code']} already records {part}")
-        entry.detail = f"component={part} condition={state}"
-        store.insert_audited_row(
-            entry,
-            "forklift_findings",
-            {
-                "code": cleaned,
-                "inspection_id": inspection["id"],
-                "component": part,
-                "condition": state,
-                "note": note.strip(),
-            },
-            "forklift finding",
-            cleaned,
-        )
+    checklist.record_component_finding(
+        store,
+        actor,
+        entity="forklift_inspection",
+        findings_table="forklift_findings",
+        finding_label="forklift finding",
+        code=code,
+        inspection_code=inspection_code,
+        load=get_inspection,
+        components=specs.FORKLIFT_COMPONENTS,
+        conditions=specs.FORKLIFT_CONDITIONS,
+        component=component,
+        condition=condition,
+        note=note,
+    )
     return get_inspection(store, inspection_code)
 
 
@@ -136,8 +122,7 @@ def report_inspection(store: Store, actor: str | None, code: str) -> dict[str, A
     with store.audited(actor, "report", "forklift_inspection", code) as entry:
         inspection = get_inspection(store, code)
         entry.code = inspection["code"]
-        if inspection["status"] != "open":
-            raise ConflictError(f"inspection {inspection['code']} is already reported")
+        checklist.require_open(inspection)
         if inspection["unchecked_components"]:
             missing = ", ".join(inspection["unchecked_components"])
             raise ConflictError(f"checklist incomplete: {missing}")
