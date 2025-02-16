@@ -41,14 +41,14 @@ class Store:
         self.path = path
         self._depth = 0
         try:
-            existed = path.exists()
             if path.parent != Path(""):
                 path.parent.mkdir(parents=True, exist_ok=True)
             self.conn = sqlite3.connect(path)
             self.conn.row_factory = sqlite3.Row
             self.conn.execute("PRAGMA foreign_keys = ON")
-            if not existed:
-                os.chmod(path, 0o600)
+            # The database holds the whole foundry record; keep it
+            # owner-only whether this open created it or found it.
+            os.chmod(path, 0o600)
             self._migrate()
         except sqlite3.Error as exc:
             raise StoreError(f"cannot open database {path}: {exc}") from exc
@@ -71,16 +71,19 @@ class Store:
         for version, sql in MIGRATIONS:
             if version in applied:
                 continue
-            # One transaction per migration: schema and its record land together.
-            self.conn.execute("BEGIN IMMEDIATE")
+            # One transaction per migration: schema and its record land
+            # together. executescript implicitly commits any open
+            # transaction first, so the BEGIN rides inside the script
+            # itself and the record insert joins that transaction.
             try:
-                self.conn.executescript(sql)
+                self.conn.executescript("BEGIN IMMEDIATE;\n" + sql)
                 self.conn.execute(
                     "INSERT INTO schema_migrations VALUES (?, ?)", (version, utc_now())
                 )
                 self.conn.execute("COMMIT")
             except sqlite3.Error as exc:
-                self.conn.execute("ROLLBACK")
+                if self.conn.in_transaction:
+                    self.conn.execute("ROLLBACK")
                 raise StoreError(f"migration {version} failed: {exc}") from exc
 
     @contextmanager
@@ -262,3 +265,39 @@ class Store:
     def in_rows(self, table_sql: str, values: Sequence[Any]) -> list[dict[str, Any]]:
         """Fetch rows whose code is in ``values`` with one bound JSON parameter."""
         return self.rows(table_sql, (json.dumps(list(values)),))
+
+    def resolve_code(self, table: str, code: str, what: str) -> int:
+        """Row id for a business code in an internal table, or the typed
+        not-found error every reference lookup reports."""
+        found = self.one(f"SELECT id FROM {table} WHERE code = ?", (code.strip(),))
+        if found is None:
+            raise NotFoundError(f"{what} not found: {code}")
+        return int(found["id"])
+
+    def attach_children(
+        self,
+        rows: list[dict[str, Any]],
+        table: str,
+        foreign_key: str,
+        key: str,
+        order_by: str,
+    ) -> list[dict[str, Any]]:
+        """Attach child rows to parent rows under ``key`` with one batched
+        fetch for the whole list, replacing a getter call per parent.
+        Table, key and ordering are internal constants from the caller;
+        parent ids stay bound through one JSON parameter."""
+        for row in rows:
+            row[key] = []
+        if not rows:
+            return rows
+        children = self.in_rows(
+            f"SELECT * FROM {table} WHERE {foreign_key} IN "
+            f"(SELECT value FROM json_each(?)) ORDER BY {order_by}",
+            [row["id"] for row in rows],
+        )
+        by_parent = {int(row["id"]): row for row in rows}
+        for child in children:
+            parent = by_parent.get(int(child[foreign_key]))
+            if parent is not None:
+                parent[key].append(child)
+        return rows

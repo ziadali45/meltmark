@@ -5,6 +5,7 @@ from meltmark.units import (
     bp_amount,
     clean_actor,
     clean_code,
+    clean_part_number,
     format_bp,
     format_cents,
     format_kg,
@@ -58,6 +59,9 @@ def test_codes_and_actor() -> None:
     with pytest.raises(ValidationError, match="actor is required"):
         clean_actor(None)
     assert clean_actor(" sam ") == "sam"
+    assert clean_part_number(" PH-100 ") == "PH-100"
+    with pytest.raises(ValidationError, match="part number must not be blank"):
+        clean_part_number("  ")
 
 
 def test_energy_is_exact_milli_kwh() -> None:

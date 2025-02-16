@@ -166,6 +166,12 @@ def clean_text(text: str, what: str) -> str:
     return cleaned
 
 
+def clean_part_number(part_number: str) -> str:
+    """A part number as recorded on orders and quality records:
+    trimmed, never blank, case preserved as the customer writes it."""
+    return clean_text(part_number, "part number")
+
+
 def clean_actor(actor: str | None) -> str:
     if actor is None or not actor.strip():
         raise ValidationError("an actor is required for every mutation (--actor)")

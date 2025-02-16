@@ -12,7 +12,13 @@ from typing import Any
 from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, clean_text, require_non_negative, require_positive
+from meltmark.units import (
+    clean_code,
+    clean_part_number,
+    clean_text,
+    require_non_negative,
+    require_positive,
+)
 
 
 def set_resource(
@@ -76,7 +82,7 @@ def set_routing(
     minutes_per_casting: int,
     setup_minutes: int = 0,
 ) -> dict[str, Any]:
-    part = clean_text(part_number, "part number")
+    part = clean_part_number(part_number)
     kind = specs.check_member(resource_kind, specs.RESOURCE_KINDS, "resource kind")
     require_positive(minutes_per_casting, "minutes per casting")
     require_non_negative(setup_minutes, "setup minutes")
@@ -111,7 +117,7 @@ def set_routing(
 
 
 def get_routing(store: Store, part_number: str) -> dict[str, Any]:
-    part = clean_text(part_number, "part number")
+    part = clean_part_number(part_number)
     lines = store.rows(
         "SELECT * FROM part_routings WHERE part_number = ? ORDER BY resource_kind", (part,)
     )
@@ -141,21 +147,24 @@ def create_scenario(
     return get_scenario(store, cleaned)
 
 
+def _decorate(store: Store, rows: Rows) -> Rows:
+    store.attach_children(rows, "capacity_demands", "scenario_id", "demands", "due_on, code")
+    store.attach_children(
+        rows,
+        "capacity_evaluations",
+        "scenario_id",
+        "evaluations",
+        "utilisation_bp DESC, resource_kind",
+    )
+    return rows
+
+
 def get_scenario(store: Store, code: str) -> dict[str, Any]:
     row = store.by_code(
         "SELECT * FROM capacity_scenarios WHERE code = ?", code, "capacity scenario",
         "scenario code",
     )  # fmt: skip
-    row["demands"] = store.rows(
-        "SELECT * FROM capacity_demands WHERE scenario_id = ? ORDER BY due_on, code",
-        (row["id"],),
-    )
-    row["evaluations"] = store.rows(
-        "SELECT * FROM capacity_evaluations WHERE scenario_id = ? "
-        "ORDER BY utilisation_bp DESC, resource_kind",
-        (row["id"],),
-    )
-    return row
+    return _decorate(store, [row])[0]
 
 
 def add_demand(
@@ -180,7 +189,7 @@ def add_demand(
             {
                 "code": clean_code(code, "demand code"),
                 "scenario_id": scenario["id"],
-                "part_number": clean_text(part_number, "part number"),
+                "part_number": clean_part_number(part_number),
                 "quantity": quantity,
                 "due_on": due,
             },
@@ -308,7 +317,7 @@ def list_scenarios(store: Store, status: str | None = None) -> Rows:
         [specs.member_filter("status = ?", status, specs.SCENARIO_STATUSES, "status")],
         "code",
     )
-    return [get_scenario(store, row["code"]) for row in rows]
+    return _decorate(store, rows)
 
 
 def archive_scenario(store: Store, actor: str | None, code: str) -> dict[str, Any]:

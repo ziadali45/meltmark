@@ -47,9 +47,7 @@ def require_active_supplier(store: Store, code: str) -> dict[str, Any]:
     return supplier
 
 
-def list_suppliers(
-    store: Store, status: str | None = None, search: str | None = None
-) -> Rows:
+def list_suppliers(store: Store, status: str | None = None, search: str | None = None) -> Rows:
     wanted = specs.check_member(status, specs.SUPPLIER_STATUSES, "status") if status else None
     return store.rows(
         "SELECT s.*, COUNT(DISTINCT po.id) AS purchase_orders, "

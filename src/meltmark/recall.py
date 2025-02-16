@@ -146,10 +146,7 @@ def start_drill(
     return get_drill(store, code)
 
 
-def get_drill(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM recall_drills WHERE code = ?", code, "recall drill", "drill code"
-    )
+def _with_elapsed(row: dict[str, Any]) -> dict[str, Any]:
     if row["completed_at"]:
         from meltmark.units import parse_moment
 
@@ -161,13 +158,20 @@ def get_drill(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
+def get_drill(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT * FROM recall_drills WHERE code = ?", code, "recall drill", "drill code"
+    )
+    return _with_elapsed(row)
+
+
 def list_drills(store: Store, status: str | None = None) -> list[dict[str, Any]]:
     rows = store.filtered(
-        "SELECT code FROM recall_drills",
+        "SELECT * FROM recall_drills",
         [specs.member_filter("status = ?", status, specs.RECALL_STATUSES, "status")],
         "started_at, code",
     )
-    return [get_drill(store, row["code"]) for row in rows]
+    return [_with_elapsed(row) for row in rows]
 
 
 def complete_drill(

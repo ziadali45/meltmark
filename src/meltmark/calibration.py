@@ -172,27 +172,36 @@ def record_calibration(
     return get_calibration(store, code)
 
 
-def get_calibration(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT c.*, i.code AS instrument_code, i.tolerance_milli, i.unit "
-        "FROM calibrations c JOIN instruments i ON i.id = c.instrument_id WHERE c.code = ?",
-        code,
-        "calibration",
-        "calibration code",
-    )
+_CALIBRATION_SELECT = (
+    "SELECT c.*, i.code AS instrument_code, i.tolerance_milli, i.unit "
+    "FROM calibrations c JOIN instruments i ON i.id = c.instrument_id"
+)
+
+
+def _with_errors(row: dict[str, Any]) -> dict[str, Any]:
     row["as_found_error_milli"] = int(row["as_found_milli"]) - int(row["reference_milli"])
     row["as_left_error_milli"] = int(row["as_left_milli"]) - int(row["reference_milli"])
     row["out_of_tolerance"] = abs(row["as_found_error_milli"]) > int(row["tolerance_milli"])
     return row
 
 
+def get_calibration(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        _CALIBRATION_SELECT + " WHERE c.code = ?",
+        code,
+        "calibration",
+        "calibration code",
+    )
+    return _with_errors(row)
+
+
 def calibration_history(store: Store, instrument_code: str) -> list[dict[str, Any]]:
     instrument = get_instrument(store, instrument_code)
     rows = store.rows(
-        "SELECT code FROM calibrations WHERE instrument_id = ? ORDER BY calibrated_on, id",
+        _CALIBRATION_SELECT + " WHERE c.instrument_id = ? ORDER BY c.calibrated_on, c.id",
         (instrument["id"],),
     )
-    return [get_calibration(store, row["code"]) for row in rows]
+    return [_with_errors(row) for row in rows]
 
 
 def require_calibrated(

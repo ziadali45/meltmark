@@ -41,31 +41,34 @@ def create_scorecard(
     return get_scorecard(store, cleaned)
 
 
+_SELECT = (
+    "SELECT s.*, c.code AS customer_code FROM customer_scorecards s "
+    "JOIN customers c ON c.id = s.customer_id"
+)
+
+
+def _decorate(store: Store, rows: Rows) -> Rows:
+    """Attach metrics and actions in two batched fetches and derive the
+    weighted score from the attached metrics."""
+    store.attach_children(rows, "scorecard_metrics", "scorecard_id", "metrics", "metric_kind")
+    store.attach_children(rows, "scorecard_actions", "scorecard_id", "actions", "due_on, code")
+    for row in rows:
+        row["weight_total_bp"] = sum(int(m["weight_bp"]) for m in row["metrics"])
+        if row["metrics"] and row["weight_total_bp"]:
+            row["weighted_score_bp"] = (
+                sum(int(m["score_bp"]) * int(m["weight_bp"]) for m in row["metrics"])
+                // row["weight_total_bp"]
+            )
+            row["grade"] = grade_for(row["weighted_score_bp"])
+        else:
+            row["weighted_score_bp"] = None
+            row["grade"] = None
+    return rows
+
+
 def get_scorecard(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT s.*, c.code AS customer_code FROM customer_scorecards s "
-        "JOIN customers c ON c.id = s.customer_id WHERE s.code = ?",
-        code, "customer scorecard", "scorecard code",
-    )  # fmt: skip
-    row["metrics"] = store.rows(
-        "SELECT * FROM scorecard_metrics WHERE scorecard_id = ? ORDER BY metric_kind",
-        (row["id"],),
-    )
-    row["actions"] = store.rows(
-        "SELECT * FROM scorecard_actions WHERE scorecard_id = ? ORDER BY due_on, code",
-        (row["id"],),
-    )
-    row["weight_total_bp"] = sum(int(m["weight_bp"]) for m in row["metrics"])
-    if row["metrics"] and row["weight_total_bp"]:
-        row["weighted_score_bp"] = (
-            sum(int(m["score_bp"]) * int(m["weight_bp"]) for m in row["metrics"])
-            // row["weight_total_bp"]
-        )
-        row["grade"] = grade_for(row["weighted_score_bp"])
-    else:
-        row["weighted_score_bp"] = None
-        row["grade"] = None
-    return row
+    row = store.by_code(_SELECT + " WHERE s.code = ?", code, "customer scorecard", "scorecard code")
+    return _decorate(store, [row])[0]
 
 
 def set_metric(
@@ -203,14 +206,14 @@ def list_scorecards(
 ) -> Rows:
     customer_id = customers.get_customer(store, customer_code)["id"] if customer_code else None
     rows = store.filtered(
-        "SELECT s.code FROM customer_scorecards s",
+        _SELECT,
         [
             ("s.customer_id = ?", customer_id),
             specs.member_filter("s.status = ?", status, specs.SCORECARD_STATUSES, "status"),
         ],
         "s.period DESC, s.code",
     )
-    return [get_scorecard(store, row["code"]) for row in rows]
+    return _decorate(store, rows)
 
 
 def customer_trend(store: Store, customer_code: str) -> dict[str, Any]:

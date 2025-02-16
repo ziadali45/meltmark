@@ -51,9 +51,7 @@ def get_employee(store: Store, code: str) -> dict[str, Any]:
     return row
 
 
-def list_employees(
-    store: Store, role: str | None = None, status: str | None = None
-) -> Rows:
+def list_employees(store: Store, role: str | None = None, status: str | None = None) -> Rows:
     return store.filtered(
         "SELECT e.*, COUNT(s.skill) AS skills FROM employees e "
         "LEFT JOIN employee_skills s ON s.employee_id = e.id",

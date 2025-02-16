@@ -54,9 +54,7 @@ def require_alloy(store: Store, code: str, *, active: bool = False) -> dict[str,
     return row
 
 
-def list_alloys(
-    store: Store, search: str | None = None, family: str | None = None
-) -> Rows:
+def list_alloys(store: Store, search: str | None = None, family: str | None = None) -> Rows:
     fam = specs.check_member(family, specs.ALLOY_FAMILIES, "family") if family else None
     return store.rows(
         "SELECT a.*, COUNT(c.element) AS elements FROM alloys a "

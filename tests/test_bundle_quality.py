@@ -5,7 +5,7 @@ environment restore by business code into a fresh database."""
 from pathlib import Path
 
 from meltmark import engineering, warehouse
-from meltmark.exporting import export_bundle
+from meltmark.exporting import BUNDLE_VERSION, export_bundle
 from meltmark.store import Store
 from meltmark.transfer import import_bundle
 from seed import ACTOR
@@ -138,7 +138,8 @@ def test_older_bundle_imports_with_empty_quality_sections(tmp_path: Path) -> Non
     assert result["errors"] == [] and result["imported"]["part_revisions"] == 0
     assert result["imported"]["waste_records"] == 0
     bundle = export_bundle(fresh)
-    assert bundle["version"] == 7 and bundle["controlled_documents"] == []
+    assert bundle["version"] == BUNDLE_VERSION == 9
+    assert bundle["controlled_documents"] == []
 
 
 def test_audit_msa_ppap_complaint_round_trip(foundry: Store, tmp_path: Path) -> None:

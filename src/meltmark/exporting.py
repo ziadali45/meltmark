@@ -31,6 +31,7 @@ from meltmark.exporting_depth import (
     uncertainty_sections,
     weld_sections,
 )
+from meltmark.exporting_growth import growth_sections
 from meltmark.exporting_launch import (
     apqp_sections,
     capacity_sections,
@@ -76,7 +77,7 @@ from meltmark.exporting_shop import (
 )
 from meltmark.store import Store
 
-BUNDLE_VERSION = 8
+BUNDLE_VERSION = 9
 # Version 1 bundles (reference data, orders, heats), version 2 bundles
 # (production, inventory, operations), version 3 bundles (commercial),
 # version 4 bundles (sand, lab, crew, safety, returns), version 5
@@ -87,8 +88,9 @@ BUNDLE_VERSION = 8
 # scorecards, warranty, containment, OEE, LPA scheduling and
 # heat-treatment qualification. Version 8 adds customer quality
 # agreements, calibration uncertainty budgets, moulding line
-# balancing and supplier PPAP linkage.
-SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8)
+# balancing and supplier PPAP linkage. Version 9 adds the growth
+# sections, starting with non-destructive testing examinations.
+SUPPORTED_BUNDLE_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8, 9)
 
 
 def export_bundle(store: Store) -> dict[str, Any]:
@@ -210,6 +212,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **location_sections(store),
         **treatment_sections(store),
         **weld_sections(store),
+        **growth_sections(store),
     }
 
 

@@ -5,13 +5,28 @@ projection is never mistaken for a measurement. Dates are explicit
 inputs, never the wall clock, so forecasts are reproducible.
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
-from meltmark import pattern_shop, tooling_life
+from meltmark import tooling
 from meltmark.errors import ValidationError
 from meltmark.store import Store
 from meltmark.units import as_of_date, parse_date
+
+# One aggregate row per tool: declared life, recorded usage span and
+# poured mold cavities, so a fleet forecast is a single query.
+_SELECT = (
+    "SELECT t.code AS tooling_code, t.status, p.expected_castings, "
+    "COALESCE(u.recorded, 0) AS recorded_castings, u.first_used_on, u.last_used_on, "
+    "COALESCE(u.recorded, 0) + COALESCE(m.mold_castings, 0) AS castings_made "
+    "FROM tooling t LEFT JOIN tooling_profiles p ON p.tooling_id = t.id "
+    "LEFT JOIN (SELECT tooling_id, MIN(used_on) AS first_used_on, "
+    "MAX(used_on) AS last_used_on, SUM(castings) AS recorded "
+    "FROM tooling_usage GROUP BY tooling_id) u ON u.tooling_id = t.id "
+    "LEFT JOIN (SELECT pattern_id, SUM(cavities) AS mold_castings FROM molds "
+    "WHERE status IN ('poured', 'shakeout', 'closed') GROUP BY pattern_id) m "
+    "ON m.pattern_id = t.id"
+)
 
 
 def forecast(store: Store, tooling_code: str, as_of: str) -> dict[str, Any]:
@@ -19,44 +34,43 @@ def forecast(store: Store, tooling_code: str, as_of: str) -> dict[str, Any]:
     usage rate: castings per day over the span from first recorded usage
     to the as-of date, exact in milli-castings with ceiling days."""
     day = as_of_date(as_of)
-    profiled = pattern_shop.tool_profile(store, tooling_code)
-    profile = profiled["profile"] or {}
-    expected = profile.get("expected_castings")
-    usage = tooling_life.usage_summary(store, tooling_code)
-    span = store.aggregate(
-        "SELECT MIN(used_on) AS first_used_on, MAX(used_on) AS last_used_on, "
-        "COALESCE(SUM(castings), 0) AS recorded FROM tooling_usage "
-        "WHERE tooling_id = ?",
-        (profiled["id"],),
-    )
+    existing = tooling.get_tooling(store, tooling_code)
+    row = store.one(_SELECT + " WHERE t.id = ?", (existing["id"],))
+    if row is None:  # pragma: no cover - get_tooling already proved the row
+        raise ValidationError(f"tooling not found: {tooling_code}")
+    return _project(row, day)
+
+
+def _project(row: dict[str, Any], day: date) -> dict[str, Any]:
+    expected = row["expected_castings"]
     result: dict[str, Any] = {
-        "tooling_code": profiled["code"],
-        "status": profiled["status"],
+        "tooling_code": row["tooling_code"],
+        "status": row["status"],
         "as_of": day.isoformat(),
         "expected_castings": expected,
-        "castings_made": usage["total_castings"],
-        "recorded_castings": span["recorded"],
-        "first_used_on": span["first_used_on"],
-        "last_used_on": span["last_used_on"],
+        "castings_made": row["castings_made"],
+        "recorded_castings": row["recorded_castings"],
+        "first_used_on": row["first_used_on"],
+        "last_used_on": row["last_used_on"],
         "rate_basis": "recorded usage only; mold cavities carry no date",
     }
     if not expected:
         result["forecast"] = "no expected castings declared"
         return result
-    remaining = int(expected) - int(usage["total_castings"])
+    remaining = int(expected) - int(row["castings_made"])
     result["life_remaining_castings"] = remaining
-    result["life_used_bp"] = int(usage["total_castings"]) * 10_000 // int(expected)
+    result["life_used_bp"] = int(row["castings_made"]) * 10_000 // int(expected)
     if remaining <= 0:
         result["forecast"] = "expected life reached"
         result["projected_exhaustion_on"] = None
         return result
-    if not span["first_used_on"] or not span["recorded"]:
+    if not row["first_used_on"] or not row["recorded_castings"]:
         result["forecast"] = "no recorded usage to rate"
         result["projected_exhaustion_on"] = None
         return result
-    first = parse_date(str(span["first_used_on"]), "first used on")
+    first = parse_date(str(row["first_used_on"]), "first used on")
     span_days = max((day - first).days, 1)
-    rate_milli = int(span["recorded"]) * 1000 // span_days
+    rate_milli = int(row["recorded_castings"]) * 1000 // span_days
     result["span_days"] = span_days
     result["castings_per_day_milli"] = rate_milli
     if rate_milli == 0:
@@ -78,11 +92,9 @@ def fleet_forecast(store: Store, as_of: str, within_days: int = 180) -> dict[str
         raise ValidationError(f"within days must not be negative, got {within_days}")
     day = as_of_date(as_of)
     rows = store.rows(
-        "SELECT t.code FROM tooling t JOIN tooling_profiles p "
-        "ON p.tooling_id = t.id WHERE t.status != 'retired' "
-        "AND p.expected_castings IS NOT NULL ORDER BY t.code"
+        _SELECT + " WHERE t.status != 'retired' AND p.expected_castings IS NOT NULL ORDER BY t.code"
     )
-    tools = [forecast(store, str(row["code"]), day.isoformat()) for row in rows]
+    tools = [_project(row, day) for row in rows]
     for tool in tools:
         days = tool.get("days_to_exhaustion")
         tool["decision_due"] = days is not None and int(days) <= within_days

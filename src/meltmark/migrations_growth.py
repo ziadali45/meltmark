@@ -1,0 +1,596 @@
+"""Append-only schema migrations for the growth modules, continuing
+the single sequence in migrations.py. Never edit a shipped
+migration; add the next number here."""
+
+_ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
+_ACTOR = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
+_NOTES_COL = "notes TEXT NOT NULL DEFAULT '',"
+_STATUS_OPEN_COL = "status TEXT NOT NULL DEFAULT 'open',"
+
+GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (
+        75,
+        f"""
+        CREATE TABLE ndt_examinations (
+            {_ID_CODE}
+            lot_id INTEGER REFERENCES lots(id),
+            part_number TEXT NOT NULL,
+            method TEXT NOT NULL,
+            standard TEXT NOT NULL DEFAULT '',
+            inspector TEXT NOT NULL DEFAULT '',
+            examined_on TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            result TEXT,
+            completed_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE ndt_indications (
+            {_ID_CODE}
+            examination_id INTEGER NOT NULL REFERENCES ndt_examinations(id),
+            kind TEXT NOT NULL,
+            size_milli_mm INTEGER NOT NULL DEFAULT 0,
+            location TEXT NOT NULL DEFAULT '',
+            disposition TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_ndt_examinations_part
+            ON ndt_examinations (part_number, method, status);
+        CREATE INDEX idx_ndt_indications_exam
+            ON ndt_indications (examination_id, disposition);
+        """,
+    ),
+    (
+        76,
+        f"""
+        CREATE TABLE mech_test_batches (
+            {_ID_CODE}
+            heat_id INTEGER REFERENCES heats(id),
+            part_number TEXT NOT NULL DEFAULT '',
+            alloy_code TEXT NOT NULL DEFAULT '',
+            standard TEXT NOT NULL DEFAULT '',
+            lab TEXT NOT NULL DEFAULT '',
+            tested_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            result TEXT,
+            completed_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE mech_specimens (
+            {_ID_CODE}
+            batch_id INTEGER NOT NULL REFERENCES mech_test_batches(id),
+            kind TEXT NOT NULL,
+            source TEXT NOT NULL,
+            tensile_mpa INTEGER,
+            yield_mpa INTEGER,
+            elongation_bp INTEGER,
+            hardness_hb INTEGER,
+            impact_j INTEGER,
+            min_tensile_mpa INTEGER NOT NULL DEFAULT 0,
+            min_yield_mpa INTEGER NOT NULL DEFAULT 0,
+            min_elongation_bp INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_mech_batches_heat
+            ON mech_test_batches (heat_id, status);
+        CREATE INDEX idx_mech_specimens_batch
+            ON mech_specimens (batch_id, verdict);
+        """,
+    ),
+    (
+        77,
+        f"""
+        CREATE TABLE micro_samples (
+            {_ID_CODE}
+            heat_id INTEGER REFERENCES heats(id),
+            part_number TEXT NOT NULL DEFAULT '',
+            alloy_code TEXT NOT NULL DEFAULT '',
+            location TEXT NOT NULL DEFAULT '',
+            etchant TEXT NOT NULL DEFAULT 'nital',
+            prepared_on TEXT NOT NULL,
+            target_nodularity_bp INTEGER NOT NULL DEFAULT 0,
+            ferrite_min_bp INTEGER NOT NULL DEFAULT 0,
+            ferrite_max_bp INTEGER NOT NULL DEFAULT 10000,
+            status TEXT NOT NULL DEFAULT 'open',
+            verdict TEXT,
+            rated_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE micro_fields (
+            {_ID_CODE}
+            sample_id INTEGER NOT NULL REFERENCES micro_samples(id),
+            magnification INTEGER NOT NULL,
+            graphite_form TEXT NOT NULL,
+            graphite_size INTEGER NOT NULL,
+            nodularity_bp INTEGER NOT NULL,
+            ferrite_bp INTEGER NOT NULL,
+            pearlite_bp INTEGER NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_micro_samples_heat
+            ON micro_samples (heat_id, status);
+        CREATE INDEX idx_micro_fields_sample
+            ON micro_fields (sample_id, graphite_form);
+        """,
+    ),
+    (
+        78,
+        f"""
+        CREATE TABLE gating_designs (
+            {_ID_CODE}
+            part_number TEXT NOT NULL,
+            revision TEXT NOT NULL DEFAULT 'A',
+            system TEXT NOT NULL,
+            sprue_area_mm2 INTEGER NOT NULL,
+            runner_area_mm2 INTEGER NOT NULL,
+            ingate_area_mm2 INTEGER NOT NULL,
+            casting_g INTEGER NOT NULL,
+            gating_g INTEGER NOT NULL,
+            pour_time_s INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'draft',
+            approved_by TEXT NOT NULL DEFAULT '',
+            approved_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (part_number, revision));
+        CREATE TABLE gating_trials (
+            {_ID_CODE}
+            design_id INTEGER NOT NULL REFERENCES gating_designs(id),
+            heat_id INTEGER REFERENCES heats(id),
+            poured_on TEXT NOT NULL,
+            molds_poured INTEGER NOT NULL,
+            molds_good INTEGER NOT NULL,
+            misruns INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_gating_designs_part
+            ON gating_designs (part_number, status);
+        CREATE INDEX idx_gating_trials_design
+            ON gating_trials (design_id, verdict);
+        """,
+    ),
+    (
+        79,
+        f"""
+        CREATE TABLE curve_samples (
+            {_ID_CODE}
+            heat_id INTEGER REFERENCES heats(id),
+            alloy_code TEXT NOT NULL DEFAULT '',
+            cup_kind TEXT NOT NULL DEFAULT 'plain',
+            sampled_on TEXT NOT NULL,
+            liquidus_min_c INTEGER NOT NULL DEFAULT 0,
+            liquidus_max_c INTEGER NOT NULL DEFAULT 2000,
+            status TEXT NOT NULL DEFAULT 'recording',
+            verdict TEXT,
+            liquidus_c INTEGER,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE curve_points (
+            {_ID_CODE}
+            sample_id INTEGER NOT NULL REFERENCES curve_samples(id),
+            elapsed_s INTEGER NOT NULL,
+            temp_c INTEGER NOT NULL,
+            {_ACTOR},
+            UNIQUE (sample_id, elapsed_s));
+        CREATE INDEX idx_curve_samples_heat
+            ON curve_samples (heat_id, status);
+        CREATE INDEX idx_curve_points_sample
+            ON curve_points (sample_id, elapsed_s);
+        """,
+    ),
+    (
+        80,
+        f"""
+        CREATE TABLE material_declarations (
+            {_ID_CODE}
+            part_number TEXT NOT NULL,
+            customer_code TEXT NOT NULL DEFAULT '',
+            part_weight_g INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            submitted_on TEXT,
+            decided_on TEXT,
+            decision_reason TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE declared_substances (
+            {_ID_CODE}
+            declaration_id INTEGER NOT NULL
+                REFERENCES material_declarations(id),
+            name TEXT NOT NULL,
+            cas_number TEXT NOT NULL DEFAULT '',
+            category TEXT NOT NULL,
+            mass_g INTEGER NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_declarations_part
+            ON material_declarations (part_number, status);
+        CREATE INDEX idx_substances_declaration
+            ON declared_substances (declaration_id, category);
+        """,
+    ),
+    (
+        81,
+        f"""
+        CREATE TABLE lifting_equipment (
+            {_ID_CODE}
+            kind TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            rated_kg INTEGER NOT NULL,
+            interval_days INTEGER NOT NULL DEFAULT 180,
+            status TEXT NOT NULL DEFAULT 'in_service',
+            next_due_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE lifting_inspections (
+            {_ID_CODE}
+            equipment_id INTEGER NOT NULL REFERENCES lifting_equipment(id),
+            inspected_on TEXT NOT NULL,
+            inspector TEXT NOT NULL,
+            result TEXT NOT NULL,
+            defects TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_lifting_status_due
+            ON lifting_equipment (status, next_due_on);
+        CREATE INDEX idx_lifting_inspections_equipment
+            ON lifting_inspections (equipment_id, inspected_on);
+        """,
+    ),
+    (
+        82,
+        f"""
+        CREATE TABLE vibration_surveys (
+            {_ID_CODE}
+            machine_code TEXT NOT NULL,
+            surveyed_on TEXT NOT NULL,
+            zone_b_milli INTEGER NOT NULL,
+            zone_c_milli INTEGER NOT NULL,
+            zone_d_milli INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            worst_zone TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE vibration_readings (
+            {_ID_CODE}
+            survey_id INTEGER NOT NULL REFERENCES vibration_surveys(id),
+            point TEXT NOT NULL,
+            axis TEXT NOT NULL,
+            velocity_milli INTEGER NOT NULL,
+            zone TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_vibration_surveys_machine
+            ON vibration_surveys (machine_code, surveyed_on);
+        CREATE INDEX idx_vibration_readings_survey
+            ON vibration_readings (survey_id, zone);
+        """,
+    ),
+    (
+        83,
+        f"""
+        CREATE TABLE oil_samples (
+            {_ID_CODE}
+            machine_code TEXT NOT NULL,
+            sampled_on TEXT NOT NULL,
+            viscosity_milli INTEGER NOT NULL,
+            viscosity_min_milli INTEGER NOT NULL,
+            viscosity_max_milli INTEGER NOT NULL,
+            water_ppm INTEGER NOT NULL DEFAULT 0,
+            max_water_ppm INTEGER NOT NULL,
+            metal_limit_ppm INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            verdict TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE oil_metals (
+            {_ID_CODE}
+            sample_id INTEGER NOT NULL REFERENCES oil_samples(id),
+            metal TEXT NOT NULL,
+            ppm INTEGER NOT NULL,
+            {_ACTOR},
+            UNIQUE (sample_id, metal));
+        CREATE INDEX idx_oil_samples_machine
+            ON oil_samples (machine_code, sampled_on);
+        CREATE INDEX idx_oil_metals_sample
+            ON oil_metals (sample_id, metal);
+        """,
+    ),
+    (
+        84,
+        f"""
+        CREATE TABLE kaizen_suggestions (
+            {_ID_CODE}
+            title TEXT NOT NULL,
+            area TEXT NOT NULL DEFAULT '',
+            category TEXT NOT NULL,
+            proposer TEXT NOT NULL,
+            submitted_on TEXT NOT NULL,
+            annual_saving_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'submitted',
+            decided_on TEXT,
+            decision_reason TEXT NOT NULL DEFAULT '',
+            implemented_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE kaizen_actions (
+            {_ID_CODE}
+            suggestion_id INTEGER NOT NULL REFERENCES kaizen_suggestions(id),
+            description TEXT NOT NULL,
+            owner TEXT NOT NULL,
+            due_on TEXT,
+            done_on TEXT,
+            {_ACTOR});
+        CREATE INDEX idx_kaizen_status
+            ON kaizen_suggestions (status, category);
+        CREATE INDEX idx_kaizen_actions_suggestion
+            ON kaizen_actions (suggestion_id, done_on);
+        """,
+    ),
+    (
+        85,
+        f"""
+        CREATE TABLE five_s_audits (
+            {_ID_CODE}
+            area TEXT NOT NULL,
+            audited_on TEXT NOT NULL,
+            auditor TEXT NOT NULL,
+            target_bp INTEGER NOT NULL DEFAULT 8000,
+            status TEXT NOT NULL DEFAULT 'open',
+            total_score INTEGER,
+            notes TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE five_s_scores (
+            {_ID_CODE}
+            audit_id INTEGER NOT NULL REFERENCES five_s_audits(id),
+            pillar TEXT NOT NULL,
+            score INTEGER NOT NULL,
+            findings TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (audit_id, pillar));
+        CREATE INDEX idx_five_s_area
+            ON five_s_audits (area, audited_on);
+        CREATE INDEX idx_five_s_scores_audit
+            ON five_s_scores (audit_id, pillar);
+        """,
+    ),
+    (
+        86,
+        f"""
+        CREATE TABLE silica_samples (
+            {_ID_CODE}
+            area TEXT NOT NULL,
+            task TEXT NOT NULL,
+            worker TEXT NOT NULL,
+            sampled_on TEXT NOT NULL,
+            shift_minutes INTEGER NOT NULL,
+            limit_ug_m3 INTEGER NOT NULL DEFAULT 50,
+            {_STATUS_OPEN_COL}
+            twa_ug_m3 INTEGER,
+            verdict TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE silica_readings (
+            {_ID_CODE}
+            sample_id INTEGER NOT NULL REFERENCES silica_samples(id),
+            period_minutes INTEGER NOT NULL,
+            concentration_ug_m3 INTEGER NOT NULL,
+            location TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_silica_samples_area
+            ON silica_samples (area, sampled_on);
+        CREATE INDEX idx_silica_readings_sample
+            ON silica_readings (sample_id, period_minutes);
+        """,
+    ),
+    (
+        87,
+        f"""
+        CREATE TABLE noise_surveys (
+            {_ID_CODE}
+            area TEXT NOT NULL,
+            task TEXT NOT NULL,
+            worker TEXT NOT NULL,
+            surveyed_on TEXT NOT NULL,
+            shift_minutes INTEGER NOT NULL,
+            criterion_db INTEGER NOT NULL DEFAULT 85,
+            exchange_db INTEGER NOT NULL DEFAULT 3,
+            {_STATUS_OPEN_COL}
+            dose_bp INTEGER,
+            twa_db_milli INTEGER,
+            verdict TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE noise_readings (
+            {_ID_CODE}
+            survey_id INTEGER NOT NULL REFERENCES noise_surveys(id),
+            period_minutes INTEGER NOT NULL,
+            level_db INTEGER NOT NULL,
+            location TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_noise_surveys_area
+            ON noise_surveys (area, surveyed_on);
+        CREATE INDEX idx_noise_readings_survey
+            ON noise_readings (survey_id, period_minutes);
+        """,
+    ),
+    (
+        88,
+        f"""
+        CREATE TABLE heat_stress_surveys (
+            {_ID_CODE}
+            area TEXT NOT NULL,
+            category TEXT NOT NULL,
+            worker TEXT NOT NULL,
+            surveyed_on TEXT NOT NULL,
+            shift_minutes INTEGER NOT NULL,
+            acclimatised INTEGER NOT NULL DEFAULT 1,
+            limit_wbgt_milli INTEGER NOT NULL,
+            {_STATUS_OPEN_COL}
+            avg_wbgt_milli INTEGER,
+            verdict TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE heat_stress_readings (
+            {_ID_CODE}
+            survey_id INTEGER NOT NULL REFERENCES heat_stress_surveys(id),
+            period_minutes INTEGER NOT NULL,
+            wbgt_milli INTEGER NOT NULL,
+            location TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE INDEX idx_heat_stress_area
+            ON heat_stress_surveys (area, surveyed_on);
+        CREATE INDEX idx_heat_stress_readings
+            ON heat_stress_readings (survey_id, period_minutes);
+        """,
+    ),
+    (
+        89,
+        f"""
+        CREATE TABLE respirator_fit_tests (
+            {_ID_CODE}
+            worker TEXT NOT NULL,
+            area TEXT NOT NULL DEFAULT '',
+            mask_model TEXT NOT NULL,
+            mask_size TEXT NOT NULL DEFAULT '',
+            kind TEXT NOT NULL,
+            method TEXT NOT NULL,
+            tested_on TEXT NOT NULL,
+            required_factor INTEGER NOT NULL,
+            {_STATUS_OPEN_COL}
+            overall_factor INTEGER,
+            verdict TEXT,
+            next_due_on TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE respirator_fit_exercises (
+            {_ID_CODE}
+            test_id INTEGER NOT NULL REFERENCES respirator_fit_tests(id),
+            exercise TEXT NOT NULL,
+            fit_factor INTEGER,
+            result TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (test_id, exercise));
+        CREATE INDEX idx_fit_tests_worker
+            ON respirator_fit_tests (worker, tested_on);
+        CREATE INDEX idx_fit_exercises_test
+            ON respirator_fit_exercises (test_id, exercise);
+        """,
+    ),
+    (
+        90,
+        f"""
+        CREATE TABLE loto_procedures (
+            {_ID_CODE}
+            equipment TEXT NOT NULL,
+            area TEXT NOT NULL DEFAULT '',
+            revision INTEGER NOT NULL DEFAULT 1,
+            status TEXT NOT NULL DEFAULT 'draft',
+            reviewed_on TEXT,
+            next_review_due_on TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE loto_energy_sources (
+            {_ID_CODE}
+            procedure_id INTEGER NOT NULL REFERENCES loto_procedures(id),
+            energy_kind TEXT NOT NULL,
+            isolation_point TEXT NOT NULL,
+            lock_device TEXT NOT NULL DEFAULT '',
+            verification TEXT NOT NULL DEFAULT '',
+            {_ACTOR});
+        CREATE TABLE loto_audits (
+            {_ID_CODE}
+            procedure_id INTEGER NOT NULL REFERENCES loto_procedures(id),
+            auditor TEXT NOT NULL,
+            audited_on TEXT NOT NULL,
+            result TEXT NOT NULL,
+            findings INTEGER NOT NULL DEFAULT 0,
+            {_ACTOR});
+        CREATE INDEX idx_loto_sources_procedure
+            ON loto_energy_sources (procedure_id, energy_kind);
+        CREATE INDEX idx_loto_audits_procedure
+            ON loto_audits (procedure_id, audited_on);
+        """,
+    ),
+    (
+        91,
+        f"""
+        CREATE TABLE hot_work_permits (
+            {_ID_CODE}
+            area TEXT NOT NULL,
+            location TEXT NOT NULL DEFAULT '',
+            work_kind TEXT NOT NULL,
+            valid_on TEXT NOT NULL,
+            valid_minutes INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'issued',
+            fire_watch TEXT NOT NULL DEFAULT '',
+            started_at TEXT,
+            work_ended_at TEXT,
+            watch_ended_at TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE hot_work_checks (
+            {_ID_CODE}
+            permit_id INTEGER NOT NULL REFERENCES hot_work_permits(id),
+            check_kind TEXT NOT NULL,
+            result TEXT NOT NULL,
+            checked_by TEXT NOT NULL,
+            {_ACTOR},
+            UNIQUE (permit_id, check_kind));
+        CREATE INDEX idx_hot_work_permits_day
+            ON hot_work_permits (valid_on, status);
+        CREATE INDEX idx_hot_work_checks_permit
+            ON hot_work_checks (permit_id, check_kind);
+        """,
+    ),
+    (
+        92,
+        f"""
+        CREATE TABLE dust_inspections (
+            {_ID_CODE}
+            unit TEXT NOT NULL,
+            area TEXT NOT NULL DEFAULT '',
+            inspected_on TEXT NOT NULL,
+            differential_pressure_pa INTEGER NOT NULL,
+            inlet_temp_c INTEGER,
+            {_STATUS_OPEN_COL}
+            verdict TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE dust_findings (
+            {_ID_CODE}
+            inspection_id INTEGER NOT NULL REFERENCES dust_inspections(id),
+            component TEXT NOT NULL,
+            condition TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (inspection_id, component));
+        CREATE INDEX idx_dust_inspections_unit
+            ON dust_inspections (unit, inspected_on);
+        CREATE INDEX idx_dust_findings_inspection
+            ON dust_findings (inspection_id, component);
+        """,
+    ),
+    (
+        93,
+        f"""
+        CREATE TABLE forklift_inspections (
+            {_ID_CODE}
+            truck TEXT NOT NULL,
+            operator TEXT NOT NULL,
+            inspected_on TEXT NOT NULL,
+            shift TEXT NOT NULL DEFAULT '',
+            hour_meter INTEGER,
+            {_STATUS_OPEN_COL}
+            verdict TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE forklift_findings (
+            {_ID_CODE}
+            inspection_id INTEGER NOT NULL REFERENCES forklift_inspections(id),
+            component TEXT NOT NULL,
+            condition TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (inspection_id, component));
+        CREATE INDEX idx_forklift_inspections_truck
+            ON forklift_inspections (truck, inspected_on);
+        CREATE INDEX idx_forklift_findings_inspection
+            ON forklift_findings (inspection_id, component);
+        """,
+    ),
+)
