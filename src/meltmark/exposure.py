@@ -4,10 +4,12 @@ before a survey may be reported, and the by-area report shape
 every exposure area publishes. Table and column names come from
 the closed allowlists below, never from caller input."""
 
+from collections.abc import Callable
 from typing import Any
 
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
+from meltmark.units import clean_code
 
 _SURVEY_TABLES = ("silica_samples", "noise_surveys", "heat_stress_surveys")
 _MEASURES = ("twa_ug_m3", "dose_bp", "avg_wbgt_milli")
@@ -21,6 +23,59 @@ def require_coverage(survey: dict[str, Any], label: str) -> None:
         raise ConflictError(
             f"{label} {survey['code']} covers {survey['sampled_minutes']} of "
             f"{survey['shift_minutes']} minutes; three quarters required"
+        )
+
+
+def require_open_survey(survey: dict[str, Any]) -> None:
+    """Refuse to report a survey that is already reported."""
+    if survey["status"] != "open":
+        raise ConflictError(f"survey {survey['code']} is already reported")
+
+
+def record_timed_reading(
+    store: Store,
+    actor: str | None,
+    *,
+    entity: str,
+    readings_table: str,
+    reading_label: str,
+    code: str,
+    survey_code: str,
+    load: Callable[[Store, str], dict[str, Any]],
+    period_minutes: int,
+    values: dict[str, Any],
+    detail: str,
+) -> None:
+    """Add one timed reading to an open survey. The sampled minutes
+    may not exceed the shift the survey covers, and readings close
+    once the survey is reported. ``values`` carries the reading's
+    own measured columns; table and entity names are the caller's
+    internal constants."""
+    cleaned = clean_code(code, "reading code")
+    if period_minutes <= 0:
+        raise ValidationError(f"period must be positive minutes, got {period_minutes}")
+    with store.audited(actor, "record_reading", entity, survey_code) as entry:
+        survey = load(store, survey_code)
+        entry.code = survey["code"]
+        if survey["status"] != "open":
+            raise ConflictError(f"survey {survey['code']} is reported; readings are closed")
+        total = int(survey["sampled_minutes"]) + period_minutes
+        if total > int(survey["shift_minutes"]):
+            raise ConflictError(
+                f"readings would cover {total} of {survey['shift_minutes']} shift minutes"
+            )
+        entry.detail = detail
+        store.insert_audited_row(
+            entry,
+            readings_table,
+            {
+                "code": cleaned,
+                "survey_id": survey["id"],
+                "period_minutes": period_minutes,
+                **values,
+            },
+            reading_label,
+            cleaned,
         )
 
 

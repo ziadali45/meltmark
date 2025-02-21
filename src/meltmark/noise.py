@@ -11,7 +11,7 @@ import math
 from typing import Any
 
 from meltmark import exposure, specs
-from meltmark.errors import ConflictError, ValidationError
+from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today
 
@@ -122,35 +122,21 @@ def record_reading(
 ) -> dict[str, Any]:
     """Add one timed sound-level reading to an open survey. The
     sampled minutes may not exceed the shift the survey covers."""
-    cleaned = clean_code(code, "reading code")
-    if period_minutes <= 0:
-        raise ValidationError(f"period must be positive minutes, got {period_minutes}")
     if not 0 <= level_db <= 140:
         raise ValidationError(f"level must be 0..140 dB, got {level_db}")
-    with store.audited(actor, "record_reading", "noise_survey", survey_code) as entry:
-        survey = get_survey(store, survey_code)
-        entry.code = survey["code"]
-        if survey["status"] != "open":
-            raise ConflictError(f"survey {survey['code']} is reported; readings are closed")
-        total = int(survey["sampled_minutes"]) + period_minutes
-        if total > int(survey["shift_minutes"]):
-            raise ConflictError(
-                f"readings would cover {total} of {survey['shift_minutes']} shift minutes"
-            )
-        entry.detail = f"minutes={period_minutes} db={level_db}"
-        store.insert_audited_row(
-            entry,
-            "noise_readings",
-            {
-                "code": cleaned,
-                "survey_id": survey["id"],
-                "period_minutes": period_minutes,
-                "level_db": level_db,
-                "location": location.strip(),
-            },
-            "noise reading",
-            cleaned,
-        )
+    exposure.record_timed_reading(
+        store,
+        actor,
+        entity="noise_survey",
+        readings_table="noise_readings",
+        reading_label="noise reading",
+        code=code,
+        survey_code=survey_code,
+        load=get_survey,
+        period_minutes=period_minutes,
+        values={"level_db": level_db, "location": location.strip()},
+        detail=f"minutes={period_minutes} db={level_db}",
+    )
     return get_survey(store, survey_code)
 
 
@@ -160,8 +146,7 @@ def report_survey(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     with store.audited(actor, "report", "noise_survey", code) as entry:
         survey = get_survey(store, code)
         entry.code = survey["code"]
-        if survey["status"] != "open":
-            raise ConflictError(f"survey {survey['code']} is already reported")
+        exposure.require_open_survey(survey)
         exposure.require_coverage(survey, "survey")
         dose_bp = int(survey["derived_dose_bp"])
         if dose_bp > 10_000:
