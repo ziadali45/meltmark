@@ -14,7 +14,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError
-from meltmark.store import Store
+from meltmark.store import Rows, Store
 from meltmark.units import clean_code
 
 
@@ -78,6 +78,33 @@ def record_component_finding(
             finding_label,
             cleaned,
         )
+
+
+def get_inspection(
+    store: Store,
+    *,
+    table: str,
+    label: str,
+    code: str,
+    decorate: Callable[[Store, Rows], Rows],
+) -> dict[str, Any]:
+    """Fetch one inspection by code and decorate it with findings.
+    ``table``/``label`` are the caller's internal constants."""
+    row = store.by_code(f"SELECT * FROM {table} WHERE code = ?", code, label, "inspection code")
+    return decorate(store, [row])[0]
+
+
+def list_inspections(
+    store: Store,
+    *,
+    table: str,
+    filters: list[tuple[str, Any]],
+    decorate: Callable[[Store, Rows], Rows],
+) -> Rows:
+    """List inspections newest first under the caller's filters,
+    each decorated with its findings."""
+    rows = store.filtered(f"SELECT * FROM {table}", filters, "inspected_on DESC, code")
+    return decorate(store, rows)
 
 
 def require_open(inspection: dict[str, Any]) -> None:

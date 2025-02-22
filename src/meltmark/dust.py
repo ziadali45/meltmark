@@ -85,25 +85,21 @@ def _with_findings(store: Store, rows: Rows) -> Rows:
 
 
 def get_inspection(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM dust_inspections WHERE code = ?",
-        code,
-        "dust inspection",
-        "inspection code",
+    return checklist.get_inspection(
+        store, table="dust_inspections", label="dust inspection", code=code, decorate=_with_findings
     )
-    return _with_findings(store, [row])[0]
 
 
 def list_inspections(store: Store, unit: str | None = None, status: str | None = None) -> Rows:
-    rows = store.filtered(
-        "SELECT * FROM dust_inspections",
-        [
+    return checklist.list_inspections(
+        store,
+        table="dust_inspections",
+        filters=[
             ("unit = ?", unit.strip() if unit else None),
             specs.member_filter("status = ?", status, specs.DUST_STATUSES, "status"),
         ],
-        "inspected_on DESC, code",
+        decorate=_with_findings,
     )
-    return _with_findings(store, rows)
 
 
 def record_finding(
