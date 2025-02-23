@@ -7,11 +7,9 @@ from typing import Any
 
 from meltmark import pareto
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_PARETO_COMMANDS: tuple[Command, ...] = (
     (
         "scrap",
         "scrap Pareto by reason, step, alloy, part or customer",
@@ -52,5 +50,5 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "pareto", "scrap and rework Pareto", "pareto_command", _COMMANDS, _ACTIONS
+    "pareto", "scrap and rework Pareto", "pareto_command", _PARETO_COMMANDS, _ACTIONS
 )

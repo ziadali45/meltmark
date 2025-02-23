@@ -8,11 +8,9 @@ from typing import Any
 from meltmark import oil, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_OIL_COMMANDS: tuple[Command, ...] = (
     (
         "create",
         "open an oil sample",
@@ -80,4 +78,4 @@ _ACTIONS: Actions = {
     "report": lambda s, c, a: ok(oil.oil_report(s)),
 }
 
-register = group_register("oil", "lubricant oil analysis", "oil_command", _COMMANDS, _ACTIONS)
+register = group_register("oil", "lubricant oil analysis", "oil_command", _OIL_COMMANDS, _ACTIONS)
