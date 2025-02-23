@@ -8,11 +8,9 @@ from typing import Any
 from meltmark import lifting, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_LIFTING_COMMANDS: tuple[Command, ...] = (
     (
         "create",
         "register lifting equipment",
@@ -95,5 +93,5 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "lifting", "lifting equipment register", "lifting_command", _COMMANDS, _ACTIONS
+    "lifting", "lifting equipment register", "lifting_command", _LIFTING_COMMANDS, _ACTIONS
 )
