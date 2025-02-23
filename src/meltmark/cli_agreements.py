@@ -9,11 +9,9 @@ from typing import Any
 from meltmark import agreements, agreements_report, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_AGREEMENT_COMMANDS: tuple[Command, ...] = (
     (
         "add",
         "draft a customer quality agreement",
@@ -129,5 +127,5 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "agreement", "customer quality agreements", "agreement_command", _COMMANDS, _ACTIONS
+    "agreement", "customer quality agreements", "agreement_command", _AGREEMENT_COMMANDS, _ACTIONS
 )
