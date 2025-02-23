@@ -66,25 +66,25 @@ def _with_findings(store: Store, rows: Rows) -> Rows:
 
 
 def get_inspection(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM forklift_inspections WHERE code = ?",
-        code,
-        "forklift inspection",
-        "inspection code",
+    return checklist.get_inspection(
+        store,
+        table="forklift_inspections",
+        label="forklift inspection",
+        code=code,
+        decorate=_with_findings,
     )
-    return _with_findings(store, [row])[0]
 
 
 def list_inspections(store: Store, truck: str | None = None, status: str | None = None) -> Rows:
-    rows = store.filtered(
-        "SELECT * FROM forklift_inspections",
-        [
+    return checklist.list_inspections(
+        store,
+        table="forklift_inspections",
+        filters=[
             ("truck = ?", truck.strip() if truck else None),
             specs.member_filter("status = ?", status, specs.FORKLIFT_STATUSES, "status"),
         ],
-        "inspected_on DESC, code",
+        decorate=_with_findings,
     )
-    return _with_findings(store, rows)
 
 
 def record_finding(
