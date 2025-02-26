@@ -6,11 +6,9 @@ import argparse
 from typing import Any
 
 from meltmark import line_balance, specs
-from meltmark.cli_common import REQUIRED, Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import REQUIRED, Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_LINE_COMMANDS: tuple[Command, ...] = (
     (
         "add",
         "create a moulding line",
@@ -89,4 +87,6 @@ _ACTIONS: Actions = {
     "report": _line_report,
 }
 
-register = group_register("line", "moulding line balancing", "line_command", _COMMANDS, _ACTIONS)
+register = group_register(
+    "line", "moulding line balancing", "line_command", _LINE_COMMANDS, _ACTIONS
+)

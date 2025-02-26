@@ -11,13 +11,13 @@ from meltmark.cli_common import (
     REQUIRED,
     Actions,
     Command,
+    Config,
+    Store,
     group_register,
     ok,
 )
-from meltmark.config import Config
-from meltmark.store import Store
 
-_COMMANDS: tuple[Command, ...] = (
+_UNCERTAINTY_COMMANDS: tuple[Command, ...] = (
     (
         "add",
         "open an uncertainty budget for an instrument",
@@ -81,5 +81,9 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "uncertainty", "calibration uncertainty budgets", "uncertainty_command", _COMMANDS, _ACTIONS
+    "uncertainty",
+    "calibration uncertainty budgets",
+    "uncertainty_command",
+    _UNCERTAINTY_COMMANDS,
+    _ACTIONS,
 )
