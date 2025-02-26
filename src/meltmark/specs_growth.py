@@ -196,3 +196,10 @@ FORKLIFT_COMPONENTS = (
 FORKLIFT_CONDITIONS = ("ok", "defect", "critical")
 FORKLIFT_VERDICTS = ("fit", "repair_scheduled", "out_of_service")
 FORKLIFT_STATUSES = ("open", "reported")
+
+# Heat sequencing: a plan orders heats on one furnace for one day.
+# Changeover between alloy families costs minutes and flush metal;
+# the sequence score weighs changeover, flush and tardiness so an
+# optimiser can rank orders without hiding any of the three.
+SEQUENCE_STATUSES = ("draft", "optimised", "released", "cancelled")
+SEQUENCE_STEP_STATUSES = ("planned", "done", "skipped")
