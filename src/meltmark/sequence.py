@@ -14,7 +14,7 @@ heat hurts more than a slow wash."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today
 
@@ -150,4 +150,96 @@ def evaluate_steps(
         "tardiness_minutes": tardiness,
         "late_steps": sum(1 for item in timed if item["tardiness_minutes"] > 0),
         "score": makespan + flush_kg + 2 * tardiness,
+    }
+
+
+def add_step(
+    store: Store,
+    actor: str | None,
+    code: str,
+    plan_code: str,
+    heat_code: str,
+    alloy_family: str,
+    charge_kg: int,
+    melt_minutes: int,
+    due_minute: int,
+) -> dict[str, Any]:
+    """Append one heat to a draft plan at the next position. A heat
+    appears once per plan; released plans take no new steps."""
+    cleaned = clean_code(code, "step code")
+    heat = clean_text(heat_code, "heat code")
+    family = specs.check_member(alloy_family, specs.ALLOY_FAMILIES, "alloy family")
+    if charge_kg <= 0 or melt_minutes <= 0:
+        raise ValidationError("charge and melt minutes must be positive")
+    if not 0 <= due_minute < 1440:
+        raise ValidationError(f"due minute must be 0..1439, got {due_minute}")
+    with store.audited(actor, "add_step", "sequence_plan", plan_code) as entry:
+        plan = get_plan(store, plan_code)
+        entry.code = plan["code"]
+        if plan["status"] not in ("draft", "optimised"):
+            raise ConflictError(f"plan {plan['code']} is {plan['status']}; steps are closed")
+        if any(step["heat_code"] == heat for step in plan["steps"]):
+            raise ConflictError(f"plan {plan['code']} already sequences {heat}")
+        position = len(plan["steps"]) + 1
+        entry.detail = f"step={cleaned} heat={heat} family={family} position={position}"
+        store.insert_audited_row(
+            entry,
+            "sequence_steps",
+            {
+                "code": cleaned,
+                "plan_id": plan["id"],
+                "position": position,
+                "heat_code": heat,
+                "alloy_family": family,
+                "charge_kg": charge_kg,
+                "melt_minutes": melt_minutes,
+                "due_minute": due_minute,
+            },
+            "sequence step",
+            cleaned,
+        )
+    return get_plan(store, plan_code)
+
+
+def set_changeover_rule(
+    store: Store,
+    actor: str | None,
+    code: str,
+    from_family: str,
+    to_family: str,
+    minutes: int,
+    flush_kg: int = 0,
+) -> dict[str, Any]:
+    """State the wash cost of switching between two alloy families.
+    Re-stating a pair replaces its rule; the audit keeps both."""
+    cleaned = clean_code(code, "rule code")
+    source = specs.check_member(from_family, specs.ALLOY_FAMILIES, "from family")
+    target = specs.check_member(to_family, specs.ALLOY_FAMILIES, "to family")
+    if minutes < 0 or flush_kg < 0:
+        raise ValidationError("changeover minutes and flush must not be negative")
+    with store.audited(actor, "set_rule", "changeover_rule", cleaned) as entry:
+        entry.detail = f"{source}->{target} minutes={minutes} flush_kg={flush_kg}"
+        store.conn.execute(
+            "DELETE FROM changeover_rules WHERE from_family = ? AND to_family = ?",
+            (source, target),
+        )
+        store.insert_audited_row(
+            entry,
+            "changeover_rules",
+            {
+                "code": cleaned,
+                "from_family": source,
+                "to_family": target,
+                "minutes": minutes,
+                "flush_kg": flush_kg,
+            },
+            "changeover rule",
+            cleaned,
+        )
+    return {
+        "code": cleaned,
+        "from_family": source,
+        "to_family": target,
+        "minutes": minutes,
+        "flush_kg": flush_kg,
     }
