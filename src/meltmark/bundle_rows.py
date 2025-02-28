@@ -258,6 +258,9 @@ TABLES = {
     "dust_finding": "dust_findings",
     "forklift_inspection": "forklift_inspections",
     "forklift_finding": "forklift_findings",
+    "sequence_plan": "sequence_plans",
+    "sequence_step": "sequence_steps",
+    "changeover_rule": "changeover_rules",
 }
 
 

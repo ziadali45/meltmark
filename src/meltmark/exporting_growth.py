@@ -311,6 +311,25 @@ def forklift_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def sequence_sections(store: Store) -> dict[str, Any]:
+    return {
+        "sequence_plans": store.rows(
+            "SELECT code, furnace_code, planned_on, status, start_minute, "
+            "notes, actor, created_at FROM sequence_plans ORDER BY code"
+        ),
+        "sequence_steps": store.rows(
+            "SELECT s.code, p.code AS plan_code, s.position, s.heat_code, "
+            "s.alloy_family, s.charge_kg, s.melt_minutes, s.due_minute, "
+            "s.status, s.actor, s.created_at FROM sequence_steps s "
+            "JOIN sequence_plans p ON p.id = s.plan_id ORDER BY s.code"
+        ),
+        "changeover_rules": store.rows(
+            "SELECT code, from_family, to_family, minutes, flush_kg, "
+            "actor, created_at FROM changeover_rules ORDER BY code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -331,6 +350,7 @@ _GROWTH_EXPORTS = (
     hot_work_sections,
     dust_sections,
     forklift_sections,
+    sequence_sections,
 )
 
 
