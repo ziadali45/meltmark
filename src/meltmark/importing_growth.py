@@ -684,6 +684,51 @@ FORKLIFT_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+SEQUENCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "sequence_plans",
+        "sequence_plan",
+        (
+            _CODE,
+            ("furnace_code", "text"),
+            ("planned_on", "text"),
+            ("status", "member", specs.SEQUENCE_STATUSES, "draft"),
+            ("start_minute", "int"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "sequence_steps",
+        "sequence_step",
+        (
+            _CODE,
+            ("plan_id", "ref", "sequence_plan", "plan_code"),
+            ("position", "int"),
+            ("heat_code", "text"),
+            ("alloy_family", "member", specs.ALLOY_FAMILIES, None),
+            ("charge_kg", "int"),
+            ("melt_minutes", "int"),
+            ("due_minute", "int"),
+            ("status", "member", specs.SEQUENCE_STEP_STATUSES, "planned"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "changeover_rules",
+        "changeover_rule",
+        (
+            _CODE,
+            ("from_family", "member", specs.ALLOY_FAMILIES, None),
+            ("to_family", "member", specs.ALLOY_FAMILIES, None),
+            ("minutes", "int"),
+            ("flush_kg", "int0"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 # Every growth import section in dependency order. New growth areas
 # register here once instead of widening the import assembler's
 # import and spread lists in transfer.py.
@@ -707,4 +752,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *HOT_WORK_SECTIONS,
     *DUST_SECTIONS,
     *FORKLIFT_SECTIONS,
+    *SEQUENCE_SECTIONS,
 )
