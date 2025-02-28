@@ -11,6 +11,7 @@ against each due minute. The score is one number in minutes:
 makespan plus flush kilograms plus double tardiness, so a late
 heat hurts more than a slow wash."""
 
+from itertools import permutations
 from typing import Any
 
 from meltmark import specs
@@ -242,4 +243,121 @@ def set_changeover_rule(
         "to_family": target,
         "minutes": minutes,
         "flush_kg": flush_kg,
+    }
+
+
+def _best_order(
+    steps: list[dict[str, Any]],
+    start_minute: int,
+    rules: dict[tuple[str, str], tuple[int, int]],
+) -> list[dict[str, Any]]:
+    """Lowest-score order: exact over every permutation up to eight
+    steps, then greedy nearest-changeover with due-minute ties."""
+    if len(steps) <= 8:
+        return list(
+            min(
+                permutations(steps),
+                key=lambda order: evaluate_steps(list(order), start_minute, rules)["score"],
+            )
+        )
+    remaining = list(steps)
+    ordered: list[dict[str, Any]] = []
+    previous: str | None = None
+    while remaining:
+
+        def key(step: dict[str, Any], prev: str | None = previous) -> tuple[int, int, str]:
+            wash, flush = (
+                (0, 0) if prev is None else changeover_cost(rules, prev, str(step["alloy_family"]))
+            )
+            return wash + flush, int(step["due_minute"]), str(step["code"])
+
+        chosen = min(remaining, key=key)
+        ordered.append(chosen)
+        remaining.remove(chosen)
+        previous = str(chosen["alloy_family"])
+    return ordered
+
+
+def optimise_plan(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Reorder a draft plan to its lowest-score sequence and mark it
+    optimised, reporting the score before and after."""
+    with store.audited(actor, "optimise", "sequence_plan", code) as entry:
+        plan = get_plan(store, code)
+        entry.code = plan["code"]
+        if plan["status"] not in ("draft", "optimised"):
+            raise ConflictError(f"plan {plan['code']} is {plan['status']}; cannot optimise")
+        if len(plan["steps"]) < 2:
+            raise ConflictError(f"plan {plan['code']} needs at least two steps to optimise")
+        before = int(plan["evaluation"]["score"])
+        ordered = _best_order(plan["steps"], int(plan["start_minute"]), _rules(store))
+        for position, step in enumerate(ordered, start=1):
+            store.conn.execute(
+                "UPDATE sequence_steps SET position = ? WHERE id = ?",
+                (-position, step["id"]),
+            )
+        for position, step in enumerate(ordered, start=1):
+            store.conn.execute(
+                "UPDATE sequence_steps SET position = ? WHERE id = ?", (position, step["id"])
+            )
+        store.conn.execute(
+            "UPDATE sequence_plans SET status = 'optimised' WHERE id = ?", (plan["id"],)
+        )
+        entry.detail = f"score_before={before}"
+    result = get_plan(store, code)
+    result["score_before"] = before
+    result["score_after"] = int(result["evaluation"]["score"])
+    return result
+
+
+def release_plan(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Release an optimised plan to the melt shop. A plan with a
+    late step does not release; the sequence must be fixed first."""
+    with store.audited(actor, "release", "sequence_plan", code) as entry:
+        plan = get_plan(store, code)
+        entry.code = plan["code"]
+        if plan["status"] != "optimised":
+            raise ConflictError(f"plan {plan['code']} is {plan['status']}; optimise first")
+        if int(plan["evaluation"]["late_steps"]) > 0:
+            raise ConflictError(
+                f"plan {plan['code']} has {plan['evaluation']['late_steps']} late steps"
+            )
+        entry.detail = f"score={plan['evaluation']['score']}"
+        store.conn.execute(
+            "UPDATE sequence_plans SET status = 'released' WHERE id = ?", (plan["id"],)
+        )
+    return get_plan(store, code)
+
+
+def sequence_report(store: Store) -> dict[str, Any]:
+    """Plans by status and furnace with mean score and total flush,
+    so changeover waste is visible per furnace."""
+    totals = store.aggregate(
+        "SELECT COUNT(*) AS plans, SUM(status = 'released') AS released, "
+        "SUM(status = 'optimised') AS optimised FROM sequence_plans"
+    )
+    plans = list_plans(store)
+    by_furnace: dict[str, dict[str, Any]] = {}
+    for plan in plans:
+        bucket = by_furnace.setdefault(
+            plan["furnace_code"],
+            {
+                "furnace_code": plan["furnace_code"],
+                "plans": 0,
+                "score_total": 0,
+                "flush_kg": 0,
+                "late_steps": 0,
+            },
+        )
+        bucket["plans"] += 1
+        bucket["score_total"] += int(plan["evaluation"]["score"])
+        bucket["flush_kg"] += int(plan["evaluation"]["flush_kg"])
+        bucket["late_steps"] += int(plan["evaluation"]["late_steps"])
+    ranked = sorted(by_furnace.values(), key=lambda b: (-b["score_total"], b["furnace_code"]))
+    for bucket in ranked:
+        bucket["mean_score"] = bucket["score_total"] // bucket["plans"]
+    return {
+        "plans": int(totals["plans"]),
+        "released": int(totals["released"] or 0),
+        "optimised": int(totals["optimised"] or 0),
+        "by_furnace": ranked,
     }
