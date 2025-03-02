@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (848)
+## Commands (856)
 
 | Command | Purpose |
 | --- | --- |
@@ -868,6 +868,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `forklift finding --code --inspection --component --condition [--note]` | Record one checklist finding |
 | `forklift report-inspection CODE` | Report an inspection; exit 1 unless fit |
 | `forklift report [--as-of]` | Forklift fleet report |
+| `sequence plan-create --code --furnace [--planned-on] [--start-minute] [--notes]` | Open a heat sequence plan |
+| `sequence plan-list [--furnace] [--status]` | List sequence plans |
+| `sequence plan-show CODE` | Show a plan with timed steps |
+| `sequence step-add --code --plan --heat --family --charge-kg --melt-minutes --due-minute` | Append a heat to a plan |
+| `sequence rule-set --code --from-family --to-family --minutes [--flush-kg]` | State a changeover rule |
+| `sequence optimise CODE` | Reorder a plan to its lowest score |
+| `sequence release CODE` | Release an optimised plan; exit 1 if late |
+| `sequence report` | Sequence report by furnace |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
