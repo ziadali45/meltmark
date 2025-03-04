@@ -9,18 +9,16 @@ from meltmark.store import Store
 from seed import ACTOR
 
 
-def test_worker_register_gathers_all_areas(foundry: Store) -> None:
+def _reported_silica(store: Store) -> None:
     silica.create_sample(
-        foundry,
-        ACTOR,
-        "SIL-1",
-        "shakeout bay",
-        "shakeout",
-        "op-7",
-        sampled_on="2027-01-01",
+        store, ACTOR, "SIL-1", "shakeout bay", "shakeout", "op-7", sampled_on="2027-01-01"
     )
-    silica.record_reading(foundry, ACTOR, "SR-1", "SIL-1", 480, 80)
-    silica.report_sample(foundry, ACTOR, "SIL-1")
+    silica.record_reading(store, ACTOR, "SR-1", "SIL-1", 480, 80)
+    silica.report_sample(store, ACTOR, "SIL-1")
+
+
+def test_worker_register_gathers_all_areas(foundry: Store) -> None:
+    _reported_silica(foundry)
     noise.create_survey(
         foundry,
         ACTOR,
@@ -59,17 +57,7 @@ def test_worker_register_empty_worker_is_explicit(foundry: Store) -> None:
 
 
 def test_area_summary_ranks_worst_area_first(foundry: Store) -> None:
-    silica.create_sample(
-        foundry,
-        ACTOR,
-        "SIL-1",
-        "shakeout bay",
-        "shakeout",
-        "op-7",
-        sampled_on="2027-01-01",
-    )
-    silica.record_reading(foundry, ACTOR, "SR-1", "SIL-1", 480, 80)
-    silica.report_sample(foundry, ACTOR, "SIL-1")
+    _reported_silica(foundry)
     summary = exposure.area_summary(foundry)
     assert summary["worst_area"]["area"] == "shakeout bay"
     assert summary["worst_area"]["silica"] == 1
