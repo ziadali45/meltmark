@@ -2,6 +2,27 @@
 layer validates against. One home per piece of knowledge."""
 
 from meltmark.errors import TransitionError, ValidationError
+from meltmark.specs_core import ASSET_KINDS as ASSET_KINDS
+from meltmark.specs_core import BINDER_KINDS as BINDER_KINDS
+from meltmark.specs_core import CHARGE_KINDS as CHARGE_KINDS
+from meltmark.specs_core import CONSUMPTION_MODES as CONSUMPTION_MODES
+from meltmark.specs_core import CORE_DEFECT_REASONS as CORE_DEFECT_REASONS
+from meltmark.specs_core import CORE_MACHINE_KINDS as CORE_MACHINE_KINDS
+from meltmark.specs_core import CORE_MACHINE_STATUSES as CORE_MACHINE_STATUSES
+from meltmark.specs_core import CORE_RECIPE_STATUSES as CORE_RECIPE_STATUSES
+from meltmark.specs_core import CORE_STATUSES as CORE_STATUSES
+from meltmark.specs_core import ENERGY_SOURCES as ENERGY_SOURCES
+from meltmark.specs_core import HEAT_STATUSES as HEAT_STATUSES
+from meltmark.specs_core import HEAT_TRANSITIONS as HEAT_TRANSITIONS
+from meltmark.specs_core import MATERIAL_CHARGE_KIND as MATERIAL_CHARGE_KIND
+from meltmark.specs_core import MATERIAL_KINDS as MATERIAL_KINDS
+from meltmark.specs_core import MOLD_STATUSES as MOLD_STATUSES
+from meltmark.specs_core import MOLD_TRANSITIONS as MOLD_TRANSITIONS
+from meltmark.specs_core import ORDER_STATUSES as ORDER_STATUSES
+from meltmark.specs_core import ORDER_TRANSITIONS as ORDER_TRANSITIONS
+from meltmark.specs_core import WORK_ORDER_KINDS as WORK_ORDER_KINDS
+from meltmark.specs_core import WORK_ORDER_STATUSES as WORK_ORDER_STATUSES
+from meltmark.specs_core import WORK_ORDER_TRANSITIONS as WORK_ORDER_TRANSITIONS
 from meltmark.specs_growth import (
     COLLECTOR_COMPONENTS,
     COLLECTOR_CONDITIONS,
@@ -383,75 +404,6 @@ __all__ = [
     "WEAR_ZONES",
     "WELD_REPAIR_STATUSES",
 ]
-
-ORDER_STATUSES = ("draft", "confirmed", "in_production", "completed", "cancelled")
-# The order state machine. Terminal states map to the empty tuple.
-ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed", "cancelled"),
-    "confirmed": ("in_production", "cancelled"),
-    "in_production": ("completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
-
-HEAT_STATUSES = ("planned", "melted", "poured", "cancelled")
-HEAT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "planned": ("melted", "cancelled"),
-    "melted": ("poured", "cancelled"),
-    "poured": (),
-    "cancelled": (),
-}
-
-CHARGE_KINDS = ("ingot", "scrap", "returns", "alloying", "pig_iron", "other")
-
-# Charge-material stock kinds. Ferroalloys are stocked under their trade
-# name and charged as alloying additions; every other kind charges as itself.
-MATERIAL_KINDS = ("ingot", "scrap", "returns", "ferroalloy", "pig_iron", "alloying", "other")
-MATERIAL_CHARGE_KIND = {"ferroalloy": "alloying"}
-CONSUMPTION_MODES = ("fifo", "specified")
-
-# Physical assets that consume energy and receive maintenance. A treatment
-# unit of kind oven/furnace is the "oven" of the shop floor.
-ASSET_KINDS = ("furnace", "ladle", "treatment_unit")
-ENERGY_SOURCES = ("heat", "cycle")
-
-WORK_ORDER_KINDS = ("preventive", "breakdown", "reline", "inspection")
-WORK_ORDER_STATUSES = ("open", "in_progress", "completed", "cancelled")
-WORK_ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "open": ("in_progress", "cancelled"),
-    "in_progress": ("completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
-
-MOLD_STATUSES = ("prepared", "poured", "shakeout", "closed", "scrapped")
-# A mold is poured once, shaken out once, then closed; scrapping is the
-# escape hatch from any state before closing.
-MOLD_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "prepared": ("poured", "scrapped"),
-    "poured": ("shakeout", "scrapped"),
-    "shakeout": ("closed", "scrapped"),
-    "closed": (),
-    "scrapped": (),
-}
-
-CORE_STATUSES = ("made", "installed", "scrapped")
-BINDER_KINDS = ("resin", "sodium_silicate", "oil", "clay", "other")
-# Core shop. Recipes state binder and moisture in basis points of sand
-# mass; production records good and scrap cores separately so yield and
-# defect rates are exact counts, never rounded percentages stored back.
-CORE_MACHINE_KINDS = ("cold_box", "hot_box", "shell", "co2", "manual")
-CORE_MACHINE_STATUSES = ("available", "maintenance", "retired")
-CORE_RECIPE_STATUSES = ("active", "retired")
-CORE_DEFECT_REASONS = (
-    "broken",
-    "soft",
-    "gas",
-    "dimension",
-    "surface",
-    "handling",
-    "other",
-)
 
 LADLE_STATUSES = ("available", "in_use", "maintenance", "relining", "retired")
 POUR_STATUSES = ("open", "completed", "cancelled")
