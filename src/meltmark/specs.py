@@ -55,6 +55,7 @@ from meltmark.specs_core import WORK_ORDER_KINDS as WORK_ORDER_KINDS
 from meltmark.specs_core import WORK_ORDER_STATUSES as WORK_ORDER_STATUSES
 from meltmark.specs_core import WORK_ORDER_TRANSITIONS as WORK_ORDER_TRANSITIONS
 from meltmark.specs_growth import (
+    CHARGE_PLAN_STATUSES,
     COLLECTOR_COMPONENTS,
     COLLECTOR_CONDITIONS,
     COLLECTOR_VERDICTS,
@@ -260,6 +261,7 @@ __all__ = [
     "CARBON_SOURCES",
     "CHARACTERISTIC_CLASSES",
     "CHARACTERISTIC_STATUSES",
+    "CHARGE_PLAN_STATUSES",
     "CLAIM_CATEGORIES",
     "CLAIM_STATUSES",
     "CLAUSE_KINDS",

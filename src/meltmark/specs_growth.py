@@ -203,3 +203,9 @@ FORKLIFT_STATUSES = ("open", "reported")
 # optimiser can rank orders without hiding any of the three.
 SEQUENCE_STATUSES = ("draft", "optimised", "released", "cancelled")
 SEQUENCE_STEP_STATUSES = ("planned", "done", "skipped")
+
+# Charge optimisation: a plan states total mass and a chemistry
+# window for one element; candidates state cost and element content.
+# The solver prices exact two- and three-material blends that hit
+# the window, so the cheapest feasible mix is derived, not guessed.
+CHARGE_PLAN_STATUSES = ("draft", "optimised", "released", "cancelled")
