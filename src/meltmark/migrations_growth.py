@@ -630,4 +630,39 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON sequence_steps (plan_id, position);
         """,
     ),
+    (
+        95,
+        f"""
+        CREATE TABLE charge_plans (
+            {_ID_CODE}
+            alloy_code TEXT NOT NULL,
+            element TEXT NOT NULL,
+            total_kg INTEGER NOT NULL,
+            min_bp INTEGER NOT NULL,
+            max_bp INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE charge_candidates (
+            {_ID_CODE}
+            plan_id INTEGER NOT NULL REFERENCES charge_plans(id),
+            material TEXT NOT NULL,
+            cost_cents_per_kg INTEGER NOT NULL,
+            element_bp INTEGER NOT NULL,
+            available_kg INTEGER NOT NULL,
+            carbon_milli_kg_per_kg INTEGER NOT NULL DEFAULT 0,
+            {_ACTOR},
+            UNIQUE (plan_id, material));
+        CREATE TABLE charge_blends (
+            {_ID_CODE}
+            plan_id INTEGER NOT NULL REFERENCES charge_plans(id),
+            candidate_code TEXT NOT NULL,
+            kg INTEGER NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_charge_plans_alloy
+            ON charge_plans (alloy_code, status);
+        CREATE INDEX idx_charge_candidates_plan
+            ON charge_candidates (plan_id, cost_cents_per_kg);
+        """,
+    ),
 )
