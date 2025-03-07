@@ -5,21 +5,52 @@ from meltmark.errors import TransitionError, ValidationError
 from meltmark.specs_core import ASSET_KINDS as ASSET_KINDS
 from meltmark.specs_core import BINDER_KINDS as BINDER_KINDS
 from meltmark.specs_core import CHARGE_KINDS as CHARGE_KINDS
+from meltmark.specs_core import CHECK_KINDS as CHECK_KINDS
 from meltmark.specs_core import CONSUMPTION_MODES as CONSUMPTION_MODES
 from meltmark.specs_core import CORE_DEFECT_REASONS as CORE_DEFECT_REASONS
 from meltmark.specs_core import CORE_MACHINE_KINDS as CORE_MACHINE_KINDS
 from meltmark.specs_core import CORE_MACHINE_STATUSES as CORE_MACHINE_STATUSES
 from meltmark.specs_core import CORE_RECIPE_STATUSES as CORE_RECIPE_STATUSES
 from meltmark.specs_core import CORE_STATUSES as CORE_STATUSES
+from meltmark.specs_core import CYCLE_STATUSES as CYCLE_STATUSES
+from meltmark.specs_core import EMPLOYEE_ROLES as EMPLOYEE_ROLES
+from meltmark.specs_core import EMPLOYEE_STATUSES as EMPLOYEE_STATUSES
 from meltmark.specs_core import ENERGY_SOURCES as ENERGY_SOURCES
+from meltmark.specs_core import EQUIPMENT_KINDS as EQUIPMENT_KINDS
 from meltmark.specs_core import HEAT_STATUSES as HEAT_STATUSES
 from meltmark.specs_core import HEAT_TRANSITIONS as HEAT_TRANSITIONS
+from meltmark.specs_core import INCIDENT_KINDS as INCIDENT_KINDS
+from meltmark.specs_core import INCIDENT_SEVERITIES as INCIDENT_SEVERITIES
+from meltmark.specs_core import INCIDENT_STATUSES as INCIDENT_STATUSES
+from meltmark.specs_core import INSPECTION_RESULTS as INSPECTION_RESULTS
+from meltmark.specs_core import INSPECTION_STATUSES as INSPECTION_STATUSES
+from meltmark.specs_core import LABOUR_TARGETS as LABOUR_TARGETS
+from meltmark.specs_core import LADLE_STATUSES as LADLE_STATUSES
+from meltmark.specs_core import LOT_STATUSES as LOT_STATUSES
 from meltmark.specs_core import MATERIAL_CHARGE_KIND as MATERIAL_CHARGE_KIND
 from meltmark.specs_core import MATERIAL_KINDS as MATERIAL_KINDS
+from meltmark.specs_core import MAX_BOOKING_MINUTES as MAX_BOOKING_MINUTES
 from meltmark.specs_core import MOLD_STATUSES as MOLD_STATUSES
 from meltmark.specs_core import MOLD_TRANSITIONS as MOLD_TRANSITIONS
+from meltmark.specs_core import NCR_DISPOSITIONS as NCR_DISPOSITIONS
+from meltmark.specs_core import NCR_SEVERITIES as NCR_SEVERITIES
+from meltmark.specs_core import NCR_STATUSES as NCR_STATUSES
+from meltmark.specs_core import NUMERIC_CHECK_KINDS as NUMERIC_CHECK_KINDS
 from meltmark.specs_core import ORDER_STATUSES as ORDER_STATUSES
 from meltmark.specs_core import ORDER_TRANSITIONS as ORDER_TRANSITIONS
+from meltmark.specs_core import OVERTIME_THRESHOLD_MINUTES as OVERTIME_THRESHOLD_MINUTES
+from meltmark.specs_core import PERMIT_KINDS as PERMIT_KINDS
+from meltmark.specs_core import PERMIT_STATUSES as PERMIT_STATUSES
+from meltmark.specs_core import PLAN_STATUSES as PLAN_STATUSES
+from meltmark.specs_core import POUR_STATUSES as POUR_STATUSES
+from meltmark.specs_core import POUR_TEMP_TOLERANCE_C as POUR_TEMP_TOLERANCE_C
+from meltmark.specs_core import RESULT_VERDICTS as RESULT_VERDICTS
+from meltmark.specs_core import ROUTE_STEPS as ROUTE_STEPS
+from meltmark.specs_core import SKILLS as SKILLS
+from meltmark.specs_core import STEP_STATUSES as STEP_STATUSES
+from meltmark.specs_core import TREATMENT_KINDS as TREATMENT_KINDS
+from meltmark.specs_core import TREATMENT_UNIT_KINDS as TREATMENT_UNIT_KINDS
+from meltmark.specs_core import TREATMENT_UNIT_STATUSES as TREATMENT_UNIT_STATUSES
 from meltmark.specs_core import WORK_ORDER_KINDS as WORK_ORDER_KINDS
 from meltmark.specs_core import WORK_ORDER_STATUSES as WORK_ORDER_STATUSES
 from meltmark.specs_core import WORK_ORDER_TRANSITIONS as WORK_ORDER_TRANSITIONS
@@ -404,57 +435,6 @@ __all__ = [
     "WEAR_ZONES",
     "WELD_REPAIR_STATUSES",
 ]
-
-LADLE_STATUSES = ("available", "in_use", "maintenance", "relining", "retired")
-POUR_STATUSES = ("open", "completed", "cancelled")
-# Pouring temperature must stay within this window of the alloy's stated
-# pour temperature when the alloy declares one.
-POUR_TEMP_TOLERANCE_C = 60
-
-LOT_STATUSES = ("in_route", "completed", "scrapped")
-# The default finishing route every casting lot follows, in order.
-ROUTE_STEPS = ("shakeout", "cut_off", "grinding", "heat_treatment", "machining", "coating")
-STEP_STATUSES = ("pending", "in_progress", "completed", "reworked")
-# Shared scrap/rework/nonconformance reason vocabulary.
-TREATMENT_UNIT_KINDS = ("furnace", "oven", "quench_tank")
-TREATMENT_UNIT_STATUSES = ("available", "maintenance", "retired")
-TREATMENT_KINDS = ("normalizing", "annealing", "quench", "temper", "stress_relief")
-CYCLE_STATUSES = ("planned", "running", "completed", "cancelled")
-
-# Inspection plan check kinds. Dimensional values are integer micrometres,
-# hardness integer Brinell HB; ndt/visual checks are judged pass/fail with
-# no numeric limits.
-CHECK_KINDS = ("dimensional", "hardness", "ndt", "visual")
-NUMERIC_CHECK_KINDS = ("dimensional", "hardness")
-PLAN_STATUSES = ("active", "retired")
-INSPECTION_STATUSES = ("open", "accepted", "rejected")
-RESULT_VERDICTS = ("pass", "fail")
-NCR_SEVERITIES = ("minor", "major", "critical")
-NCR_STATUSES = ("open", "closed")
-NCR_DISPOSITIONS = ("scrap", "rework", "use_as_is", "return_to_melt")
-
-# Crew, shifts and labour. Rates are integer cents per minute; overtime
-# past the daily threshold pays time-and-a-half, kept exact in milli-cents.
-# Skills gate sign-off: pouring, heat treatment and inspection decisions
-# name a certified employee, recorded as attribution, not authentication.
-EMPLOYEE_ROLES = ("melter", "molder", "fettler", "inspector", "maintenance", "supervisor", "other")
-EMPLOYEE_STATUSES = ("active", "inactive")
-SKILLS = ("pouring", "heat_treatment", "inspection", "melting", "molding", "maintenance")
-LABOUR_TARGETS = ("heat", "order", "work_order", "route_step")
-OVERTIME_THRESHOLD_MINUTES = 480
-MAX_BOOKING_MINUTES = 960
-
-# Safety and permits. An expired permit linked to a furnace blocks
-# melting on that furnace; permits not linked to an asset are tracked
-# and reported but block nothing. Emissions values are milli-units of
-# the stated unit so comparisons stay exact.
-INCIDENT_KINDS = ("incident", "near_miss", "injury", "environmental")
-INCIDENT_SEVERITIES = ("low", "medium", "high", "critical")
-INCIDENT_STATUSES = ("open", "investigating", "closed")
-PERMIT_KINDS = ("hot_work", "confined_space", "electrical", "environmental", "pressure", "other")
-PERMIT_STATUSES = ("active", "suspended", "revoked")
-EQUIPMENT_KINDS = ("ppe", "equipment", "lifting", "fire", "ventilation")
-INSPECTION_RESULTS = ("pass", "fail")
 
 # Customer returns (RMA), distinct from returns metal charged to heats.
 # A return is authorised against a shipment, received, inspected line by
