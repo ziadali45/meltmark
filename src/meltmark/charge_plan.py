@@ -221,3 +221,104 @@ def best_blend(plan: dict[str, Any]) -> dict[str, int] | None:
     if not options:
         return None
     return min(options, key=lambda amounts: _blend_cost(plan, amounts))
+
+
+def optimise_plan(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Record the cheapest feasible blend and mark the plan
+    optimised. Refuses when no blend can hit the window."""
+    with store.audited(actor, "optimise_plan", "charge_plan", code) as entry:
+        plan = get_plan(store, code)
+        entry.code = plan["code"]
+        if plan["status"] not in ("draft", "optimised"):
+            raise ConflictError(f"plan {plan['code']} is {plan['status']}; cannot optimise")
+        if len(plan["candidates"]) < 1:
+            raise ConflictError(f"plan {plan['code']} has no candidates to blend")
+        blend = best_blend(plan)
+        if blend is None:
+            raise ConflictError(
+                f"no blend of {len(plan['candidates'])} candidates hits "
+                f"{plan['min_bp']}..{plan['max_bp']} bp at {plan['total_kg']} kg"
+            )
+        store.conn.execute("DELETE FROM charge_blends WHERE plan_id = ?", (plan["id"],))
+        for candidate_code in sorted(blend):
+            store.insert_audited_row(
+                entry,
+                "charge_blends",
+                {
+                    "code": f"{plan['code']}:{candidate_code}",
+                    "plan_id": plan["id"],
+                    "candidate_code": candidate_code,
+                    "kg": blend[candidate_code],
+                },
+                "charge blend",
+                f"{plan['code']}:{candidate_code}",
+            )
+        store.conn.execute(
+            "UPDATE charge_plans SET status = 'optimised' WHERE id = ?", (plan["id"],)
+        )
+        cost, carbon = _blend_cost(plan, blend)
+        entry.detail = f"blend={blend} cost_cents={cost} carbon_milli_kg={carbon}"
+    return get_plan(store, code)
+
+
+def release_plan(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Release an optimised plan for the melt shop to charge."""
+    with store.audited(actor, "release_plan", "charge_plan", code) as entry:
+        plan = get_plan(store, code)
+        entry.code = plan["code"]
+        if plan["status"] != "optimised":
+            raise ConflictError(f"plan {plan['code']} is {plan['status']}; optimise first")
+        summary = plan["blend_summary"]
+        if summary is None or summary["total_kg"] != int(plan["total_kg"]):
+            raise ConflictError(f"plan {plan['code']} blend does not cover the total mass")
+        store.conn.execute(
+            "UPDATE charge_plans SET status = 'released' WHERE id = ?", (plan["id"],)
+        )
+        entry.detail = f"cost_cents={summary['cost_cents']} element_bp={summary['element_bp']}"
+    return get_plan(store, code)
+
+
+def cancel_plan(store: Store, actor: str | None, code: str) -> dict[str, Any]:
+    """Cancel a draft or optimised plan; released plans stand."""
+    with store.audited(actor, "cancel_plan", "charge_plan", code) as entry:
+        plan = get_plan(store, code)
+        entry.code = plan["code"]
+        if plan["status"] == "released":
+            raise ConflictError(f"plan {plan['code']} is released; it cannot be cancelled")
+        if plan["status"] == "cancelled":
+            raise ConflictError(f"plan {plan['code']} is already cancelled")
+        store.conn.execute(
+            "UPDATE charge_plans SET status = 'cancelled' WHERE id = ?", (plan["id"],)
+        )
+        entry.detail = f"was={plan['status']}"
+    return get_plan(store, code)
+
+
+def charge_report(store: Store) -> Rows:
+    """Per-alloy charge plan counts and released blend economics."""
+    plans = list_plans(store)
+    by_alloy: dict[str, dict[str, Any]] = {}
+    for plan in plans:
+        bucket = by_alloy.setdefault(
+            str(plan["alloy_code"]),
+            {
+                "alloy_code": plan["alloy_code"],
+                "plans": 0,
+                "released": 0,
+                "released_kg": 0,
+                "released_cost_cents": 0,
+                "released_carbon_milli_kg": 0,
+            },
+        )
+        bucket["plans"] += 1
+        if plan["status"] == "released" and plan["blend_summary"]:
+            bucket["released"] += 1
+            bucket["released_kg"] += plan["blend_summary"]["total_kg"]
+            bucket["released_cost_cents"] += plan["blend_summary"]["cost_cents"]
+            bucket["released_carbon_milli_kg"] += plan["blend_summary"]["carbon_milli_kg"]
+    rows = [by_alloy[key] for key in sorted(by_alloy)]
+    for row in rows:
+        row["cost_cents_per_kg"] = (
+            row["released_cost_cents"] // row["released_kg"] if row["released_kg"] else None
+        )
+    return rows
