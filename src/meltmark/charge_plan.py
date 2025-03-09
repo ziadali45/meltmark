@@ -5,6 +5,8 @@ solver prices exact two- and three-material blends on a window
 edge and keeps the cheapest feasible one. Amounts are integer
 kilograms; rounded blends outside the window are refused."""
 
+from fractions import Fraction
+from itertools import combinations
 from typing import Any
 
 from meltmark import specs
@@ -141,3 +143,81 @@ def add_candidate(
             cleaned,
         )
     return get_plan(store, plan_code)
+
+
+def _feasible(plan: dict[str, Any], amounts: dict[str, int]) -> bool:
+    """Exact integer feasibility: mass, availability, window."""
+    by_code = {c["code"]: c for c in plan["candidates"]}
+    if sum(amounts.values()) != int(plan["total_kg"]):
+        return False
+    for code, kg in amounts.items():
+        if kg <= 0 or kg > int(by_code[code]["available_kg"]):
+            return False
+    weighted = sum(kg * int(by_code[code]["element_bp"]) for code, kg in amounts.items())
+    total = int(plan["total_kg"])
+    return int(plan["min_bp"]) * total <= weighted <= int(plan["max_bp"]) * total
+
+
+def _blend_cost(plan: dict[str, Any], amounts: dict[str, int]) -> tuple[int, int]:
+    by_code = {c["code"]: c for c in plan["candidates"]}
+    cost = sum(kg * int(by_code[code]["cost_cents_per_kg"]) for code, kg in amounts.items())
+    carbon = sum(kg * int(by_code[code]["carbon_milli_kg_per_kg"]) for code, kg in amounts.items())
+    return cost, carbon
+
+
+def _pair_amounts(
+    plan: dict[str, Any], first: dict[str, Any], second: dict[str, Any], edge_bp: Fraction
+) -> dict[str, int] | None:
+    """Integer amounts for a two-material blend on one window edge,
+    rounded to whole kilograms and re-checked exactly."""
+    total = int(plan["total_kg"])
+    a, b = int(first["element_bp"]), int(second["element_bp"])
+    if a == b:
+        return None
+    exact = Fraction(total) * (edge_bp - b) / (a - b)
+    for kg_first in {int(exact), int(exact) + 1}:
+        amounts = {str(first["code"]): kg_first, str(second["code"]): total - kg_first}
+        if 0 < kg_first <= int(first["available_kg"]) and 0 < total - kg_first <= int(
+            second["available_kg"]
+        ):
+            return amounts
+    return None
+
+
+def best_blend(plan: dict[str, Any]) -> dict[str, int] | None:
+    """Cheapest feasible blend, or None when no candidate mix can
+    hit the window at the stated mass within availability."""
+    candidates = list(plan["candidates"])
+    total = int(plan["total_kg"])
+    options: list[dict[str, int]] = []
+    for cand in candidates:
+        amounts = {str(cand["code"]): total}
+        if _feasible(plan, amounts):
+            options.append(amounts)
+    edges = {Fraction(int(plan["min_bp"])), Fraction(int(plan["max_bp"]))}
+    for first, second in combinations(candidates, 2):
+        for edge in edges:
+            pair = _pair_amounts(plan, first, second, edge)
+            if pair and _feasible(plan, pair):
+                options.append(pair)
+    for pinned, first, second in combinations(candidates, 3):
+        for fixed in (pinned, first, second):
+            rest = [c for c in (pinned, first, second) if c is not fixed]
+            fixed_kg = min(int(fixed["available_kg"]), total)
+            sub_plan = dict(plan)
+            sub_plan["total_kg"] = total - fixed_kg
+            lo = int(plan["min_bp"]) * total - fixed_kg * int(fixed["element_bp"])
+            hi = int(plan["max_bp"]) * total - fixed_kg * int(fixed["element_bp"])
+            if sub_plan["total_kg"] <= 0:
+                continue
+            for edge_total in (lo, hi):
+                edge = Fraction(edge_total, int(sub_plan["total_kg"]))
+                pair = _pair_amounts(sub_plan, rest[0], rest[1], edge)
+                if pair:
+                    merged = dict(pair)
+                    merged[str(fixed["code"])] = fixed_kg
+                    if _feasible(plan, merged):
+                        options.append(merged)
+    if not options:
+        return None
+    return min(options, key=lambda amounts: _blend_cost(plan, amounts))
