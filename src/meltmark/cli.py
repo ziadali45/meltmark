@@ -20,6 +20,7 @@ from meltmark import (
     cli_capacity,
     cli_carbon,
     cli_characteristics,
+    cli_charge,
     cli_claims,
     cli_commercial,
     cli_complaints,
@@ -213,6 +214,7 @@ _GROUPS = (
     cli_weld,
     cli_audit,
     cli_sequence,
+    cli_charge,
 )
 _HANDLERS: dict[str, Handler] = {}
 
