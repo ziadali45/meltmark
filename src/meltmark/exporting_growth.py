@@ -330,6 +330,27 @@ def sequence_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def charge_sections(store: Store) -> dict[str, Any]:
+    return {
+        "charge_plans": store.rows(
+            "SELECT code, alloy_code, element, total_kg, min_bp, max_bp, "
+            "status, notes, actor, created_at FROM charge_plans ORDER BY code"
+        ),
+        "charge_candidates": store.rows(
+            "SELECT c.code, p.code AS plan_code, c.material, "
+            "c.cost_cents_per_kg, c.element_bp, c.available_kg, "
+            "c.carbon_milli_kg_per_kg, c.actor, c.created_at "
+            "FROM charge_candidates c JOIN charge_plans p ON p.id = c.plan_id "
+            "ORDER BY c.code"
+        ),
+        "charge_blends": store.rows(
+            "SELECT b.code, p.code AS plan_code, b.candidate_code, b.kg, "
+            "b.actor, b.created_at FROM charge_blends b "
+            "JOIN charge_plans p ON p.id = b.plan_id ORDER BY b.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -351,6 +372,7 @@ _GROWTH_EXPORTS = (
     dust_sections,
     forklift_sections,
     sequence_sections,
+    charge_sections,
 )
 
 
