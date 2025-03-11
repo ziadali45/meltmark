@@ -729,6 +729,50 @@ SEQUENCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
+CHARGE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "charge_plans",
+        "charge_plan",
+        (
+            _CODE,
+            ("alloy_code", "text"),
+            ("element", "text"),
+            ("total_kg", "int"),
+            ("min_bp", "int"),
+            ("max_bp", "int"),
+            ("status", "member", specs.CHARGE_PLAN_STATUSES, "draft"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "charge_candidates",
+        "charge_candidate",
+        (
+            _CODE,
+            ("plan_id", "ref", "charge_plan", "plan_code"),
+            ("material", "text"),
+            ("cost_cents_per_kg", "int"),
+            ("element_bp", "int"),
+            ("available_kg", "int"),
+            ("carbon_milli_kg_per_kg", "int0"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "charge_blends",
+        "charge_blend",
+        (
+            _CODE,
+            ("plan_id", "ref", "charge_plan", "plan_code"),
+            ("candidate_code", "text"),
+            ("kg", "int"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
 # Every growth import section in dependency order. New growth areas
 # register here once instead of widening the import assembler's
 # import and spread lists in transfer.py.
@@ -753,4 +797,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *DUST_SECTIONS,
     *FORKLIFT_SECTIONS,
     *SEQUENCE_SECTIONS,
+    *CHARGE_SECTIONS,
 )
