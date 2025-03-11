@@ -261,6 +261,9 @@ TABLES = {
     "sequence_plan": "sequence_plans",
     "sequence_step": "sequence_steps",
     "changeover_rule": "changeover_rules",
+    "charge_plan": "charge_plans",
+    "charge_candidate": "charge_candidates",
+    "charge_blend": "charge_blends",
 }
 
 
