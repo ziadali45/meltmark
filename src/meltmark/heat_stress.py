@@ -145,30 +145,32 @@ def record_reading(
     return get_survey(store, survey_code)
 
 
+def _report_outcome(survey: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    average = int(survey["derived_avg_wbgt_milli"])
+    limit = int(survey["limit_wbgt_milli"])
+    if average > limit:
+        verdict = "over_limit"
+    elif average >= limit - 1_000:
+        verdict = "near_limit"
+    else:
+        verdict = "within"
+    detail = f"avg_wbgt_milli={average} limit={limit} verdict={verdict}"
+    return detail, {"avg_wbgt_milli": average, "verdict": verdict}
+
+
 def report_survey(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     """Report a survey once readings cover at least three quarters
     of the shift, recording the average WBGT and its verdict. An
     average within one degree of the limit is near the limit."""
-    with store.audited(actor, "report", "heat_stress_survey", code) as entry:
-        survey = get_survey(store, code)
-        entry.code = survey["code"]
-        exposure.require_open_survey(survey)
-        exposure.require_coverage(survey, "survey")
-        average = int(survey["derived_avg_wbgt_milli"])
-        limit = int(survey["limit_wbgt_milli"])
-        if average > limit:
-            verdict = "over_limit"
-        elif average >= limit - 1_000:
-            verdict = "near_limit"
-        else:
-            verdict = "within"
-        entry.detail = f"avg_wbgt_milli={average} limit={limit} verdict={verdict}"
-        store.conn.execute(
-            "UPDATE heat_stress_surveys SET status = 'reported', "
-            "avg_wbgt_milli = ?, verdict = ? WHERE id = ?",
-            (average, verdict, survey["id"]),
-        )
-    return get_survey(store, code)
+    return exposure.report_survey(
+        store,
+        actor,
+        code,
+        entity="heat_stress_survey",
+        table="heat_stress_surveys",
+        load=get_survey,
+        outcome=_report_outcome,
+    )
 
 
 def heat_stress_report(store: Store) -> dict[str, Any]:
