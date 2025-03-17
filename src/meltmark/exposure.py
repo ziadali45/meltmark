@@ -26,10 +26,10 @@ def require_coverage(survey: dict[str, Any], label: str) -> None:
         )
 
 
-def require_open_survey(survey: dict[str, Any]) -> None:
+def require_open_survey(survey: dict[str, Any], label: str = "survey") -> None:
     """Refuse to report a survey that is already reported."""
     if survey["status"] != "open":
-        raise ConflictError(f"survey {survey['code']} is already reported")
+        raise ConflictError(f"{label} {survey['code']} is already reported")
 
 
 def record_timed_reading(
@@ -77,6 +77,47 @@ def record_timed_reading(
             reading_label,
             cleaned,
         )
+
+
+_REPORT_COLUMNS = ("dose_bp", "twa_db_milli", "avg_wbgt_milli", "twa_ug_m3", "verdict")
+
+
+def report_survey(
+    store: Store,
+    actor: str | None,
+    code: str,
+    *,
+    entity: str,
+    table: str,
+    load: Callable[[Store, str], dict[str, Any]],
+    outcome: Callable[[dict[str, Any]], tuple[str, dict[str, Any]]],
+    coverage_label: str = "survey",
+) -> dict[str, Any]:
+    """Report one exposure survey: open and coverage guards, the
+    caller's verdict outcome, and the audited status update.
+
+    ``outcome`` receives the decorated survey and returns the audit
+    detail plus the measured columns to record beside the reported
+    status. Table and column names are internal constants checked
+    against the allowlists above, never caller input."""
+    if table not in _SURVEY_TABLES:
+        raise ValidationError(f"unknown exposure table {table}")
+    with store.audited(actor, "report", entity, code) as entry:
+        survey = load(store, code)
+        entry.code = survey["code"]
+        require_open_survey(survey, coverage_label)
+        require_coverage(survey, coverage_label)
+        detail, columns = outcome(survey)
+        unknown = [name for name in columns if name not in _REPORT_COLUMNS]
+        if unknown or "verdict" not in columns:
+            raise ValidationError(f"unknown report columns {unknown}")
+        assignments = ", ".join(f"{name} = ?" for name in columns)
+        entry.detail = detail
+        store.conn.execute(
+            f"UPDATE {table} SET status = 'reported', {assignments} WHERE id = ?",
+            (*columns.values(), survey["id"]),
+        )
+    return load(store, code)
 
 
 def area_report(
