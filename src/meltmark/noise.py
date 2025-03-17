@@ -140,28 +140,34 @@ def record_reading(
     return get_survey(store, survey_code)
 
 
+def _report_outcome(survey: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    dose_bp = int(survey["derived_dose_bp"])
+    if dose_bp > 10_000:
+        verdict = "over_dose"
+    elif dose_bp >= 5_000:
+        verdict = "action_level"
+    else:
+        verdict = "within"
+    columns = {
+        "dose_bp": dose_bp,
+        "twa_db_milli": survey["derived_twa_db_milli"],
+        "verdict": verdict,
+    }
+    return f"dose_bp={dose_bp} verdict={verdict}", columns
+
+
 def report_survey(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     """Report a survey once readings cover at least three quarters
     of the shift, recording the derived dose, TWA and verdict."""
-    with store.audited(actor, "report", "noise_survey", code) as entry:
-        survey = get_survey(store, code)
-        entry.code = survey["code"]
-        exposure.require_open_survey(survey)
-        exposure.require_coverage(survey, "survey")
-        dose_bp = int(survey["derived_dose_bp"])
-        if dose_bp > 10_000:
-            verdict = "over_dose"
-        elif dose_bp >= 5_000:
-            verdict = "action_level"
-        else:
-            verdict = "within"
-        entry.detail = f"dose_bp={dose_bp} verdict={verdict}"
-        store.conn.execute(
-            "UPDATE noise_surveys SET status = 'reported', dose_bp = ?, "
-            "twa_db_milli = ?, verdict = ? WHERE id = ?",
-            (dose_bp, survey["derived_twa_db_milli"], verdict, survey["id"]),
-        )
-    return get_survey(store, code)
+    return exposure.report_survey(
+        store,
+        actor,
+        code,
+        entity="noise_survey",
+        table="noise_surveys",
+        load=get_survey,
+        outcome=_report_outcome,
+    )
 
 
 def noise_report(store: Store) -> dict[str, Any]:
