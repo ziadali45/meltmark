@@ -45,6 +45,8 @@ def record_timed_reading(
     period_minutes: int,
     values: dict[str, Any],
     detail: str,
+    parent_column: str = "survey_id",
+    subject_label: str = "survey",
 ) -> None:
     """Add one timed reading to an open survey. The sampled minutes
     may not exceed the shift the survey covers, and readings close
@@ -52,13 +54,17 @@ def record_timed_reading(
     own measured columns; table and entity names are the caller's
     internal constants."""
     cleaned = clean_code(code, "reading code")
+    if parent_column not in ("survey_id", "sample_id"):
+        raise ValidationError(f"unknown reading parent column {parent_column}")
     if period_minutes <= 0:
         raise ValidationError(f"period must be positive minutes, got {period_minutes}")
     with store.audited(actor, "record_reading", entity, survey_code) as entry:
         survey = load(store, survey_code)
         entry.code = survey["code"]
         if survey["status"] != "open":
-            raise ConflictError(f"survey {survey['code']} is reported; readings are closed")
+            raise ConflictError(
+                f"{subject_label} {survey['code']} is reported; readings are closed"
+            )
         total = int(survey["sampled_minutes"]) + period_minutes
         if total > int(survey["shift_minutes"]):
             raise ConflictError(
@@ -70,7 +76,7 @@ def record_timed_reading(
             readings_table,
             {
                 "code": cleaned,
-                "survey_id": survey["id"],
+                parent_column: survey["id"],
                 "period_minutes": period_minutes,
                 **values,
             },

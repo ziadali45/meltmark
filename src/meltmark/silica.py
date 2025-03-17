@@ -10,7 +10,7 @@ the limit is the action level, above the limit is over."""
 from typing import Any
 
 from meltmark import exposure, specs
-from meltmark.errors import ConflictError, ValidationError
+from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today
 
@@ -107,59 +107,48 @@ def record_reading(
 ) -> dict[str, Any]:
     """Add one timed concentration reading to an open sample. The
     sampled minutes may not exceed the shift the sample covers."""
-    cleaned = clean_code(code, "reading code")
-    if period_minutes <= 0:
-        raise ValidationError(f"period must be positive minutes, got {period_minutes}")
     if concentration_ug_m3 < 0:
         raise ValidationError(
             f"concentration must not be negative ug/m3, got {concentration_ug_m3}"
         )
-    with store.audited(actor, "record_reading", "silica_sample", sample_code) as entry:
-        sample = get_sample(store, sample_code)
-        entry.code = sample["code"]
-        if sample["status"] != "open":
-            raise ConflictError(f"sample {sample['code']} is reported; readings are closed")
-        total = int(sample["sampled_minutes"]) + period_minutes
-        if total > int(sample["shift_minutes"]):
-            raise ConflictError(
-                f"readings would cover {total} of {sample['shift_minutes']} shift minutes"
-            )
-        entry.detail = f"minutes={period_minutes} ug_m3={concentration_ug_m3}"
-        store.insert_audited_row(
-            entry,
-            "silica_readings",
-            {
-                "code": cleaned,
-                "sample_id": sample["id"],
-                "period_minutes": period_minutes,
-                "concentration_ug_m3": concentration_ug_m3,
-                "location": location.strip(),
-            },
-            "silica reading",
-            cleaned,
-        )
+    exposure.record_timed_reading(
+        store,
+        actor,
+        entity="silica_sample",
+        readings_table="silica_readings",
+        reading_label="silica reading",
+        code=code,
+        survey_code=sample_code,
+        load=get_sample,
+        period_minutes=period_minutes,
+        values={"concentration_ug_m3": concentration_ug_m3, "location": location.strip()},
+        detail=f"minutes={period_minutes} ug_m3={concentration_ug_m3}",
+        parent_column="sample_id",
+        subject_label="sample",
+    )
     return get_sample(store, sample_code)
+
+
+def _report_outcome(sample: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    twa = int(sample["derived_twa_ug_m3"])
+    limit = int(sample["limit_ug_m3"])
+    verdict = "over_limit" if twa > limit else "action_level" if twa * 2 >= limit else "within"
+    return f"twa={twa} limit={limit} verdict={verdict}", {"twa_ug_m3": twa, "verdict": verdict}
 
 
 def report_sample(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     """Report a sample once readings cover at least three quarters
     of the shift, recording the derived TWA and its verdict."""
-    with store.audited(actor, "report", "silica_sample", code) as entry:
-        sample = get_sample(store, code)
-        entry.code = sample["code"]
-        if sample["status"] != "open":
-            raise ConflictError(f"sample {sample['code']} is already reported")
-        exposure.require_coverage(sample, "sample")
-        twa = int(sample["derived_twa_ug_m3"])
-        limit = int(sample["limit_ug_m3"])
-        verdict = "over_limit" if twa > limit else "action_level" if twa * 2 >= limit else "within"
-        entry.detail = f"twa={twa} limit={limit} verdict={verdict}"
-        store.conn.execute(
-            "UPDATE silica_samples SET status = 'reported', twa_ug_m3 = ?, "
-            "verdict = ? WHERE id = ?",
-            (twa, verdict, sample["id"]),
-        )
-    return get_sample(store, code)
+    return exposure.report_survey(
+        store,
+        actor,
+        code,
+        entity="silica_sample",
+        table="silica_samples",
+        load=get_sample,
+        outcome=_report_outcome,
+        coverage_label="sample",
+    )
 
 
 def silica_report(store: Store) -> dict[str, Any]:
