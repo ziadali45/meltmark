@@ -6,16 +6,9 @@ import argparse
 from typing import Any
 
 from meltmark import specs, uncertainty
-from meltmark.cli_common import (
-    EMPTY_DEFAULT,
-    REQUIRED,
-    Actions,
-    Command,
-    Config,
-    Store,
-    group_register,
-    ok,
-)
+from meltmark.cli_common import EMPTY_DEFAULT as EMPTY_DEFAULT
+from meltmark.cli_common import REQUIRED as REQUIRED
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
 _UNCERTAINTY_COMMANDS: tuple[Command, ...] = (
     (

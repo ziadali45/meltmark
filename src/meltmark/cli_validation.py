@@ -9,15 +9,8 @@ from typing import Any
 from meltmark import specs, validation, validation_approval
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import (
-    Actions,
-    Command,
-    Config,
-    Store,
-    group_register,
-    ok,
-    parse_int_assignments,
-)
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
+from meltmark.cli_common import parse_int_assignments as parse_int_assignments
 
 _VALIDATION_COMMANDS: tuple[Command, ...] = (
     (
