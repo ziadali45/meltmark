@@ -10,6 +10,7 @@ Those mechanics live here so each domain module states only what
 is specific to its equipment."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from meltmark import specs
@@ -119,3 +120,78 @@ def require_recorded(inspection: dict[str, Any], required: tuple[str, ...]) -> N
     missing = unchecked_components(required, inspection["findings"])
     if missing:
         raise ConflictError(f"findings missing for: {', '.join(missing)}")
+
+
+@dataclass(frozen=True)
+class Checklist:
+    """One equipment checklist: its tables, vocabularies and
+    decorator, stated once by the domain module. The methods own
+    the shared get/list/record/report mechanics so the domain
+    module keeps only its readings and verdict rule."""
+
+    entity: str
+    table: str
+    findings_table: str
+    label: str
+    finding_label: str
+    components: tuple[str, ...]
+    conditions: tuple[str, ...]
+    decorate: Callable[[Store, Rows], Rows]
+
+    def get(self, store: Store, code: str) -> dict[str, Any]:
+        return get_inspection(
+            store, table=self.table, label=self.label, code=code, decorate=self.decorate
+        )
+
+    def list(self, store: Store, filters: list[tuple[str, Any]]) -> Rows:
+        return list_inspections(store, table=self.table, filters=filters, decorate=self.decorate)
+
+    def record(
+        self,
+        store: Store,
+        actor: str | None,
+        code: str,
+        inspection_code: str,
+        component: str,
+        condition: str,
+        note: str = "",
+    ) -> dict[str, Any]:
+        record_component_finding(
+            store,
+            actor,
+            entity=self.entity,
+            findings_table=self.findings_table,
+            finding_label=self.finding_label,
+            code=code,
+            inspection_code=inspection_code,
+            load=self.get,
+            components=self.components,
+            conditions=self.conditions,
+            component=component,
+            condition=condition,
+            note=note,
+        )
+        return self.get(store, inspection_code)
+
+    def report(
+        self,
+        store: Store,
+        actor: str | None,
+        code: str,
+        guard: Callable[[dict[str, Any]], None],
+        verdict: Callable[[dict[str, Any]], tuple[str, str]],
+    ) -> dict[str, Any]:
+        """Report once the domain guard passes; ``verdict`` returns
+        the verdict and audit detail for the decorated inspection."""
+        with store.audited(actor, "report", self.entity, code) as entry:
+            inspection = self.get(store, code)
+            entry.code = inspection["code"]
+            require_open(inspection)
+            guard(inspection)
+            outcome, detail = verdict(inspection)
+            entry.detail = detail
+            store.conn.execute(
+                f"UPDATE {self.table} SET status = 'reported', verdict = ? WHERE id = ?",
+                (outcome, inspection["id"]),
+            )
+        return self.get(store, code)

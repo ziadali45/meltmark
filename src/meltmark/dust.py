@@ -84,21 +84,29 @@ def _with_findings(store: Store, rows: Rows) -> Rows:
     return rows
 
 
+_CHECKLIST = checklist.Checklist(
+    entity="dust_inspection",
+    table="dust_inspections",
+    findings_table="dust_findings",
+    label="dust inspection",
+    finding_label="dust finding",
+    components=specs.COLLECTOR_COMPONENTS,
+    conditions=specs.COLLECTOR_CONDITIONS,
+    decorate=_with_findings,
+)
+
+
 def get_inspection(store: Store, code: str) -> dict[str, Any]:
-    return checklist.get_inspection(
-        store, table="dust_inspections", label="dust inspection", code=code, decorate=_with_findings
-    )
+    return _CHECKLIST.get(store, code)
 
 
 def list_inspections(store: Store, unit: str | None = None, status: str | None = None) -> Rows:
-    return checklist.list_inspections(
+    return _CHECKLIST.list(
         store,
-        table="dust_inspections",
-        filters=[
+        [
             ("unit = ?", unit.strip() if unit else None),
             specs.member_filter("status = ?", status, specs.DUST_STATUSES, "status"),
         ],
-        decorate=_with_findings,
     )
 
 
@@ -112,46 +120,31 @@ def record_finding(
     note: str = "",
 ) -> dict[str, Any]:
     """Record one component condition on an open inspection."""
-    checklist.record_component_finding(
-        store,
-        actor,
-        entity="dust_inspection",
-        findings_table="dust_findings",
-        finding_label="dust finding",
-        code=code,
-        inspection_code=inspection_code,
-        load=get_inspection,
-        components=specs.COLLECTOR_COMPONENTS,
-        conditions=specs.COLLECTOR_CONDITIONS,
-        component=component,
-        condition=condition,
-        note=note,
-    )
-    return get_inspection(store, inspection_code)
+    return _CHECKLIST.record(store, actor, code, inspection_code, component, condition, note)
+
+
+def _verdict(inspection: dict[str, Any]) -> tuple[str, str]:
+    band = inspection["pressure_band"]
+    if band == "critical" or inspection["damaged_components"]:
+        verdict = "action_required"
+    elif band in ("low", "high") or inspection["worn_components"]:
+        verdict = "watch"
+    else:
+        verdict = "normal"
+    return verdict, f"band={band} verdict={verdict}"
 
 
 def report_inspection(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     """Report an inspection once at least the bags and fan have
     findings. A critical pressure or any damaged component needs
     action; a low or high band or worn components go on watch."""
-    with store.audited(actor, "report", "dust_inspection", code) as entry:
-        inspection = get_inspection(store, code)
-        entry.code = inspection["code"]
-        checklist.require_open(inspection)
-        checklist.require_recorded(inspection, ("bags", "fan"))
-        band = inspection["pressure_band"]
-        if band == "critical" or inspection["damaged_components"]:
-            verdict = "action_required"
-        elif band in ("low", "high") or inspection["worn_components"]:
-            verdict = "watch"
-        else:
-            verdict = "normal"
-        entry.detail = f"band={band} verdict={verdict}"
-        store.conn.execute(
-            "UPDATE dust_inspections SET status = 'reported', verdict = ? WHERE id = ?",
-            (verdict, inspection["id"]),
-        )
-    return get_inspection(store, code)
+    return _CHECKLIST.report(
+        store,
+        actor,
+        code,
+        guard=lambda inspection: checklist.require_recorded(inspection, ("bags", "fan")),
+        verdict=_verdict,
+    )
 
 
 def dust_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
