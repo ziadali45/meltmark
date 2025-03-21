@@ -120,3 +120,46 @@ PERMIT_KINDS = ("hot_work", "confined_space", "electrical", "environmental", "pr
 PERMIT_STATUSES = ("active", "suspended", "revoked")
 EQUIPMENT_KINDS = ("ppe", "equipment", "lifting", "fire", "ventilation")
 INSPECTION_RESULTS = ("pass", "fail")
+
+# Customer returns (RMA), distinct from returns metal charged to heats.
+# A return is authorised against a shipment, received, inspected line by
+# line, then dispositioned: rework, scrap, credit, or restock.
+RMA_STATUSES = ("authorised", "received", "inspected", "closed", "rejected")
+RMA_DISPOSITIONS = ("pending", "rework", "scrap", "credit", "restock")
+
+# Statistical process control. Values are integer milli-units of the
+# series unit; mean, sigma and capability indices are exact Decimal.
+SPC_KINDS = ("chemistry", "hardness", "dimensional", "temperature", "other")
+SPC_STATUSES = ("active", "retired")
+SPC_RULES = ("beyond_3sigma", "run_8", "trend_6", "two_of_three_2sigma")
+# Cycle counts. Expected quantities snapshot at session creation;
+# variances are investigated and adjustments approved by a second actor.
+COUNT_KINDS = ("material", "tooling", "core", "finished", "all")
+COUNT_SESSION_STATUSES = ("scheduled", "counting", "investigating", "closed")
+COUNT_LINE_STATUSES = ("pending", "counted", "variance", "adjusted", "accepted")
+COUNT_ITEM_KINDS = ("material_lot", "tooling", "core_part", "finished_stock")
+# Cost roll-up. Standard costs are per good casting in cents by
+# component; actuals are exact milli-cents allocated from heats, sand,
+# lab readings, labour, energy and tooling amortisation.
+STANDARD_COST_STATUSES = ("active", "retired")
+COST_COMPONENTS = ("material", "sand", "lab", "labour", "energy", "tooling")
+
+# Engineering change control. A part revision is draft until activated;
+# activating one supersedes the previously active revision of that part.
+# A superseded or obsolete revision blocks new orders naming it. Change
+# requests are approved by a second person and implemented only when
+# every recorded impact is closed.
+REVISION_STATUSES = ("draft", "active", "superseded", "obsolete")
+CHANGE_KINDS = ("request", "order")
+CHANGE_STATUSES = ("draft", "submitted", "approved", "rejected", "implemented", "cancelled")
+CHANGE_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("submitted", "cancelled"),
+    "submitted": ("approved", "rejected", "cancelled"),
+    "approved": ("implemented", "cancelled"),
+    "rejected": (),
+    "implemented": (),
+    "cancelled": (),
+}
+IMPACT_AREAS = ("tooling", "pattern", "inventory", "orders", "inspection", "documents", "customer")
+IMPACT_DISPOSITIONS = ("use_up", "rework", "scrap", "notify", "none")
+IMPACT_STATUSES = ("open", "done")

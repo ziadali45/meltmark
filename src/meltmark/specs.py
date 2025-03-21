@@ -4,6 +4,9 @@ layer validates against. One home per piece of knowledge."""
 from meltmark.errors import TransitionError, ValidationError
 from meltmark.specs_core import ASSET_KINDS as ASSET_KINDS
 from meltmark.specs_core import BINDER_KINDS as BINDER_KINDS
+from meltmark.specs_core import CHANGE_KINDS as CHANGE_KINDS
+from meltmark.specs_core import CHANGE_STATUSES as CHANGE_STATUSES
+from meltmark.specs_core import CHANGE_TRANSITIONS as CHANGE_TRANSITIONS
 from meltmark.specs_core import CHARGE_KINDS as CHARGE_KINDS
 from meltmark.specs_core import CHECK_KINDS as CHECK_KINDS
 from meltmark.specs_core import CONSUMPTION_MODES as CONSUMPTION_MODES
@@ -12,6 +15,11 @@ from meltmark.specs_core import CORE_MACHINE_KINDS as CORE_MACHINE_KINDS
 from meltmark.specs_core import CORE_MACHINE_STATUSES as CORE_MACHINE_STATUSES
 from meltmark.specs_core import CORE_RECIPE_STATUSES as CORE_RECIPE_STATUSES
 from meltmark.specs_core import CORE_STATUSES as CORE_STATUSES
+from meltmark.specs_core import COST_COMPONENTS as COST_COMPONENTS
+from meltmark.specs_core import COUNT_ITEM_KINDS as COUNT_ITEM_KINDS
+from meltmark.specs_core import COUNT_KINDS as COUNT_KINDS
+from meltmark.specs_core import COUNT_LINE_STATUSES as COUNT_LINE_STATUSES
+from meltmark.specs_core import COUNT_SESSION_STATUSES as COUNT_SESSION_STATUSES
 from meltmark.specs_core import CYCLE_STATUSES as CYCLE_STATUSES
 from meltmark.specs_core import EMPLOYEE_ROLES as EMPLOYEE_ROLES
 from meltmark.specs_core import EMPLOYEE_STATUSES as EMPLOYEE_STATUSES
@@ -19,6 +27,9 @@ from meltmark.specs_core import ENERGY_SOURCES as ENERGY_SOURCES
 from meltmark.specs_core import EQUIPMENT_KINDS as EQUIPMENT_KINDS
 from meltmark.specs_core import HEAT_STATUSES as HEAT_STATUSES
 from meltmark.specs_core import HEAT_TRANSITIONS as HEAT_TRANSITIONS
+from meltmark.specs_core import IMPACT_AREAS as IMPACT_AREAS
+from meltmark.specs_core import IMPACT_DISPOSITIONS as IMPACT_DISPOSITIONS
+from meltmark.specs_core import IMPACT_STATUSES as IMPACT_STATUSES
 from meltmark.specs_core import INCIDENT_KINDS as INCIDENT_KINDS
 from meltmark.specs_core import INCIDENT_SEVERITIES as INCIDENT_SEVERITIES
 from meltmark.specs_core import INCIDENT_STATUSES as INCIDENT_STATUSES
@@ -45,8 +56,15 @@ from meltmark.specs_core import PLAN_STATUSES as PLAN_STATUSES
 from meltmark.specs_core import POUR_STATUSES as POUR_STATUSES
 from meltmark.specs_core import POUR_TEMP_TOLERANCE_C as POUR_TEMP_TOLERANCE_C
 from meltmark.specs_core import RESULT_VERDICTS as RESULT_VERDICTS
+from meltmark.specs_core import REVISION_STATUSES as REVISION_STATUSES
+from meltmark.specs_core import RMA_DISPOSITIONS as RMA_DISPOSITIONS
+from meltmark.specs_core import RMA_STATUSES as RMA_STATUSES
 from meltmark.specs_core import ROUTE_STEPS as ROUTE_STEPS
 from meltmark.specs_core import SKILLS as SKILLS
+from meltmark.specs_core import SPC_KINDS as SPC_KINDS
+from meltmark.specs_core import SPC_RULES as SPC_RULES
+from meltmark.specs_core import SPC_STATUSES as SPC_STATUSES
+from meltmark.specs_core import STANDARD_COST_STATUSES as STANDARD_COST_STATUSES
 from meltmark.specs_core import STEP_STATUSES as STEP_STATUSES
 from meltmark.specs_core import TREATMENT_KINDS as TREATMENT_KINDS
 from meltmark.specs_core import TREATMENT_UNIT_KINDS as TREATMENT_UNIT_KINDS
@@ -437,49 +455,6 @@ __all__ = [
     "WEAR_ZONES",
     "WELD_REPAIR_STATUSES",
 ]
-
-# Customer returns (RMA), distinct from returns metal charged to heats.
-# A return is authorised against a shipment, received, inspected line by
-# line, then dispositioned: rework, scrap, credit, or restock.
-RMA_STATUSES = ("authorised", "received", "inspected", "closed", "rejected")
-RMA_DISPOSITIONS = ("pending", "rework", "scrap", "credit", "restock")
-
-# Statistical process control. Values are integer milli-units of the
-# series unit; mean, sigma and capability indices are exact Decimal.
-SPC_KINDS = ("chemistry", "hardness", "dimensional", "temperature", "other")
-SPC_STATUSES = ("active", "retired")
-SPC_RULES = ("beyond_3sigma", "run_8", "trend_6", "two_of_three_2sigma")
-# Cycle counts. Expected quantities snapshot at session creation;
-# variances are investigated and adjustments approved by a second actor.
-COUNT_KINDS = ("material", "tooling", "core", "finished", "all")
-COUNT_SESSION_STATUSES = ("scheduled", "counting", "investigating", "closed")
-COUNT_LINE_STATUSES = ("pending", "counted", "variance", "adjusted", "accepted")
-COUNT_ITEM_KINDS = ("material_lot", "tooling", "core_part", "finished_stock")
-# Cost roll-up. Standard costs are per good casting in cents by
-# component; actuals are exact milli-cents allocated from heats, sand,
-# lab readings, labour, energy and tooling amortisation.
-STANDARD_COST_STATUSES = ("active", "retired")
-COST_COMPONENTS = ("material", "sand", "lab", "labour", "energy", "tooling")
-
-# Engineering change control. A part revision is draft until activated;
-# activating one supersedes the previously active revision of that part.
-# A superseded or obsolete revision blocks new orders naming it. Change
-# requests are approved by a second person and implemented only when
-# every recorded impact is closed.
-REVISION_STATUSES = ("draft", "active", "superseded", "obsolete")
-CHANGE_KINDS = ("request", "order")
-CHANGE_STATUSES = ("draft", "submitted", "approved", "rejected", "implemented", "cancelled")
-CHANGE_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("submitted", "cancelled"),
-    "submitted": ("approved", "rejected", "cancelled"),
-    "approved": ("implemented", "cancelled"),
-    "rejected": (),
-    "implemented": (),
-    "cancelled": (),
-}
-IMPACT_AREAS = ("tooling", "pattern", "inventory", "orders", "inspection", "documents", "customer")
-IMPACT_DISPOSITIONS = ("use_up", "rework", "scrap", "notify", "none")
-IMPACT_STATUSES = ("open", "done")
 
 # Finished-goods warehouse. Stock is counted in castings per bin;
 # a bin's capacity is a hard ceiling for putaway and moves. Staging
