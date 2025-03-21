@@ -6,9 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import data_quality, shop_health, shop_reports
-from meltmark.cli_common import Handlers, SubParsers, group_subparsers, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Config, Handlers, Store, SubParsers, group_subparsers, ok
 
 
 def register(
