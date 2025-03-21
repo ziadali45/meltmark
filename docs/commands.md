@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (856)
+## Commands (864)
 
 | Command | Purpose |
 | --- | --- |
@@ -876,6 +876,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `sequence optimise CODE` | Reorder a plan to its lowest score |
 | `sequence release CODE` | Release an optimised plan; exit 1 if late |
 | `sequence report` | Sequence report by furnace |
+| `charge plan-create --code --alloy --element --total-kg --min-bp --max-bp [--notes]` | Open a charge optimisation plan |
+| `charge candidate-add --code --plan --material --cost-cents-per-kg --element-bp --available-kg [--carbon-milli-kg-per-kg]` | Offer a candidate material to a plan |
+| `charge plan-list [--alloy] [--status]` | List charge plans |
+| `charge plan-show CODE` | Show a plan with candidates and blend |
+| `charge optimise CODE` | Record the cheapest feasible blend |
+| `charge release CODE` | Release an optimised plan to the melt shop |
+| `charge cancel CODE` | Cancel a draft or optimised plan |
+| `charge report` | Charge report by alloy |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
