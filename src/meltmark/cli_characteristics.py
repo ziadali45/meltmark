@@ -8,9 +8,7 @@ from typing import Any
 from meltmark import characteristics, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, SubParsers, add_command, group_builder, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Config, Store, SubParsers, add_command, group_builder, ok
 
 
 def _build(grp: SubParsers) -> None:
