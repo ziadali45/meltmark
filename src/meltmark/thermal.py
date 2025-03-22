@@ -12,12 +12,9 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
+from meltmark.sample_book import SampleBook
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, date_or_today
-
-_SELECT = (
-    "SELECT s.*, h.code AS heat_code FROM curve_samples s LEFT JOIN heats h ON h.id = s.heat_id"
-)
 
 
 def create_sample(
@@ -81,21 +78,21 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     return rows
 
 
+_BOOK = SampleBook(
+    table="curve_samples",
+    label="curve sample",
+    date_column="sampled_on",
+    statuses=specs.CURVE_SAMPLE_STATUSES,
+    decorate=_decorate,
+)
+
+
 def get_sample(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(_SELECT + " WHERE s.code = ?", code, "curve sample", "sample code")
-    return _decorate(store, [row])[0]
+    return _BOOK.get(store, code)
 
 
 def list_samples(store: Store, heat_code: str | None = None, status: str | None = None) -> Rows:
-    rows = store.filtered(
-        _SELECT,
-        [
-            ("h.code = ?", heat_code.strip() if heat_code else None),
-            specs.member_filter("s.status = ?", status, specs.CURVE_SAMPLE_STATUSES, "status"),
-        ],
-        "s.sampled_on DESC, s.code",
-    )
-    return _decorate(store, rows)
+    return _BOOK.list(store, heat_code, status)
 
 
 def record_point(
