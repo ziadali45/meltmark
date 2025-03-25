@@ -5,6 +5,7 @@ Annual saving is integer cents. A suggestion approves or rejects
 with a reason; implementation actions carry owners and due dates,
 and the suggestion implements only when every action is done."""
 
+from functools import partial
 from typing import Any
 
 from meltmark import decisions, specs
@@ -91,29 +92,16 @@ def list_suggestions(store: Store, category: str | None = None, status: str | No
     return _decorate(store, rows)
 
 
-def decide_suggestion(
-    store: Store,
-    actor: str | None,
-    code: str,
-    decision: str,
-    reason: str = "",
-    decided_on: str | None = None,
-) -> dict[str, Any]:
-    """Approve or reject a submitted suggestion, reason required
-    for rejection."""
-    return decisions.decide(
-        store,
-        actor,
-        code,
-        decision,
-        reason,
-        decided_on,
-        entity="kaizen_suggestion",
-        table="kaizen_suggestions",
-        label="suggestion",
-        accepted="approved",
-        load=get_suggestion,
-    )
+# Approve or reject a submitted suggestion, reason required
+# for rejection.
+decide_suggestion = partial(
+    decisions.decide,
+    entity="kaizen_suggestion",
+    table="kaizen_suggestions",
+    label="suggestion",
+    accepted="approved",
+    load=get_suggestion,
+)
 
 
 def add_action(
