@@ -7,6 +7,7 @@ declaration with no substances, substance mass beyond the part
 weight, or any prohibited substance; the customer decision then
 accepts or rejects with a recorded reason."""
 
+from functools import partial
 from typing import Any
 
 from meltmark import decisions, specs
@@ -166,36 +167,23 @@ def submit_declaration(
     return get_declaration(store, code)
 
 
-def decide_declaration(
-    store: Store,
-    actor: str | None,
-    code: str,
-    decision: str,
-    reason: str = "",
-    decided_on: str | None = None,
-) -> dict[str, Any]:
-    """Record the customer decision on a submitted declaration."""
+def _not_before_submission(declaration: dict[str, Any], day: str) -> None:
+    if declaration["submitted_on"] and day < str(declaration["submitted_on"]):
+        raise ValidationError(
+            f"decided on {day} is before submitted on {declaration['submitted_on']}"
+        )
 
-    def not_before_submission(declaration: dict[str, Any], day: str) -> None:
-        if declaration["submitted_on"] and day < str(declaration["submitted_on"]):
-            raise ValidationError(
-                f"decided on {day} is before submitted on {declaration['submitted_on']}"
-            )
 
-    return decisions.decide(
-        store,
-        actor,
-        code,
-        decision,
-        reason,
-        decided_on,
-        entity="material_declaration",
-        table="material_declarations",
-        label="declaration",
-        accepted="accepted",
-        load=get_declaration,
-        extra_guard=not_before_submission,
-    )
+# Record the customer decision on a submitted declaration.
+decide_declaration = partial(
+    decisions.decide,
+    entity="material_declaration",
+    table="material_declarations",
+    label="declaration",
+    accepted="accepted",
+    load=get_declaration,
+    extra_guard=_not_before_submission,
+)
 
 
 def declarations_report(store: Store) -> dict[str, Any]:
