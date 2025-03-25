@@ -9,16 +9,10 @@ from meltmark import fmea, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions as _Actions
-from meltmark.cli_common import (
-    Handlers,
-    SubParsers,
-    add_command,
-    group_subparsers,
-    ok,
-)
+from meltmark.cli_common import Config, Handlers, Store, SubParsers, add_command
 from meltmark.cli_common import dispatcher as _dispatch
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import group_subparsers as group_subparsers
+from meltmark.cli_common import ok as ok
 
 _GROUP = "fmea"
 _SCORE: dict[str, Any] = {"required": True, "type": int}
