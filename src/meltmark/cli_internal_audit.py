@@ -7,17 +7,10 @@ from typing import Any
 
 from meltmark import cli_common as cc
 from meltmark import internal_audit, specs
-from meltmark.cli_common import (
-    Actions,
-    Handlers,
-    SubParsers,
-    add_command,
-    group_subparsers,
-    ok,
-)
+from meltmark.cli_common import Actions, Config, Handlers, Store, SubParsers, add_command
 from meltmark.cli_common import dispatcher as _dispatcher
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import group_subparsers as group_subparsers
+from meltmark.cli_common import ok as ok
 
 _R = cc.REQUIRED
 _E = cc.EMPTY_DEFAULT
