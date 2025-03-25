@@ -156,6 +156,7 @@ class Checklist:
         condition: str,
         note: str = "",
     ) -> dict[str, Any]:
+        """Record one component condition on an open inspection."""
         record_component_finding(
             store,
             actor,

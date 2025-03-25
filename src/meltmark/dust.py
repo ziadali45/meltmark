@@ -110,17 +110,8 @@ def list_inspections(store: Store, unit: str | None = None, status: str | None =
     )
 
 
-def record_finding(
-    store: Store,
-    actor: str | None,
-    code: str,
-    inspection_code: str,
-    component: str,
-    condition: str,
-    note: str = "",
-) -> dict[str, Any]:
-    """Record one component condition on an open inspection."""
-    return _CHECKLIST.record(store, actor, code, inspection_code, component, condition, note)
+# Recording a finding is the checklist mechanics unchanged.
+record_finding = _CHECKLIST.record
 
 
 def _verdict(inspection: dict[str, Any]) -> tuple[str, str]:
