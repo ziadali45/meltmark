@@ -103,12 +103,9 @@ _BOOK = SampleBook(
 )
 
 
-def get_sample(store: Store, code: str) -> dict[str, Any]:
-    return _BOOK.get(store, code)
-
-
-def list_samples(store: Store, heat_code: str | None = None, status: str | None = None) -> Rows:
-    return _BOOK.list(store, heat_code, status)
+# Fetching and listing are the sample-book mechanics unchanged.
+get_sample = _BOOK.get
+list_samples = _BOOK.list
 
 
 def record_field(
