@@ -7,8 +7,10 @@ Action priority is severity-first: severity 9-10 always needs action,
 severity 7-8 with occurrence 4+ needs action, and any risk priority
 number of 200+ needs action regardless of the split."""
 
+from functools import partial
 from typing import Any
 
+from meltmark import decisions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date
@@ -218,37 +220,33 @@ def _mark_approved(
     )
 
 
-def approve_study(
-    store: Store,
-    actor: str | None,
-    code: str,
-    approved_by: str,
-    approved_on: str | None = None,
-) -> dict[str, Any]:
-    """Approve a study. Every high-priority item must have its action
-    closed or still owned with a future due date; approving over an
-    overdue high-risk action is refused."""
-    from meltmark.units import date_or_today
+def _study_guard(study: dict[str, Any], approver: str, day: str) -> None:
+    _check_approvable(study, "study", approver, bool(study["items"]))
+    overdue = [
+        item["code"]
+        for item in study["items"]
+        if item["action_priority"] == "high"
+        and item["action_status"] != "done"
+        and item["action_due_on"]
+        and item["action_due_on"] < day
+    ]
+    if overdue:
+        raise ConflictError(f"overdue high-priority actions block approval: {overdue}")
 
-    approver = clean_text(approved_by, "approved by")
-    day = date_or_today(approved_on, "approved on")
-    with store.audited(actor, "approve", "fmea_study", code) as entry:
-        study = get_study(store, code)
-        _check_approvable(study, "study", approver, bool(study["items"]))
-        overdue = [
-            item["code"]
-            for item in study["items"]
-            if item["action_priority"] == "high"
-            and item["action_status"] != "done"
-            and item["action_due_on"]
-            and item["action_due_on"] < day
-        ]
-        if overdue:
-            raise ConflictError(f"overdue high-priority actions block approval: {overdue}")
-        entry.code = study["code"]
-        entry.detail = f"approved by {approver}"
-        _mark_approved(store, "fmea_studies", study, approver, day)
-    return get_study(store, code)
+
+# Approve a study. Every high-priority item must have its action
+# closed or still owned with a future due date; approving over an
+# overdue high-risk action is refused.
+approve_study = partial(
+    decisions.approve,
+    entity="fmea_study",
+    load=get_study,
+    guard=_study_guard,
+    detail=lambda study, approver: f"approved by {approver}",
+    mark=lambda store, study, approver, day: _mark_approved(
+        store, "fmea_studies", study, approver, day
+    ),
+)
 
 
 def fmea_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
