@@ -267,3 +267,65 @@ AUDIT_AREAS = (
 AUDIT_STATUSES = ("scheduled", "in_progress", "completed", "cancelled")
 FINDING_GRADES = ("major", "minor", "observation", "positive")
 FINDING_STATUSES = ("open", "action_agreed", "verified_closed")
+
+# Measurement system analysis: gage studies with repeated readings by
+# several operators on several parts; verdict from %GRR of tolerance.
+MSA_STUDY_KINDS = ("gage_rr", "bias", "linearity", "attribute_agreement")
+MSA_VERDICTS = ("acceptable", "conditional", "unacceptable")
+
+# PPAP submissions: element checklist per part/customer, warrant
+# disposition, and interim approval expiry.
+PPAP_ELEMENTS = (
+    "design_records",
+    "engineering_change",
+    "customer_approval",
+    "dfmea",
+    "process_flow",
+    "pfmea",
+    "control_plan",
+    "msa",
+    "dimensional_results",
+    "material_results",
+    "capability_studies",
+    "qualified_lab",
+    "appearance_approval",
+    "sample_parts",
+    "master_sample",
+    "checking_aids",
+    "customer_requirements",
+    "part_submission_warrant",
+)
+PPAP_STATUSES = ("draft", "submitted", "approved", "interim", "rejected")
+PPAP_LEVELS = (1, 2, 3, 4, 5)
+
+# Customer complaints: intake, containment, root cause and corrective
+# action tracked to customer-confirmed closure.
+COMPLAINT_SOURCES = ("customer", "warranty", "field", "audit", "internal")
+COMPLAINT_STATUSES = (
+    "open",
+    "containment",
+    "root_cause",
+    "corrective_action",
+    "verification",
+    "closed",
+)
+COMPLAINT_SEVERITIES = ("critical", "major", "minor")
+
+# Layered process audits: short frequent checks by layer, each item
+# judged conforming or not with immediate correction noted.
+LPA_LAYERS = ("operator", "supervisor", "manager", "executive")
+LPA_RESULTS = ("conforming", "nonconforming", "not_applicable")
+
+REASON_CODES = (
+    "porosity",
+    "shrinkage",
+    "crack",
+    "misrun",
+    "cold_shut",
+    "sand_inclusion",
+    "dimensional",
+    "hardness",
+    "surface",
+    "handling_damage",
+    "other",
+)
