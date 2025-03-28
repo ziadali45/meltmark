@@ -163,3 +163,53 @@ CHANGE_TRANSITIONS: dict[str, tuple[str, ...]] = {
 IMPACT_AREAS = ("tooling", "pattern", "inventory", "orders", "inspection", "documents", "customer")
 IMPACT_DISPOSITIONS = ("use_up", "rework", "scrap", "notify", "none")
 IMPACT_STATUSES = ("open", "done")
+
+# Finished-goods warehouse. Stock is counted in castings per bin;
+# a bin's capacity is a hard ceiling for putaway and moves. Staging
+# reserves quantity against a draft shipment without removing it;
+# dispatch staging is what finally takes castings off the shelf.
+BIN_STATUSES = ("active", "blocked", "retired")
+STOCK_STATUSES = ("available", "quarantined", "depleted")
+MOVEMENT_KINDS = ("putaway", "pick", "move", "stage", "dispatch", "adjust", "quarantine", "release")
+STAGING_STATUSES = ("staged", "dispatched", "cancelled")
+AGEING_BUCKETS = ((30, "0-30"), (60, "31-60"), (90, "61-90"), (None, "over-90"))
+
+# Instrument calibration. Readings are integer milli-units of the
+# instrument's unit; as-found error beyond tolerance quarantines the
+# instrument and makes every heat/inspection since the last good
+# calibration suspect until reviewed.
+INSTRUMENT_KINDS = (
+    "pyrometer",
+    "scale",
+    "spectrometer",
+    "hardness_tester",
+    "thermocouple",
+    "other",
+)
+INSTRUMENT_STATUSES = ("active", "quarantined", "retired")
+CALIBRATION_VERDICTS = ("pass", "adjusted", "fail")
+
+# Supplier quality. The approved supplier list gates sending purchase
+# orders once a supplier has approval records (adopted supplier by
+# supplier, like the revision register). Corrective actions walk the
+# 8D spine: containment, root cause, action, verification, closed.
+AUDIT_RESULTS = ("pass", "conditional", "fail")
+APPROVAL_STATUSES = ("approved", "conditional", "suspended", "removed")
+APPROVAL_SCOPES = ("all", *MATERIAL_KINDS)
+CORRECTIVE_STATUSES = ("open", "containment", "root_cause", "action", "verification", "closed")
+CORRECTIVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "open": ("containment", "closed"),
+    "containment": ("root_cause",),
+    "root_cause": ("action",),
+    "action": ("verification",),
+    "verification": ("closed", "action"),
+    "closed": (),
+}
+
+# Training and competency. A course certifies a skill for a validity
+# window; competency requirements name the courses an operation needs.
+# Expired or missing training blocks sign-off where a requirement
+# exists. Actor remains attribution, not authentication.
+COURSE_STATUSES = ("active", "retired")
+TRAINING_RESULTS = ("pass", "fail")
+OPERATIONS = (*ROUTE_STEPS, "melting", "pouring", "inspection", "maintenance", "molding")
