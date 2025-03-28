@@ -18,6 +18,9 @@ from meltmark.specs_core import CHANGE_STATUSES as CHANGE_STATUSES
 from meltmark.specs_core import CHANGE_TRANSITIONS as CHANGE_TRANSITIONS
 from meltmark.specs_core import CHARGE_KINDS as CHARGE_KINDS
 from meltmark.specs_core import CHECK_KINDS as CHECK_KINDS
+from meltmark.specs_core import COMPLAINT_SEVERITIES as COMPLAINT_SEVERITIES
+from meltmark.specs_core import COMPLAINT_SOURCES as COMPLAINT_SOURCES
+from meltmark.specs_core import COMPLAINT_STATUSES as COMPLAINT_STATUSES
 from meltmark.specs_core import CONSUMPTION_MODES as CONSUMPTION_MODES
 from meltmark.specs_core import CONTROL_METHODS as CONTROL_METHODS
 from meltmark.specs_core import CONTROL_PLAN_STATUSES as CONTROL_PLAN_STATUSES
@@ -62,12 +65,16 @@ from meltmark.specs_core import LABEL_RESULTS as LABEL_RESULTS
 from meltmark.specs_core import LABOUR_TARGETS as LABOUR_TARGETS
 from meltmark.specs_core import LADLE_STATUSES as LADLE_STATUSES
 from meltmark.specs_core import LOT_STATUSES as LOT_STATUSES
+from meltmark.specs_core import LPA_LAYERS as LPA_LAYERS
+from meltmark.specs_core import LPA_RESULTS as LPA_RESULTS
 from meltmark.specs_core import MATERIAL_CHARGE_KIND as MATERIAL_CHARGE_KIND
 from meltmark.specs_core import MATERIAL_KINDS as MATERIAL_KINDS
 from meltmark.specs_core import MAX_BOOKING_MINUTES as MAX_BOOKING_MINUTES
 from meltmark.specs_core import MOLD_STATUSES as MOLD_STATUSES
 from meltmark.specs_core import MOLD_TRANSITIONS as MOLD_TRANSITIONS
 from meltmark.specs_core import MOVEMENT_KINDS as MOVEMENT_KINDS
+from meltmark.specs_core import MSA_STUDY_KINDS as MSA_STUDY_KINDS
+from meltmark.specs_core import MSA_VERDICTS as MSA_VERDICTS
 from meltmark.specs_core import NCR_DISPOSITIONS as NCR_DISPOSITIONS
 from meltmark.specs_core import NCR_SEVERITIES as NCR_SEVERITIES
 from meltmark.specs_core import NCR_STATUSES as NCR_STATUSES
@@ -83,7 +90,11 @@ from meltmark.specs_core import PERMIT_STATUSES as PERMIT_STATUSES
 from meltmark.specs_core import PLAN_STATUSES as PLAN_STATUSES
 from meltmark.specs_core import POUR_STATUSES as POUR_STATUSES
 from meltmark.specs_core import POUR_TEMP_TOLERANCE_C as POUR_TEMP_TOLERANCE_C
+from meltmark.specs_core import PPAP_ELEMENTS as PPAP_ELEMENTS
+from meltmark.specs_core import PPAP_LEVELS as PPAP_LEVELS
+from meltmark.specs_core import PPAP_STATUSES as PPAP_STATUSES
 from meltmark.specs_core import REACTION_PLANS as REACTION_PLANS
+from meltmark.specs_core import REASON_CODES as REASON_CODES
 from meltmark.specs_core import RECALL_SCOPES as RECALL_SCOPES
 from meltmark.specs_core import RECALL_STATUSES as RECALL_STATUSES
 from meltmark.specs_core import RESULT_VERDICTS as RESULT_VERDICTS
@@ -491,69 +502,6 @@ __all__ = [
     "WEAR_ZONES",
     "WELD_REPAIR_STATUSES",
 ]
-
-# Measurement system analysis: gage studies with repeated readings by
-# several operators on several parts; verdict from %GRR of tolerance.
-MSA_STUDY_KINDS = ("gage_rr", "bias", "linearity", "attribute_agreement")
-MSA_VERDICTS = ("acceptable", "conditional", "unacceptable")
-
-# PPAP submissions: element checklist per part/customer, warrant
-# disposition, and interim approval expiry.
-PPAP_ELEMENTS = (
-    "design_records",
-    "engineering_change",
-    "customer_approval",
-    "dfmea",
-    "process_flow",
-    "pfmea",
-    "control_plan",
-    "msa",
-    "dimensional_results",
-    "material_results",
-    "capability_studies",
-    "qualified_lab",
-    "appearance_approval",
-    "sample_parts",
-    "master_sample",
-    "checking_aids",
-    "customer_requirements",
-    "part_submission_warrant",
-)
-PPAP_STATUSES = ("draft", "submitted", "approved", "interim", "rejected")
-PPAP_LEVELS = (1, 2, 3, 4, 5)
-
-# Customer complaints: intake, containment, root cause and corrective
-# action tracked to customer-confirmed closure.
-COMPLAINT_SOURCES = ("customer", "warranty", "field", "audit", "internal")
-COMPLAINT_STATUSES = (
-    "open",
-    "containment",
-    "root_cause",
-    "corrective_action",
-    "verification",
-    "closed",
-)
-COMPLAINT_SEVERITIES = ("critical", "major", "minor")
-
-# Layered process audits: short frequent checks by layer, each item
-# judged conforming or not with immediate correction noted.
-LPA_LAYERS = ("operator", "supervisor", "manager", "executive")
-LPA_RESULTS = ("conforming", "nonconforming", "not_applicable")
-
-REASON_CODES = (
-    "porosity",
-    "shrinkage",
-    "crack",
-    "misrun",
-    "cold_shut",
-    "sand_inclusion",
-    "dimensional",
-    "hardness",
-    "surface",
-    "handling_damage",
-    "other",
-)
-
 
 def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
     """Canonical vocabulary member for a value, matched without case
