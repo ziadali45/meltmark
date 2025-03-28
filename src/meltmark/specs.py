@@ -3,10 +3,13 @@ layer validates against. One home per piece of knowledge."""
 
 from meltmark.errors import TransitionError, ValidationError
 from meltmark.specs_core import AGEING_BUCKETS as AGEING_BUCKETS
+from meltmark.specs_core import APPROVAL_DECISIONS as APPROVAL_DECISIONS
 from meltmark.specs_core import APPROVAL_SCOPES as APPROVAL_SCOPES
 from meltmark.specs_core import APPROVAL_STATUSES as APPROVAL_STATUSES
 from meltmark.specs_core import ASSET_KINDS as ASSET_KINDS
+from meltmark.specs_core import AUDIT_AREAS as AUDIT_AREAS
 from meltmark.specs_core import AUDIT_RESULTS as AUDIT_RESULTS
+from meltmark.specs_core import AUDIT_STATUSES as AUDIT_STATUSES
 from meltmark.specs_core import BIN_STATUSES as BIN_STATUSES
 from meltmark.specs_core import BINDER_KINDS as BINDER_KINDS
 from meltmark.specs_core import CALIBRATION_VERDICTS as CALIBRATION_VERDICTS
@@ -16,6 +19,8 @@ from meltmark.specs_core import CHANGE_TRANSITIONS as CHANGE_TRANSITIONS
 from meltmark.specs_core import CHARGE_KINDS as CHARGE_KINDS
 from meltmark.specs_core import CHECK_KINDS as CHECK_KINDS
 from meltmark.specs_core import CONSUMPTION_MODES as CONSUMPTION_MODES
+from meltmark.specs_core import CONTROL_METHODS as CONTROL_METHODS
+from meltmark.specs_core import CONTROL_PLAN_STATUSES as CONTROL_PLAN_STATUSES
 from meltmark.specs_core import CORE_DEFECT_REASONS as CORE_DEFECT_REASONS
 from meltmark.specs_core import CORE_MACHINE_KINDS as CORE_MACHINE_KINDS
 from meltmark.specs_core import CORE_MACHINE_STATUSES as CORE_MACHINE_STATUSES
@@ -30,10 +35,17 @@ from meltmark.specs_core import COUNT_LINE_STATUSES as COUNT_LINE_STATUSES
 from meltmark.specs_core import COUNT_SESSION_STATUSES as COUNT_SESSION_STATUSES
 from meltmark.specs_core import COURSE_STATUSES as COURSE_STATUSES
 from meltmark.specs_core import CYCLE_STATUSES as CYCLE_STATUSES
+from meltmark.specs_core import DISPOSAL_METHODS as DISPOSAL_METHODS
+from meltmark.specs_core import DOCUMENT_KINDS as DOCUMENT_KINDS
+from meltmark.specs_core import DOCUMENT_LINK_KINDS as DOCUMENT_LINK_KINDS
+from meltmark.specs_core import DOCUMENT_STATUSES as DOCUMENT_STATUSES
 from meltmark.specs_core import EMPLOYEE_ROLES as EMPLOYEE_ROLES
 from meltmark.specs_core import EMPLOYEE_STATUSES as EMPLOYEE_STATUSES
 from meltmark.specs_core import ENERGY_SOURCES as ENERGY_SOURCES
 from meltmark.specs_core import EQUIPMENT_KINDS as EQUIPMENT_KINDS
+from meltmark.specs_core import FINDING_GRADES as FINDING_GRADES
+from meltmark.specs_core import FINDING_STATUSES as FINDING_STATUSES
+from meltmark.specs_core import FMEA_STATUSES as FMEA_STATUSES
 from meltmark.specs_core import HEAT_STATUSES as HEAT_STATUSES
 from meltmark.specs_core import HEAT_TRANSITIONS as HEAT_TRANSITIONS
 from meltmark.specs_core import IMPACT_AREAS as IMPACT_AREAS
@@ -46,6 +58,7 @@ from meltmark.specs_core import INSPECTION_RESULTS as INSPECTION_RESULTS
 from meltmark.specs_core import INSPECTION_STATUSES as INSPECTION_STATUSES
 from meltmark.specs_core import INSTRUMENT_KINDS as INSTRUMENT_KINDS
 from meltmark.specs_core import INSTRUMENT_STATUSES as INSTRUMENT_STATUSES
+from meltmark.specs_core import LABEL_RESULTS as LABEL_RESULTS
 from meltmark.specs_core import LABOUR_TARGETS as LABOUR_TARGETS
 from meltmark.specs_core import LADLE_STATUSES as LADLE_STATUSES
 from meltmark.specs_core import LOT_STATUSES as LOT_STATUSES
@@ -63,11 +76,16 @@ from meltmark.specs_core import OPERATIONS as OPERATIONS
 from meltmark.specs_core import ORDER_STATUSES as ORDER_STATUSES
 from meltmark.specs_core import ORDER_TRANSITIONS as ORDER_TRANSITIONS
 from meltmark.specs_core import OVERTIME_THRESHOLD_MINUTES as OVERTIME_THRESHOLD_MINUTES
+from meltmark.specs_core import PACK_STATUSES as PACK_STATUSES
+from meltmark.specs_core import PACKAGE_KINDS as PACKAGE_KINDS
 from meltmark.specs_core import PERMIT_KINDS as PERMIT_KINDS
 from meltmark.specs_core import PERMIT_STATUSES as PERMIT_STATUSES
 from meltmark.specs_core import PLAN_STATUSES as PLAN_STATUSES
 from meltmark.specs_core import POUR_STATUSES as POUR_STATUSES
 from meltmark.specs_core import POUR_TEMP_TOLERANCE_C as POUR_TEMP_TOLERANCE_C
+from meltmark.specs_core import REACTION_PLANS as REACTION_PLANS
+from meltmark.specs_core import RECALL_SCOPES as RECALL_SCOPES
+from meltmark.specs_core import RECALL_STATUSES as RECALL_STATUSES
 from meltmark.specs_core import RESULT_VERDICTS as RESULT_VERDICTS
 from meltmark.specs_core import REVISION_STATUSES as REVISION_STATUSES
 from meltmark.specs_core import RMA_DISPOSITIONS as RMA_DISPOSITIONS
@@ -85,6 +103,8 @@ from meltmark.specs_core import TRAINING_RESULTS as TRAINING_RESULTS
 from meltmark.specs_core import TREATMENT_KINDS as TREATMENT_KINDS
 from meltmark.specs_core import TREATMENT_UNIT_KINDS as TREATMENT_UNIT_KINDS
 from meltmark.specs_core import TREATMENT_UNIT_STATUSES as TREATMENT_UNIT_STATUSES
+from meltmark.specs_core import UTILITIES as UTILITIES
+from meltmark.specs_core import WASTE_STREAMS as WASTE_STREAMS
 from meltmark.specs_core import WORK_ORDER_KINDS as WORK_ORDER_KINDS
 from meltmark.specs_core import WORK_ORDER_STATUSES as WORK_ORDER_STATUSES
 from meltmark.specs_core import WORK_ORDER_TRANSITIONS as WORK_ORDER_TRANSITIONS
@@ -471,60 +491,6 @@ __all__ = [
     "WEAR_ZONES",
     "WELD_REPAIR_STATUSES",
 ]
-
-# Document control. One approved revision of a document number is
-# current; approving a new revision obsoletes the old, and obsolete
-# revisions cannot be recorded as used. Work instructions link to
-# route steps and parts so the floor can find the current revision.
-DOCUMENT_KINDS = ("work_instruction", "procedure", "specification", "form", "policy")
-DOCUMENT_STATUSES = ("draft", "approved", "obsolete")
-DOCUMENT_LINK_KINDS = ("route_step", "part", "operation")
-APPROVAL_DECISIONS = ("approved", "rejected")
-
-# Waste and utilities. Waste mass is integer grams with disposal
-# route and cost; utility quantities are integer milli-units of the
-# stated unit over an explicit period, so intensity per tonne poured
-# is exact arithmetic over recorded heats.
-WASTE_STREAMS = ("slag", "dust", "sand_waste", "scrap_metal", "oil", "refractory", "other")
-DISPOSAL_METHODS = ("landfill", "recycle", "contractor", "reuse", "treatment")
-UTILITIES = ("water", "compressed_air", "electricity", "gas")
-
-# Traceability and recall drills: a drill traces one lot, heat or
-# material lot forward to customers and reconciles shipped, stocked
-# and scrapped quantities against what was made.
-RECALL_SCOPES = ("lot", "heat", "material_lot")
-RECALL_STATUSES = ("open", "completed", "failed")
-
-# Process FMEA and control plans. Severity, occurrence and detection
-# are 1..10 scales; risk priority is their product and action priority
-# follows the severity-first rule stated in fmea.py.
-FMEA_STATUSES = ("draft", "approved", "superseded")
-CONTROL_PLAN_STATUSES = ("draft", "approved", "superseded")
-CONTROL_METHODS = ("measurement", "visual", "attribute", "spc", "record_review")
-REACTION_PLANS = ("stop_and_contain", "sort_and_rework", "adjust_process", "escalate")
-
-# Packaging and labelling: pack specifications per part/customer,
-# packed units with label serials, and label verification scans.
-PACKAGE_KINDS = ("crate", "pallet", "box", "stillage", "bag")
-PACK_STATUSES = ("open", "sealed", "dispatched", "returned")
-LABEL_RESULTS = ("match", "mismatch", "damaged", "missing")
-
-# Internal audit programme: scheduled audits by area/process,
-# findings graded major/minor/observation, and follow-up verification.
-AUDIT_AREAS = (
-    "melting",
-    "molding",
-    "finishing",
-    "inspection",
-    "warehouse",
-    "purchasing",
-    "engineering",
-    "maintenance",
-    "quality_system",
-)
-AUDIT_STATUSES = ("scheduled", "in_progress", "completed", "cancelled")
-FINDING_GRADES = ("major", "minor", "observation", "positive")
-FINDING_STATUSES = ("open", "action_agreed", "verified_closed")
 
 # Measurement system analysis: gage studies with repeated readings by
 # several operators on several parts; verdict from %GRR of tolerance.

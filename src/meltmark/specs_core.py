@@ -213,3 +213,57 @@ CORRECTIVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
 COURSE_STATUSES = ("active", "retired")
 TRAINING_RESULTS = ("pass", "fail")
 OPERATIONS = (*ROUTE_STEPS, "melting", "pouring", "inspection", "maintenance", "molding")
+
+# Document control. One approved revision of a document number is
+# current; approving a new revision obsoletes the old, and obsolete
+# revisions cannot be recorded as used. Work instructions link to
+# route steps and parts so the floor can find the current revision.
+DOCUMENT_KINDS = ("work_instruction", "procedure", "specification", "form", "policy")
+DOCUMENT_STATUSES = ("draft", "approved", "obsolete")
+DOCUMENT_LINK_KINDS = ("route_step", "part", "operation")
+APPROVAL_DECISIONS = ("approved", "rejected")
+
+# Waste and utilities. Waste mass is integer grams with disposal
+# route and cost; utility quantities are integer milli-units of the
+# stated unit over an explicit period, so intensity per tonne poured
+# is exact arithmetic over recorded heats.
+WASTE_STREAMS = ("slag", "dust", "sand_waste", "scrap_metal", "oil", "refractory", "other")
+DISPOSAL_METHODS = ("landfill", "recycle", "contractor", "reuse", "treatment")
+UTILITIES = ("water", "compressed_air", "electricity", "gas")
+
+# Traceability and recall drills: a drill traces one lot, heat or
+# material lot forward to customers and reconciles shipped, stocked
+# and scrapped quantities against what was made.
+RECALL_SCOPES = ("lot", "heat", "material_lot")
+RECALL_STATUSES = ("open", "completed", "failed")
+
+# Process FMEA and control plans. Severity, occurrence and detection
+# are 1..10 scales; risk priority is their product and action priority
+# follows the severity-first rule stated in fmea.py.
+FMEA_STATUSES = ("draft", "approved", "superseded")
+CONTROL_PLAN_STATUSES = ("draft", "approved", "superseded")
+CONTROL_METHODS = ("measurement", "visual", "attribute", "spc", "record_review")
+REACTION_PLANS = ("stop_and_contain", "sort_and_rework", "adjust_process", "escalate")
+
+# Packaging and labelling: pack specifications per part/customer,
+# packed units with label serials, and label verification scans.
+PACKAGE_KINDS = ("crate", "pallet", "box", "stillage", "bag")
+PACK_STATUSES = ("open", "sealed", "dispatched", "returned")
+LABEL_RESULTS = ("match", "mismatch", "damaged", "missing")
+
+# Internal audit programme: scheduled audits by area/process,
+# findings graded major/minor/observation, and follow-up verification.
+AUDIT_AREAS = (
+    "melting",
+    "molding",
+    "finishing",
+    "inspection",
+    "warehouse",
+    "purchasing",
+    "engineering",
+    "maintenance",
+    "quality_system",
+)
+AUDIT_STATUSES = ("scheduled", "in_progress", "completed", "cancelled")
+FINDING_GRADES = ("major", "minor", "observation", "positive")
+FINDING_STATUSES = ("open", "action_agreed", "verified_closed")
