@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from meltmark.units import date_or_today
+from meltmark.units import clean_text, date_or_today
 
 
 def decide(
@@ -51,4 +51,31 @@ def decide(
             f"UPDATE {table} SET status = ?, decided_on = ?, decision_reason = ? WHERE id = ?",
             (decision, day, reason.strip(), record["id"]),
         )
+    return load(store, code)
+
+
+def approve(
+    store: Store,
+    actor: str | None,
+    code: str,
+    approved_by: str,
+    approved_on: str | None = None,
+    *,
+    entity: str,
+    load: Callable[[Store, str], dict[str, Any]],
+    guard: Callable[[dict[str, Any], str, str], None],
+    detail: Callable[[dict[str, Any], str], str],
+    mark: Callable[[Store, dict[str, Any], str, str], None],
+) -> dict[str, Any]:
+    """Approve one draft record: the domain guard decides whether
+    it may approve, ``mark`` records the approval and retires any
+    predecessor, all in the audited transaction."""
+    approver = clean_text(approved_by, "approved by")
+    day = date_or_today(approved_on, "approved on")
+    with store.audited(actor, "approve", entity, code) as entry:
+        record = load(store, code)
+        entry.code = record["code"]
+        guard(record, approver, day)
+        entry.detail = detail(record, approver)
+        mark(store, record, approver, day)
     return load(store, code)
