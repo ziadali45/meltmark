@@ -2,8 +2,14 @@
 layer validates against. One home per piece of knowledge."""
 
 from meltmark.errors import TransitionError, ValidationError
+from meltmark.specs_core import AGEING_BUCKETS as AGEING_BUCKETS
+from meltmark.specs_core import APPROVAL_SCOPES as APPROVAL_SCOPES
+from meltmark.specs_core import APPROVAL_STATUSES as APPROVAL_STATUSES
 from meltmark.specs_core import ASSET_KINDS as ASSET_KINDS
+from meltmark.specs_core import AUDIT_RESULTS as AUDIT_RESULTS
+from meltmark.specs_core import BIN_STATUSES as BIN_STATUSES
 from meltmark.specs_core import BINDER_KINDS as BINDER_KINDS
+from meltmark.specs_core import CALIBRATION_VERDICTS as CALIBRATION_VERDICTS
 from meltmark.specs_core import CHANGE_KINDS as CHANGE_KINDS
 from meltmark.specs_core import CHANGE_STATUSES as CHANGE_STATUSES
 from meltmark.specs_core import CHANGE_TRANSITIONS as CHANGE_TRANSITIONS
@@ -15,11 +21,14 @@ from meltmark.specs_core import CORE_MACHINE_KINDS as CORE_MACHINE_KINDS
 from meltmark.specs_core import CORE_MACHINE_STATUSES as CORE_MACHINE_STATUSES
 from meltmark.specs_core import CORE_RECIPE_STATUSES as CORE_RECIPE_STATUSES
 from meltmark.specs_core import CORE_STATUSES as CORE_STATUSES
+from meltmark.specs_core import CORRECTIVE_STATUSES as CORRECTIVE_STATUSES
+from meltmark.specs_core import CORRECTIVE_TRANSITIONS as CORRECTIVE_TRANSITIONS
 from meltmark.specs_core import COST_COMPONENTS as COST_COMPONENTS
 from meltmark.specs_core import COUNT_ITEM_KINDS as COUNT_ITEM_KINDS
 from meltmark.specs_core import COUNT_KINDS as COUNT_KINDS
 from meltmark.specs_core import COUNT_LINE_STATUSES as COUNT_LINE_STATUSES
 from meltmark.specs_core import COUNT_SESSION_STATUSES as COUNT_SESSION_STATUSES
+from meltmark.specs_core import COURSE_STATUSES as COURSE_STATUSES
 from meltmark.specs_core import CYCLE_STATUSES as CYCLE_STATUSES
 from meltmark.specs_core import EMPLOYEE_ROLES as EMPLOYEE_ROLES
 from meltmark.specs_core import EMPLOYEE_STATUSES as EMPLOYEE_STATUSES
@@ -35,6 +44,8 @@ from meltmark.specs_core import INCIDENT_SEVERITIES as INCIDENT_SEVERITIES
 from meltmark.specs_core import INCIDENT_STATUSES as INCIDENT_STATUSES
 from meltmark.specs_core import INSPECTION_RESULTS as INSPECTION_RESULTS
 from meltmark.specs_core import INSPECTION_STATUSES as INSPECTION_STATUSES
+from meltmark.specs_core import INSTRUMENT_KINDS as INSTRUMENT_KINDS
+from meltmark.specs_core import INSTRUMENT_STATUSES as INSTRUMENT_STATUSES
 from meltmark.specs_core import LABOUR_TARGETS as LABOUR_TARGETS
 from meltmark.specs_core import LADLE_STATUSES as LADLE_STATUSES
 from meltmark.specs_core import LOT_STATUSES as LOT_STATUSES
@@ -43,10 +54,12 @@ from meltmark.specs_core import MATERIAL_KINDS as MATERIAL_KINDS
 from meltmark.specs_core import MAX_BOOKING_MINUTES as MAX_BOOKING_MINUTES
 from meltmark.specs_core import MOLD_STATUSES as MOLD_STATUSES
 from meltmark.specs_core import MOLD_TRANSITIONS as MOLD_TRANSITIONS
+from meltmark.specs_core import MOVEMENT_KINDS as MOVEMENT_KINDS
 from meltmark.specs_core import NCR_DISPOSITIONS as NCR_DISPOSITIONS
 from meltmark.specs_core import NCR_SEVERITIES as NCR_SEVERITIES
 from meltmark.specs_core import NCR_STATUSES as NCR_STATUSES
 from meltmark.specs_core import NUMERIC_CHECK_KINDS as NUMERIC_CHECK_KINDS
+from meltmark.specs_core import OPERATIONS as OPERATIONS
 from meltmark.specs_core import ORDER_STATUSES as ORDER_STATUSES
 from meltmark.specs_core import ORDER_TRANSITIONS as ORDER_TRANSITIONS
 from meltmark.specs_core import OVERTIME_THRESHOLD_MINUTES as OVERTIME_THRESHOLD_MINUTES
@@ -64,8 +77,11 @@ from meltmark.specs_core import SKILLS as SKILLS
 from meltmark.specs_core import SPC_KINDS as SPC_KINDS
 from meltmark.specs_core import SPC_RULES as SPC_RULES
 from meltmark.specs_core import SPC_STATUSES as SPC_STATUSES
+from meltmark.specs_core import STAGING_STATUSES as STAGING_STATUSES
 from meltmark.specs_core import STANDARD_COST_STATUSES as STANDARD_COST_STATUSES
 from meltmark.specs_core import STEP_STATUSES as STEP_STATUSES
+from meltmark.specs_core import STOCK_STATUSES as STOCK_STATUSES
+from meltmark.specs_core import TRAINING_RESULTS as TRAINING_RESULTS
 from meltmark.specs_core import TREATMENT_KINDS as TREATMENT_KINDS
 from meltmark.specs_core import TREATMENT_UNIT_KINDS as TREATMENT_UNIT_KINDS
 from meltmark.specs_core import TREATMENT_UNIT_STATUSES as TREATMENT_UNIT_STATUSES
@@ -455,56 +471,6 @@ __all__ = [
     "WEAR_ZONES",
     "WELD_REPAIR_STATUSES",
 ]
-
-# Finished-goods warehouse. Stock is counted in castings per bin;
-# a bin's capacity is a hard ceiling for putaway and moves. Staging
-# reserves quantity against a draft shipment without removing it;
-# dispatch staging is what finally takes castings off the shelf.
-BIN_STATUSES = ("active", "blocked", "retired")
-STOCK_STATUSES = ("available", "quarantined", "depleted")
-MOVEMENT_KINDS = ("putaway", "pick", "move", "stage", "dispatch", "adjust", "quarantine", "release")
-STAGING_STATUSES = ("staged", "dispatched", "cancelled")
-AGEING_BUCKETS = ((30, "0-30"), (60, "31-60"), (90, "61-90"), (None, "over-90"))
-
-# Instrument calibration. Readings are integer milli-units of the
-# instrument's unit; as-found error beyond tolerance quarantines the
-# instrument and makes every heat/inspection since the last good
-# calibration suspect until reviewed.
-INSTRUMENT_KINDS = (
-    "pyrometer",
-    "scale",
-    "spectrometer",
-    "hardness_tester",
-    "thermocouple",
-    "other",
-)
-INSTRUMENT_STATUSES = ("active", "quarantined", "retired")
-CALIBRATION_VERDICTS = ("pass", "adjusted", "fail")
-
-# Supplier quality. The approved supplier list gates sending purchase
-# orders once a supplier has approval records (adopted supplier by
-# supplier, like the revision register). Corrective actions walk the
-# 8D spine: containment, root cause, action, verification, closed.
-AUDIT_RESULTS = ("pass", "conditional", "fail")
-APPROVAL_STATUSES = ("approved", "conditional", "suspended", "removed")
-APPROVAL_SCOPES = ("all", *MATERIAL_KINDS)
-CORRECTIVE_STATUSES = ("open", "containment", "root_cause", "action", "verification", "closed")
-CORRECTIVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "open": ("containment", "closed"),
-    "containment": ("root_cause",),
-    "root_cause": ("action",),
-    "action": ("verification",),
-    "verification": ("closed", "action"),
-    "closed": (),
-}
-
-# Training and competency. A course certifies a skill for a validity
-# window; competency requirements name the courses an operation needs.
-# Expired or missing training blocks sign-off where a requirement
-# exists. Actor remains attribution, not authentication.
-COURSE_STATUSES = ("active", "retired")
-TRAINING_RESULTS = ("pass", "fail")
-OPERATIONS = (*ROUTE_STEPS, "melting", "pouring", "inspection", "maintenance", "molding")
 
 # Document control. One approved revision of a document number is
 # current; approving a new revision obsoletes the old, and obsolete
