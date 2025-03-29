@@ -124,3 +124,76 @@ MICROSTRUCTURE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+
+GATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "gating_designs",
+        "gating_design",
+        (
+            _CODE,
+            ("part_number", "text"),
+            ("revision", "text"),
+            ("system", "member", specs.GATING_SYSTEMS, None),
+            ("sprue_area_mm2", "int"),
+            ("runner_area_mm2", "int"),
+            ("ingate_area_mm2", "int"),
+            ("casting_g", "int"),
+            ("gating_g", "int"),
+            ("pour_time_s", "int0"),
+            ("status", "member", specs.GATING_DESIGN_STATUSES, "draft"),
+            ("approved_by", "text0"),
+            ("approved_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "gating_trials",
+        "gating_trial",
+        (
+            _CODE,
+            ("design_id", "ref", "gating_design", "design_code"),
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("poured_on", "text"),
+            ("molds_poured", "int"),
+            ("molds_good", "int"),
+            ("misruns", "int0"),
+            ("verdict", "member", specs.GATING_TRIAL_VERDICTS, None),
+            _ACTOR,
+        ),
+    ),
+)
+
+
+THERMAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "curve_samples",
+        "curve_sample",
+        (
+            _CODE,
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("alloy_code", "text0"),
+            ("cup_kind", "member", specs.CUP_KINDS, "plain"),
+            ("sampled_on", "text"),
+            ("liquidus_min_c", "int0"),
+            ("liquidus_max_c", "int"),
+            ("status", "member", specs.CURVE_SAMPLE_STATUSES, "recording"),
+            ("verdict", "opt_member", specs.CURVE_VERDICTS),
+            ("liquidus_c", "opt_int"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "curve_points",
+        "curve_point",
+        (
+            _CODE,
+            ("sample_id", "ref", "curve_sample", "sample_code"),
+            ("elapsed_s", "int"),
+            ("temp_c", "int"),
+            _ACTOR,
+        ),
+    ),
+)
