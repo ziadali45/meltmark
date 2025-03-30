@@ -9,7 +9,7 @@ from typing import Any
 
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
-from meltmark.units import clean_code
+from meltmark.units import clean_code, clean_text, date_or_today
 
 _SURVEY_TABLES = ("silica_samples", "noise_surveys", "heat_stress_surveys")
 _MEASURES = ("twa_ug_m3", "dose_bp", "avg_wbgt_milli")
@@ -30,6 +30,58 @@ def require_open_survey(survey: dict[str, Any], label: str = "survey") -> None:
     """Refuse to report a survey that is already reported."""
     if survey["status"] != "open":
         raise ConflictError(f"{label} {survey['code']} is already reported")
+
+
+def open_survey(
+    store: Store,
+    actor: str | None,
+    code: str,
+    area: str,
+    group: str,
+    worker: str,
+    *,
+    entity: str,
+    table: str,
+    label: str,
+    code_label: str,
+    area_label: str,
+    group_column: str,
+    day_column: str,
+    day_value: str | None,
+    day_label: str,
+    shift_minutes: int,
+    extra: dict[str, Any],
+    load: Callable[[Store, str], dict[str, Any]],
+) -> dict[str, Any]:
+    """Open one exposure survey: shared code/area/worker cleaning,
+    shift bounds and audited insert. The caller validates its own
+    grouping vocabulary and limit columns, passed in ``extra``;
+    table and column names are internal constants."""
+    if table not in _SURVEY_TABLES or group_column not in _GROUPS:
+        raise ValidationError(f"unknown exposure survey shape {table}/{group_column}")
+    cleaned = clean_code(code, code_label)
+    place = clean_text(area, area_label)
+    person = clean_text(worker, "worker")
+    if not 1 <= shift_minutes <= 960:
+        raise ValidationError(f"shift must be 1..960 minutes, got {shift_minutes}")
+    store.insert_audited(
+        actor,
+        entity,
+        cleaned,
+        f"area={place} {group_column}={group} worker={person}",
+        table,
+        {
+            "code": cleaned,
+            "area": place,
+            group_column: group,
+            "worker": person,
+            day_column: date_or_today(day_value, day_label),
+            "shift_minutes": shift_minutes,
+            **extra,
+        },
+        label,
+    )
+    return load(store, cleaned)
 
 
 def record_timed_reading(
