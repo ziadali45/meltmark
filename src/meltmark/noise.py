@@ -13,7 +13,6 @@ from typing import Any
 from meltmark import exposure, specs
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today
 
 
 def create_survey(
@@ -30,37 +29,34 @@ def create_survey(
     notes: str = "",
 ) -> dict[str, Any]:
     """Open a noise survey for one worker performing one task."""
-    cleaned = clean_code(code, "survey code")
-    place = clean_text(area, "survey area")
-    chosen_task = specs.check_member(task, specs.NOISE_TASKS, "task")
-    person = clean_text(worker, "worker")
-    if not 1 <= shift_minutes <= 960:
-        raise ValidationError(f"shift must be 1..960 minutes, got {shift_minutes}")
     if not 40 <= criterion_db <= 120:
         raise ValidationError(f"criterion must be 40..120 dB, got {criterion_db}")
     if exchange_db not in (3, 5):
         raise ValidationError(f"exchange rate must be 3 or 5 dB, got {exchange_db}")
-    day = date_or_today(surveyed_on, "surveyed on")
-    store.insert_audited(
+    return exposure.open_survey(
+        store,
         actor,
-        "noise_survey",
-        cleaned,
-        f"area={place} task={chosen_task} worker={person}",
-        "noise_surveys",
-        {
-            "code": cleaned,
-            "area": place,
-            "task": chosen_task,
-            "worker": person,
-            "surveyed_on": day,
-            "shift_minutes": shift_minutes,
+        code,
+        area,
+        specs.check_member(task, specs.NOISE_TASKS, "task"),
+        worker,
+        entity="noise_survey",
+        table="noise_surveys",
+        label="noise survey",
+        code_label="survey code",
+        area_label="survey area",
+        group_column="task",
+        day_column="surveyed_on",
+        day_value=surveyed_on,
+        day_label="surveyed on",
+        shift_minutes=shift_minutes,
+        extra={
             "criterion_db": criterion_db,
             "exchange_db": exchange_db,
             "notes": notes.strip(),
         },
-        "noise survey",
+        load=get_survey,
     )
-    return get_survey(store, cleaned)
 
 
 def _dose_fraction(row: dict[str, Any]) -> float:
