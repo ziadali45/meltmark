@@ -12,7 +12,6 @@ from typing import Any
 from meltmark import exposure, specs
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today
 
 _TWA_MINUTES = 480
 
@@ -30,34 +29,28 @@ def create_sample(
     notes: str = "",
 ) -> dict[str, Any]:
     """Open a silica sample for one worker performing one task."""
-    cleaned = clean_code(code, "sample code")
-    place = clean_text(area, "sample area")
-    chosen_task = specs.check_member(task, specs.SILICA_TASKS, "task")
-    person = clean_text(worker, "worker")
-    if not 1 <= shift_minutes <= 960:
-        raise ValidationError(f"shift must be 1..960 minutes, got {shift_minutes}")
     if limit_ug_m3 <= 0:
         raise ValidationError(f"limit must be positive ug/m3, got {limit_ug_m3}")
-    day = date_or_today(sampled_on, "sampled on")
-    store.insert_audited(
+    return exposure.open_survey(
+        store,
         actor,
-        "silica_sample",
-        cleaned,
-        f"area={place} task={chosen_task} worker={person}",
-        "silica_samples",
-        {
-            "code": cleaned,
-            "area": place,
-            "task": chosen_task,
-            "worker": person,
-            "sampled_on": day,
-            "shift_minutes": shift_minutes,
-            "limit_ug_m3": limit_ug_m3,
-            "notes": notes.strip(),
-        },
-        "silica sample",
+        code,
+        area,
+        specs.check_member(task, specs.SILICA_TASKS, "task"),
+        worker,
+        entity="silica_sample",
+        table="silica_samples",
+        label="silica sample",
+        code_label="sample code",
+        area_label="sample area",
+        group_column="task",
+        day_column="sampled_on",
+        day_value=sampled_on,
+        day_label="sampled on",
+        shift_minutes=shift_minutes,
+        extra={"limit_ug_m3": limit_ug_m3, "notes": notes.strip()},
+        load=get_sample,
     )
-    return get_sample(store, cleaned)
 
 
 def _with_twa(store: Store, rows: Rows) -> Rows:
