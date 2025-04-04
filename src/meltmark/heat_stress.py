@@ -11,7 +11,6 @@ from typing import Any
 from meltmark import exposure, specs
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today
 
 # Acclimatised WBGT limits in milli-degrees C by metabolic category.
 _CATEGORY_LIMITS = {
@@ -44,36 +43,34 @@ def create_survey(
     notes: str = "",
 ) -> dict[str, Any]:
     """Open a heat-stress survey for one worker and category."""
-    cleaned = clean_code(code, "survey code")
-    place = clean_text(area, "survey area")
     chosen = specs.check_member(category, specs.METABOLIC_CATEGORIES, "category")
-    person = clean_text(worker, "worker")
-    if not 1 <= shift_minutes <= 960:
-        raise ValidationError(f"shift must be 1..960 minutes, got {shift_minutes}")
     limit = category_limit(chosen, acclimatised) if limit_wbgt_milli is None else limit_wbgt_milli
     if not 10_000 <= limit <= 45_000:
         raise ValidationError(f"limit must be 10000..45000 milli-C, got {limit}")
-    day = date_or_today(surveyed_on, "surveyed on")
-    store.insert_audited(
+    return exposure.open_survey(
+        store,
         actor,
-        "heat_stress_survey",
-        cleaned,
-        f"area={place} category={chosen} worker={person}",
-        "heat_stress_surveys",
-        {
-            "code": cleaned,
-            "area": place,
-            "category": chosen,
-            "worker": person,
-            "surveyed_on": day,
-            "shift_minutes": shift_minutes,
+        code,
+        area,
+        chosen,
+        worker,
+        entity="heat_stress_survey",
+        table="heat_stress_surveys",
+        label="heat-stress survey",
+        code_label="survey code",
+        area_label="survey area",
+        group_column="category",
+        day_column="surveyed_on",
+        day_value=surveyed_on,
+        day_label="surveyed on",
+        shift_minutes=shift_minutes,
+        extra={
             "acclimatised": int(acclimatised),
             "limit_wbgt_milli": limit,
             "notes": notes.strip(),
         },
-        "heat-stress survey",
+        load=get_survey,
     )
-    return get_survey(store, cleaned)
 
 
 def _with_average(store: Store, rows: Rows) -> Rows:
