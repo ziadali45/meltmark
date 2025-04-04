@@ -124,6 +124,8 @@ from meltmark.specs_growth import (
     COLLECTOR_COMPONENTS,
     COLLECTOR_CONDITIONS,
     COLLECTOR_VERDICTS,
+    COOLING_SYSTEM_KINDS,
+    COOLING_SYSTEM_STATUSES,
     CUP_KINDS,
     CURVE_SAMPLE_STATUSES,
     CURVE_VERDICTS,
@@ -186,6 +188,8 @@ from meltmark.specs_growth import (
     SUBSTANCE_CATEGORIES,
     SURVEY_STATUSES,
     VIBRATION_ZONES,
+    WATER_TEST_VERDICTS,
+    WATER_TREATMENT_KINDS,
     WEAR_METALS,
 )
 from meltmark.specs_launch import (
@@ -335,6 +339,8 @@ __all__ = [
     "COLLECTOR_VERDICTS",
     "CONTAINMENT_REASONS",
     "CONTAINMENT_STATUSES",
+    "COOLING_SYSTEM_KINDS",
+    "COOLING_SYSTEM_STATUSES",
     "COQ_CATEGORIES",
     "COQ_CONFORMANCE",
     "COQ_ENTRY_STATUSES",
@@ -498,10 +504,13 @@ __all__ = [
     "VISIT_OUTCOMES",
     "VISIT_PURPOSES",
     "WARRANTY_STATUSES",
+    "WATER_TEST_VERDICTS",
+    "WATER_TREATMENT_KINDS",
     "WEAR_METALS",
     "WEAR_ZONES",
     "WELD_REPAIR_STATUSES",
 ]
+
 
 def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:
     """Canonical vocabulary member for a value, matched without case
