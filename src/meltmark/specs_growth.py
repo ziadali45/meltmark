@@ -209,3 +209,19 @@ SEQUENCE_STEP_STATUSES = ("planned", "done", "skipped")
 # The solver prices exact two- and three-material blends that hit
 # the window, so the cheapest feasible mix is derived, not guessed.
 CHARGE_PLAN_STATUSES = ("draft", "optimised", "released", "cancelled")
+
+# Cooling water: towers and closed loops serving furnace coils and
+# quench tanks. Chemistry is judged against the limits recorded on
+# each system; cycles of concentration derive from conductivity of
+# circulating water over makeup water, never stated by hand.
+COOLING_SYSTEM_KINDS = ("tower", "closed_loop", "once_through", "chiller")
+COOLING_SYSTEM_STATUSES = ("active", "standby", "maintenance", "retired")
+WATER_TEST_VERDICTS = ("within", "watch", "action_required")
+WATER_TREATMENT_KINDS = (
+    "biocide",
+    "corrosion_inhibitor",
+    "acid_dose",
+    "softener_salt",
+    "blowdown",
+    "filter_change",
+)

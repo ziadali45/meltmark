@@ -665,4 +665,53 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON charge_candidates (plan_id, cost_cents_per_kg);
         """,
     ),
+    (
+        96,
+        f"""
+        CREATE TABLE cooling_systems (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            serves TEXT NOT NULL DEFAULT '',
+            volume_litres INTEGER NOT NULL,
+            flow_litres_min INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            ph_min_milli INTEGER NOT NULL DEFAULT 7000,
+            ph_max_milli INTEGER NOT NULL DEFAULT 9000,
+            conductivity_max_us INTEGER NOT NULL DEFAULT 2500,
+            hardness_max_mg_l INTEGER NOT NULL DEFAULT 300,
+            cycles_max_milli INTEGER NOT NULL DEFAULT 4000,
+            test_interval_days INTEGER NOT NULL DEFAULT 7,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE water_tests (
+            {_ID_CODE}
+            system_id INTEGER NOT NULL REFERENCES cooling_systems(id),
+            tested_on TEXT NOT NULL,
+            ph_milli INTEGER NOT NULL,
+            conductivity_us INTEGER NOT NULL,
+            makeup_conductivity_us INTEGER NOT NULL,
+            hardness_mg_l INTEGER NOT NULL,
+            chlorine_milli_mg_l INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            cycles_milli INTEGER NOT NULL,
+            {_ACTOR});
+        CREATE TABLE water_treatments (
+            {_ID_CODE}
+            system_id INTEGER NOT NULL REFERENCES cooling_systems(id),
+            kind TEXT NOT NULL,
+            treated_on TEXT NOT NULL,
+            quantity_milli INTEGER NOT NULL DEFAULT 0,
+            unit TEXT NOT NULL DEFAULT '',
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_cooling_systems_status
+            ON cooling_systems (status, kind);
+        CREATE INDEX idx_water_tests_system
+            ON water_tests (system_id, tested_on);
+        CREATE INDEX idx_water_treatments_system
+            ON water_treatments (system_id, treated_on);
+        """,
+    ),
 )
