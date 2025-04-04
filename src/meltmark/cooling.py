@@ -15,7 +15,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today, require_positive
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, require_positive
 
 
 def create_system(
@@ -207,3 +207,103 @@ def record_test(
     result = get_system(store, system_code)
     result["recorded_test"] = {"code": cleaned, "verdict": verdict, "flags": flags}
     return result
+
+
+def set_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    """Move a system between active, standby, maintenance and
+    retired. A retired system is terminal."""
+    chosen = specs.check_member(status, specs.COOLING_SYSTEM_STATUSES, "status")
+    with store.audited(actor, "cooling_status", "cooling_system", code) as entry:
+        system = get_system(store, code)
+        entry.code = system["code"]
+        if system["status"] == "retired" and chosen != "retired":
+            raise ConflictError(f"cooling system {system['code']} is retired; status is final")
+        entry.detail = f"status {system['status']} -> {chosen}"
+        store.conn.execute(
+            "UPDATE cooling_systems SET status = ? WHERE id = ?", (chosen, system["id"])
+        )
+    return get_system(store, code)
+
+
+def record_treatment(
+    store: Store,
+    actor: str | None,
+    code: str,
+    system_code: str,
+    kind: str,
+    treated_on: str | None = None,
+    quantity_milli: int = 0,
+    unit: str = "",
+    cost_cents: int = 0,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one treatment dose or blowdown with quantity and cost."""
+    cleaned = clean_code(code, "water treatment code")
+    chosen = specs.check_member(kind, specs.WATER_TREATMENT_KINDS, "treatment kind")
+    if quantity_milli < 0 or cost_cents < 0:
+        raise ValidationError("treatment quantity and cost must not be negative")
+    day = date_or_today(treated_on, "treated on")
+    with store.audited(actor, "water_treatment", "cooling_system", system_code) as entry:
+        system = get_system(store, system_code)
+        entry.code = system["code"]
+        if system["status"] == "retired":
+            raise ConflictError(
+                f"cooling system {system['code']} is retired; treatments are closed"
+            )
+        entry.detail = f"treatment={cleaned} kind={chosen} cost_cents={cost_cents}"
+        store.insert_audited_row(
+            entry,
+            "water_treatments",
+            {
+                "code": cleaned,
+                "system_id": system["id"],
+                "kind": chosen,
+                "treated_on": day,
+                "quantity_milli": quantity_milli,
+                "unit": unit.strip(),
+                "cost_cents": cost_cents,
+                "notes": notes.strip(),
+            },
+            "water treatment",
+            cleaned,
+        )
+    return get_system(store, system_code)
+
+
+def cooling_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Systems by status, overdue chemistry tests, action verdicts
+    still latest on their system, and treatment spend by kind."""
+    day = as_of_date(as_of)
+    systems = list_systems(store)
+    overdue = [
+        {
+            "code": row["code"],
+            "next_test_due_on": row["next_test_due_on"],
+            "days_overdue": (
+                (day - date.fromisoformat(str(row["next_test_due_on"]))).days
+                if row["next_test_due_on"]
+                else None
+            ),
+        }
+        for row in systems
+        if row["status"] == "active"
+        and (row["next_test_due_on"] is None or str(row["next_test_due_on"]) < day.isoformat())
+    ]
+    action = [
+        {"code": row["code"], "latest_tested_on": row["latest_tested_on"]}
+        for row in systems
+        if row["latest_verdict"] == "action_required" and row["status"] != "retired"
+    ]
+    spend = store.rows(
+        "SELECT kind, COUNT(*) AS treatments, SUM(cost_cents) AS cost_cents "
+        "FROM water_treatments GROUP BY kind ORDER BY cost_cents DESC, kind"
+    )
+    return {
+        "as_of": day.isoformat(),
+        "systems": len(systems),
+        "active": sum(1 for row in systems if row["status"] == "active"),
+        "overdue_tests": overdue,
+        "action_required": action,
+        "treatment_spend": spend,
+        "treatment_cost_cents": sum(int(row["treatment_cost_cents"]) for row in systems),
+    }
