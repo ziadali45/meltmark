@@ -13,9 +13,9 @@ from datetime import date, timedelta
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, require_positive
+from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def create_system(
@@ -120,3 +120,90 @@ def list_systems(store: Store, kind: str | None = None, status: str | None = Non
         "code",
     )
     return _decorate(store, rows)
+
+
+def judge_test(
+    system: dict[str, Any],
+    ph_milli: int,
+    conductivity_us: int,
+    makeup_conductivity_us: int,
+    hardness_mg_l: int,
+) -> tuple[int, str, list[str]]:
+    """Cycles of concentration and verdict for one test against the
+    system's recorded limits. A measure past its limit is action;
+    within ten percent of a limit (or half a pH unit of the window
+    edge) is watch, so drift is visible before it breaches."""
+    cycles_milli = conductivity_us * 1000 // makeup_conductivity_us
+    breaches: list[str] = []
+    watches: list[str] = []
+    if ph_milli < int(system["ph_min_milli"]) or ph_milli > int(system["ph_max_milli"]):
+        breaches.append("ph")
+    elif (
+        ph_milli < int(system["ph_min_milli"]) + 500 or ph_milli > int(system["ph_max_milli"]) - 500
+    ):
+        watches.append("ph")
+    for name, value, limit in (
+        ("conductivity", conductivity_us, int(system["conductivity_max_us"])),
+        ("hardness", hardness_mg_l, int(system["hardness_max_mg_l"])),
+        ("cycles", cycles_milli, int(system["cycles_max_milli"])),
+    ):
+        if value > limit:
+            breaches.append(name)
+        elif value * 10 >= limit * 9:
+            watches.append(name)
+    verdict = "action_required" if breaches else "watch" if watches else "within"
+    return cycles_milli, verdict, breaches + watches
+
+
+def record_test(
+    store: Store,
+    actor: str | None,
+    code: str,
+    system_code: str,
+    ph_milli: int,
+    conductivity_us: int,
+    makeup_conductivity_us: int,
+    hardness_mg_l: int,
+    tested_on: str | None = None,
+    chlorine_milli_mg_l: int = 0,
+) -> dict[str, Any]:
+    """Record one chemistry test; cycles and verdict are derived
+    from the measured values and the system's recorded limits."""
+    cleaned = clean_code(code, "water test code")
+    if not 0 <= ph_milli <= 14_000:
+        raise ValidationError(f"pH must be 0..14000 milli, got {ph_milli}")
+    require_positive(conductivity_us, "conductivity")
+    require_positive(makeup_conductivity_us, "makeup conductivity")
+    if hardness_mg_l < 0 or chlorine_milli_mg_l < 0:
+        raise ValidationError("hardness and chlorine must not be negative")
+    day = date_or_today(tested_on, "tested on")
+    with store.audited(actor, "water_test", "cooling_system", system_code) as entry:
+        system = get_system(store, system_code)
+        entry.code = system["code"]
+        if system["status"] == "retired":
+            raise ConflictError(f"cooling system {system['code']} is retired; tests are closed")
+        cycles_milli, verdict, flags = judge_test(
+            system, ph_milli, conductivity_us, makeup_conductivity_us, hardness_mg_l
+        )
+        entry.detail = f"test={cleaned} cycles_milli={cycles_milli} verdict={verdict}"
+        store.insert_audited_row(
+            entry,
+            "water_tests",
+            {
+                "code": cleaned,
+                "system_id": system["id"],
+                "tested_on": day,
+                "ph_milli": ph_milli,
+                "conductivity_us": conductivity_us,
+                "makeup_conductivity_us": makeup_conductivity_us,
+                "hardness_mg_l": hardness_mg_l,
+                "chlorine_milli_mg_l": chlorine_milli_mg_l,
+                "verdict": verdict,
+                "cycles_milli": cycles_milli,
+            },
+            "water test",
+            cleaned,
+        )
+    result = get_system(store, system_code)
+    result["recorded_test"] = {"code": cleaned, "verdict": verdict, "flags": flags}
+    return result
