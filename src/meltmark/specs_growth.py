@@ -225,3 +225,13 @@ WATER_TREATMENT_KINDS = (
     "blowdown",
     "filter_change",
 )
+
+# Compressed air: compressors, dryers and the leak register.
+# A leak's flow is estimated from orifice size and header pressure
+# with the square-root pressure rule stated in air.py, and its
+# annual energy cost derives from the compressor's specific power,
+# so repair priority is priced rather than guessed.
+COMPRESSOR_KINDS = ("rotary_screw", "reciprocating", "centrifugal", "vane")
+COMPRESSOR_STATUSES = ("running", "standby", "maintenance", "retired")
+LEAK_STATUSES = ("open", "scheduled", "repaired", "accepted")
+LEAK_SEVERITIES = ("minor", "moderate", "major", "critical")
