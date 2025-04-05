@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (864)
+## Commands (871)
 
 | Command | Purpose |
 | --- | --- |
@@ -884,6 +884,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `charge release CODE` | Release an optimised plan to the melt shop |
 | `charge cancel CODE` | Cancel a draft or optimised plan |
 | `charge report` | Charge report by alloy |
+| `cooling system-create --code --name --kind --volume-litres [--serves] [--flow-litres-min] [--ph-min-milli] [--ph-max-milli] [--conductivity-max-us] [--hardness-max-mg-l] [--cycles-max-milli] [--test-interval-days] [--notes]` | Register a cooling water system with chemistry limits |
+| `cooling system-list [--kind] [--status]` | List cooling systems |
+| `cooling system-show CODE` | Show a system with tests and treatments |
+| `cooling system-status CODE --status` | Move a system to a new status |
+| `cooling test-record --code --system --ph-milli --conductivity-us --makeup-conductivity-us --hardness-mg-l [--tested-on] [--chlorine-milli-mg-l]` | Record a chemistry test; cycles and verdict derived, exit 1 on action |
+| `cooling treatment-record --code --system --kind [--treated-on] [--quantity-milli] [--unit] [--cost-cents] [--notes]` | Record a treatment dose or blowdown |
+| `cooling report [--as-of]` | Cooling report: overdue tests and treatment spend |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
