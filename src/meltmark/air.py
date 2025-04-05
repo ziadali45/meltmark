@@ -13,9 +13,9 @@ import math
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, require_positive
+from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 # Reference: a 1 mm orifice at 700 kPa gauge passes about
 # 65 litres/min of free air. Flow scales with area (diameter
@@ -126,3 +126,114 @@ def list_compressors(store: Store, kind: str | None = None, status: str | None =
         "code",
     )
     return _decorate_compressor(store, rows)
+
+
+def annual_leak_cost_cents(
+    flow_litres_min_milli: int,
+    specific_power_milli_kw_per_m3_min: int,
+    energy_cents_per_kwh: int,
+    year_hours: int = _DEFAULT_YEAR_HOURS,
+) -> int:
+    """Annual energy cost of one leak: flow in m3/min times
+    specific power gives kW, times operating hours and price."""
+    flow_m3_min_milli = flow_litres_min_milli // 1000
+    kw_milli = flow_m3_min_milli * specific_power_milli_kw_per_m3_min // 1000
+    kwh_milli = kw_milli * year_hours
+    return kwh_milli * energy_cents_per_kwh // 1_000_000
+
+
+def record_leak(
+    store: Store,
+    actor: str | None,
+    code: str,
+    location: str,
+    orifice_milli_mm: int,
+    pressure_deci_kpa: int,
+    compressor_code: str | None = None,
+    found_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Register one leak; flow and severity are derived from the
+    orifice and header pressure, never stated by hand."""
+    cleaned = clean_code(code, "leak code")
+    require_positive(orifice_milli_mm, "orifice milli-mm")
+    require_positive(pressure_deci_kpa, "pressure deci-kPa")
+    flow = estimate_leak_flow(orifice_milli_mm, pressure_deci_kpa)
+    severity = leak_severity(flow)
+    day = date_or_today(found_on, "found on")
+    with store.audited(actor, "air_leak", "air_leak", cleaned) as entry:
+        compressor_id = get_compressor(store, compressor_code)["id"] if compressor_code else None
+        entry.code = cleaned
+        entry.detail = f"location={location.strip()} flow_milli={flow} severity={severity}"
+        store.insert_audited_row(
+            entry,
+            "air_leaks",
+            {
+                "code": cleaned,
+                "compressor_id": compressor_id,
+                "location": clean_text(location, "leak location"),
+                "orifice_milli_mm": orifice_milli_mm,
+                "pressure_deci_kpa": pressure_deci_kpa,
+                "flow_litres_min_milli": flow,
+                "severity": severity,
+                "status": "open",
+                "found_on": day,
+                "repaired_on": None,
+                "repair_cost_cents": 0,
+                "notes": notes.strip(),
+            },
+            "air leak",
+            cleaned,
+        )
+    return get_leak(store, cleaned)
+
+
+def get_leak(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT l.*, c.code AS compressor_code FROM air_leaks l "
+        "LEFT JOIN compressors c ON c.id = l.compressor_id WHERE l.code = ?",
+        code,
+        "air leak",
+        "leak code",
+    )
+    return row
+
+
+def list_leaks(store: Store, status: str | None = None, severity: str | None = None) -> Rows:
+    return store.filtered(
+        "SELECT l.*, c.code AS compressor_code FROM air_leaks l "
+        "LEFT JOIN compressors c ON c.id = l.compressor_id",
+        [
+            specs.member_filter("l.status = ?", status, specs.LEAK_STATUSES, "status"),
+            specs.member_filter("l.severity = ?", severity, specs.LEAK_SEVERITIES, "severity"),
+        ],
+        "l.flow_litres_min_milli DESC, l.code",
+    )
+
+
+def repair_leak(
+    store: Store,
+    actor: str | None,
+    code: str,
+    repaired_on: str | None = None,
+    repair_cost_cents: int = 0,
+) -> dict[str, Any]:
+    """Close one leak as repaired with its repair cost, so payback
+    against the priced annual loss stays on record."""
+    if repair_cost_cents < 0:
+        raise ValidationError("repair cost must not be negative")
+    day = date_or_today(repaired_on, "repaired on")
+    with store.audited(actor, "air_leak_repair", "air_leak", code) as entry:
+        leak = get_leak(store, code)
+        entry.code = leak["code"]
+        if leak["status"] == "repaired":
+            raise ConflictError(f"leak {leak['code']} is already repaired")
+        if day < str(leak["found_on"]):
+            raise ValidationError(f"repaired on {day} is before found on {leak['found_on']}")
+        entry.detail = f"repair_cost_cents={repair_cost_cents}"
+        store.conn.execute(
+            "UPDATE air_leaks SET status = 'repaired', repaired_on = ?, "
+            "repair_cost_cents = ? WHERE id = ?",
+            (day, repair_cost_cents, leak["id"]),
+        )
+    return get_leak(store, code)
