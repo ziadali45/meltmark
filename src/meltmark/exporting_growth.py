@@ -351,6 +351,30 @@ def charge_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def cooling_sections(store: Store) -> dict[str, Any]:
+    return {
+        "cooling_systems": store.rows(
+            "SELECT code, name, kind, serves, volume_litres, flow_litres_min, "
+            "status, ph_min_milli, ph_max_milli, conductivity_max_us, "
+            "hardness_max_mg_l, cycles_max_milli, test_interval_days, "
+            "notes, actor, created_at FROM cooling_systems ORDER BY code"
+        ),
+        "water_tests": store.rows(
+            "SELECT t.code, s.code AS system_code, t.tested_on, t.ph_milli, "
+            "t.conductivity_us, t.makeup_conductivity_us, t.hardness_mg_l, "
+            "t.chlorine_milli_mg_l, t.verdict, t.cycles_milli, t.actor, "
+            "t.created_at FROM water_tests t "
+            "JOIN cooling_systems s ON s.id = t.system_id ORDER BY t.code"
+        ),
+        "water_treatments": store.rows(
+            "SELECT t.code, s.code AS system_code, t.kind, t.treated_on, "
+            "t.quantity_milli, t.unit, t.cost_cents, t.notes, t.actor, "
+            "t.created_at FROM water_treatments t "
+            "JOIN cooling_systems s ON s.id = t.system_id ORDER BY t.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -373,6 +397,7 @@ _GROWTH_EXPORTS = (
     forklift_sections,
     sequence_sections,
     charge_sections,
+    cooling_sections,
 )
 
 
