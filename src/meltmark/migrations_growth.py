@@ -714,4 +714,51 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON water_treatments (system_id, treated_on);
         """,
     ),
+    (
+        97,
+        f"""
+        CREATE TABLE compressors (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            rated_kw_milli INTEGER NOT NULL,
+            rated_flow_litres_min INTEGER NOT NULL,
+            header_pressure_deci_kpa INTEGER NOT NULL,
+            specific_power_milli_kw_per_m3_min INTEGER NOT NULL,
+            energy_cents_per_kwh INTEGER NOT NULL DEFAULT 0,
+            running_hours_milli INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'standby',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE air_leaks (
+            {_ID_CODE}
+            compressor_id INTEGER REFERENCES compressors(id),
+            location TEXT NOT NULL,
+            orifice_milli_mm INTEGER NOT NULL,
+            pressure_deci_kpa INTEGER NOT NULL,
+            flow_litres_min_milli INTEGER NOT NULL,
+            severity TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            found_on TEXT NOT NULL,
+            repaired_on TEXT,
+            repair_cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE air_readings (
+            {_ID_CODE}
+            compressor_id INTEGER NOT NULL REFERENCES compressors(id),
+            read_on TEXT NOT NULL,
+            pressure_deci_kpa INTEGER NOT NULL,
+            dew_point_milli_c INTEGER NOT NULL,
+            flow_litres_min INTEGER NOT NULL DEFAULT 0,
+            energy_kwh_milli INTEGER NOT NULL DEFAULT 0,
+            {_ACTOR});
+        CREATE INDEX idx_compressors_status
+            ON compressors (status, kind);
+        CREATE INDEX idx_air_leaks_status
+            ON air_leaks (status, severity);
+        CREATE INDEX idx_air_readings_compressor
+            ON air_readings (compressor_id, read_on);
+        """,
+    ),
 )
