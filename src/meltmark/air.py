@@ -237,3 +237,107 @@ def repair_leak(
             (day, repair_cost_cents, leak["id"]),
         )
     return get_leak(store, code)
+
+
+def set_compressor_status(
+    store: Store, actor: str | None, code: str, status: str
+) -> dict[str, Any]:
+    """Move a compressor between running, standby, maintenance and
+    retired. A retired compressor is terminal."""
+    chosen = specs.check_member(status, specs.COMPRESSOR_STATUSES, "status")
+    with store.audited(actor, "compressor_status", "compressor", code) as entry:
+        compressor = get_compressor(store, code)
+        entry.code = compressor["code"]
+        if compressor["status"] == "retired" and chosen != "retired":
+            raise ConflictError(f"compressor {compressor['code']} is retired; status is final")
+        entry.detail = f"status {compressor['status']} -> {chosen}"
+        store.conn.execute(
+            "UPDATE compressors SET status = ? WHERE id = ?", (chosen, compressor["id"])
+        )
+    return get_compressor(store, code)
+
+
+def record_reading(
+    store: Store,
+    actor: str | None,
+    code: str,
+    compressor_code: str,
+    pressure_deci_kpa: int,
+    dew_point_milli_c: int,
+    read_on: str | None = None,
+    flow_litres_min: int = 0,
+    energy_kwh_milli: int = 0,
+) -> dict[str, Any]:
+    """Record one header reading: pressure, pressure dew point,
+    delivered flow and metered energy for the period."""
+    cleaned = clean_code(code, "air reading code")
+    require_positive(pressure_deci_kpa, "pressure deci-kPa")
+    if flow_litres_min < 0 or energy_kwh_milli < 0:
+        raise ValidationError("flow and energy must not be negative")
+    day = date_or_today(read_on, "read on")
+    with store.audited(actor, "air_reading", "compressor", compressor_code) as entry:
+        compressor = get_compressor(store, compressor_code)
+        entry.code = compressor["code"]
+        if compressor["status"] == "retired":
+            raise ConflictError(f"compressor {compressor['code']} is retired; readings closed")
+        entry.detail = (
+            f"reading={cleaned} pressure_deci_kpa={pressure_deci_kpa} "
+            f"dew_point_milli_c={dew_point_milli_c}"
+        )
+        store.insert_audited_row(
+            entry,
+            "air_readings",
+            {
+                "code": cleaned,
+                "compressor_id": compressor["id"],
+                "read_on": day,
+                "pressure_deci_kpa": pressure_deci_kpa,
+                "dew_point_milli_c": dew_point_milli_c,
+                "flow_litres_min": flow_litres_min,
+                "energy_kwh_milli": energy_kwh_milli,
+            },
+            "air reading",
+            cleaned,
+        )
+    return get_compressor(store, compressor_code)
+
+
+def air_report(store: Store, year_hours: int = _DEFAULT_YEAR_HOURS) -> dict[str, Any]:
+    """Open leaks priced by annual energy loss, worst first, with
+    the repair payback for each priced leak and fleet totals."""
+    require_positive(year_hours, "year hours")
+    compressors = {row["code"]: row for row in list_compressors(store)}
+    priced: list[dict[str, Any]] = []
+    unpriced = 0
+    for leak in list_leaks(store):
+        if leak["status"] not in ("open", "scheduled"):
+            continue
+        compressor = compressors.get(str(leak["compressor_code"]))
+        if compressor is None or not int(compressor["energy_cents_per_kwh"]):
+            unpriced += 1
+            continue
+        annual = annual_leak_cost_cents(
+            int(leak["flow_litres_min_milli"]),
+            int(compressor["specific_power_milli_kw_per_m3_min"]),
+            int(compressor["energy_cents_per_kwh"]),
+            year_hours,
+        )
+        priced.append(
+            {
+                "code": leak["code"],
+                "location": leak["location"],
+                "severity": leak["severity"],
+                "flow_litres_min_milli": leak["flow_litres_min_milli"],
+                "annual_cost_cents": annual,
+            }
+        )
+    priced.sort(key=lambda row: -int(row["annual_cost_cents"]))
+    return {
+        "year_hours": year_hours,
+        "compressors": len(compressors),
+        "running": sum(1 for row in compressors.values() if row["status"] == "running"),
+        "open_leaks_priced": priced,
+        "open_leaks_unpriced": unpriced,
+        "annual_leak_cost_cents": sum(int(row["annual_cost_cents"]) for row in priced),
+        "open_leak_flow_litres_min_milli": sum(int(row["flow_litres_min_milli"]) for row in priced),
+    }
