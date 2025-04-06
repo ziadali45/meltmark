@@ -139,7 +139,7 @@ def annual_leak_cost_cents(
     flow_m3_min_milli = flow_litres_min_milli // 1000
     kw_milli = flow_m3_min_milli * specific_power_milli_kw_per_m3_min // 1000
     kwh_milli = kw_milli * year_hours
-    return kwh_milli * energy_cents_per_kwh // 1_000_000
+    return kwh_milli * energy_cents_per_kwh // 1000
 
 
 def record_leak(
