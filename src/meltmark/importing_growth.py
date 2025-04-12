@@ -7,6 +7,7 @@ from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import Handler, recorded_section
+from meltmark.importing_air import AIR_SECTIONS
 from meltmark.importing_checklists import DUST_SECTIONS, FORKLIFT_SECTIONS
 from meltmark.importing_cooling import COOLING_SECTIONS
 from meltmark.importing_lab import (
@@ -465,4 +466,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SEQUENCE_SECTIONS,
     *CHARGE_SECTIONS,
     *COOLING_SECTIONS,
+    *AIR_SECTIONS,
 )
