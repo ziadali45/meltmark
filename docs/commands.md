@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (871)
+## Commands (881)
 
 | Command | Purpose |
 | --- | --- |
@@ -891,6 +891,16 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `cooling test-record --code --system --ph-milli --conductivity-us --makeup-conductivity-us --hardness-mg-l [--tested-on] [--chlorine-milli-mg-l]` | Record a chemistry test; cycles and verdict derived, exit 1 on action |
 | `cooling treatment-record --code --system --kind [--treated-on] [--quantity-milli] [--unit] [--cost-cents] [--notes]` | Record a treatment dose or blowdown |
 | `cooling report [--as-of]` | Cooling report: overdue tests and treatment spend |
+| `air compressor-create --code --name --kind --rated-kw-milli --rated-flow-litres-min --header-pressure-deci-kpa --specific-power-milli [--energy-cents-per-kwh] [--notes]` | Register a compressor with its rated duty |
+| `air compressor-list [--kind] [--status]` | List compressors |
+| `air compressor-show CODE` | Show a compressor with readings and leaks |
+| `air compressor-status CODE --status` | Move a compressor to a new status |
+| `air reading-record --code --compressor --pressure-deci-kpa --dew-point-milli-c [--read-on] [--flow-litres-min] [--energy-kwh-milli]` | Record a header pressure and dew-point reading |
+| `air leak-record --code --location --orifice-milli-mm --pressure-deci-kpa [--compressor] [--found-on] [--notes]` | Register a leak; flow and severity derived, exit 1 if major or critical |
+| `air leak-list [--status] [--severity]` | List leaks by estimated flow |
+| `air leak-show CODE` | Show one leak |
+| `air leak-repair CODE [--repaired-on] [--repair-cost-cents]` | Close a leak as repaired |
+| `air report [--year-hours]` | Priced open-leak report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
