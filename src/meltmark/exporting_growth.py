@@ -375,6 +375,31 @@ def cooling_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def air_sections(store: Store) -> dict[str, Any]:
+    return {
+        "compressors": store.rows(
+            "SELECT code, name, kind, rated_kw_milli, rated_flow_litres_min, "
+            "header_pressure_deci_kpa, specific_power_milli_kw_per_m3_min, "
+            "energy_cents_per_kwh, running_hours_milli, status, notes, "
+            "actor, created_at FROM compressors ORDER BY code"
+        ),
+        "air_leaks": store.rows(
+            "SELECT l.code, c.code AS compressor_code, l.location, "
+            "l.orifice_milli_mm, l.pressure_deci_kpa, l.flow_litres_min_milli, "
+            "l.severity, l.status, l.found_on, l.repaired_on, "
+            "l.repair_cost_cents, l.notes, l.actor, l.created_at "
+            "FROM air_leaks l LEFT JOIN compressors c ON c.id = l.compressor_id "
+            "ORDER BY l.code"
+        ),
+        "air_readings": store.rows(
+            "SELECT r.code, c.code AS compressor_code, r.read_on, "
+            "r.pressure_deci_kpa, r.dew_point_milli_c, r.flow_litres_min, "
+            "r.energy_kwh_milli, r.actor, r.created_at FROM air_readings r "
+            "JOIN compressors c ON c.id = r.compressor_id ORDER BY r.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -398,6 +423,7 @@ _GROWTH_EXPORTS = (
     sequence_sections,
     charge_sections,
     cooling_sections,
+    air_sections,
 )
 
 
