@@ -267,6 +267,9 @@ TABLES = {
     "cooling_system": "cooling_systems",
     "water_test": "water_tests",
     "water_treatment": "water_treatments",
+    "compressor": "compressors",
+    "air_leak": "air_leaks",
+    "air_reading": "air_readings",
 }
 
 
