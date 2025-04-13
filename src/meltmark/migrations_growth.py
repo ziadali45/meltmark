@@ -761,4 +761,47 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON air_readings (compressor_id, read_on);
         """,
     ),
+    (
+        98,
+        f"""
+        CREATE TABLE burners (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            furnace_code TEXT NOT NULL DEFAULT '',
+            rated_kw_milli INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'standby',
+            oxygen_min_bp INTEGER NOT NULL DEFAULT 100,
+            oxygen_max_bp INTEGER NOT NULL DEFAULT 400,
+            co_max_ppm INTEGER NOT NULL DEFAULT 100,
+            safety_test_interval_days INTEGER NOT NULL DEFAULT 90,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE flue_readings (
+            {_ID_CODE}
+            burner_id INTEGER NOT NULL REFERENCES burners(id),
+            read_on TEXT NOT NULL,
+            oxygen_bp INTEGER NOT NULL,
+            co_ppm INTEGER NOT NULL DEFAULT 0,
+            flue_temp_c INTEGER NOT NULL DEFAULT 0,
+            excess_air_bp INTEGER NOT NULL,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE burner_safety_tests (
+            {_ID_CODE}
+            burner_id INTEGER NOT NULL REFERENCES burners(id),
+            kind TEXT NOT NULL,
+            tested_on TEXT NOT NULL,
+            result TEXT NOT NULL,
+            next_due_on TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_burners_status
+            ON burners (status, kind);
+        CREATE INDEX idx_flue_readings_burner
+            ON flue_readings (burner_id, read_on);
+        CREATE INDEX idx_burner_safety_tests_burner
+            ON burner_safety_tests (burner_id, kind, tested_on);
+        """,
+    ),
 )
