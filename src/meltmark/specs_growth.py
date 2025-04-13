@@ -235,3 +235,21 @@ COMPRESSOR_KINDS = ("rotary_screw", "reciprocating", "centrifugal", "vane")
 COMPRESSOR_STATUSES = ("running", "standby", "maintenance", "retired")
 LEAK_STATUSES = ("open", "scheduled", "repaired", "accepted")
 LEAK_SEVERITIES = ("minor", "moderate", "major", "critical")
+
+# Burners and gas trains: combustion equipment on holding and
+# heat-treatment furnaces. A flue-gas reading derives excess air
+# from oxygen and judges combustion against the burner's recorded
+# oxygen window and carbon-monoxide ceiling, so efficiency drift
+# and unsafe incomplete combustion are both visible.
+BURNER_KINDS = ("nozzle_mix", "premix", "recuperative", "regenerative", "oxy_fuel")
+BURNER_STATUSES = ("firing", "standby", "maintenance", "retired")
+FLUE_VERDICTS = ("efficient", "watch", "inefficient", "unsafe")
+SAFETY_TEST_KINDS = (
+    "flame_failure",
+    "gas_pressure_low",
+    "gas_pressure_high",
+    "air_pressure",
+    "purge_timer",
+    "valve_proving",
+)
+SAFETY_TEST_RESULTS = ("pass", "fail")
