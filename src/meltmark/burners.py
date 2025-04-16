@@ -1,0 +1,134 @@
+"""Burners and gas trains: combustion equipment on holding and
+heat-treatment furnaces.
+
+A flue-gas reading derives excess air from measured oxygen with
+the standard relation excess air = O2 / (21 - O2), and is judged
+against the burner's recorded oxygen window and carbon-monoxide
+ceiling. Carbon monoxide past the ceiling is unsafe regardless of
+oxygen, because it means incomplete combustion. Flame-safeguard
+safety tests run on the interval recorded per burner, and the
+report surfaces overdue tests and failed safeguards together."""
+
+from typing import Any
+
+from meltmark import specs
+from meltmark.errors import ValidationError
+from meltmark.store import Rows, Store
+from meltmark.units import clean_code, clean_text, require_positive
+
+
+def excess_air_bp(oxygen_bp: int) -> int:
+    """Excess air in basis points from flue oxygen in basis
+    points: O2 / (21% - O2). Oxygen at or above 21% cannot come
+    from combustion and is refused by the caller."""
+    return oxygen_bp * 10_000 // (2100 - oxygen_bp)
+
+
+def judge_flue(burner: dict[str, Any], oxygen_bp: int, co_ppm: int) -> tuple[int, str, list[str]]:
+    """Excess air, verdict and flags for one flue reading against
+    the burner's recorded window and CO ceiling."""
+    excess = excess_air_bp(oxygen_bp)
+    flags: list[str] = []
+    if co_ppm > int(burner["co_max_ppm"]):
+        flags.append("carbon_monoxide")
+        return excess, "unsafe", flags
+    if oxygen_bp < int(burner["oxygen_min_bp"]):
+        flags.append("oxygen_low")
+        return excess, "inefficient", flags
+    if oxygen_bp > int(burner["oxygen_max_bp"]):
+        flags.append("oxygen_high")
+        return excess, "inefficient", flags
+    if co_ppm * 2 >= int(burner["co_max_ppm"]):
+        flags.append("carbon_monoxide_watch")
+        return excess, "watch", flags
+    if (
+        oxygen_bp < int(burner["oxygen_min_bp"]) + 50
+        or oxygen_bp > int(burner["oxygen_max_bp"]) - 50
+    ):
+        flags.append("oxygen_edge")
+        return excess, "watch", flags
+    return excess, "efficient", flags
+
+
+def create_burner(
+    store: Store,
+    actor: str | None,
+    code: str,
+    name: str,
+    kind: str,
+    rated_kw_milli: int,
+    furnace_code: str = "",
+    oxygen_min_bp: int = 100,
+    oxygen_max_bp: int = 400,
+    co_max_ppm: int = 100,
+    safety_test_interval_days: int = 90,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Register one burner with its combustion window."""
+    cleaned = clean_code(code, "burner code")
+    chosen = specs.check_member(kind, specs.BURNER_KINDS, "burner kind")
+    require_positive(rated_kw_milli, "rated kW milli")
+    if not 0 <= oxygen_min_bp < oxygen_max_bp < 2100:
+        raise ValidationError(
+            f"oxygen window must satisfy 0 <= min < max < 2100 bp, "
+            f"got {oxygen_min_bp}..{oxygen_max_bp}"
+        )
+    require_positive(co_max_ppm, "CO ceiling ppm")
+    require_positive(safety_test_interval_days, "safety test interval days")
+    store.insert_audited(
+        actor,
+        "burner",
+        cleaned,
+        f"kind={chosen} furnace={furnace_code.strip()}",
+        "burners",
+        {
+            "code": cleaned,
+            "name": clean_text(name, "burner name"),
+            "kind": chosen,
+            "furnace_code": furnace_code.strip(),
+            "rated_kw_milli": rated_kw_milli,
+            "status": "standby",
+            "oxygen_min_bp": oxygen_min_bp,
+            "oxygen_max_bp": oxygen_max_bp,
+            "co_max_ppm": co_max_ppm,
+            "safety_test_interval_days": safety_test_interval_days,
+            "notes": notes.strip(),
+        },
+        "burner",
+    )
+    return get_burner(store, cleaned)
+
+
+def _decorate(store: Store, rows: Rows) -> Rows:
+    store.attach_children(rows, "flue_readings", "burner_id", "flue_readings", "read_on, code")
+    store.attach_children(
+        rows, "burner_safety_tests", "burner_id", "safety_tests", "tested_on, code"
+    )
+    for row in rows:
+        readings = row["flue_readings"]
+        latest = readings[-1] if readings else None
+        row["flue_reading_count"] = len(readings)
+        row["latest_verdict"] = latest["verdict"] if latest else None
+        row["latest_excess_air_bp"] = latest["excess_air_bp"] if latest else None
+        tests = row["safety_tests"]
+        row["safety_test_count"] = len(tests)
+        row["failed_safety_tests"] = [t for t in tests if t["result"] == "fail"]
+        row["next_safety_due_on"] = min(str(t["next_due_on"]) for t in tests) if tests else None
+    return rows
+
+
+def get_burner(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code("SELECT * FROM burners WHERE code = ?", code, "burner", "burner code")
+    return _decorate(store, [row])[0]
+
+
+def list_burners(store: Store, kind: str | None = None, status: str | None = None) -> Rows:
+    rows = store.filtered(
+        "SELECT * FROM burners",
+        [
+            specs.member_filter("kind = ?", kind, specs.BURNER_KINDS, "kind"),
+            specs.member_filter("status = ?", status, specs.BURNER_STATUSES, "status"),
+        ],
+        "code",
+    )
+    return _decorate(store, rows)
