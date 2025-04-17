@@ -15,7 +15,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today, require_positive
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, require_positive
 
 
 def excess_air_bp(oxygen_bp: int) -> int:
@@ -222,3 +222,66 @@ def record_safety_test(
             cleaned,
         )
     return get_burner(store, burner_code)
+
+
+def set_burner_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    """Move a burner between firing, standby, maintenance and
+    retired. A burner with a failed safeguard test may not return
+    to firing until a later test of the same kind passes."""
+    chosen = specs.check_member(status, specs.BURNER_STATUSES, "status")
+    with store.audited(actor, "burner_status", "burner", code) as entry:
+        burner = get_burner(store, code)
+        entry.code = burner["code"]
+        if burner["status"] == "retired" and chosen != "retired":
+            raise ConflictError(f"burner {burner['code']} is retired; status is final")
+        if chosen == "firing":
+            latest: dict[str, str] = {}
+            for test in burner["safety_tests"]:
+                latest[str(test["kind"])] = str(test["result"])
+            failed = sorted(kind for kind, result in latest.items() if result == "fail")
+            if failed:
+                raise ConflictError(
+                    f"burner {burner['code']} has failed safeguard tests {failed}; it may not fire"
+                )
+        entry.detail = f"status {burner['status']} -> {chosen}"
+        store.conn.execute("UPDATE burners SET status = ? WHERE id = ?", (chosen, burner["id"]))
+    return get_burner(store, code)
+
+
+def burner_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Burners by status, unsafe or inefficient latest flue
+    verdicts, overdue safeguard tests and failed safeguards."""
+    day = as_of_date(as_of)
+    burners = list_burners(store)
+    flagged = [
+        {"code": row["code"], "latest_verdict": row["latest_verdict"]}
+        for row in burners
+        if row["latest_verdict"] in ("unsafe", "inefficient") and row["status"] != "retired"
+    ]
+    overdue = [
+        {
+            "code": row["code"],
+            "next_safety_due_on": row["next_safety_due_on"],
+            "days_overdue": (
+                (day - date.fromisoformat(str(row["next_safety_due_on"]))).days
+                if row["next_safety_due_on"]
+                else None
+            ),
+        }
+        for row in burners
+        if row["status"] != "retired"
+        and (row["next_safety_due_on"] is None or str(row["next_safety_due_on"]) < day.isoformat())
+    ]
+    failed = [
+        {"code": row["code"], "failed_kinds": [t["kind"] for t in row["failed_safety_tests"]]}
+        for row in burners
+        if row["failed_safety_tests"] and row["status"] != "retired"
+    ]
+    return {
+        "as_of": day.isoformat(),
+        "burners": len(burners),
+        "firing": sum(1 for row in burners if row["status"] == "firing"),
+        "flagged_flue": flagged,
+        "overdue_safety_tests": overdue,
+        "failed_safeguards": failed,
+    }
