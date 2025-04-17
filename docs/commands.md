@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (881)
+## Commands (888)
 
 | Command | Purpose |
 | --- | --- |
@@ -901,6 +901,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `air leak-show CODE` | Show one leak |
 | `air leak-repair CODE [--repaired-on] [--repair-cost-cents]` | Close a leak as repaired |
 | `air report [--year-hours]` | Priced open-leak report |
+| `burner create --code --name --kind --rated-kw-milli [--furnace] [--oxygen-min-bp] [--oxygen-max-bp] [--co-max-ppm] [--safety-test-interval-days] [--notes]` | Register a burner with its combustion window |
+| `burner list [--kind] [--status]` | List burners |
+| `burner show CODE` | Show a burner with readings and safety tests |
+| `burner status CODE --status` | Move a burner to a new status; failed safeguards block firing |
+| `burner flue-record --code --burner --oxygen-bp [--co-ppm] [--flue-temp-c] [--read-on]` | Record a flue-gas reading; verdict derived, exit 1 if unsafe or inefficient |
+| `burner safety-test --code --burner --kind --result [--tested-on] [--notes]` | Record a flame-safeguard safety test; exit 1 on fail |
+| `burner report [--as-of]` | Burner report: flagged flue and overdue safeguards |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
