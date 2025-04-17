@@ -400,6 +400,29 @@ def air_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def burner_sections(store: Store) -> dict[str, Any]:
+    return {
+        "burners": store.rows(
+            "SELECT code, name, kind, furnace_code, rated_kw_milli, status, "
+            "oxygen_min_bp, oxygen_max_bp, co_max_ppm, "
+            "safety_test_interval_days, notes, actor, created_at "
+            "FROM burners ORDER BY code"
+        ),
+        "flue_readings": store.rows(
+            "SELECT r.code, b.code AS burner_code, r.read_on, r.oxygen_bp, "
+            "r.co_ppm, r.flue_temp_c, r.excess_air_bp, r.verdict, r.actor, "
+            "r.created_at FROM flue_readings r "
+            "JOIN burners b ON b.id = r.burner_id ORDER BY r.code"
+        ),
+        "burner_safety_tests": store.rows(
+            "SELECT t.code, b.code AS burner_code, t.kind, t.tested_on, "
+            "t.result, t.next_due_on, t.notes, t.actor, t.created_at "
+            "FROM burner_safety_tests t "
+            "JOIN burners b ON b.id = t.burner_id ORDER BY t.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -424,6 +447,7 @@ _GROWTH_EXPORTS = (
     charge_sections,
     cooling_sections,
     air_sections,
+    burner_sections,
 )
 
 
