@@ -804,4 +804,48 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON burner_safety_tests (burner_id, kind, tested_on);
         """,
     ),
+    (
+        99,
+        f"""
+        CREATE TABLE quench_tanks (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            medium TEXT NOT NULL,
+            volume_litres INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'in_service',
+            temp_min_c INTEGER NOT NULL DEFAULT 40,
+            temp_max_c INTEGER NOT NULL DEFAULT 80,
+            concentration_min_bp INTEGER NOT NULL DEFAULT 0,
+            concentration_max_bp INTEGER NOT NULL DEFAULT 10000,
+            agitation_min_litres_min INTEGER NOT NULL DEFAULT 0,
+            test_interval_days INTEGER NOT NULL DEFAULT 7,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE quench_tests (
+            {_ID_CODE}
+            tank_id INTEGER NOT NULL REFERENCES quench_tanks(id),
+            tested_on TEXT NOT NULL,
+            temp_c INTEGER NOT NULL,
+            concentration_bp INTEGER NOT NULL DEFAULT 0,
+            agitation_litres_min INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE quench_loads (
+            {_ID_CODE}
+            tank_id INTEGER NOT NULL REFERENCES quench_tanks(id),
+            part_number TEXT NOT NULL,
+            mass_kg INTEGER NOT NULL,
+            entry_temp_c INTEGER NOT NULL,
+            loaded_on TEXT NOT NULL,
+            bath_temp_after_c INTEGER,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_quench_tanks_status
+            ON quench_tanks (status, medium);
+        CREATE INDEX idx_quench_tests_tank
+            ON quench_tests (tank_id, tested_on);
+        CREATE INDEX idx_quench_loads_tank
+            ON quench_loads (tank_id, loaded_on);
+        """,
+    ),
 )
