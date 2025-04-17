@@ -270,6 +270,9 @@ TABLES = {
     "compressor": "compressors",
     "air_leak": "air_leaks",
     "air_reading": "air_readings",
+    "burner": "burners",
+    "flue_reading": "flue_readings",
+    "burner_safety_test": "burner_safety_tests",
 }
 
 
