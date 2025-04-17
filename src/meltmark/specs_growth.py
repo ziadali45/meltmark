@@ -253,3 +253,11 @@ SAFETY_TEST_KINDS = (
     "valve_proving",
 )
 SAFETY_TEST_RESULTS = ("pass", "fail")
+
+# Quench systems: oil, water and polymer baths for heat treatment.
+# A bath test judges temperature, concentration and agitation
+# against the limits recorded on the tank, because quench severity
+# drifts with all three and hardness results follow the bath.
+QUENCH_MEDIA = ("oil", "water", "polymer", "salt", "air")
+QUENCH_TANK_STATUSES = ("in_service", "standby", "maintenance", "retired")
+QUENCH_VERDICTS = ("within", "watch", "action_required")
