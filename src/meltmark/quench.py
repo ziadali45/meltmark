@@ -13,7 +13,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today, require_positive
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, require_positive
 
 
 def create_tank(
@@ -229,3 +229,56 @@ def record_load(
         "overloaded": density_milli > 500,
     }
     return result
+
+
+def set_tank_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    """Move a tank between in_service, standby, maintenance and
+    retired. A retired tank is terminal."""
+    chosen = specs.check_member(status, specs.QUENCH_TANK_STATUSES, "status")
+    with store.audited(actor, "quench_status", "quench_tank", code) as entry:
+        tank = get_tank(store, code)
+        entry.code = tank["code"]
+        if tank["status"] == "retired" and chosen != "retired":
+            raise ConflictError(f"quench tank {tank['code']} is retired; status is final")
+        entry.detail = f"status {tank['status']} -> {chosen}"
+        store.conn.execute("UPDATE quench_tanks SET status = ? WHERE id = ?", (chosen, tank["id"]))
+    return get_tank(store, code)
+
+
+def quench_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Tanks by status, action verdicts still latest, overdue
+    bath tests and loaded mass by medium."""
+    day = as_of_date(as_of)
+    tanks = list_tanks(store)
+    action = [
+        {"code": row["code"], "medium": row["medium"]}
+        for row in tanks
+        if row["latest_verdict"] == "action_required" and row["status"] != "retired"
+    ]
+    overdue = [
+        {
+            "code": row["code"],
+            "next_test_due_on": row["next_test_due_on"],
+            "days_overdue": (
+                (day - date.fromisoformat(str(row["next_test_due_on"]))).days
+                if row["next_test_due_on"]
+                else None
+            ),
+        }
+        for row in tanks
+        if row["status"] == "in_service"
+        and (row["next_test_due_on"] is None or str(row["next_test_due_on"]) < day.isoformat())
+    ]
+    by_medium = store.rows(
+        "SELECT t.medium, COUNT(l.id) AS loads, COALESCE(SUM(l.mass_kg), 0) AS mass_kg "
+        "FROM quench_tanks t LEFT JOIN quench_loads l ON l.tank_id = t.id "
+        "GROUP BY t.medium ORDER BY mass_kg DESC, t.medium"
+    )
+    return {
+        "as_of": day.isoformat(),
+        "tanks": len(tanks),
+        "in_service": sum(1 for row in tanks if row["status"] == "in_service"),
+        "action_required": action,
+        "overdue_tests": overdue,
+        "loads_by_medium": by_medium,
+    }
