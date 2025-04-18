@@ -11,9 +11,9 @@ from datetime import date, timedelta
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, require_positive
+from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def create_tank(
@@ -111,3 +111,121 @@ def list_tanks(store: Store, medium: str | None = None, status: str | None = Non
         "code",
     )
     return _decorate(store, rows)
+
+
+def judge_bath(
+    tank: dict[str, Any], temp_c: int, concentration_bp: int, agitation_litres_min: int
+) -> tuple[str, list[str]]:
+    """Verdict for one bath test against the tank's recorded
+    limits. Past a limit is action; within five degrees of the
+    temperature edge or ten percent of a concentration edge is
+    watch."""
+    breaches: list[str] = []
+    watches: list[str] = []
+    if temp_c < int(tank["temp_min_c"]) or temp_c > int(tank["temp_max_c"]):
+        breaches.append("temperature")
+    elif temp_c < int(tank["temp_min_c"]) + 5 or temp_c > int(tank["temp_max_c"]) - 5:
+        watches.append("temperature")
+    if concentration_bp < int(tank["concentration_min_bp"]) or concentration_bp > int(
+        tank["concentration_max_bp"]
+    ):
+        breaches.append("concentration")
+    if agitation_litres_min < int(tank["agitation_min_litres_min"]):
+        breaches.append("agitation")
+    verdict = "action_required" if breaches else "watch" if watches else "within"
+    return verdict, breaches + watches
+
+
+def record_test(
+    store: Store,
+    actor: str | None,
+    code: str,
+    tank_code: str,
+    temp_c: int,
+    concentration_bp: int = 0,
+    agitation_litres_min: int = 0,
+    tested_on: str | None = None,
+) -> dict[str, Any]:
+    """Record one bath test; the verdict derives from the tank's
+    recorded limits."""
+    cleaned = clean_code(code, "quench test code")
+    if temp_c < 0 or concentration_bp < 0 or agitation_litres_min < 0:
+        raise ValidationError("bath measurements must not be negative")
+    day = date_or_today(tested_on, "tested on")
+    with store.audited(actor, "quench_test", "quench_tank", tank_code) as entry:
+        tank = get_tank(store, tank_code)
+        entry.code = tank["code"]
+        if tank["status"] == "retired":
+            raise ConflictError(f"quench tank {tank['code']} is retired; tests closed")
+        verdict, flags = judge_bath(tank, temp_c, concentration_bp, agitation_litres_min)
+        entry.detail = f"test={cleaned} verdict={verdict}"
+        store.insert_audited_row(
+            entry,
+            "quench_tests",
+            {
+                "code": cleaned,
+                "tank_id": tank["id"],
+                "tested_on": day,
+                "temp_c": temp_c,
+                "concentration_bp": concentration_bp,
+                "agitation_litres_min": agitation_litres_min,
+                "verdict": verdict,
+            },
+            "quench test",
+            cleaned,
+        )
+    result = get_tank(store, tank_code)
+    result["recorded_test"] = {"code": cleaned, "verdict": verdict, "flags": flags}
+    return result
+
+
+def record_load(
+    store: Store,
+    actor: str | None,
+    code: str,
+    tank_code: str,
+    part_number: str,
+    mass_kg: int,
+    entry_temp_c: int,
+    loaded_on: str | None = None,
+    bath_temp_after_c: int | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one quench load. Load density over bath volume is
+    derived on the result so an overloaded bath is named."""
+    cleaned = clean_code(code, "quench load code")
+    require_positive(mass_kg, "load mass kg")
+    require_positive(entry_temp_c, "entry temperature")
+    day = date_or_today(loaded_on, "loaded on")
+    with store.audited(actor, "quench_load", "quench_tank", tank_code) as entry:
+        tank = get_tank(store, tank_code)
+        entry.code = tank["code"]
+        if tank["status"] != "in_service":
+            raise ConflictError(
+                f"quench tank {tank['code']} is {tank['status']}; loads need in_service"
+            )
+        entry.detail = f"load={cleaned} part={part_number.strip()} mass_kg={mass_kg}"
+        store.insert_audited_row(
+            entry,
+            "quench_loads",
+            {
+                "code": cleaned,
+                "tank_id": tank["id"],
+                "part_number": clean_text(part_number, "part number"),
+                "mass_kg": mass_kg,
+                "entry_temp_c": entry_temp_c,
+                "loaded_on": day,
+                "bath_temp_after_c": bath_temp_after_c,
+                "notes": notes.strip(),
+            },
+            "quench load",
+            cleaned,
+        )
+    result = get_tank(store, tank_code)
+    density_milli = mass_kg * 1_000_000 // int(tank["volume_litres"])
+    result["recorded_load"] = {
+        "code": cleaned,
+        "load_density_milli_kg_per_litre": density_milli,
+        "overloaded": density_milli > 500,
+    }
+    return result
