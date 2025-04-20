@@ -423,6 +423,29 @@ def burner_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def quench_sections(store: Store) -> dict[str, Any]:
+    return {
+        "quench_tanks": store.rows(
+            "SELECT code, name, medium, volume_litres, status, temp_min_c, "
+            "temp_max_c, concentration_min_bp, concentration_max_bp, "
+            "agitation_min_litres_min, test_interval_days, notes, actor, "
+            "created_at FROM quench_tanks ORDER BY code"
+        ),
+        "quench_tests": store.rows(
+            "SELECT t.code, q.code AS tank_code, t.tested_on, t.temp_c, "
+            "t.concentration_bp, t.agitation_litres_min, t.verdict, "
+            "t.actor, t.created_at FROM quench_tests t "
+            "JOIN quench_tanks q ON q.id = t.tank_id ORDER BY t.code"
+        ),
+        "quench_loads": store.rows(
+            "SELECT l.code, q.code AS tank_code, l.part_number, l.mass_kg, "
+            "l.entry_temp_c, l.loaded_on, l.bath_temp_after_c, l.notes, "
+            "l.actor, l.created_at FROM quench_loads l "
+            "JOIN quench_tanks q ON q.id = l.tank_id ORDER BY l.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -448,6 +471,7 @@ _GROWTH_EXPORTS = (
     cooling_sections,
     air_sections,
     burner_sections,
+    quench_sections,
 )
 
 

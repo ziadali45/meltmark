@@ -273,6 +273,9 @@ TABLES = {
     "burner": "burners",
     "flue_reading": "flue_readings",
     "burner_safety_test": "burner_safety_tests",
+    "quench_tank": "quench_tanks",
+    "quench_test": "quench_tests",
+    "quench_load": "quench_loads",
 }
 
 

@@ -19,6 +19,7 @@ from meltmark.importing_lab import (
     THERMAL_SECTIONS,
 )
 from meltmark.importing_melt_plans import CHARGE_SECTIONS, SEQUENCE_SECTIONS
+from meltmark.importing_quench import QUENCH_SECTIONS
 
 DECLARATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
@@ -469,4 +470,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *COOLING_SECTIONS,
     *AIR_SECTIONS,
     *BURNER_SECTIONS,
+    *QUENCH_SECTIONS,
 )
