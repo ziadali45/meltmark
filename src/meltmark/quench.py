@@ -222,7 +222,7 @@ def record_load(
             cleaned,
         )
     result = get_tank(store, tank_code)
-    density_milli = mass_kg * 1_000_000 // int(tank["volume_litres"])
+    density_milli = mass_kg * 1000 // int(tank["volume_litres"])
     result["recorded_load"] = {
         "code": cleaned,
         "load_density_milli_kg_per_litre": density_milli,
