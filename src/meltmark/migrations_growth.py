@@ -848,4 +848,46 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON quench_loads (tank_id, loaded_on);
         """,
     ),
+    (
+        100,
+        f"""
+        CREATE TABLE blast_machines (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'standby',
+            media_kind TEXT NOT NULL,
+            media_size_milli_mm INTEGER NOT NULL,
+            wheel_kw_milli INTEGER NOT NULL DEFAULT 0,
+            profile_min_milli_mm INTEGER NOT NULL DEFAULT 0,
+            profile_max_milli_mm INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE blast_runs (
+            {_ID_CODE}
+            machine_id INTEGER NOT NULL REFERENCES blast_machines(id),
+            part_number TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            run_on TEXT NOT NULL,
+            minutes INTEGER NOT NULL,
+            grade TEXT NOT NULL,
+            profile_milli_mm INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE media_topups (
+            {_ID_CODE}
+            machine_id INTEGER NOT NULL REFERENCES blast_machines(id),
+            topped_on TEXT NOT NULL,
+            kg INTEGER NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_blast_machines_status
+            ON blast_machines (status, kind);
+        CREATE INDEX idx_blast_runs_machine
+            ON blast_runs (machine_id, run_on);
+        CREATE INDEX idx_media_topups_machine
+            ON media_topups (machine_id, topped_on);
+        """,
+    ),
 )
