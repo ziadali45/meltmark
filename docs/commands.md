@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (888)
+## Commands (895)
 
 | Command | Purpose |
 | --- | --- |
@@ -908,6 +908,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `burner flue-record --code --burner --oxygen-bp [--co-ppm] [--flue-temp-c] [--read-on]` | Record a flue-gas reading; verdict derived, exit 1 if unsafe or inefficient |
 | `burner safety-test --code --burner --kind --result [--tested-on] [--notes]` | Record a flame-safeguard safety test; exit 1 on fail |
 | `burner report [--as-of]` | Burner report: flagged flue and overdue safeguards |
+| `quench tank-create --code --name --medium --volume-litres [--temp-min-c] [--temp-max-c] [--concentration-min-bp] [--concentration-max-bp] [--agitation-min-litres-min] [--test-interval-days] [--notes]` | Register a quench tank with bath limits |
+| `quench tank-list [--medium] [--status]` | List quench tanks |
+| `quench tank-show CODE` | Show a tank with tests and loads |
+| `quench tank-status CODE --status` | Move a tank to a new status |
+| `quench test-record --code --tank --temp-c [--concentration-bp] [--agitation-litres-min] [--tested-on]` | Record a bath test; verdict derived, exit 1 on action |
+| `quench load-record --code --tank --part --mass-kg --entry-temp-c [--loaded-on] [--bath-temp-after-c] [--notes]` | Record a quench load; exit 1 if overloaded |
+| `quench report [--as-of]` | Quench report: action verdicts and overdue tests |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
