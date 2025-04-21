@@ -261,3 +261,12 @@ SAFETY_TEST_RESULTS = ("pass", "fail")
 QUENCH_MEDIA = ("oil", "water", "polymer", "salt", "air")
 QUENCH_TANK_STATUSES = ("in_service", "standby", "maintenance", "retired")
 QUENCH_VERDICTS = ("within", "watch", "action_required")
+
+# Shot blast and surface preparation: blast machines, media
+# condition and cleanliness grades. Media breakdown is tracked by
+# operating mix: working mix hardness and size distribution decide
+# whether the surface profile stays in specification.
+BLAST_MACHINE_KINDS = ("wheel", "air", "tumble", "table", "hanger")
+BLAST_MACHINE_STATUSES = ("running", "standby", "maintenance", "retired")
+CLEANLINESS_GRADES = ("sa1", "sa2", "sa2_5", "sa3", "commercial", "brush_off")
+MEDIA_KINDS = ("steel_shot", "steel_grit", "cast_iron_grit", "garnet", "aluminium_oxide")
