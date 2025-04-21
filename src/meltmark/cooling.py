@@ -9,13 +9,20 @@ blowdown and the rest) are recorded with quantity and cost, and
 the report ties overdue tests, action verdicts and treatment
 spend together per system."""
 
-from datetime import date, timedelta
 from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, require_positive
+from meltmark.units import (
+    as_of_date,
+    clean_code,
+    clean_text,
+    date_or_today,
+    due_after,
+    overdue_entry,
+    require_positive,
+)
 
 
 def create_system(
@@ -88,12 +95,7 @@ def _decorate(store: Store, rows: Rows) -> Rows:
         row["latest_verdict"] = latest["verdict"] if latest else None
         row["latest_tested_on"] = latest["tested_on"] if latest else None
         row["next_test_due_on"] = (
-            (
-                date.fromisoformat(str(latest["tested_on"]))
-                + timedelta(days=int(row["test_interval_days"]))
-            ).isoformat()
-            if latest
-            else None
+            due_after(str(latest["tested_on"]), int(row["test_interval_days"])) if latest else None
         )
         row["treatment_count"] = len(row["treatments"])
         row["treatment_cost_cents"] = sum(int(t["cost_cents"]) for t in row["treatments"])
@@ -276,15 +278,7 @@ def cooling_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     day = as_of_date(as_of)
     systems = list_systems(store)
     overdue = [
-        {
-            "code": row["code"],
-            "next_test_due_on": row["next_test_due_on"],
-            "days_overdue": (
-                (day - date.fromisoformat(str(row["next_test_due_on"]))).days
-                if row["next_test_due_on"]
-                else None
-            ),
-        }
+        overdue_entry(str(row["code"]), row["next_test_due_on"], day)
         for row in systems
         if row["status"] == "active"
         and (row["next_test_due_on"] is None or str(row["next_test_due_on"]) < day.isoformat())
