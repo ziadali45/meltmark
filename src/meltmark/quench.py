@@ -7,13 +7,20 @@ recorded limits, and a quench load records part mass and entry
 temperature against bath volume, so an overloaded bath that
 cannot hold severity is visible before hardness results drift."""
 
-from datetime import date, timedelta
 from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, require_positive
+from meltmark.units import (
+    as_of_date,
+    clean_code,
+    clean_text,
+    date_or_today,
+    due_after,
+    overdue_entry,
+    require_positive,
+)
 
 
 def create_tank(
@@ -82,12 +89,7 @@ def _decorate(store: Store, rows: Rows) -> Rows:
         row["test_count"] = len(tests)
         row["latest_verdict"] = latest["verdict"] if latest else None
         row["next_test_due_on"] = (
-            (
-                date.fromisoformat(str(latest["tested_on"]))
-                + timedelta(days=int(row["test_interval_days"]))
-            ).isoformat()
-            if latest
-            else None
+            due_after(str(latest["tested_on"]), int(row["test_interval_days"])) if latest else None
         )
         row["load_count"] = len(row["loads"])
         row["loaded_mass_kg"] = sum(int(load["mass_kg"]) for load in row["loads"])
@@ -256,15 +258,7 @@ def quench_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
         if row["latest_verdict"] == "action_required" and row["status"] != "retired"
     ]
     overdue = [
-        {
-            "code": row["code"],
-            "next_test_due_on": row["next_test_due_on"],
-            "days_overdue": (
-                (day - date.fromisoformat(str(row["next_test_due_on"]))).days
-                if row["next_test_due_on"]
-                else None
-            ),
-        }
+        overdue_entry(str(row["code"]), row["next_test_due_on"], day)
         for row in tanks
         if row["status"] == "in_service"
         and (row["next_test_due_on"] is None or str(row["next_test_due_on"]) < day.isoformat())
