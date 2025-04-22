@@ -276,6 +276,9 @@ TABLES = {
     "quench_tank": "quench_tanks",
     "quench_test": "quench_tests",
     "quench_load": "quench_loads",
+    "blast_machine": "blast_machines",
+    "blast_run": "blast_runs",
+    "media_topup": "media_topups",
 }
 
 
