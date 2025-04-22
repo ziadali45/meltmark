@@ -10,9 +10,9 @@ as rising consumption rather than opinion."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, require_positive
+from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def register_machine(
@@ -97,3 +97,103 @@ def machines(store: Store, kind: str | None = None, status: str | None = None) -
         "code",
     )
     return _with_runs(store, rows)
+
+
+def profile_verdict(machine_row: dict[str, Any], profile_milli_mm: int) -> str:
+    """Pass when the measured profile lies in the machine's
+    recorded window; a zero window means profile is not judged."""
+    low = int(machine_row["profile_min_milli_mm"])
+    high = int(machine_row["profile_max_milli_mm"])
+    if high == 0:
+        return "pass"
+    return "pass" if low <= profile_milli_mm <= high else "fail"
+
+
+def record_run(
+    store: Store,
+    actor: str | None,
+    code: str,
+    machine_code: str,
+    part_number: str,
+    quantity: int,
+    minutes: int,
+    grade: str,
+    profile_milli_mm: int = 0,
+    run_on: str | None = None,
+) -> dict[str, Any]:
+    """Record one blast run; the verdict derives from measured
+    profile against the machine's recorded window."""
+    cleaned = clean_code(code, "blast run code")
+    chosen = specs.check_member(grade, specs.CLEANLINESS_GRADES, "cleanliness grade")
+    require_positive(quantity, "quantity")
+    require_positive(minutes, "blast minutes")
+    if profile_milli_mm < 0:
+        raise ValidationError("profile must not be negative")
+    day = date_or_today(run_on, "run on")
+    with store.audited(actor, "blast_run", "blast_machine", machine_code) as entry:
+        row = machine(store, machine_code)
+        entry.code = row["code"]
+        if row["status"] == "retired":
+            raise ConflictError(f"blast machine {row['code']} is retired; runs closed")
+        verdict = profile_verdict(row, profile_milli_mm)
+        entry.detail = f"run={cleaned} grade={chosen} verdict={verdict}"
+        store.insert_audited_row(
+            entry,
+            "blast_runs",
+            {
+                "code": cleaned,
+                "machine_id": row["id"],
+                "part_number": clean_text(part_number, "part number"),
+                "quantity": quantity,
+                "run_on": day,
+                "minutes": minutes,
+                "grade": chosen,
+                "profile_milli_mm": profile_milli_mm,
+                "verdict": verdict,
+            },
+            "blast run",
+            cleaned,
+        )
+    result = machine(store, machine_code)
+    result["recorded_run"] = {"code": cleaned, "verdict": verdict}
+    return result
+
+
+def top_up_media(
+    store: Store,
+    actor: str | None,
+    code: str,
+    machine_code: str,
+    kg: int,
+    topped_on: str | None = None,
+    cost_cents: int = 0,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one media top-up with its cost, feeding the media
+    consumption rate on the report."""
+    cleaned = clean_code(code, "media top-up code")
+    require_positive(kg, "top-up kg")
+    if cost_cents < 0:
+        raise ValidationError("top-up cost must not be negative")
+    day = date_or_today(topped_on, "topped on")
+    with store.audited(actor, "media_topup", "blast_machine", machine_code) as entry:
+        row = machine(store, machine_code)
+        entry.code = row["code"]
+        if row["status"] == "retired":
+            raise ConflictError(f"blast machine {row['code']} is retired; top-ups closed")
+        entry.detail = f"topup={cleaned} kg={kg} cost_cents={cost_cents}"
+        store.insert_audited_row(
+            entry,
+            "media_topups",
+            {
+                "code": cleaned,
+                "machine_id": row["id"],
+                "topped_on": day,
+                "kg": kg,
+                "cost_cents": cost_cents,
+                "notes": notes.strip(),
+            },
+            "media top-up",
+            cleaned,
+        )
+    return machine(store, machine_code)
