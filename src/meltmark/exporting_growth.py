@@ -446,6 +446,27 @@ def quench_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def blast_sections(store: Store) -> dict[str, Any]:
+    return {
+        "blast_machines": store.rows(
+            "SELECT code, name, kind, status, media_kind, media_size_milli_mm, "
+            "wheel_kw_milli, profile_min_milli_mm, profile_max_milli_mm, "
+            "notes, actor, created_at FROM blast_machines ORDER BY code"
+        ),
+        "blast_runs": store.rows(
+            "SELECT r.code, m.code AS machine_code, r.part_number, r.quantity, "
+            "r.run_on, r.minutes, r.grade, r.profile_milli_mm, r.verdict, "
+            "r.actor, r.created_at FROM blast_runs r "
+            "JOIN blast_machines m ON m.id = r.machine_id ORDER BY r.code"
+        ),
+        "media_topups": store.rows(
+            "SELECT t.code, m.code AS machine_code, t.topped_on, t.kg, "
+            "t.cost_cents, t.notes, t.actor, t.created_at FROM media_topups t "
+            "JOIN blast_machines m ON m.id = t.machine_id ORDER BY t.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -472,6 +493,7 @@ _GROWTH_EXPORTS = (
     air_sections,
     burner_sections,
     quench_sections,
+    blast_sections,
 )
 
 
