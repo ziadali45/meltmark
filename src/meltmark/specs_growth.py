@@ -270,3 +270,10 @@ BLAST_MACHINE_KINDS = ("wheel", "air", "tumble", "table", "hanger")
 BLAST_MACHINE_STATUSES = ("running", "standby", "maintenance", "retired")
 CLEANLINESS_GRADES = ("sa1", "sa2", "sa2_5", "sa3", "commercial", "brush_off")
 MEDIA_KINDS = ("steel_shot", "steel_grit", "cast_iron_grit", "garnet", "aluminium_oxide")
+
+# Induction coils: water-cooled copper coils and their insulation
+# condition. Insulation resistance and cooling-water outlet
+# temperature judge coil health; a falling resistance trend is the
+# early warning before a ground fault stops the furnace.
+COIL_STATUSES = ("in_service", "standby", "maintenance", "retired")
+COIL_VERDICTS = ("healthy", "watch", "action_required")

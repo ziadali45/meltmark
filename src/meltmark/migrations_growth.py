@@ -890,4 +890,43 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON media_topups (machine_id, topped_on);
         """,
     ),
+    (
+        101,
+        f"""
+        CREATE TABLE induction_coils (
+            {_ID_CODE}
+            furnace_code TEXT NOT NULL,
+            turns INTEGER NOT NULL,
+            rated_kw_milli INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'in_service',
+            insulation_min_megaohm_milli INTEGER NOT NULL DEFAULT 1000,
+            outlet_temp_max_c INTEGER NOT NULL DEFAULT 60,
+            test_interval_days INTEGER NOT NULL DEFAULT 30,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE coil_tests (
+            {_ID_CODE}
+            coil_id INTEGER NOT NULL REFERENCES induction_coils(id),
+            tested_on TEXT NOT NULL,
+            insulation_megaohm_milli INTEGER NOT NULL,
+            outlet_temp_c INTEGER NOT NULL DEFAULT 0,
+            inlet_temp_c INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE coil_repairs (
+            {_ID_CODE}
+            coil_id INTEGER NOT NULL REFERENCES induction_coils(id),
+            repaired_on TEXT NOT NULL,
+            description TEXT NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            downtime_minutes INTEGER NOT NULL DEFAULT 0,
+            {_ACTOR});
+        CREATE INDEX idx_induction_coils_furnace
+            ON induction_coils (furnace_code, status);
+        CREATE INDEX idx_coil_tests_coil
+            ON coil_tests (coil_id, tested_on);
+        CREATE INDEX idx_coil_repairs_coil
+            ON coil_repairs (coil_id, repaired_on);
+        """,
+    ),
 )
