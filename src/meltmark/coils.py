@@ -9,8 +9,17 @@ derived so a falling trend warns before a ground fault."""
 from typing import Any
 
 from meltmark import specs
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, due_after, require_positive
+from meltmark.units import (
+    as_of_date,
+    clean_code,
+    clean_text,
+    date_or_today,
+    due_after,
+    overdue_entry,
+    require_positive,
+)
 
 
 def register_coil(
@@ -112,3 +121,135 @@ def judge_coil(
     if outlet_temp_c > int(row["outlet_temp_max_c"]) - 5:
         return "watch", ["outlet_temperature_watch"]
     return "healthy", flags
+
+
+def record_test(
+    store: Store,
+    actor: str | None,
+    code: str,
+    coil_code: str,
+    insulation_megaohm_milli: int,
+    outlet_temp_c: int = 0,
+    inlet_temp_c: int = 0,
+    tested_on: str | None = None,
+) -> dict[str, Any]:
+    """Record one insulation and cooling test; verdict derives
+    from the coil's recorded limits."""
+    cleaned = clean_code(code, "coil test code")
+    if insulation_megaohm_milli < 0 or outlet_temp_c < 0 or inlet_temp_c < 0:
+        raise ValidationError("coil measurements must not be negative")
+    if inlet_temp_c and outlet_temp_c and outlet_temp_c < inlet_temp_c:
+        raise ValidationError("outlet temperature is below inlet temperature")
+    day = date_or_today(tested_on, "tested on")
+    with store.audited(actor, "coil_test", "induction_coil", coil_code) as entry:
+        row = coil(store, coil_code)
+        entry.code = row["code"]
+        if row["status"] == "retired":
+            raise ConflictError(f"coil {row['code']} is retired; tests closed")
+        verdict, flags = judge_coil(row, insulation_megaohm_milli, outlet_temp_c)
+        entry.detail = f"test={cleaned} verdict={verdict}"
+        store.insert_audited_row(
+            entry,
+            "coil_tests",
+            {
+                "code": cleaned,
+                "coil_id": row["id"],
+                "tested_on": day,
+                "insulation_megaohm_milli": insulation_megaohm_milli,
+                "outlet_temp_c": outlet_temp_c,
+                "inlet_temp_c": inlet_temp_c,
+                "verdict": verdict,
+            },
+            "coil test",
+            cleaned,
+        )
+    result = coil(store, coil_code)
+    result["recorded_test"] = {"code": cleaned, "verdict": verdict, "flags": flags}
+    return result
+
+
+def record_repair(
+    store: Store,
+    actor: str | None,
+    code: str,
+    coil_code: str,
+    description: str,
+    repaired_on: str | None = None,
+    cost_cents: int = 0,
+    downtime_minutes: int = 0,
+) -> dict[str, Any]:
+    """Record one coil repair with cost and downtime."""
+    cleaned = clean_code(code, "coil repair code")
+    if cost_cents < 0 or downtime_minutes < 0:
+        raise ValidationError("repair cost and downtime must not be negative")
+    day = date_or_today(repaired_on, "repaired on")
+    with store.audited(actor, "coil_repair", "induction_coil", coil_code) as entry:
+        row = coil(store, coil_code)
+        entry.code = row["code"]
+        if row["status"] == "retired":
+            raise ConflictError(f"coil {row['code']} is retired; repairs closed")
+        entry.detail = f"repair={cleaned} cost_cents={cost_cents}"
+        store.insert_audited_row(
+            entry,
+            "coil_repairs",
+            {
+                "code": cleaned,
+                "coil_id": row["id"],
+                "repaired_on": day,
+                "description": clean_text(description, "repair description"),
+                "cost_cents": cost_cents,
+                "downtime_minutes": downtime_minutes,
+            },
+            "coil repair",
+            cleaned,
+        )
+    return coil(store, coil_code)
+
+
+def set_coil_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    """Move a coil between in_service, standby, maintenance and
+    retired. A retired coil is terminal."""
+    chosen = specs.check_member(status, specs.COIL_STATUSES, "status")
+    with store.audited(actor, "coil_status", "induction_coil", code) as entry:
+        row = coil(store, code)
+        entry.code = row["code"]
+        if row["status"] == "retired" and chosen != "retired":
+            raise ConflictError(f"coil {row['code']} is retired; status is final")
+        entry.detail = f"status {row['status']} -> {chosen}"
+        store.conn.execute(
+            "UPDATE induction_coils SET status = ? WHERE id = ?", (chosen, row["id"])
+        )
+    return coil(store, code)
+
+
+def coil_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Coils by status, action verdicts, overdue tests, falling
+    insulation trends and repair totals."""
+    day = as_of_date(as_of)
+    rows = coils(store)
+    action = [
+        {"code": row["code"], "furnace_code": row["furnace_code"]}
+        for row in rows
+        if row["latest_verdict"] == "action_required" and row["status"] != "retired"
+    ]
+    overdue = [
+        overdue_entry(str(row["code"]), row["next_test_due_on"], day)
+        for row in rows
+        if row["status"] == "in_service"
+        and (row["next_test_due_on"] is None or str(row["next_test_due_on"]) < day.isoformat())
+    ]
+    falling = [
+        {"code": row["code"], "insulation_trend_bp": row["insulation_trend_bp"]}
+        for row in rows
+        if row["insulation_trend_bp"] is not None and int(row["insulation_trend_bp"]) < -5000
+    ]
+    return {
+        "as_of": day.isoformat(),
+        "coils": len(rows),
+        "in_service": sum(1 for row in rows if row["status"] == "in_service"),
+        "action_required": action,
+        "overdue_tests": overdue,
+        "falling_insulation": falling,
+        "repair_cost_cents": sum(int(row["repair_cost_cents"]) for row in rows),
+        "repair_downtime_minutes": sum(int(row["repair_downtime_minutes"]) for row in rows),
+    }
