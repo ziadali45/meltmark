@@ -11,6 +11,7 @@ from meltmark.importing_air import AIR_SECTIONS
 from meltmark.importing_blast import BLAST_SECTIONS
 from meltmark.importing_burners import BURNER_SECTIONS
 from meltmark.importing_checklists import DUST_SECTIONS, FORKLIFT_SECTIONS
+from meltmark.importing_coils import COIL_SECTIONS
 from meltmark.importing_cooling import COOLING_SECTIONS
 from meltmark.importing_lab import (
     GATING_SECTIONS,
@@ -473,4 +474,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *BURNER_SECTIONS,
     *QUENCH_SECTIONS,
     *BLAST_SECTIONS,
+    *COIL_SECTIONS,
 )

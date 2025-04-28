@@ -279,6 +279,9 @@ TABLES = {
     "blast_machine": "blast_machines",
     "blast_run": "blast_runs",
     "media_topup": "media_topups",
+    "induction_coil": "induction_coils",
+    "coil_test": "coil_tests",
+    "coil_repair": "coil_repairs",
 }
 
 
