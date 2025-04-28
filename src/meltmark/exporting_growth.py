@@ -467,6 +467,29 @@ def blast_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def coil_sections(store: Store) -> dict[str, Any]:
+    return {
+        "induction_coils": store.rows(
+            "SELECT code, furnace_code, turns, rated_kw_milli, status, "
+            "insulation_min_megaohm_milli, outlet_temp_max_c, "
+            "test_interval_days, notes, actor, created_at "
+            "FROM induction_coils ORDER BY code"
+        ),
+        "coil_tests": store.rows(
+            "SELECT t.code, c.code AS coil_code, t.tested_on, "
+            "t.insulation_megaohm_milli, t.outlet_temp_c, t.inlet_temp_c, "
+            "t.verdict, t.actor, t.created_at FROM coil_tests t "
+            "JOIN induction_coils c ON c.id = t.coil_id ORDER BY t.code"
+        ),
+        "coil_repairs": store.rows(
+            "SELECT r.code, c.code AS coil_code, r.repaired_on, "
+            "r.description, r.cost_cents, r.downtime_minutes, r.actor, "
+            "r.created_at FROM coil_repairs r "
+            "JOIN induction_coils c ON c.id = r.coil_id ORDER BY r.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -494,6 +517,7 @@ _GROWTH_EXPORTS = (
     burner_sections,
     quench_sections,
     blast_sections,
+    coil_sections,
 )
 
 
