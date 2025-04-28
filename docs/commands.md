@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (902)
+## Commands (909)
 
 | Command | Purpose |
 | --- | --- |
@@ -922,6 +922,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `blast run-record --code --machine --part --quantity --minutes --grade [--profile-milli-mm] [--run-on]` | Record a blast run; exit 1 if profile fails |
 | `blast topup-record --code --machine --kg [--topped-on] [--cost-cents] [--notes]` | Record a media top-up |
 | `blast report` | Blast report: failed runs and media consumption |
+| `coil create --code --furnace --turns --rated-kw-milli [--insulation-min-megaohm-milli] [--outlet-temp-max-c] [--test-interval-days] [--notes]` | Register an induction coil with health limits |
+| `coil list [--furnace] [--status]` | List induction coils |
+| `coil show CODE` | Show a coil with tests and repairs |
+| `coil status CODE --status` | Move a coil to a new status |
+| `coil test-record --code --coil --insulation-megaohm-milli [--outlet-temp-c] [--inlet-temp-c] [--tested-on]` | Record an insulation and cooling test; exit 1 on action |
+| `coil repair-record --code --coil --description [--repaired-on] [--cost-cents] [--downtime-minutes]` | Record a coil repair |
+| `coil report [--as-of]` | Coil health report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
