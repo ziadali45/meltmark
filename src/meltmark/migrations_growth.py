@@ -929,4 +929,44 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON coil_repairs (coil_id, repaired_on);
         """,
     ),
+    (
+        102,
+        f"""
+        CREATE TABLE coating_lines (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'standby',
+            film_min_micron INTEGER NOT NULL,
+            film_max_micron INTEGER NOT NULL,
+            cure_min_c INTEGER NOT NULL DEFAULT 0,
+            cure_max_c INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE coating_runs (
+            {_ID_CODE}
+            line_id INTEGER NOT NULL REFERENCES coating_lines(id),
+            part_number TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            run_on TEXT NOT NULL,
+            film_micron INTEGER NOT NULL,
+            cure_temp_c INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE coating_materials (
+            {_ID_CODE}
+            line_id INTEGER NOT NULL REFERENCES coating_lines(id),
+            used_on TEXT NOT NULL,
+            kg INTEGER NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_coating_lines_status
+            ON coating_lines (status, kind);
+        CREATE INDEX idx_coating_runs_line
+            ON coating_runs (line_id, run_on);
+        CREATE INDEX idx_coating_materials_line
+            ON coating_materials (line_id, used_on);
+        """,
+    ),
 )
