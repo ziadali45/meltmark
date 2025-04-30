@@ -277,3 +277,11 @@ MEDIA_KINDS = ("steel_shot", "steel_grit", "cast_iron_grit", "garnet", "aluminiu
 # early warning before a ground fault stops the furnace.
 COIL_STATUSES = ("in_service", "standby", "maintenance", "retired")
 COIL_VERDICTS = ("healthy", "watch", "action_required")
+
+# Coating line: paint and powder coating of finished castings.
+# Dry-film thickness is judged against the window recorded on the
+# line, and cure-oven temperature against its recorded window, so
+# under-cure and thin film are caught at the line, not by claim.
+COATING_KINDS = ("powder", "wet_paint", "e_coat", "galvanising", "primer")
+COATING_LINE_STATUSES = ("running", "standby", "maintenance", "retired")
+COATING_VERDICTS = ("within", "watch", "action_required")
