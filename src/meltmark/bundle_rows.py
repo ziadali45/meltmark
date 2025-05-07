@@ -282,6 +282,9 @@ TABLES = {
     "induction_coil": "induction_coils",
     "coil_test": "coil_tests",
     "coil_repair": "coil_repairs",
+    "coating_line": "coating_lines",
+    "coating_run": "coating_runs",
+    "coating_material": "coating_materials",
 }
 
 
