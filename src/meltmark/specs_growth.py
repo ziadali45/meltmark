@@ -285,3 +285,11 @@ COIL_VERDICTS = ("healthy", "watch", "action_required")
 COATING_KINDS = ("powder", "wet_paint", "e_coat", "galvanising", "primer")
 COATING_LINE_STATUSES = ("running", "standby", "maintenance", "retired")
 COATING_VERDICTS = ("within", "watch", "action_required")
+
+# Sand reclamation: thermal and mechanical reclamation of used
+# foundry sand. Recovery rate and loss-on-ignition of the
+# reclaimed sand judge whether it can return to core making or
+# must be diluted with new sand.
+RECLAIMER_KINDS = ("thermal", "mechanical", "wet", "combined")
+RECLAIMER_STATUSES = ("running", "standby", "maintenance", "retired")
+RECLAIM_VERDICTS = ("within", "watch", "action_required")
