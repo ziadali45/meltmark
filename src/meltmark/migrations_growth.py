@@ -969,4 +969,42 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON coating_materials (line_id, used_on);
         """,
     ),
+    (
+        103,
+        f"""
+        CREATE TABLE reclaimers (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'standby',
+            capacity_kg_per_hour INTEGER NOT NULL,
+            recovery_min_bp INTEGER NOT NULL DEFAULT 8000,
+            loi_max_bp INTEGER NOT NULL DEFAULT 100,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE reclaim_batches (
+            {_ID_CODE}
+            reclaimer_id INTEGER NOT NULL REFERENCES reclaimers(id),
+            run_on TEXT NOT NULL,
+            input_kg INTEGER NOT NULL,
+            output_kg INTEGER NOT NULL,
+            loi_bp INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE reclaim_energy (
+            {_ID_CODE}
+            reclaimer_id INTEGER NOT NULL REFERENCES reclaimers(id),
+            used_on TEXT NOT NULL,
+            kwh_milli INTEGER NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_reclaimers_status
+            ON reclaimers (status, kind);
+        CREATE INDEX idx_reclaim_batches_reclaimer
+            ON reclaim_batches (reclaimer_id, run_on);
+        CREATE INDEX idx_reclaim_energy_reclaimer
+            ON reclaim_energy (reclaimer_id, used_on);
+        """,
+    ),
 )
