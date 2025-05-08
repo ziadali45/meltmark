@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (909)
+## Commands (916)
 
 | Command | Purpose |
 | --- | --- |
@@ -929,6 +929,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `coil test-record --code --coil --insulation-megaohm-milli [--outlet-temp-c] [--inlet-temp-c] [--tested-on]` | Record an insulation and cooling test; exit 1 on action |
 | `coil repair-record --code --coil --description [--repaired-on] [--cost-cents] [--downtime-minutes]` | Record a coil repair |
 | `coil report [--as-of]` | Coil health report |
+| `coating line-create --code --name --kind --film-min-micron --film-max-micron [--cure-min-c] [--cure-max-c] [--notes]` | Register a coating line |
+| `coating line-list [--kind] [--status]` | List coating lines |
+| `coating line-show CODE` | Show a line with runs and materials |
+| `coating line-status CODE --status` | Move a line to a new status |
+| `coating run-record --code --line --part --quantity --film-micron [--cure-temp-c] [--run-on]` | Record a coating run; exit 1 on action |
+| `coating material-record --code --line --kg [--used-on] [--cost-cents] [--notes]` | Record coating material used |
+| `coating report` | Coating report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
