@@ -86,6 +86,7 @@ from meltmark import (
     cli_quality_costs,
     cli_quench,
     cli_recall,
+    cli_reclaim,
     cli_reference,
     cli_refractory,
     cli_requirements,
@@ -229,6 +230,7 @@ _GROUPS = (
     cli_blast,
     cli_coils,
     cli_coating,
+    cli_reclaim,
 )
 _HANDLERS: dict[str, Handler] = {}
 
