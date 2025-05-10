@@ -285,6 +285,9 @@ TABLES = {
     "coating_line": "coating_lines",
     "coating_run": "coating_runs",
     "coating_material": "coating_materials",
+    "reclaimer": "reclaimers",
+    "reclaim_batch": "reclaim_batches",
+    "reclaim_energy": "reclaim_energy",
 }
 
 

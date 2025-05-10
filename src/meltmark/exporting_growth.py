@@ -512,6 +512,28 @@ def coating_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def reclaim_sections(store: Store) -> dict[str, Any]:
+    return {
+        "reclaimers": store.rows(
+            "SELECT code, name, kind, status, capacity_kg_per_hour, "
+            "recovery_min_bp, loi_max_bp, notes, actor, created_at "
+            "FROM reclaimers ORDER BY code"
+        ),
+        "reclaim_batches": store.rows(
+            "SELECT b.code, r.code AS reclaimer_code, b.run_on, "
+            "b.input_kg, b.output_kg, b.loi_bp, b.verdict, b.actor, "
+            "b.created_at FROM reclaim_batches b "
+            "JOIN reclaimers r ON r.id = b.reclaimer_id ORDER BY b.code"
+        ),
+        "reclaim_energy": store.rows(
+            "SELECT e.code, r.code AS reclaimer_code, e.used_on, "
+            "e.kwh_milli, e.cost_cents, e.notes, e.actor, e.created_at "
+            "FROM reclaim_energy e "
+            "JOIN reclaimers r ON r.id = e.reclaimer_id ORDER BY e.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -541,6 +563,7 @@ _GROWTH_EXPORTS = (
     blast_sections,
     coil_sections,
     coating_sections,
+    reclaim_sections,
 )
 
 
