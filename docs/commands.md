@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (916)
+## Commands (923)
 
 | Command | Purpose |
 | --- | --- |
@@ -936,6 +936,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `coating run-record --code --line --part --quantity --film-micron [--cure-temp-c] [--run-on]` | Record a coating run; exit 1 on action |
 | `coating material-record --code --line --kg [--used-on] [--cost-cents] [--notes]` | Record coating material used |
 | `coating report` | Coating report |
+| `reclaim create --code --name --kind --capacity-kg-per-hour [--recovery-min-bp] [--loi-max-bp] [--notes]` | Register a sand reclaimer |
+| `reclaim list [--kind] [--status]` | List sand reclaimers |
+| `reclaim show CODE` | Show a reclaimer with batches and energy |
+| `reclaim status CODE --status` | Move a reclaimer to a new status |
+| `reclaim batch-record --code --reclaimer --input-kg --output-kg [--loi-bp] [--run-on]` | Record a reclamation batch; exit 1 on action |
+| `reclaim energy-record --code --reclaimer --kwh-milli [--used-on] [--cost-cents] [--notes]` | Record reclaimer energy use |
+| `reclaim report` | Sand reclamation report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
