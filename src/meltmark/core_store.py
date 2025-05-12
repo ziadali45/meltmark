@@ -9,9 +9,9 @@ from datetime import date, timedelta
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import as_of_date, clean_code, clean_text, require_positive
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, require_positive
 
 
 def register_store(
@@ -97,3 +97,136 @@ def judge_humidity(row: dict[str, Any], humidity_bp: int) -> tuple[str, list[str
     if humidity_bp > ceiling * 9 // 10:
         return "watch", ["humidity_watch"]
     return "within", []
+
+
+def store_batch(
+    store: Store,
+    actor: str | None,
+    code: str,
+    store_code: str,
+    part_number: str,
+    quantity: int,
+    stored_on: str | None = None,
+) -> dict[str, Any]:
+    """Store one batch of made cores; its expiry derives from
+    the store's recorded shelf life."""
+    cleaned = clean_code(code, "core batch code")
+    require_positive(quantity, "quantity")
+    day = date_or_today(stored_on, "stored on")
+    with store.audited(actor, "core_batch", "core_store", store_code) as entry:
+        row = core_store(store, store_code)
+        entry.code = row["code"]
+        if row["status"] != "open":
+            raise ConflictError(f"core store {row['code']} is {row['status']}; batches closed")
+        entry.detail = f"batch={cleaned} part={part_number.strip()} quantity={quantity}"
+        store.insert_audited_row(
+            entry,
+            "core_batches",
+            {
+                "code": cleaned,
+                "store_id": row["id"],
+                "part_number": clean_text(part_number, "part number"),
+                "quantity": quantity,
+                "stored_on": day,
+                "status": "stored",
+            },
+            "core batch",
+            cleaned,
+        )
+    return core_store(store, store_code)
+
+
+def set_batch_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    """Issue, bake or scrap one stored core batch. Issued and
+    scrapped batches are terminal."""
+    cleaned = clean_code(code, "core batch code")
+    chosen = specs.check_member(status, specs.CORE_BATCH_STATUSES, "status")
+    row = store.by_code(
+        "SELECT b.*, s.code AS store_code FROM core_batches b "
+        "JOIN core_stores s ON s.id = b.store_id WHERE b.code = ?",
+        cleaned,
+        "core batch",
+        "batch code",
+    )
+    with store.audited(actor, "core_batch_status", "core_store", row["store_code"]) as entry:
+        entry.code = row["store_code"]
+        if row["status"] in ("issued", "scrapped") and chosen != row["status"]:
+            raise ConflictError(f"core batch {cleaned} is {row['status']}; status is final")
+        entry.detail = f"batch={cleaned} status {row['status']} -> {chosen}"
+        store.conn.execute("UPDATE core_batches SET status = ? WHERE id = ?", (chosen, row["id"]))
+    return core_store(store, str(row["store_code"]))
+
+
+def record_reading(
+    store: Store,
+    actor: str | None,
+    code: str,
+    store_code: str,
+    humidity_bp: int,
+    temperature_c: int = 0,
+    read_on: str | None = None,
+) -> dict[str, Any]:
+    """Record one humidity reading; the verdict derives from the
+    store's recorded ceiling."""
+    cleaned = clean_code(code, "core store reading code")
+    if not 0 <= humidity_bp <= 10_000:
+        raise ValidationError("humidity must be within 0..10000 bp")
+    day = date_or_today(read_on, "read on")
+    with store.audited(actor, "core_store_reading", "core_store", store_code) as entry:
+        row = core_store(store, store_code)
+        entry.code = row["code"]
+        if row["status"] == "retired":
+            raise ConflictError(f"core store {row['code']} is retired; readings closed")
+        verdict, flags = judge_humidity(row, humidity_bp)
+        entry.detail = f"reading={cleaned} humidity_bp={humidity_bp} verdict={verdict}"
+        store.insert_audited_row(
+            entry,
+            "core_store_readings",
+            {
+                "code": cleaned,
+                "store_id": row["id"],
+                "read_on": day,
+                "humidity_bp": humidity_bp,
+                "temperature_c": temperature_c,
+                "verdict": verdict,
+            },
+            "core store reading",
+            cleaned,
+        )
+    result = core_store(store, store_code)
+    result["recorded_reading"] = {"code": cleaned, "verdict": verdict, "flags": flags}
+    return result
+
+
+def set_store_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    """Open, close or retire one core store. A retired store is
+    terminal."""
+    chosen = specs.check_member(status, specs.CORE_STORE_STATUSES, "status")
+    with store.audited(actor, "core_store_status", "core_store", code) as entry:
+        row = core_store(store, code)
+        entry.code = row["code"]
+        if row["status"] == "retired" and chosen != "retired":
+            raise ConflictError(f"core store {row['code']} is retired; status is final")
+        entry.detail = f"status {row['status']} -> {chosen}"
+        store.conn.execute("UPDATE core_stores SET status = ? WHERE id = ?", (chosen, row["id"]))
+    return core_store(store, code)
+
+
+def core_store_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Stored quantity, expired batches and humidity action
+    stores as of one date."""
+    day = as_of_date(as_of)
+    rows = core_stores(store, as_of=day.isoformat())
+    return {
+        "as_of": day.isoformat(),
+        "stores": len(rows),
+        "stored_quantity": sum(int(row["stored_quantity"]) for row in rows),
+        "expired_batches": [
+            {"store": row["code"], "batch": batch}
+            for row in rows
+            for batch in row["expired_batches"]
+        ],
+        "humidity_action": [
+            row["code"] for row in rows if row["latest_verdict"] == "action_required"
+        ],
+    }
