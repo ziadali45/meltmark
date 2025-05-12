@@ -293,3 +293,11 @@ COATING_VERDICTS = ("within", "watch", "action_required")
 RECLAIMER_KINDS = ("thermal", "mechanical", "wet", "combined")
 RECLAIMER_STATUSES = ("running", "standby", "maintenance", "retired")
 RECLAIM_VERDICTS = ("within", "watch", "action_required")
+
+# Core storage: made cores waiting for moulding. Humidity and
+# age degrade binder strength, so each store records its humidity
+# ceiling and shelf life; batches past either are flagged for
+# bake-out or scrap before they reach a mould.
+CORE_STORE_STATUSES = ("open", "closed", "retired")
+CORE_BATCH_STATUSES = ("stored", "issued", "baked", "scrapped")
+CORE_STORAGE_VERDICTS = ("within", "watch", "action_required")
