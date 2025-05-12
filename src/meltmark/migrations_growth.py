@@ -1007,4 +1007,39 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON reclaim_energy (reclaimer_id, used_on);
         """,
     ),
+    (
+        104,
+        f"""
+        CREATE TABLE core_stores (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            humidity_max_bp INTEGER NOT NULL DEFAULT 6000,
+            shelf_life_days INTEGER NOT NULL DEFAULT 14,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE core_batches (
+            {_ID_CODE}
+            store_id INTEGER NOT NULL REFERENCES core_stores(id),
+            part_number TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            stored_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'stored',
+            {_ACTOR});
+        CREATE TABLE core_store_readings (
+            {_ID_CODE}
+            store_id INTEGER NOT NULL REFERENCES core_stores(id),
+            read_on TEXT NOT NULL,
+            humidity_bp INTEGER NOT NULL,
+            temperature_c INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_core_stores_status
+            ON core_stores (status);
+        CREATE INDEX idx_core_batches_store
+            ON core_batches (store_id, stored_on);
+        CREATE INDEX idx_core_store_readings_store
+            ON core_store_readings (store_id, read_on);
+        """,
+    ),
 )
