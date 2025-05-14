@@ -288,6 +288,9 @@ TABLES = {
     "reclaimer": "reclaimers",
     "reclaim_batch": "reclaim_batches",
     "reclaim_energy": "reclaim_energy",
+    "core_store": "core_stores",
+    "core_batch": "core_batches",
+    "core_store_reading": "core_store_readings",
 }
 
 
