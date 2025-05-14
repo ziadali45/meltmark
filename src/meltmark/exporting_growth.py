@@ -534,6 +534,28 @@ def reclaim_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def core_store_sections(store: Store) -> dict[str, Any]:
+    return {
+        "core_stores": store.rows(
+            "SELECT code, name, status, humidity_max_bp, "
+            "shelf_life_days, notes, actor, created_at "
+            "FROM core_stores ORDER BY code"
+        ),
+        "core_batches": store.rows(
+            "SELECT b.code, s.code AS store_code, b.part_number, "
+            "b.quantity, b.stored_on, b.status, b.actor, b.created_at "
+            "FROM core_batches b "
+            "JOIN core_stores s ON s.id = b.store_id ORDER BY b.code"
+        ),
+        "core_store_readings": store.rows(
+            "SELECT r.code, s.code AS store_code, r.read_on, "
+            "r.humidity_bp, r.temperature_c, r.verdict, r.actor, "
+            "r.created_at FROM core_store_readings r "
+            "JOIN core_stores s ON s.id = r.store_id ORDER BY r.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -564,6 +586,7 @@ _GROWTH_EXPORTS = (
     coil_sections,
     coating_sections,
     reclaim_sections,
+    core_store_sections,
 )
 
 
