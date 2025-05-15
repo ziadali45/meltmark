@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (923)
+## Commands (931)
 
 | Command | Purpose |
 | --- | --- |
@@ -943,6 +943,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `reclaim batch-record --code --reclaimer --input-kg --output-kg [--loi-bp] [--run-on]` | Record a reclamation batch; exit 1 on action |
 | `reclaim energy-record --code --reclaimer --kwh-milli [--used-on] [--cost-cents] [--notes]` | Record reclaimer energy use |
 | `reclaim report` | Sand reclamation report |
+| `core-store create --code --name [--humidity-max-bp] [--shelf-life-days] [--notes]` | Register a core store |
+| `core-store list [--status] [--as-of]` | List core stores |
+| `core-store show CODE [--as-of]` | Show a store with batches and readings |
+| `core-store status CODE --status` | Open, close or retire a store |
+| `core-store batch-store --code --store --part --quantity [--stored-on]` | Store a batch of made cores |
+| `core-store batch-status CODE --status` | Issue, bake or scrap a core batch |
+| `core-store reading-record --code --store --humidity-bp [--temperature-c] [--read-on]` | Record a humidity reading; exit 1 on action |
+| `core-store report [--as-of]` | Core storage report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
