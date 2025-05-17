@@ -1042,4 +1042,40 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON core_store_readings (store_id, read_on);
         """,
     ),
+    (
+        105,
+        f"""
+        CREATE TABLE fettling_cells (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'standby',
+            wheel_kind TEXT NOT NULL,
+            wheel_diameter_min_mm INTEGER NOT NULL,
+            extraction_min_milli_ms INTEGER NOT NULL DEFAULT 500,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE wheel_checks (
+            {_ID_CODE}
+            cell_id INTEGER NOT NULL REFERENCES fettling_cells(id),
+            checked_on TEXT NOT NULL,
+            wheel_diameter_mm INTEGER NOT NULL,
+            extraction_milli_ms INTEGER NOT NULL DEFAULT 0,
+            result TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE fettling_shifts (
+            {_ID_CODE}
+            cell_id INTEGER NOT NULL REFERENCES fettling_cells(id),
+            part_number TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            minutes INTEGER NOT NULL,
+            worked_on TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_fettling_cells_status
+            ON fettling_cells (status, wheel_kind);
+        CREATE INDEX idx_wheel_checks_cell
+            ON wheel_checks (cell_id, checked_on);
+        CREATE INDEX idx_fettling_shifts_cell
+            ON fettling_shifts (cell_id, worked_on);
+        """,
+    ),
 )
