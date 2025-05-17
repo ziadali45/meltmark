@@ -147,6 +147,7 @@ from meltmark.specs_growth import (
     DECLARATION_STATUSES,
     DUST_STATUSES,
     ETCHANTS,
+    FETTLING_CELL_STATUSES,
     FIT_EXERCISES,
     FIT_METHODS,
     FIT_STATUSES,
@@ -218,6 +219,8 @@ from meltmark.specs_growth import (
     WATER_TEST_VERDICTS,
     WATER_TREATMENT_KINDS,
     WEAR_METALS,
+    WHEEL_CHECK_RESULTS,
+    WHEEL_KINDS,
 )
 from meltmark.specs_launch import (
     AGREEMENT_STATUSES,
@@ -413,6 +416,7 @@ __all__ = [
     "FAILURE_MODES",
     "FAI_DISPOSITIONS",
     "FAI_REASONS",
+    "FETTLING_CELL_STATUSES",
     "FIT_EXERCISES",
     "FIT_METHODS",
     "FIT_STATUSES",
@@ -563,6 +567,8 @@ __all__ = [
     "WEAR_METALS",
     "WEAR_ZONES",
     "WELD_REPAIR_STATUSES",
+    "WHEEL_CHECK_RESULTS",
+    "WHEEL_KINDS",
 ]
 
 

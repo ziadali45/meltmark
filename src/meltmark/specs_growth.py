@@ -301,3 +301,11 @@ RECLAIM_VERDICTS = ("within", "watch", "action_required")
 CORE_STORE_STATUSES = ("open", "closed", "retired")
 CORE_BATCH_STATUSES = ("stored", "issued", "baked", "scrapped")
 CORE_STORAGE_VERDICTS = ("within", "watch", "action_required")
+
+# Fettling cells: grinding and trimming of castings after
+# shakeout. Wheel condition and dust extraction decide whether a
+# cell may run; a wheel past its recorded diameter floor or a
+# failed extraction check stops the cell.
+FETTLING_CELL_STATUSES = ("running", "standby", "maintenance", "retired")
+WHEEL_KINDS = ("snagging", "bench", "angle", "belt", "disc")
+WHEEL_CHECK_RESULTS = ("pass", "watch", "fail")
