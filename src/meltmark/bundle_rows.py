@@ -291,6 +291,9 @@ TABLES = {
     "core_store": "core_stores",
     "core_batch": "core_batches",
     "core_store_reading": "core_store_readings",
+    "fettling_cell": "fettling_cells",
+    "wheel_check": "wheel_checks",
+    "fettling_shift": "fettling_shifts",
 }
 
 
