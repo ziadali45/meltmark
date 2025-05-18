@@ -556,6 +556,28 @@ def core_store_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def fettling_sections(store: Store) -> dict[str, Any]:
+    return {
+        "fettling_cells": store.rows(
+            "SELECT code, name, status, wheel_kind, "
+            "wheel_diameter_min_mm, extraction_min_milli_ms, notes, "
+            "actor, created_at FROM fettling_cells ORDER BY code"
+        ),
+        "wheel_checks": store.rows(
+            "SELECT w.code, c.code AS cell_code, w.checked_on, "
+            "w.wheel_diameter_mm, w.extraction_milli_ms, w.result, "
+            "w.actor, w.created_at FROM wheel_checks w "
+            "JOIN fettling_cells c ON c.id = w.cell_id ORDER BY w.code"
+        ),
+        "fettling_shifts": store.rows(
+            "SELECT s.code, c.code AS cell_code, s.part_number, "
+            "s.quantity, s.minutes, s.worked_on, s.actor, s.created_at "
+            "FROM fettling_shifts s "
+            "JOIN fettling_cells c ON c.id = s.cell_id ORDER BY s.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -587,6 +609,7 @@ _GROWTH_EXPORTS = (
     coating_sections,
     reclaim_sections,
     core_store_sections,
+    fettling_sections,
 )
 
 
