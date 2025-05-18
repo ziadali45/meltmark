@@ -9,8 +9,9 @@ is recorded."""
 from typing import Any
 
 from meltmark import specs
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, require_positive
+from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def register_cell(
@@ -103,3 +104,123 @@ def judge_check(
     if extraction_milli_ms and extraction_milli_ms < int(row["extraction_min_milli_ms"]) * 6 // 5:
         return "watch", ["extraction_watch"]
     return "pass", flags
+
+
+def record_check(
+    store: Store,
+    actor: str | None,
+    code: str,
+    cell_code: str,
+    wheel_diameter_mm: int,
+    extraction_milli_ms: int = 0,
+    checked_on: str | None = None,
+) -> dict[str, Any]:
+    """Record one wheel and extraction check; the result derives
+    from the cell's recorded floors."""
+    cleaned = clean_code(code, "wheel check code")
+    require_positive(wheel_diameter_mm, "wheel diameter mm")
+    if extraction_milli_ms < 0:
+        raise ValidationError("extraction velocity must not be negative")
+    day = date_or_today(checked_on, "checked on")
+    with store.audited(actor, "wheel_check", "fettling_cell", cell_code) as entry:
+        row = cell(store, cell_code)
+        entry.code = row["code"]
+        if row["status"] == "retired":
+            raise ConflictError(f"fettling cell {row['code']} is retired; checks closed")
+        result, flags = judge_check(row, wheel_diameter_mm, extraction_milli_ms)
+        entry.detail = f"check={cleaned} diameter_mm={wheel_diameter_mm} result={result}"
+        store.insert_audited_row(
+            entry,
+            "wheel_checks",
+            {
+                "code": cleaned,
+                "cell_id": row["id"],
+                "checked_on": day,
+                "wheel_diameter_mm": wheel_diameter_mm,
+                "extraction_milli_ms": extraction_milli_ms,
+                "result": result,
+            },
+            "wheel check",
+            cleaned,
+        )
+    outcome = cell(store, cell_code)
+    outcome["recorded_check"] = {"code": cleaned, "result": result, "flags": flags}
+    return outcome
+
+
+def record_shift(
+    store: Store,
+    actor: str | None,
+    code: str,
+    cell_code: str,
+    part_number: str,
+    quantity: int,
+    minutes: int,
+    worked_on: str | None = None,
+) -> dict[str, Any]:
+    """Record one fettling shift output for a cell."""
+    cleaned = clean_code(code, "fettling shift code")
+    require_positive(quantity, "quantity")
+    require_positive(minutes, "minutes")
+    day = date_or_today(worked_on, "worked on")
+    with store.audited(actor, "fettling_shift", "fettling_cell", cell_code) as entry:
+        row = cell(store, cell_code)
+        entry.code = row["code"]
+        if row["status"] == "retired":
+            raise ConflictError(f"fettling cell {row['code']} is retired; shifts closed")
+        entry.detail = f"shift={cleaned} part={part_number.strip()} quantity={quantity}"
+        store.insert_audited_row(
+            entry,
+            "fettling_shifts",
+            {
+                "code": cleaned,
+                "cell_id": row["id"],
+                "part_number": clean_text(part_number, "part number"),
+                "quantity": quantity,
+                "minutes": minutes,
+                "worked_on": day,
+            },
+            "fettling shift",
+            cleaned,
+        )
+    return cell(store, cell_code)
+
+
+def set_cell_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    """Move a cell between running, standby, maintenance and
+    retired. A failed latest check blocks running; retired is
+    terminal."""
+    chosen = specs.check_member(status, specs.FETTLING_CELL_STATUSES, "status")
+    with store.audited(actor, "fettling_cell_status", "fettling_cell", code) as entry:
+        row = cell(store, code)
+        entry.code = row["code"]
+        if row["status"] == "retired" and chosen != "retired":
+            raise ConflictError(f"fettling cell {row['code']} is retired; status is final")
+        if chosen == "running" and row["latest_result"] == "fail":
+            raise ConflictError(
+                f"fettling cell {row['code']} failed its latest wheel check; "
+                "record a passing check before running"
+            )
+        entry.detail = f"status {row['status']} -> {chosen}"
+        store.conn.execute("UPDATE fettling_cells SET status = ? WHERE id = ?", (chosen, row["id"]))
+    return cell(store, code)
+
+
+def fettling_report(store: Store) -> dict[str, Any]:
+    """Fettled quantity, minutes per unit and failed cells."""
+    rows = cells(store)
+    return {
+        "cells": len(rows),
+        "fettled_quantity": sum(int(row["fettled_quantity"]) for row in rows),
+        "fettling_minutes": sum(int(row["fettling_minutes"]) for row in rows),
+        "failed_cells": [row["code"] for row in rows if row["latest_result"] == "fail"],
+        "per_cell": [
+            {
+                "code": row["code"],
+                "wheel_kind": row["wheel_kind"],
+                "latest_result": row["latest_result"],
+                "minutes_per_unit_milli": row["minutes_per_unit_milli"],
+            }
+            for row in rows
+        ],
+    }
