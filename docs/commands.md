@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (931)
+## Commands (938)
 
 | Command | Purpose |
 | --- | --- |
@@ -951,6 +951,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `core-store batch-status CODE --status` | Issue, bake or scrap a core batch |
 | `core-store reading-record --code --store --humidity-bp [--temperature-c] [--read-on]` | Record a humidity reading; exit 1 on action |
 | `core-store report [--as-of]` | Core storage report |
+| `fettling cell-create --code --name --wheel-kind --wheel-diameter-min-mm [--extraction-min-milli-ms] [--notes]` | Register a fettling cell |
+| `fettling cell-list [--wheel-kind] [--status]` | List fettling cells |
+| `fettling cell-show CODE` | Show a cell with checks and shifts |
+| `fettling cell-status CODE --status` | Move a cell to a new status |
+| `fettling check-record --code --cell --wheel-diameter-mm [--extraction-milli-ms] [--checked-on]` | Record a wheel check; exit 1 on fail |
+| `fettling shift-record --code --cell --part --quantity --minutes [--worked-on]` | Record fettling shift output |
+| `fettling report` | Fettling report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
