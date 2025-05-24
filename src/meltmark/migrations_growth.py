@@ -1078,4 +1078,40 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON fettling_shifts (cell_id, worked_on);
         """,
     ),
+    (
+        106,
+        f"""
+        CREATE TABLE shakeout_lines (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'standby',
+            temp_max_c INTEGER NOT NULL,
+            cooling_min_minutes INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE shakeout_runs (
+            {_ID_CODE}
+            line_id INTEGER NOT NULL REFERENCES shakeout_lines(id),
+            part_number TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            run_on TEXT NOT NULL,
+            temp_c INTEGER NOT NULL,
+            cooling_minutes INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE sand_returns (
+            {_ID_CODE}
+            line_id INTEGER NOT NULL REFERENCES shakeout_lines(id),
+            returned_on TEXT NOT NULL,
+            kg INTEGER NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_shakeout_lines_status
+            ON shakeout_lines (status);
+        CREATE INDEX idx_shakeout_runs_line
+            ON shakeout_runs (line_id, run_on);
+        CREATE INDEX idx_sand_returns_line
+            ON sand_returns (line_id, returned_on);
+        """,
+    ),
 )
