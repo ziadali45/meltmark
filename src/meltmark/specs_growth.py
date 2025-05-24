@@ -309,3 +309,10 @@ CORE_STORAGE_VERDICTS = ("within", "watch", "action_required")
 FETTLING_CELL_STATUSES = ("running", "standby", "maintenance", "retired")
 WHEEL_KINDS = ("snagging", "bench", "angle", "belt", "disc")
 WHEEL_CHECK_RESULTS = ("pass", "watch", "fail")
+
+# Shakeout: separating castings from moulding sand. Casting
+# temperature at shakeout decides distortion and sand burn-on
+# risk, so each line records its shakeout temperature ceiling
+# and sand return is tracked against moulding demand.
+SHAKEOUT_LINE_STATUSES = ("running", "standby", "maintenance", "retired")
+SHAKEOUT_VERDICTS = ("within", "watch", "action_required")
