@@ -294,6 +294,9 @@ TABLES = {
     "fettling_cell": "fettling_cells",
     "wheel_check": "wheel_checks",
     "fettling_shift": "fettling_shifts",
+    "shakeout_line": "shakeout_lines",
+    "shakeout_run": "shakeout_runs",
+    "sand_return": "sand_returns",
 }
 
 
