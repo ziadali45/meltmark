@@ -99,6 +99,7 @@ from meltmark import (
     cli_scheduling,
     cli_scorecards,
     cli_sequence,
+    cli_shakeout,
     cli_silica,
     cli_spc,
     cli_supplier_dev,
@@ -235,6 +236,7 @@ _GROUPS = (
     cli_reclaim,
     cli_core_store,
     cli_fettling,
+    cli_shakeout,
 )
 _HANDLERS: dict[str, Handler] = {}
 
