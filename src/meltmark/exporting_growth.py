@@ -578,6 +578,27 @@ def fettling_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def shakeout_sections(store: Store) -> dict[str, Any]:
+    return {
+        "shakeout_lines": store.rows(
+            "SELECT code, name, status, temp_max_c, "
+            "cooling_min_minutes, notes, actor, created_at "
+            "FROM shakeout_lines ORDER BY code"
+        ),
+        "shakeout_runs": store.rows(
+            "SELECT r.code, l.code AS line_code, r.part_number, "
+            "r.quantity, r.run_on, r.temp_c, r.cooling_minutes, "
+            "r.verdict, r.actor, r.created_at FROM shakeout_runs r "
+            "JOIN shakeout_lines l ON l.id = r.line_id ORDER BY r.code"
+        ),
+        "sand_returns": store.rows(
+            "SELECT s.code, l.code AS line_code, s.returned_on, "
+            "s.kg, s.notes, s.actor, s.created_at FROM sand_returns s "
+            "JOIN shakeout_lines l ON l.id = s.line_id ORDER BY s.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -610,6 +631,7 @@ _GROWTH_EXPORTS = (
     reclaim_sections,
     core_store_sections,
     fettling_sections,
+    shakeout_sections,
 )
 
 
