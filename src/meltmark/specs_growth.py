@@ -316,3 +316,11 @@ WHEEL_CHECK_RESULTS = ("pass", "watch", "fail")
 # and sand return is tracked against moulding demand.
 SHAKEOUT_LINE_STATUSES = ("running", "standby", "maintenance", "retired")
 SHAKEOUT_VERDICTS = ("within", "watch", "action_required")
+
+# Dispatch yard: loading bays where finished castings leave.
+# Each bay records its vehicle weight limit; a loading above the
+# limit, or a failed restraint check, stops the vehicle leaving
+# until it is corrected and rechecked.
+BAY_STATUSES = ("open", "closed", "maintenance", "retired")
+LOADING_VERDICTS = ("within", "watch", "action_required")
+RESTRAINT_RESULTS = ("pass", "fail")

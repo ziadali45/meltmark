@@ -1114,4 +1114,39 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON sand_returns (line_id, returned_on);
         """,
     ),
+    (
+        107,
+        f"""
+        CREATE TABLE dispatch_bays (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            weight_limit_kg INTEGER NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE loadings (
+            {_ID_CODE}
+            bay_id INTEGER NOT NULL REFERENCES dispatch_bays(id),
+            vehicle_ref TEXT NOT NULL,
+            loaded_on TEXT NOT NULL,
+            weight_kg INTEGER NOT NULL,
+            quantity INTEGER NOT NULL DEFAULT 0,
+            restraint TEXT NOT NULL,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE bay_checks (
+            {_ID_CODE}
+            bay_id INTEGER NOT NULL REFERENCES dispatch_bays(id),
+            checked_on TEXT NOT NULL,
+            result TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_dispatch_bays_status
+            ON dispatch_bays (status);
+        CREATE INDEX idx_loadings_bay
+            ON loadings (bay_id, loaded_on);
+        CREATE INDEX idx_bay_checks_bay
+            ON bay_checks (bay_id, checked_on);
+        """,
+    ),
 )
