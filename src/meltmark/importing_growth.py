@@ -15,6 +15,7 @@ from meltmark.importing_coating import COATING_SECTIONS
 from meltmark.importing_coils import COIL_SECTIONS
 from meltmark.importing_cooling import COOLING_SECTIONS
 from meltmark.importing_core_store import CORE_STORE_SECTIONS
+from meltmark.importing_dispatch import DISPATCH_SECTIONS
 from meltmark.importing_fettling import FETTLING_SECTIONS
 from meltmark.importing_lab import (
     GATING_SECTIONS,
@@ -485,4 +486,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *CORE_STORE_SECTIONS,
     *FETTLING_SECTIONS,
     *SHAKEOUT_SECTIONS,
+    *DISPATCH_SECTIONS,
 )
