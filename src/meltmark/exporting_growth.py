@@ -599,6 +599,26 @@ def shakeout_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def dispatch_sections(store: Store) -> dict[str, Any]:
+    return {
+        "dispatch_bays": store.rows(
+            "SELECT code, name, status, weight_limit_kg, notes, "
+            "actor, created_at FROM dispatch_bays ORDER BY code"
+        ),
+        "loadings": store.rows(
+            "SELECT l.code, b.code AS bay_code, l.vehicle_ref, "
+            "l.loaded_on, l.weight_kg, l.quantity, l.restraint, "
+            "l.verdict, l.actor, l.created_at FROM loadings l "
+            "JOIN dispatch_bays b ON b.id = l.bay_id ORDER BY l.code"
+        ),
+        "bay_checks": store.rows(
+            "SELECT c.code, b.code AS bay_code, c.checked_on, "
+            "c.result, c.notes, c.actor, c.created_at FROM bay_checks c "
+            "JOIN dispatch_bays b ON b.id = c.bay_id ORDER BY c.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -632,6 +652,7 @@ _GROWTH_EXPORTS = (
     core_store_sections,
     fettling_sections,
     shakeout_sections,
+    dispatch_sections,
 )
 
 

@@ -297,6 +297,9 @@ TABLES = {
     "shakeout_line": "shakeout_lines",
     "shakeout_run": "shakeout_runs",
     "sand_return": "sand_returns",
+    "dispatch_bay": "dispatch_bays",
+    "loading": "loadings",
+    "bay_check": "bay_checks",
 }
 
 
