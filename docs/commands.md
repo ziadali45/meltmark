@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (945)
+## Commands (952)
 
 | Command | Purpose |
 | --- | --- |
@@ -965,6 +965,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `shakeout run-record --code --line --part --quantity --temp-c [--cooling-minutes] [--run-on]` | Record a shakeout run; exit 1 on action |
 | `shakeout sand-return --code --line --kg [--returned-on] [--notes]` | Record moulding sand returned |
 | `shakeout report` | Shakeout report |
+| `dispatch bay-create --code --name --weight-limit-kg [--notes]` | Register a dispatch loading bay |
+| `dispatch bay-list [--status]` | List dispatch bays |
+| `dispatch bay-show CODE` | Show a bay with loadings and checks |
+| `dispatch bay-status CODE --status` | Open, close, maintain or retire a bay |
+| `dispatch loading-record --code --bay --vehicle --weight-kg --restraint [--quantity] [--loaded-on]` | Record a vehicle loading; exit 1 on action |
+| `dispatch check-record --code --bay --result [--checked-on] [--notes]` | Record a bay safety check; exit 1 on fail |
+| `dispatch report` | Dispatch yard report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
