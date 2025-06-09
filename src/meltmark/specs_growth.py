@@ -324,3 +324,12 @@ SHAKEOUT_VERDICTS = ("within", "watch", "action_required")
 BAY_STATUSES = ("open", "closed", "maintenance", "retired")
 LOADING_VERDICTS = ("within", "watch", "action_required")
 RESTRAINT_RESULTS = ("pass", "fail")
+
+# Pattern shop: storage racks, pattern condition inspections,
+# repairs and loans to moulding. A pattern with a failed latest
+# inspection, or past its inspection interval, is flagged before
+# it can produce a defective mould.
+RACK_STATUSES = ("open", "closed", "retired")
+PATTERN_CONDITIONS = ("good", "watch", "repair_needed")
+PATTERN_REPAIR_STATUSES = ("open", "in_progress", "done", "cancelled")
+PATTERN_LOAN_STATUSES = ("out", "returned", "overdue")
