@@ -1149,4 +1149,51 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON bay_checks (bay_id, checked_on);
         """,
     ),
+    (
+        108,
+        f"""
+        CREATE TABLE pattern_racks (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            capacity INTEGER NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE pattern_inspections (
+            {_ID_CODE}
+            rack_id INTEGER NOT NULL REFERENCES pattern_racks(id),
+            pattern_code TEXT NOT NULL,
+            inspected_on TEXT NOT NULL,
+            condition TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE pattern_repairs (
+            {_ID_CODE}
+            rack_id INTEGER NOT NULL REFERENCES pattern_racks(id),
+            pattern_code TEXT NOT NULL,
+            opened_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE pattern_loans (
+            {_ID_CODE}
+            rack_id INTEGER NOT NULL REFERENCES pattern_racks(id),
+            pattern_code TEXT NOT NULL,
+            borrower TEXT NOT NULL,
+            loaned_on TEXT NOT NULL,
+            due_on TEXT NOT NULL,
+            returned_on TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'out',
+            {_ACTOR});
+        CREATE INDEX idx_pattern_racks_status
+            ON pattern_racks (status);
+        CREATE INDEX idx_pattern_inspections_rack
+            ON pattern_inspections (rack_id, inspected_on);
+        CREATE INDEX idx_pattern_repairs_rack
+            ON pattern_repairs (rack_id, opened_on);
+        CREATE INDEX idx_pattern_loans_rack
+            ON pattern_loans (rack_id, due_on);
+        """,
+    ),
 )
