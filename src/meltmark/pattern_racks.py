@@ -201,3 +201,115 @@ def set_repair_status(
                 (chosen, cost_cents, row["id"]),
             )
     return rack(store, str(row["rack_code"]))
+
+
+def loan_pattern(
+    store: Store,
+    actor: str | None,
+    code: str,
+    rack_code: str,
+    pattern_code: str,
+    borrower: str,
+    due_on: str,
+    loaned_on: str | None = None,
+) -> dict[str, Any]:
+    """Loan one pattern from a rack to moulding with a due date."""
+    cleaned = clean_code(code, "pattern loan code")
+    loan_day = date_or_today(loaned_on, "loaned on")
+    due_day = date_or_today(due_on, "due on")
+    if due_day < loan_day:
+        raise ValidationError("pattern loan due date is before the loan date")
+    with store.audited(actor, "pattern_loan", "pattern_rack", rack_code) as entry:
+        row = rack(store, rack_code)
+        entry.code = row["code"]
+        if row["status"] != "open":
+            raise ConflictError(f"pattern rack {row['code']} is {row['status']}; loans closed")
+        entry.detail = f"loan={cleaned} pattern={pattern_code.strip()} due={due_day}"
+        store.insert_audited_row(
+            entry,
+            "pattern_loans",
+            {
+                "code": cleaned,
+                "rack_id": row["id"],
+                "pattern_code": clean_text(pattern_code, "pattern code"),
+                "borrower": clean_text(borrower, "borrower"),
+                "loaned_on": loan_day,
+                "due_on": due_day,
+                "returned_on": "",
+                "status": "out",
+            },
+            "pattern loan",
+            cleaned,
+        )
+    return rack(store, rack_code)
+
+
+def return_pattern(
+    store: Store, actor: str | None, code: str, returned_on: str | None = None
+) -> dict[str, Any]:
+    """Return one loaned pattern to its rack."""
+    cleaned = clean_code(code, "pattern loan code")
+    day = date_or_today(returned_on, "returned on")
+    row = store.by_code(
+        "SELECT l.*, k.code AS rack_code FROM pattern_loans l "
+        "JOIN pattern_racks k ON k.id = l.rack_id WHERE l.code = ?",
+        cleaned,
+        "pattern loan",
+        "loan code",
+    )
+    with store.audited(actor, "pattern_return", "pattern_rack", row["rack_code"]) as entry:
+        entry.code = row["rack_code"]
+        if row["status"] == "returned":
+            raise ConflictError(f"pattern loan {cleaned} is already returned")
+        entry.detail = f"loan={cleaned} returned={day}"
+        store.conn.execute(
+            "UPDATE pattern_loans SET status = 'returned', returned_on = ? WHERE id = ?",
+            (day, row["id"]),
+        )
+    return rack(store, str(row["rack_code"]))
+
+
+def set_rack_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
+    """Open, close or retire one pattern rack. A retired rack is
+    terminal."""
+    chosen = specs.check_member(status, specs.RACK_STATUSES, "status")
+    with store.audited(actor, "pattern_rack_status", "pattern_rack", code) as entry:
+        row = rack(store, code)
+        entry.code = row["code"]
+        if row["status"] == "retired" and chosen != "retired":
+            raise ConflictError(f"pattern rack {row['code']} is retired; status is final")
+        entry.detail = f"status {row['status']} -> {chosen}"
+        store.conn.execute("UPDATE pattern_racks SET status = ? WHERE id = ?", (chosen, row["id"]))
+    return rack(store, code)
+
+
+def pattern_shop_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Repair-needed patterns, open repairs, overdue loans and
+    rack capacity use."""
+    day = as_of_date(as_of)
+    rows = racks(store, as_of=day.isoformat())
+    return {
+        "as_of": day.isoformat(),
+        "racks": len(rows),
+        "repair_needed": [
+            {"rack": row["code"], "pattern": pattern}
+            for row in rows
+            for pattern in row["repair_needed"]
+        ],
+        "open_repairs": sum(int(row["open_repairs"]) for row in rows),
+        "repair_cost_cents": sum(int(row["repair_cost_cents"]) for row in rows),
+        "loans_out": sum(int(row["loans_out"]) for row in rows),
+        "overdue_loans": [
+            {"rack": row["code"], "loan": loan} for row in rows for loan in row["overdue_loans"]
+        ],
+        "per_rack": [
+            {
+                "code": row["code"],
+                "patterns_seen": row["patterns_seen"],
+                "capacity_used_bp": row["capacity_used_bp"],
+                "open_repairs": row["open_repairs"],
+                "loans_out": row["loans_out"],
+            }
+            for row in rows
+        ],
+    }
