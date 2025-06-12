@@ -25,6 +25,7 @@ from meltmark.importing_lab import (
     THERMAL_SECTIONS,
 )
 from meltmark.importing_melt_plans import CHARGE_SECTIONS, SEQUENCE_SECTIONS
+from meltmark.importing_pattern_racks import PATTERN_RACK_SECTIONS
 from meltmark.importing_quench import QUENCH_SECTIONS
 from meltmark.importing_reclaim import RECLAIM_SECTIONS
 from meltmark.importing_shakeout import SHAKEOUT_SECTIONS
@@ -487,4 +488,5 @@ GROWTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *FETTLING_SECTIONS,
     *SHAKEOUT_SECTIONS,
     *DISPATCH_SECTIONS,
+    *PATTERN_RACK_SECTIONS,
 )
