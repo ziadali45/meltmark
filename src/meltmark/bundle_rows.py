@@ -300,6 +300,10 @@ TABLES = {
     "dispatch_bay": "dispatch_bays",
     "loading": "loadings",
     "bay_check": "bay_checks",
+    "pattern_rack": "pattern_racks",
+    "pattern_inspection": "pattern_inspections",
+    "pattern_repair": "pattern_repairs",
+    "pattern_loan": "pattern_loans",
 }
 
 
