@@ -619,6 +619,33 @@ def dispatch_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def pattern_rack_sections(store: Store) -> dict[str, Any]:
+    return {
+        "pattern_racks": store.rows(
+            "SELECT code, name, status, capacity, notes, actor, "
+            "created_at FROM pattern_racks ORDER BY code"
+        ),
+        "pattern_inspections": store.rows(
+            "SELECT i.code, r.code AS rack_code, i.pattern_code, "
+            "i.inspected_on, i.condition, i.notes, i.actor, i.created_at "
+            "FROM pattern_inspections i "
+            "JOIN pattern_racks r ON r.id = i.rack_id ORDER BY i.code"
+        ),
+        "pattern_repairs": store.rows(
+            "SELECT p.code, r.code AS rack_code, p.pattern_code, "
+            "p.opened_on, p.status, p.cost_cents, p.notes, p.actor, "
+            "p.created_at FROM pattern_repairs p "
+            "JOIN pattern_racks r ON r.id = p.rack_id ORDER BY p.code"
+        ),
+        "pattern_loans": store.rows(
+            "SELECT l.code, r.code AS rack_code, l.pattern_code, "
+            "l.borrower, l.loaned_on, l.due_on, l.returned_on, "
+            "l.status, l.actor, l.created_at FROM pattern_loans l "
+            "JOIN pattern_racks r ON r.id = l.rack_id ORDER BY l.code"
+        ),
+    }
+
+
 _GROWTH_EXPORTS = (
     ndt_sections,
     mechanical_sections,
@@ -653,6 +680,7 @@ _GROWTH_EXPORTS = (
     fettling_sections,
     shakeout_sections,
     dispatch_sections,
+    pattern_rack_sections,
 )
 
 
