@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (952)
+## Commands (962)
 
 | Command | Purpose |
 | --- | --- |
@@ -972,6 +972,16 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `dispatch loading-record --code --bay --vehicle --weight-kg --restraint [--quantity] [--loaded-on]` | Record a vehicle loading; exit 1 on action |
 | `dispatch check-record --code --bay --result [--checked-on] [--notes]` | Record a bay safety check; exit 1 on fail |
 | `dispatch report` | Dispatch yard report |
+| `pattern-shop rack-create --code --name --capacity [--notes]` | Register a pattern storage rack |
+| `pattern-shop rack-list [--status] [--as-of]` | List pattern racks |
+| `pattern-shop rack-show CODE [--as-of]` | Show a rack with inspections, repairs and loans |
+| `pattern-shop rack-status CODE --status` | Open, close or retire a rack |
+| `pattern-shop inspect-record --code --rack --pattern --condition [--inspected-on] [--notes]` | Record a pattern inspection; exit 1 if repair needed |
+| `pattern-shop repair-open --code --rack --pattern [--opened-on] [--cost-cents] [--notes]` | Open a pattern repair |
+| `pattern-shop repair-status CODE --status [--cost-cents]` | Move a pattern repair to a new status |
+| `pattern-shop loan-record --code --rack --pattern --borrower --due-on [--loaned-on]` | Loan a pattern to moulding |
+| `pattern-shop loan-return CODE [--returned-on]` | Return a loaned pattern |
+| `pattern-shop report [--as-of]` | Pattern shop report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
