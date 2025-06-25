@@ -8,11 +8,9 @@ from typing import Any
 from meltmark import specs, vibration
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_VIBRATION_COMMANDS: tuple[Command, ...] = (
     (
         "create",
         "open a vibration survey",
@@ -86,5 +84,5 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "vibration", "vibration surveys", "vibration_command", _COMMANDS, _ACTIONS
+    "vibration", "vibration surveys", "vibration_command", _VIBRATION_COMMANDS, _ACTIONS
 )

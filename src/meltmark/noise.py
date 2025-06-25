@@ -11,9 +11,8 @@ import math
 from typing import Any
 
 from meltmark import exposure, specs
-from meltmark.errors import ConflictError, ValidationError
+from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today
 
 
 def create_survey(
@@ -30,37 +29,34 @@ def create_survey(
     notes: str = "",
 ) -> dict[str, Any]:
     """Open a noise survey for one worker performing one task."""
-    cleaned = clean_code(code, "survey code")
-    place = clean_text(area, "survey area")
-    chosen_task = specs.check_member(task, specs.NOISE_TASKS, "task")
-    person = clean_text(worker, "worker")
-    if not 1 <= shift_minutes <= 960:
-        raise ValidationError(f"shift must be 1..960 minutes, got {shift_minutes}")
     if not 40 <= criterion_db <= 120:
         raise ValidationError(f"criterion must be 40..120 dB, got {criterion_db}")
     if exchange_db not in (3, 5):
         raise ValidationError(f"exchange rate must be 3 or 5 dB, got {exchange_db}")
-    day = date_or_today(surveyed_on, "surveyed on")
-    store.insert_audited(
+    return exposure.open_survey(
+        store,
         actor,
-        "noise_survey",
-        cleaned,
-        f"area={place} task={chosen_task} worker={person}",
-        "noise_surveys",
-        {
-            "code": cleaned,
-            "area": place,
-            "task": chosen_task,
-            "worker": person,
-            "surveyed_on": day,
-            "shift_minutes": shift_minutes,
+        code,
+        area,
+        specs.check_member(task, specs.NOISE_TASKS, "task"),
+        worker,
+        entity="noise_survey",
+        table="noise_surveys",
+        label="noise survey",
+        code_label="survey code",
+        area_label="survey area",
+        group_column="task",
+        day_column="surveyed_on",
+        day_value=surveyed_on,
+        day_label="surveyed on",
+        shift_minutes=shift_minutes,
+        extra={
             "criterion_db": criterion_db,
             "exchange_db": exchange_db,
             "notes": notes.strip(),
         },
-        "noise survey",
+        load=get_survey,
     )
-    return get_survey(store, cleaned)
 
 
 def _dose_fraction(row: dict[str, Any]) -> float:
@@ -122,61 +118,52 @@ def record_reading(
 ) -> dict[str, Any]:
     """Add one timed sound-level reading to an open survey. The
     sampled minutes may not exceed the shift the survey covers."""
-    cleaned = clean_code(code, "reading code")
-    if period_minutes <= 0:
-        raise ValidationError(f"period must be positive minutes, got {period_minutes}")
     if not 0 <= level_db <= 140:
         raise ValidationError(f"level must be 0..140 dB, got {level_db}")
-    with store.audited(actor, "record_reading", "noise_survey", survey_code) as entry:
-        survey = get_survey(store, survey_code)
-        entry.code = survey["code"]
-        if survey["status"] != "open":
-            raise ConflictError(f"survey {survey['code']} is reported; readings are closed")
-        total = int(survey["sampled_minutes"]) + period_minutes
-        if total > int(survey["shift_minutes"]):
-            raise ConflictError(
-                f"readings would cover {total} of {survey['shift_minutes']} shift minutes"
-            )
-        entry.detail = f"minutes={period_minutes} db={level_db}"
-        store.insert_audited_row(
-            entry,
-            "noise_readings",
-            {
-                "code": cleaned,
-                "survey_id": survey["id"],
-                "period_minutes": period_minutes,
-                "level_db": level_db,
-                "location": location.strip(),
-            },
-            "noise reading",
-            cleaned,
-        )
+    exposure.record_timed_reading(
+        store,
+        actor,
+        entity="noise_survey",
+        readings_table="noise_readings",
+        reading_label="noise reading",
+        code=code,
+        survey_code=survey_code,
+        load=get_survey,
+        period_minutes=period_minutes,
+        values={"level_db": level_db, "location": location.strip()},
+        detail=f"minutes={period_minutes} db={level_db}",
+    )
     return get_survey(store, survey_code)
+
+
+def _report_outcome(survey: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    dose_bp = int(survey["derived_dose_bp"])
+    if dose_bp > 10_000:
+        verdict = "over_dose"
+    elif dose_bp >= 5_000:
+        verdict = "action_level"
+    else:
+        verdict = "within"
+    columns = {
+        "dose_bp": dose_bp,
+        "twa_db_milli": survey["derived_twa_db_milli"],
+        "verdict": verdict,
+    }
+    return f"dose_bp={dose_bp} verdict={verdict}", columns
 
 
 def report_survey(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     """Report a survey once readings cover at least three quarters
     of the shift, recording the derived dose, TWA and verdict."""
-    with store.audited(actor, "report", "noise_survey", code) as entry:
-        survey = get_survey(store, code)
-        entry.code = survey["code"]
-        if survey["status"] != "open":
-            raise ConflictError(f"survey {survey['code']} is already reported")
-        exposure.require_coverage(survey, "survey")
-        dose_bp = int(survey["derived_dose_bp"])
-        if dose_bp > 10_000:
-            verdict = "over_dose"
-        elif dose_bp >= 5_000:
-            verdict = "action_level"
-        else:
-            verdict = "within"
-        entry.detail = f"dose_bp={dose_bp} verdict={verdict}"
-        store.conn.execute(
-            "UPDATE noise_surveys SET status = 'reported', dose_bp = ?, "
-            "twa_db_milli = ?, verdict = ? WHERE id = ?",
-            (dose_bp, survey["derived_twa_db_milli"], verdict, survey["id"]),
-        )
-    return get_survey(store, code)
+    return exposure.report_survey(
+        store,
+        actor,
+        code,
+        entity="noise_survey",
+        table="noise_surveys",
+        load=get_survey,
+        outcome=_report_outcome,
+    )
 
 
 def noise_report(store: Store) -> dict[str, Any]:

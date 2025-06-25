@@ -1,5 +1,7 @@
 """Shared CLI plumbing: the handler signature every command group returns
-from its register function, and KEY=VALUE argument parsing."""
+from its register function, and KEY=VALUE argument parsing. Config and
+Store are re-exported here because every command module annotates its
+handlers with them; one import home keeps module headers short."""
 
 from __future__ import annotations
 
@@ -7,9 +9,9 @@ import argparse
 from collections.abc import Callable
 from typing import Any, TypeAlias
 
-from meltmark.config import Config
+from meltmark.config import Config as Config
 from meltmark.errors import ValidationError
-from meltmark.store import Store
+from meltmark.store import Store as Store
 
 # A handler returns (payload, exit_code); main renders and exits with it.
 Handler = Callable[[Store, Config, argparse.Namespace], tuple[Any, int]]

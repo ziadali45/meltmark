@@ -17,17 +17,10 @@ from meltmark import (
     plan_coverage,
     specs,
 )
-from meltmark.cli_common import (
-    Action,
-    Handlers,
-    SubParsers,
-    add_command,
-    group_subparsers,
-    ok,
-)
-from meltmark.config import Config
+from meltmark.cli_common import Action, Config, Handlers, Store, SubParsers, add_command
+from meltmark.cli_common import group_subparsers as group_subparsers
+from meltmark.cli_common import ok as ok
 from meltmark.errors import ValidationError
-from meltmark.store import Store
 from meltmark.units import parse_micrometres
 
 _R = cc.REQUIRED

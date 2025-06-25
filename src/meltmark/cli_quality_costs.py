@@ -9,12 +9,10 @@ from typing import Any
 from meltmark import quality_costs, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 from meltmark.units import parse_cents
 
-_COMMANDS: tuple[Command, ...] = (
+_QUALITY_COST_COMMANDS: tuple[Command, ...] = (
     (
         "record",
         "record a quality cost entry",
@@ -88,5 +86,5 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "quality-cost", "cost of quality", "quality_cost_command", _COMMANDS, _ACTIONS
+    "quality-cost", "cost of quality", "quality_cost_command", _QUALITY_COST_COMMANDS, _ACTIONS
 )

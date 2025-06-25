@@ -4,6 +4,7 @@ IN-lists go through json_each so no SQL text is assembled from values."""
 
 import json
 import os
+import re
 import sqlite3
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
@@ -17,6 +18,27 @@ from meltmark.units import clean_actor, clean_code
 
 Row = dict[str, Any]
 Rows = list[Row]
+
+_IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$")
+_ORDERING = re.compile(
+    r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( DESC| ASC)?"
+    r"(, [a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( DESC| ASC)?)*$"
+)
+
+
+def _require_identifier(value: str, label: str) -> str:
+    """Refuse any interpolated SQL name that is not a plain
+    internal identifier, so caller constants are enforced, not
+    merely trusted."""
+    if not _IDENTIFIER.match(value):
+        raise StoreError(f"unsafe {label} identifier: {value!r}")
+    return value
+
+
+def _require_ordering(value: str) -> str:
+    if not _ORDERING.match(value):
+        raise StoreError(f"unsafe ordering identifier: {value!r}")
+    return value
 
 
 def utc_now() -> str:
@@ -248,8 +270,9 @@ class Store:
         Clauses are fixed strings from the caller; values stay bound."""
         active = [(clause, value) for clause, value in filters if value is not None]
         where = f" WHERE {' AND '.join(clause for clause, _ in active)}" if active else ""
-        grouping = f" GROUP BY {group_by}" if group_by else ""
-        return self.rows(sql + where + grouping + f" ORDER BY {order_by}", [v for _, v in active])
+        grouping = f" GROUP BY {_require_ordering(group_by)}" if group_by else ""
+        ordering = _require_ordering(order_by)
+        return self.rows(sql + where + grouping + f" ORDER BY {ordering}", [v for _, v in active])
 
     def decorated_filtered(
         self,
@@ -269,7 +292,8 @@ class Store:
     def resolve_code(self, table: str, code: str, what: str) -> int:
         """Row id for a business code in an internal table, or the typed
         not-found error every reference lookup reports."""
-        found = self.one(f"SELECT id FROM {table} WHERE code = ?", (code.strip(),))
+        safe_table = _require_identifier(table, "table")
+        found = self.one(f"SELECT id FROM {safe_table} WHERE code = ?", (code.strip(),))
         if found is None:
             raise NotFoundError(f"{what} not found: {code}")
         return int(found["id"])
@@ -290,9 +314,12 @@ class Store:
             row[key] = []
         if not rows:
             return rows
+        safe_table = _require_identifier(table, "table")
+        safe_key = _require_identifier(foreign_key, "foreign key")
+        ordering = _require_ordering(order_by)
         children = self.in_rows(
-            f"SELECT * FROM {table} WHERE {foreign_key} IN "
-            f"(SELECT value FROM json_each(?)) ORDER BY {order_by}",
+            f"SELECT * FROM {safe_table} WHERE {safe_key} IN "
+            f"(SELECT value FROM json_each(?)) ORDER BY {ordering}",
             [row["id"] for row in rows],
         )
         by_parent = {int(row["id"]): row for row in rows}

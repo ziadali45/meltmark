@@ -3,7 +3,7 @@ chemistry percentages integer basis points (1 bp = 0.01%). Decimal parsing
 refuses anything that would need rounding: fractional cents are an error,
 never silently rounded."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -236,6 +236,23 @@ def date_or_today(text: str | None, what: str) -> str:
     """An explicit YYYY-MM-DD date as ISO text, else today: the default
     every dated record shares when the operator omits the date."""
     return parse_date(text, what).isoformat() if text else as_of_date(None).isoformat()
+
+
+def due_after(day_text: str, interval_days: int) -> str:
+    """The next due date one interval after a recorded day, as ISO
+    text: the shared arithmetic behind every test-interval due
+    date."""
+    return (date.fromisoformat(day_text) + timedelta(days=interval_days)).isoformat()
+
+
+def overdue_entry(code: str, due_on: str | None, day: date) -> dict[str, Any]:
+    """One overdue-report row: the record, its due date and whole
+    days overdue, with never-tested records carrying no count."""
+    return {
+        "code": code,
+        "next_test_due_on": due_on,
+        "days_overdue": (day - date.fromisoformat(due_on)).days if due_on else None,
+    }
 
 
 def split_largest_remainder(total: int, weights: list[int]) -> list[int]:

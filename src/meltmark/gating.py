@@ -7,9 +7,10 @@ system reads exactly. A design approves only after a passed trial
 pour, and approving a revision retires the previously approved
 revision of the same part in the same transaction."""
 
+from functools import partial
 from typing import Any
 
-from meltmark import specs
+from meltmark import decisions, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
@@ -163,38 +164,36 @@ def record_trial(
     return get_design(store, design_code)
 
 
-def approve_design(
-    store: Store,
-    actor: str | None,
-    code: str,
-    approved_by: str,
-    approved_on: str | None = None,
-) -> dict[str, Any]:
-    """Approve a design that has passed a trial; any previously
-    approved revision of the part retires in the same transaction."""
-    approver = clean_text(approved_by, "approved by")
-    day = date_or_today(approved_on, "approved on")
-    with store.audited(actor, "approve", "gating_design", code) as entry:
-        design = get_design(store, code)
-        entry.code = design["code"]
-        if design["status"] != "draft":
-            raise ConflictError(
-                f"design {design['code']} is {design['status']}; only a draft approves"
-            )
-        if not design["passed_trials"]:
-            raise ConflictError(f"design {design['code']} has no passed trial pour on record")
-        entry.detail = f"part={design['part_number']} yield_bp={design['yield_bp']}"
-        store.conn.execute(
-            "UPDATE gating_designs SET status = 'retired' "
-            "WHERE part_number = ? AND status = 'approved'",
-            (design["part_number"],),
-        )
-        store.conn.execute(
-            "UPDATE gating_designs SET status = 'approved', approved_by = ?, "
-            "approved_on = ? WHERE id = ?",
-            (approver, day, design["id"]),
-        )
-    return get_design(store, code)
+def _approve_guard(design: dict[str, Any], approver: str, day: str) -> None:
+    if design["status"] != "draft":
+        raise ConflictError(f"design {design['code']} is {design['status']}; only a draft approves")
+    if not design["passed_trials"]:
+        raise ConflictError(f"design {design['code']} has no passed trial pour on record")
+
+
+def _mark_approved(store: Store, design: dict[str, Any], approver: str, day: str) -> None:
+    store.conn.execute(
+        "UPDATE gating_designs SET status = 'retired' "
+        "WHERE part_number = ? AND status = 'approved'",
+        (design["part_number"],),
+    )
+    store.conn.execute(
+        "UPDATE gating_designs SET status = 'approved', approved_by = ?, "
+        "approved_on = ? WHERE id = ?",
+        (approver, day, design["id"]),
+    )
+
+
+# Approve a design that has passed a trial; any previously
+# approved revision of the part retires in the same transaction.
+approve_design = partial(
+    decisions.approve,
+    entity="gating_design",
+    load=get_design,
+    guard=_approve_guard,
+    detail=lambda design, approver: f"part={design['part_number']} yield_bp={design['yield_bp']}",
+    mark=_mark_approved,
+)
 
 
 def gating_report(store: Store) -> dict[str, Any]:

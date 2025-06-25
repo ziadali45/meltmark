@@ -8,11 +8,9 @@ from typing import Any
 from meltmark import specs, thermal
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_THERMAL_COMMANDS: tuple[Command, ...] = (
     (
         "create",
         "start a cooling curve sample",
@@ -79,5 +77,5 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "thermal", "thermal analysis curves", "thermal_command", _COMMANDS, _ACTIONS
+    "thermal", "thermal analysis curves", "thermal_command", _THERMAL_COMMANDS, _ACTIONS
 )
