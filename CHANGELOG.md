@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.11.0
+
+- Heat sequencing: furnace sequence plans with changeover rules,
+  exact ordering for small plans and greedy ordering beyond, and
+  release refused while any step runs late.
+- Charge optimisation: cheapest integer-kg blend meeting a chemistry
+  window from priced candidates, with carbon as tie-break.
+- Plant systems: cooling-water chemistry, compressed-air leak
+  costing, burner flue and safeguard tests, quench baths, shot
+  blast, induction coils, coating lines, sand reclamation, core
+  storage, fettling cells, shakeout lines, dispatch yard and
+  pattern racks, each with judged readings and a report.
+- Bundle version 9 carries every new section; older bundles still
+  import. 962 CLI commands.
+
 ## 0.10.0
 
 - Occupational hygiene: respirable silica sampling with 8-hour TWA
