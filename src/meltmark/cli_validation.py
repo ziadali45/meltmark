@@ -9,17 +9,10 @@ from typing import Any
 from meltmark import specs, validation, validation_approval
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import (
-    Actions,
-    Command,
-    group_register,
-    ok,
-    parse_int_assignments,
-)
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
+from meltmark.cli_common import parse_int_assignments as parse_int_assignments
 
-_COMMANDS: tuple[Command, ...] = (
+_VALIDATION_COMMANDS: tuple[Command, ...] = (
     (
         "create",
         "create a validation protocol",
@@ -145,6 +138,6 @@ register = group_register(
     "validation",
     "process validation protocols",
     "validation_command",
-    _COMMANDS,
+    _VALIDATION_COMMANDS,
     _ACTIONS,
 )

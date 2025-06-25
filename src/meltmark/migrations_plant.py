@@ -1,0 +1,237 @@
+"""Append-only schema migrations for the plant-floor modules,
+continuing the single sequence in migrations.py. Never edit a
+shipped migration; add the next number here."""
+
+_ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
+_ACTOR = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
+_NOTES_COL = "notes TEXT NOT NULL DEFAULT '',"
+
+PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (
+        103,
+        f"""
+        CREATE TABLE reclaimers (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'standby',
+            capacity_kg_per_hour INTEGER NOT NULL,
+            recovery_min_bp INTEGER NOT NULL DEFAULT 8000,
+            loi_max_bp INTEGER NOT NULL DEFAULT 100,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE reclaim_batches (
+            {_ID_CODE}
+            reclaimer_id INTEGER NOT NULL REFERENCES reclaimers(id),
+            run_on TEXT NOT NULL,
+            input_kg INTEGER NOT NULL,
+            output_kg INTEGER NOT NULL,
+            loi_bp INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE reclaim_energy (
+            {_ID_CODE}
+            reclaimer_id INTEGER NOT NULL REFERENCES reclaimers(id),
+            used_on TEXT NOT NULL,
+            kwh_milli INTEGER NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_reclaimers_status
+            ON reclaimers (status, kind);
+        CREATE INDEX idx_reclaim_batches_reclaimer
+            ON reclaim_batches (reclaimer_id, run_on);
+        CREATE INDEX idx_reclaim_energy_reclaimer
+            ON reclaim_energy (reclaimer_id, used_on);
+        """,
+    ),
+    (
+        104,
+        f"""
+        CREATE TABLE core_stores (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            humidity_max_bp INTEGER NOT NULL DEFAULT 6000,
+            shelf_life_days INTEGER NOT NULL DEFAULT 14,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE core_batches (
+            {_ID_CODE}
+            store_id INTEGER NOT NULL REFERENCES core_stores(id),
+            part_number TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            stored_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'stored',
+            {_ACTOR});
+        CREATE TABLE core_store_readings (
+            {_ID_CODE}
+            store_id INTEGER NOT NULL REFERENCES core_stores(id),
+            read_on TEXT NOT NULL,
+            humidity_bp INTEGER NOT NULL,
+            temperature_c INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_core_stores_status
+            ON core_stores (status);
+        CREATE INDEX idx_core_batches_store
+            ON core_batches (store_id, stored_on);
+        CREATE INDEX idx_core_store_readings_store
+            ON core_store_readings (store_id, read_on);
+        """,
+    ),
+    (
+        105,
+        f"""
+        CREATE TABLE fettling_cells (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'standby',
+            wheel_kind TEXT NOT NULL,
+            wheel_diameter_min_mm INTEGER NOT NULL,
+            extraction_min_milli_ms INTEGER NOT NULL DEFAULT 500,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE wheel_checks (
+            {_ID_CODE}
+            cell_id INTEGER NOT NULL REFERENCES fettling_cells(id),
+            checked_on TEXT NOT NULL,
+            wheel_diameter_mm INTEGER NOT NULL,
+            extraction_milli_ms INTEGER NOT NULL DEFAULT 0,
+            result TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE fettling_shifts (
+            {_ID_CODE}
+            cell_id INTEGER NOT NULL REFERENCES fettling_cells(id),
+            part_number TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            minutes INTEGER NOT NULL,
+            worked_on TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_fettling_cells_status
+            ON fettling_cells (status, wheel_kind);
+        CREATE INDEX idx_wheel_checks_cell
+            ON wheel_checks (cell_id, checked_on);
+        CREATE INDEX idx_fettling_shifts_cell
+            ON fettling_shifts (cell_id, worked_on);
+        """,
+    ),
+    (
+        106,
+        f"""
+        CREATE TABLE shakeout_lines (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'standby',
+            temp_max_c INTEGER NOT NULL,
+            cooling_min_minutes INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE shakeout_runs (
+            {_ID_CODE}
+            line_id INTEGER NOT NULL REFERENCES shakeout_lines(id),
+            part_number TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            run_on TEXT NOT NULL,
+            temp_c INTEGER NOT NULL,
+            cooling_minutes INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE sand_returns (
+            {_ID_CODE}
+            line_id INTEGER NOT NULL REFERENCES shakeout_lines(id),
+            returned_on TEXT NOT NULL,
+            kg INTEGER NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_shakeout_lines_status
+            ON shakeout_lines (status);
+        CREATE INDEX idx_shakeout_runs_line
+            ON shakeout_runs (line_id, run_on);
+        CREATE INDEX idx_sand_returns_line
+            ON sand_returns (line_id, returned_on);
+        """,
+    ),
+    (
+        107,
+        f"""
+        CREATE TABLE dispatch_bays (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            weight_limit_kg INTEGER NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE loadings (
+            {_ID_CODE}
+            bay_id INTEGER NOT NULL REFERENCES dispatch_bays(id),
+            vehicle_ref TEXT NOT NULL,
+            loaded_on TEXT NOT NULL,
+            weight_kg INTEGER NOT NULL,
+            quantity INTEGER NOT NULL DEFAULT 0,
+            restraint TEXT NOT NULL,
+            verdict TEXT NOT NULL,
+            {_ACTOR});
+        CREATE TABLE bay_checks (
+            {_ID_CODE}
+            bay_id INTEGER NOT NULL REFERENCES dispatch_bays(id),
+            checked_on TEXT NOT NULL,
+            result TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_dispatch_bays_status
+            ON dispatch_bays (status);
+        CREATE INDEX idx_loadings_bay
+            ON loadings (bay_id, loaded_on);
+        CREATE INDEX idx_bay_checks_bay
+            ON bay_checks (bay_id, checked_on);
+        """,
+    ),
+    (
+        108,
+        f"""
+        CREATE TABLE pattern_racks (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            capacity INTEGER NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE pattern_inspections (
+            {_ID_CODE}
+            rack_id INTEGER NOT NULL REFERENCES pattern_racks(id),
+            pattern_code TEXT NOT NULL,
+            inspected_on TEXT NOT NULL,
+            condition TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE pattern_repairs (
+            {_ID_CODE}
+            rack_id INTEGER NOT NULL REFERENCES pattern_racks(id),
+            pattern_code TEXT NOT NULL,
+            opened_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE pattern_loans (
+            {_ID_CODE}
+            rack_id INTEGER NOT NULL REFERENCES pattern_racks(id),
+            pattern_code TEXT NOT NULL,
+            borrower TEXT NOT NULL,
+            loaned_on TEXT NOT NULL,
+            due_on TEXT NOT NULL,
+            returned_on TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'out',
+            {_ACTOR});
+        CREATE INDEX idx_pattern_racks_status
+            ON pattern_racks (status);
+        CREATE INDEX idx_pattern_inspections_rack
+            ON pattern_inspections (rack_id, inspected_on);
+        CREATE INDEX idx_pattern_repairs_rack
+            ON pattern_repairs (rack_id, opened_on);
+        CREATE INDEX idx_pattern_loans_rack
+            ON pattern_loans (rack_id, due_on);
+        """,
+    ),
+)

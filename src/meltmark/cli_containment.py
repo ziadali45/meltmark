@@ -9,11 +9,9 @@ from typing import Any
 from meltmark import containment, specs, units
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_CONTAINMENT_COMMANDS: tuple[Command, ...] = (
     (
         "plan-create",
         "open a containment plan",
@@ -98,5 +96,5 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "containment", "safe-launch containment", "containment_command", _COMMANDS, _ACTIONS
+    "containment", "safe-launch containment", "containment_command", _CONTAINMENT_COMMANDS, _ACTIONS
 )

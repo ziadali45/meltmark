@@ -11,11 +11,9 @@ from meltmark import handover, specs
 # Handover severities and areas come from the shared vocabulary.
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_HANDOVER_COMMANDS: tuple[Command, ...] = (
     (
         "create",
         "open a shift handover",
@@ -85,4 +83,6 @@ _ACTIONS: Actions = {
     "report": _handover_report,
 }
 
-register = group_register("handover", "shift handovers", "handover_command", _COMMANDS, _ACTIONS)
+register = group_register(
+    "handover", "shift handovers", "handover_command", _HANDOVER_COMMANDS, _ACTIONS
+)

@@ -6,11 +6,11 @@ import argparse
 from typing import Any
 
 from meltmark import first_article, first_article_disposition, specs
-from meltmark.cli_common import EMPTY_DEFAULT, REQUIRED, Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import EMPTY_DEFAULT as EMPTY_DEFAULT
+from meltmark.cli_common import REQUIRED as REQUIRED
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_FAI_COMMANDS: tuple[Command, ...] = (
     (
         "add",
         "open a first-article inspection",
@@ -97,4 +97,6 @@ _ACTIONS: Actions = {
     "report": _fai_report,
 }
 
-register = group_register("fai", "first-article inspections", "fai_command", _COMMANDS, _ACTIONS)
+register = group_register(
+    "fai", "first-article inspections", "fai_command", _FAI_COMMANDS, _ACTIONS
+)

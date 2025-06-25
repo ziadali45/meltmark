@@ -5,9 +5,10 @@ Annual saving is integer cents. A suggestion approves or rejects
 with a reason; implementation actions carry owners and due dates,
 and the suggestion implements only when every action is done."""
 
+from functools import partial
 from typing import Any
 
-from meltmark import specs
+from meltmark import decisions, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today
@@ -91,36 +92,16 @@ def list_suggestions(store: Store, category: str | None = None, status: str | No
     return _decorate(store, rows)
 
 
-def decide_suggestion(
-    store: Store,
-    actor: str | None,
-    code: str,
-    decision: str,
-    reason: str = "",
-    decided_on: str | None = None,
-) -> dict[str, Any]:
-    """Approve or reject a submitted suggestion, reason required
-    for rejection."""
-    if decision not in ("approved", "rejected"):
-        raise ValidationError(f"decision must be approved or rejected, got {decision!r}")
-    if decision == "rejected" and not reason.strip():
-        raise ValidationError("a rejected suggestion needs a decision reason")
-    day = date_or_today(decided_on, "decided on")
-    with store.audited(actor, "decide", "kaizen_suggestion", code) as entry:
-        suggestion = get_suggestion(store, code)
-        entry.code = suggestion["code"]
-        if suggestion["status"] != "submitted":
-            raise ConflictError(
-                f"suggestion {suggestion['code']} is {suggestion['status']}; "
-                "only a submitted suggestion is decided"
-            )
-        entry.detail = f"decision={decision}"
-        store.conn.execute(
-            "UPDATE kaizen_suggestions SET status = ?, decided_on = ?, "
-            "decision_reason = ? WHERE id = ?",
-            (decision, day, reason.strip(), suggestion["id"]),
-        )
-    return get_suggestion(store, code)
+# Approve or reject a submitted suggestion, reason required
+# for rejection.
+decide_suggestion = partial(
+    decisions.decide,
+    entity="kaizen_suggestion",
+    table="kaizen_suggestions",
+    label="suggestion",
+    accepted="approved",
+    load=get_suggestion,
+)
 
 
 def add_action(

@@ -166,14 +166,11 @@ def list_stock(
             "WHERE status = 'staged' GROUP BY stock_id"
         )
     }
-    movements: dict[int, Rows] = {}
-    for movement in store.rows("SELECT * FROM stock_movements ORDER BY id"):
-        movements.setdefault(int(movement["stock_id"]), []).append(movement)
+    store.attach_children(rows, "stock_movements", "stock_id", "movements", "id")
     for row in rows:
         row["staged_units"] = staged.get(int(row["id"]), 0)
         row["available_units"] = int(row["quantity"]) - row["staged_units"]
         row["value_cents"] = int(row["quantity"]) * int(row["unit_cost_cents"])
-        row["movements"] = movements.get(int(row["id"]), [])
     return rows
 
 

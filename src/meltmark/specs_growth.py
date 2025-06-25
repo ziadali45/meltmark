@@ -196,3 +196,140 @@ FORKLIFT_COMPONENTS = (
 FORKLIFT_CONDITIONS = ("ok", "defect", "critical")
 FORKLIFT_VERDICTS = ("fit", "repair_scheduled", "out_of_service")
 FORKLIFT_STATUSES = ("open", "reported")
+
+# Heat sequencing: a plan orders heats on one furnace for one day.
+# Changeover between alloy families costs minutes and flush metal;
+# the sequence score weighs changeover, flush and tardiness so an
+# optimiser can rank orders without hiding any of the three.
+SEQUENCE_STATUSES = ("draft", "optimised", "released", "cancelled")
+SEQUENCE_STEP_STATUSES = ("planned", "done", "skipped")
+
+# Charge optimisation: a plan states total mass and a chemistry
+# window for one element; candidates state cost and element content.
+# The solver prices exact two- and three-material blends that hit
+# the window, so the cheapest feasible mix is derived, not guessed.
+CHARGE_PLAN_STATUSES = ("draft", "optimised", "released", "cancelled")
+
+# Cooling water: towers and closed loops serving furnace coils and
+# quench tanks. Chemistry is judged against the limits recorded on
+# each system; cycles of concentration derive from conductivity of
+# circulating water over makeup water, never stated by hand.
+COOLING_SYSTEM_KINDS = ("tower", "closed_loop", "once_through", "chiller")
+COOLING_SYSTEM_STATUSES = ("active", "standby", "maintenance", "retired")
+WATER_TEST_VERDICTS = ("within", "watch", "action_required")
+WATER_TREATMENT_KINDS = (
+    "biocide",
+    "corrosion_inhibitor",
+    "acid_dose",
+    "softener_salt",
+    "blowdown",
+    "filter_change",
+)
+
+# Compressed air: compressors, dryers and the leak register.
+# A leak's flow is estimated from orifice size and header pressure
+# with the square-root pressure rule stated in air.py, and its
+# annual energy cost derives from the compressor's specific power,
+# so repair priority is priced rather than guessed.
+COMPRESSOR_KINDS = ("rotary_screw", "reciprocating", "centrifugal", "vane")
+COMPRESSOR_STATUSES = ("running", "standby", "maintenance", "retired")
+LEAK_STATUSES = ("open", "scheduled", "repaired", "accepted")
+LEAK_SEVERITIES = ("minor", "moderate", "major", "critical")
+
+# Burners and gas trains: combustion equipment on holding and
+# heat-treatment furnaces. A flue-gas reading derives excess air
+# from oxygen and judges combustion against the burner's recorded
+# oxygen window and carbon-monoxide ceiling, so efficiency drift
+# and unsafe incomplete combustion are both visible.
+BURNER_KINDS = ("nozzle_mix", "premix", "recuperative", "regenerative", "oxy_fuel")
+BURNER_STATUSES = ("firing", "standby", "maintenance", "retired")
+FLUE_VERDICTS = ("efficient", "watch", "inefficient", "unsafe")
+SAFETY_TEST_KINDS = (
+    "flame_failure",
+    "gas_pressure_low",
+    "gas_pressure_high",
+    "air_pressure",
+    "purge_timer",
+    "valve_proving",
+)
+SAFETY_TEST_RESULTS = ("pass", "fail")
+
+# Quench systems: oil, water and polymer baths for heat treatment.
+# A bath test judges temperature, concentration and agitation
+# against the limits recorded on the tank, because quench severity
+# drifts with all three and hardness results follow the bath.
+QUENCH_MEDIA = ("oil", "water", "polymer", "salt", "air")
+QUENCH_TANK_STATUSES = ("in_service", "standby", "maintenance", "retired")
+QUENCH_VERDICTS = ("within", "watch", "action_required")
+
+# Shot blast and surface preparation: blast machines, media
+# condition and cleanliness grades. Media breakdown is tracked by
+# operating mix: working mix hardness and size distribution decide
+# whether the surface profile stays in specification.
+BLAST_MACHINE_KINDS = ("wheel", "air", "tumble", "table", "hanger")
+BLAST_MACHINE_STATUSES = ("running", "standby", "maintenance", "retired")
+CLEANLINESS_GRADES = ("sa1", "sa2", "sa2_5", "sa3", "commercial", "brush_off")
+MEDIA_KINDS = ("steel_shot", "steel_grit", "cast_iron_grit", "garnet", "aluminium_oxide")
+
+# Induction coils: water-cooled copper coils and their insulation
+# condition. Insulation resistance and cooling-water outlet
+# temperature judge coil health; a falling resistance trend is the
+# early warning before a ground fault stops the furnace.
+COIL_STATUSES = ("in_service", "standby", "maintenance", "retired")
+COIL_VERDICTS = ("healthy", "watch", "action_required")
+
+# Coating line: paint and powder coating of finished castings.
+# Dry-film thickness is judged against the window recorded on the
+# line, and cure-oven temperature against its recorded window, so
+# under-cure and thin film are caught at the line, not by claim.
+COATING_KINDS = ("powder", "wet_paint", "e_coat", "galvanising", "primer")
+COATING_LINE_STATUSES = ("running", "standby", "maintenance", "retired")
+COATING_VERDICTS = ("within", "watch", "action_required")
+
+# Sand reclamation: thermal and mechanical reclamation of used
+# foundry sand. Recovery rate and loss-on-ignition of the
+# reclaimed sand judge whether it can return to core making or
+# must be diluted with new sand.
+RECLAIMER_KINDS = ("thermal", "mechanical", "wet", "combined")
+RECLAIMER_STATUSES = ("running", "standby", "maintenance", "retired")
+RECLAIM_VERDICTS = ("within", "watch", "action_required")
+
+# Core storage: made cores waiting for moulding. Humidity and
+# age degrade binder strength, so each store records its humidity
+# ceiling and shelf life; batches past either are flagged for
+# bake-out or scrap before they reach a mould.
+CORE_STORE_STATUSES = ("open", "closed", "retired")
+CORE_BATCH_STATUSES = ("stored", "issued", "baked", "scrapped")
+CORE_STORAGE_VERDICTS = ("within", "watch", "action_required")
+
+# Fettling cells: grinding and trimming of castings after
+# shakeout. Wheel condition and dust extraction decide whether a
+# cell may run; a wheel past its recorded diameter floor or a
+# failed extraction check stops the cell.
+FETTLING_CELL_STATUSES = ("running", "standby", "maintenance", "retired")
+WHEEL_KINDS = ("snagging", "bench", "angle", "belt", "disc")
+WHEEL_CHECK_RESULTS = ("pass", "watch", "fail")
+
+# Shakeout: separating castings from moulding sand. Casting
+# temperature at shakeout decides distortion and sand burn-on
+# risk, so each line records its shakeout temperature ceiling
+# and sand return is tracked against moulding demand.
+SHAKEOUT_LINE_STATUSES = ("running", "standby", "maintenance", "retired")
+SHAKEOUT_VERDICTS = ("within", "watch", "action_required")
+
+# Dispatch yard: loading bays where finished castings leave.
+# Each bay records its vehicle weight limit; a loading above the
+# limit, or a failed restraint check, stops the vehicle leaving
+# until it is corrected and rechecked.
+BAY_STATUSES = ("open", "closed", "maintenance", "retired")
+LOADING_VERDICTS = ("within", "watch", "action_required")
+RESTRAINT_RESULTS = ("pass", "fail")
+
+# Pattern shop: storage racks, pattern condition inspections,
+# repairs and loans to moulding. A pattern with a failed latest
+# inspection, or past its inspection interval, is flagged before
+# it can produce a defective mould.
+RACK_STATUSES = ("open", "closed", "retired")
+PATTERN_CONDITIONS = ("good", "watch", "repair_needed")
+PATTERN_REPAIR_STATUSES = ("open", "in_progress", "done", "cancelled")
+PATTERN_LOAN_STATUSES = ("out", "returned", "overdue")

@@ -1,8 +1,9 @@
 # Architecture
 
 Meltmark is a single-process Python CLI over one SQLite database. There is
-no server; the only runtime dependency is structlog, for structured JSON
-logging.
+no server; the runtime dependencies are structlog for structured JSON
+logging, prometheus-client for metrics and sentry-sdk for opt-in error
+tracking.
 
 ## Layers
 
@@ -11,7 +12,7 @@ logging.
    element symbols, and the state-machine transition tables. One home per
    piece of knowledge.
 2. **Store** (`store.py`, `migrations.py`) — SQLite connection, append-only
-   contiguity-checked migrations (schema version 28, including indexes on
+   contiguity-checked migrations (schema version 108, including indexes on
    foreign-key and status lookup columns), the one transaction
    boundary (`BEGIN IMMEDIATE`; nested calls join the outer transaction),
    savepoints for import rows, and the audit writer. `Store.audited` is

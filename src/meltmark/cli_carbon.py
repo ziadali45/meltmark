@@ -9,11 +9,9 @@ from typing import Any
 from meltmark import carbon, carbon_report, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_CARBON_COMMANDS: tuple[Command, ...] = (
     (
         "factor-set",
         "declare a dated emission factor",
@@ -63,4 +61,6 @@ _ACTIONS: Actions = {
     "report": _carbon_report,
 }
 
-register = group_register("carbon", "carbon accounting", "carbon_command", _COMMANDS, _ACTIONS)
+register = group_register(
+    "carbon", "carbon accounting", "carbon_command", _CARBON_COMMANDS, _ACTIONS
+)

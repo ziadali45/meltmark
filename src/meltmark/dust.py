@@ -10,8 +10,8 @@ pressure band with the component findings."""
 
 from typing import Any
 
-from meltmark import specs
-from meltmark.errors import ConflictError, ValidationError
+from meltmark import checklist, specs
+from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
@@ -79,100 +79,63 @@ def _with_findings(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "dust_findings", "inspection_id", "findings", "component")
     for row in rows:
         row["pressure_band"] = pressure_band(int(row["differential_pressure_pa"]))
-        row["damaged_components"] = [
-            f["component"] for f in row["findings"] if f["condition"] == "damaged"
-        ]
-        row["worn_components"] = [
-            f["component"] for f in row["findings"] if f["condition"] == "worn"
-        ]
+        row["damaged_components"] = checklist.components_in_condition(row["findings"], "damaged")
+        row["worn_components"] = checklist.components_in_condition(row["findings"], "worn")
     return rows
 
 
+_CHECKLIST = checklist.Checklist(
+    entity="dust_inspection",
+    table="dust_inspections",
+    findings_table="dust_findings",
+    label="dust inspection",
+    finding_label="dust finding",
+    components=specs.COLLECTOR_COMPONENTS,
+    conditions=specs.COLLECTOR_CONDITIONS,
+    decorate=_with_findings,
+)
+
+
 def get_inspection(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM dust_inspections WHERE code = ?",
-        code,
-        "dust inspection",
-        "inspection code",
-    )
-    return _with_findings(store, [row])[0]
+    return _CHECKLIST.get(store, code)
 
 
 def list_inspections(store: Store, unit: str | None = None, status: str | None = None) -> Rows:
-    rows = store.filtered(
-        "SELECT * FROM dust_inspections",
+    return _CHECKLIST.list(
+        store,
         [
             ("unit = ?", unit.strip() if unit else None),
             specs.member_filter("status = ?", status, specs.DUST_STATUSES, "status"),
         ],
-        "inspected_on DESC, code",
     )
-    return _with_findings(store, rows)
 
 
-def record_finding(
-    store: Store,
-    actor: str | None,
-    code: str,
-    inspection_code: str,
-    component: str,
-    condition: str,
-    note: str = "",
-) -> dict[str, Any]:
-    """Record one component condition on an open inspection."""
-    cleaned = clean_code(code, "finding code")
-    part = specs.check_member(component, specs.COLLECTOR_COMPONENTS, "component")
-    state = specs.check_member(condition, specs.COLLECTOR_CONDITIONS, "condition")
-    with store.audited(actor, "record_finding", "dust_inspection", inspection_code) as entry:
-        inspection = get_inspection(store, inspection_code)
-        entry.code = inspection["code"]
-        if inspection["status"] != "open":
-            raise ConflictError(f"inspection {inspection['code']} is reported; findings are closed")
-        if any(f["component"] == part for f in inspection["findings"]):
-            raise ConflictError(f"inspection {inspection['code']} already records {part}")
-        entry.detail = f"component={part} condition={state}"
-        store.insert_audited_row(
-            entry,
-            "dust_findings",
-            {
-                "code": cleaned,
-                "inspection_id": inspection["id"],
-                "component": part,
-                "condition": state,
-                "note": note.strip(),
-            },
-            "dust finding",
-            cleaned,
-        )
-    return get_inspection(store, inspection_code)
+# Recording a finding is the checklist mechanics unchanged.
+record_finding = _CHECKLIST.record
+
+
+def _verdict(inspection: dict[str, Any]) -> tuple[str, str]:
+    band = inspection["pressure_band"]
+    if band == "critical" or inspection["damaged_components"]:
+        verdict = "action_required"
+    elif band in ("low", "high") or inspection["worn_components"]:
+        verdict = "watch"
+    else:
+        verdict = "normal"
+    return verdict, f"band={band} verdict={verdict}"
 
 
 def report_inspection(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     """Report an inspection once at least the bags and fan have
     findings. A critical pressure or any damaged component needs
     action; a low or high band or worn components go on watch."""
-    with store.audited(actor, "report", "dust_inspection", code) as entry:
-        inspection = get_inspection(store, code)
-        entry.code = inspection["code"]
-        if inspection["status"] != "open":
-            raise ConflictError(f"inspection {inspection['code']} is already reported")
-        recorded = {f["component"] for f in inspection["findings"]}
-        missing = [part for part in ("bags", "fan") if part not in recorded]
-        if missing:
-            raise ConflictError(f"findings missing for: {', '.join(missing)}")
-        band = inspection["pressure_band"]
-        if band == "critical" or inspection["damaged_components"]:
-            verdict = "action_required"
-        elif band in ("low", "high") or inspection["worn_components"]:
-            verdict = "watch"
-        else:
-            verdict = "normal"
-        entry.detail = f"band={band} verdict={verdict}"
-        store.conn.execute(
-            "UPDATE dust_inspections SET status = 'reported', verdict = ? WHERE id = ?",
-            (verdict, inspection["id"]),
-        )
-    return get_inspection(store, code)
+    return _CHECKLIST.report(
+        store,
+        actor,
+        code,
+        guard=lambda inspection: checklist.require_recorded(inspection, ("bags", "fan")),
+        verdict=_verdict,
+    )
 
 
 def dust_report(store: Store, as_of: str | None = None) -> dict[str, Any]:

@@ -10,12 +10,10 @@ from typing import Any
 from meltmark import energy_management, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 from meltmark.units import parse_kwh
 
-_COMMANDS: tuple[Command, ...] = (
+_ENERGY_MGMT_COMMANDS: tuple[Command, ...] = (
     (
         "budget-set",
         "set a monthly asset energy budget",
@@ -120,5 +118,9 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "energy-mgmt", "energy budgets and reviews", "energy_mgmt_command", _COMMANDS, _ACTIONS
+    "energy-mgmt",
+    "energy budgets and reviews",
+    "energy_mgmt_command",
+    _ENERGY_MGMT_COMMANDS,
+    _ACTIONS,
 )

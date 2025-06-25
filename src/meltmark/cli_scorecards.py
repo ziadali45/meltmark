@@ -9,12 +9,10 @@ from typing import Any
 from meltmark import scorecards, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 from meltmark.units import parse_bp
 
-_COMMANDS: tuple[Command, ...] = (
+_SCORECARD_COMMANDS: tuple[Command, ...] = (
     (
         "create",
         "create a monthly scorecard",
@@ -96,5 +94,5 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "scorecard", "customer scorecards", "scorecard_command", _COMMANDS, _ACTIONS
+    "scorecard", "customer scorecards", "scorecard_command", _SCORECARD_COMMANDS, _ACTIONS
 )

@@ -10,7 +10,7 @@ else is fit for the shift."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import checklist, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import as_of_date, clean_code, clean_text, date_or_today
@@ -57,102 +57,65 @@ def create_inspection(
 def _with_findings(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "forklift_findings", "inspection_id", "findings", "component")
     for row in rows:
-        row["critical_components"] = [
-            f["component"] for f in row["findings"] if f["condition"] == "critical"
-        ]
-        row["defect_components"] = [
-            f["component"] for f in row["findings"] if f["condition"] == "defect"
-        ]
-        recorded = {f["component"] for f in row["findings"]}
-        row["unchecked_components"] = [
-            part for part in specs.FORKLIFT_COMPONENTS if part not in recorded
-        ]
+        row["critical_components"] = checklist.components_in_condition(row["findings"], "critical")
+        row["defect_components"] = checklist.components_in_condition(row["findings"], "defect")
+        row["unchecked_components"] = checklist.unchecked_components(
+            specs.FORKLIFT_COMPONENTS, row["findings"]
+        )
     return rows
 
 
+_CHECKLIST = checklist.Checklist(
+    entity="forklift_inspection",
+    table="forklift_inspections",
+    findings_table="forklift_findings",
+    label="forklift inspection",
+    finding_label="forklift finding",
+    components=specs.FORKLIFT_COMPONENTS,
+    conditions=specs.FORKLIFT_CONDITIONS,
+    decorate=_with_findings,
+)
+
+
 def get_inspection(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM forklift_inspections WHERE code = ?",
-        code,
-        "forklift inspection",
-        "inspection code",
-    )
-    return _with_findings(store, [row])[0]
+    return _CHECKLIST.get(store, code)
 
 
 def list_inspections(store: Store, truck: str | None = None, status: str | None = None) -> Rows:
-    rows = store.filtered(
-        "SELECT * FROM forklift_inspections",
+    return _CHECKLIST.list(
+        store,
         [
             ("truck = ?", truck.strip() if truck else None),
             specs.member_filter("status = ?", status, specs.FORKLIFT_STATUSES, "status"),
         ],
-        "inspected_on DESC, code",
     )
-    return _with_findings(store, rows)
 
 
-def record_finding(
-    store: Store,
-    actor: str | None,
-    code: str,
-    inspection_code: str,
-    component: str,
-    condition: str,
-    note: str = "",
-) -> dict[str, Any]:
-    """Record one checklist component condition on an inspection."""
-    cleaned = clean_code(code, "finding code")
-    part = specs.check_member(component, specs.FORKLIFT_COMPONENTS, "component")
-    state = specs.check_member(condition, specs.FORKLIFT_CONDITIONS, "condition")
-    with store.audited(actor, "record_finding", "forklift_inspection", inspection_code) as entry:
-        inspection = get_inspection(store, inspection_code)
-        entry.code = inspection["code"]
-        if inspection["status"] != "open":
-            raise ConflictError(f"inspection {inspection['code']} is reported; findings are closed")
-        if any(f["component"] == part for f in inspection["findings"]):
-            raise ConflictError(f"inspection {inspection['code']} already records {part}")
-        entry.detail = f"component={part} condition={state}"
-        store.insert_audited_row(
-            entry,
-            "forklift_findings",
-            {
-                "code": cleaned,
-                "inspection_id": inspection["id"],
-                "component": part,
-                "condition": state,
-                "note": note.strip(),
-            },
-            "forklift finding",
-            cleaned,
-        )
-    return get_inspection(store, inspection_code)
+# Recording a finding is the checklist mechanics unchanged.
+record_finding = _CHECKLIST.record
+
+
+def _require_complete(inspection: dict[str, Any]) -> None:
+    if inspection["unchecked_components"]:
+        missing = ", ".join(inspection["unchecked_components"])
+        raise ConflictError(f"checklist incomplete: {missing}")
+
+
+def _verdict(inspection: dict[str, Any]) -> tuple[str, str]:
+    if inspection["critical_components"]:
+        verdict = "out_of_service"
+    elif inspection["defect_components"]:
+        verdict = "repair_scheduled"
+    else:
+        verdict = "fit"
+    return verdict, f"truck={inspection['truck']} verdict={verdict}"
 
 
 def report_inspection(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     """Report an inspection once the whole checklist is recorded.
     A critical finding takes the truck out of service; a defect
     schedules repair; a clean checklist is fit for the shift."""
-    with store.audited(actor, "report", "forklift_inspection", code) as entry:
-        inspection = get_inspection(store, code)
-        entry.code = inspection["code"]
-        if inspection["status"] != "open":
-            raise ConflictError(f"inspection {inspection['code']} is already reported")
-        if inspection["unchecked_components"]:
-            missing = ", ".join(inspection["unchecked_components"])
-            raise ConflictError(f"checklist incomplete: {missing}")
-        if inspection["critical_components"]:
-            verdict = "out_of_service"
-        elif inspection["defect_components"]:
-            verdict = "repair_scheduled"
-        else:
-            verdict = "fit"
-        entry.detail = f"truck={inspection['truck']} verdict={verdict}"
-        store.conn.execute(
-            "UPDATE forklift_inspections SET status = 'reported', verdict = ? WHERE id = ?",
-            (verdict, inspection["id"]),
-        )
-    return get_inspection(store, code)
+    return _CHECKLIST.report(store, actor, code, guard=_require_complete, verdict=_verdict)
 
 
 def forklift_report(store: Store, as_of: str | None = None) -> dict[str, Any]:

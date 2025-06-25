@@ -12,12 +12,9 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, ValidationError
+from meltmark.sample_book import SampleBook
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, date_or_today
-
-_SELECT = (
-    "SELECT s.*, h.code AS heat_code FROM micro_samples s LEFT JOIN heats h ON h.id = s.heat_id"
-)
 
 
 def _bp(value: int, label: str) -> int:
@@ -97,21 +94,18 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     return rows
 
 
-def get_sample(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(_SELECT + " WHERE s.code = ?", code, "micro sample", "sample code")
-    return _decorate(store, [row])[0]
+_BOOK = SampleBook(
+    table="micro_samples",
+    label="micro sample",
+    date_column="prepared_on",
+    statuses=specs.MICRO_SAMPLE_STATUSES,
+    decorate=_decorate,
+)
 
 
-def list_samples(store: Store, heat_code: str | None = None, status: str | None = None) -> Rows:
-    rows = store.filtered(
-        _SELECT,
-        [
-            ("h.code = ?", heat_code.strip() if heat_code else None),
-            specs.member_filter("s.status = ?", status, specs.MICRO_SAMPLE_STATUSES, "status"),
-        ],
-        "s.prepared_on DESC, s.code",
-    )
-    return _decorate(store, rows)
+# Fetching and listing are the sample-book mechanics unchanged.
+get_sample = _BOOK.get
+list_samples = _BOOK.list
 
 
 def record_field(

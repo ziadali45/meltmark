@@ -6,18 +6,11 @@ import argparse
 from typing import Any
 
 from meltmark import specs, uncertainty
-from meltmark.cli_common import (
-    EMPTY_DEFAULT,
-    REQUIRED,
-    Actions,
-    Command,
-    group_register,
-    ok,
-)
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import EMPTY_DEFAULT as EMPTY_DEFAULT
+from meltmark.cli_common import REQUIRED as REQUIRED
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_UNCERTAINTY_COMMANDS: tuple[Command, ...] = (
     (
         "add",
         "open an uncertainty budget for an instrument",
@@ -81,5 +74,9 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "uncertainty", "calibration uncertainty budgets", "uncertainty_command", _COMMANDS, _ACTIONS
+    "uncertainty",
+    "calibration uncertainty budgets",
+    "uncertainty_command",
+    _UNCERTAINTY_COMMANDS,
+    _ACTIONS,
 )
