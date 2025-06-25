@@ -20,10 +20,8 @@ Row = dict[str, Any]
 Rows = list[Row]
 
 _IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$")
-_ORDERING = re.compile(
-    r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( DESC| ASC)?"
-    r"(, [a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( DESC| ASC)?)*$"
-)
+_ORDER_TERM = r"[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( DESC| ASC| IS NULL)?"
+_ORDERING = re.compile(rf"^{_ORDER_TERM}(, {_ORDER_TERM})*$")
 
 
 def _require_identifier(value: str, label: str) -> str:
