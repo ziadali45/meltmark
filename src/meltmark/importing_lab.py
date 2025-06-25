@@ -1,0 +1,199 @@
+"""Bundle import for laboratory sections: NDT examinations,
+mechanical test batches and microstructure samples. Recorded state
+is restored by business code without re-applying effects."""
+
+from meltmark import specs
+from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
+from meltmark.bundle_rows import CODE_FIELD as _CODE
+from meltmark.bundle_rows import NOTES_FIELD as _NOTES
+from meltmark.bundle_rows import Handler, recorded_section
+
+NDT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "ndt_examinations",
+        "ndt_examination",
+        (
+            _CODE,
+            ("lot_id", "opt_ref", "lot", "lot_code"),
+            ("part_number", "text"),
+            ("method", "member", specs.NDT_METHODS, None),
+            ("standard", "text0"),
+            ("inspector", "text0"),
+            ("examined_on", "text"),
+            ("quantity", "int"),
+            ("status", "member", specs.NDT_STATUSES, "open"),
+            ("result", "opt_member", specs.NDT_RESULTS),
+            ("completed_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "ndt_indications",
+        "ndt_indication",
+        (
+            _CODE,
+            ("examination_id", "ref", "ndt_examination", "examination_code"),
+            ("kind", "member", specs.INDICATION_KINDS, None),
+            ("size_milli_mm", "int0"),
+            ("location", "text0"),
+            ("disposition", "member", specs.INDICATION_DISPOSITIONS, None),
+            _ACTOR,
+        ),
+    ),
+)
+
+
+MECHANICAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "mech_test_batches",
+        "mech_test_batch",
+        (
+            _CODE,
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("part_number", "text0"),
+            ("alloy_code", "text0"),
+            ("standard", "text0"),
+            ("lab", "text0"),
+            ("tested_on", "text"),
+            ("status", "member", specs.MECH_BATCH_STATUSES, "open"),
+            ("result", "opt_member", specs.MECH_RESULTS),
+            ("completed_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "mech_specimens",
+        "mech_specimen",
+        (
+            _CODE,
+            ("batch_id", "ref", "mech_test_batch", "batch_code"),
+            ("kind", "member", specs.MECH_TEST_KINDS, None),
+            ("source", "member", specs.SPECIMEN_SOURCES, None),
+            ("tensile_mpa", "opt_int"),
+            ("yield_mpa", "opt_int"),
+            ("elongation_bp", "opt_int"),
+            ("hardness_hb", "opt_int"),
+            ("impact_j", "opt_int"),
+            ("min_tensile_mpa", "int0"),
+            ("min_yield_mpa", "int0"),
+            ("min_elongation_bp", "int0"),
+            ("verdict", "member", specs.SPECIMEN_VERDICTS, None),
+            _ACTOR,
+        ),
+    ),
+)
+
+
+MICROSTRUCTURE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "micro_samples",
+        "micro_sample",
+        (
+            _CODE,
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("part_number", "text0"),
+            ("alloy_code", "text0"),
+            ("location", "text0"),
+            ("etchant", "member", specs.ETCHANTS, "nital"),
+            ("prepared_on", "text"),
+            ("target_nodularity_bp", "int0"),
+            ("ferrite_min_bp", "int0"),
+            ("ferrite_max_bp", "int"),
+            ("status", "member", specs.MICRO_SAMPLE_STATUSES, "open"),
+            ("verdict", "opt_member", specs.MICRO_VERDICTS),
+            ("rated_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "micro_fields",
+        "micro_field",
+        (
+            _CODE,
+            ("sample_id", "ref", "micro_sample", "sample_code"),
+            ("magnification", "int"),
+            ("graphite_form", "member", specs.GRAPHITE_FORMS, None),
+            ("graphite_size", "int"),
+            ("nodularity_bp", "int"),
+            ("ferrite_bp", "int"),
+            ("pearlite_bp", "int"),
+            _ACTOR,
+        ),
+    ),
+)
+
+
+GATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "gating_designs",
+        "gating_design",
+        (
+            _CODE,
+            ("part_number", "text"),
+            ("revision", "text"),
+            ("system", "member", specs.GATING_SYSTEMS, None),
+            ("sprue_area_mm2", "int"),
+            ("runner_area_mm2", "int"),
+            ("ingate_area_mm2", "int"),
+            ("casting_g", "int"),
+            ("gating_g", "int"),
+            ("pour_time_s", "int0"),
+            ("status", "member", specs.GATING_DESIGN_STATUSES, "draft"),
+            ("approved_by", "text0"),
+            ("approved_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "gating_trials",
+        "gating_trial",
+        (
+            _CODE,
+            ("design_id", "ref", "gating_design", "design_code"),
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("poured_on", "text"),
+            ("molds_poured", "int"),
+            ("molds_good", "int"),
+            ("misruns", "int0"),
+            ("verdict", "member", specs.GATING_TRIAL_VERDICTS, None),
+            _ACTOR,
+        ),
+    ),
+)
+
+
+THERMAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "curve_samples",
+        "curve_sample",
+        (
+            _CODE,
+            ("heat_id", "opt_ref", "heat", "heat_code"),
+            ("alloy_code", "text0"),
+            ("cup_kind", "member", specs.CUP_KINDS, "plain"),
+            ("sampled_on", "text"),
+            ("liquidus_min_c", "int0"),
+            ("liquidus_max_c", "int"),
+            ("status", "member", specs.CURVE_SAMPLE_STATUSES, "recording"),
+            ("verdict", "opt_member", specs.CURVE_VERDICTS),
+            ("liquidus_c", "opt_int"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "curve_points",
+        "curve_point",
+        (
+            _CODE,
+            ("sample_id", "ref", "curve_sample", "sample_code"),
+            ("elapsed_s", "int"),
+            ("temp_c", "int"),
+            _ACTOR,
+        ),
+    ),
+)

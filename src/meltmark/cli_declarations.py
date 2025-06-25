@@ -8,11 +8,9 @@ from typing import Any
 from meltmark import declarations, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_DECLARATION_COMMANDS: tuple[Command, ...] = (
     (
         "create",
         "draft a material declaration",
@@ -90,5 +88,5 @@ _ACTIONS: Actions = {
 }
 
 register = group_register(
-    "declarations", "material declarations", "declarations_command", _COMMANDS, _ACTIONS
+    "declarations", "material declarations", "declarations_command", _DECLARATION_COMMANDS, _ACTIONS
 )

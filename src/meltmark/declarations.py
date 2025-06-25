@@ -7,9 +7,10 @@ declaration with no substances, substance mass beyond the part
 weight, or any prohibited substance; the customer decision then
 accepts or rejects with a recorded reason."""
 
+from functools import partial
 from typing import Any
 
-from meltmark import specs
+from meltmark import decisions, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
@@ -166,39 +167,23 @@ def submit_declaration(
     return get_declaration(store, code)
 
 
-def decide_declaration(
-    store: Store,
-    actor: str | None,
-    code: str,
-    decision: str,
-    reason: str = "",
-    decided_on: str | None = None,
-) -> dict[str, Any]:
-    """Record the customer decision on a submitted declaration."""
-    if decision not in ("accepted", "rejected"):
-        raise ValidationError(f"decision must be accepted or rejected, got {decision!r}")
-    if decision == "rejected" and not reason.strip():
-        raise ValidationError("a rejected declaration needs a decision reason")
-    day = date_or_today(decided_on, "decided on")
-    with store.audited(actor, "decide", "material_declaration", code) as entry:
-        declaration = get_declaration(store, code)
-        entry.code = declaration["code"]
-        if declaration["status"] != "submitted":
-            raise ConflictError(
-                f"declaration {declaration['code']} is {declaration['status']}; "
-                "only a submitted declaration is decided"
-            )
-        if declaration["submitted_on"] and day < str(declaration["submitted_on"]):
-            raise ValidationError(
-                f"decided on {day} is before submitted on {declaration['submitted_on']}"
-            )
-        entry.detail = f"decision={decision}"
-        store.conn.execute(
-            "UPDATE material_declarations SET status = ?, decided_on = ?, "
-            "decision_reason = ? WHERE id = ?",
-            (decision, day, reason.strip(), declaration["id"]),
+def _not_before_submission(declaration: dict[str, Any], day: str) -> None:
+    if declaration["submitted_on"] and day < str(declaration["submitted_on"]):
+        raise ValidationError(
+            f"decided on {day} is before submitted on {declaration['submitted_on']}"
         )
-    return get_declaration(store, code)
+
+
+# Record the customer decision on a submitted declaration.
+decide_declaration = partial(
+    decisions.decide,
+    entity="material_declaration",
+    table="material_declarations",
+    label="declaration",
+    accepted="accepted",
+    load=get_declaration,
+    extra_guard=_not_before_submission,
+)
 
 
 def declarations_report(store: Store) -> dict[str, Any]:

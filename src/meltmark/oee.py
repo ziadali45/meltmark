@@ -10,13 +10,8 @@ from typing import Any
 from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import (
-    clean_code,
-    clean_text,
-    parse_date,
-    require_non_negative,
-    require_positive,
-)
+from meltmark.units import clean_code, clean_text, parse_date, require_non_negative
+from meltmark.units import require_positive as require_positive
 
 
 def record_shift(

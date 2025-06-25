@@ -11,11 +11,9 @@ from meltmark import refractory, specs, units
 # Money arguments are parsed to cents through units.
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, group_register, ok
-from meltmark.config import Config
-from meltmark.store import Store
+from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
-_COMMANDS: tuple[Command, ...] = (
+_REFRACTORY_COMMANDS: tuple[Command, ...] = (
     (
         "start",
         "start a lining campaign",
@@ -139,6 +137,6 @@ register = group_register(
     "refractory",
     "refractory lining campaigns",
     "refractory_command",
-    _COMMANDS,
+    _REFRACTORY_COMMANDS,
     _ACTIONS,
 )

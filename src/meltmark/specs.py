@@ -2,22 +2,160 @@
 layer validates against. One home per piece of knowledge."""
 
 from meltmark.errors import TransitionError, ValidationError
+from meltmark.specs_core import AGEING_BUCKETS as AGEING_BUCKETS
+from meltmark.specs_core import APPROVAL_DECISIONS as APPROVAL_DECISIONS
+from meltmark.specs_core import APPROVAL_SCOPES as APPROVAL_SCOPES
+from meltmark.specs_core import APPROVAL_STATUSES as APPROVAL_STATUSES
+from meltmark.specs_core import ASSET_KINDS as ASSET_KINDS
+from meltmark.specs_core import AUDIT_AREAS as AUDIT_AREAS
+from meltmark.specs_core import AUDIT_RESULTS as AUDIT_RESULTS
+from meltmark.specs_core import AUDIT_STATUSES as AUDIT_STATUSES
+from meltmark.specs_core import BIN_STATUSES as BIN_STATUSES
+from meltmark.specs_core import BINDER_KINDS as BINDER_KINDS
+from meltmark.specs_core import CALIBRATION_VERDICTS as CALIBRATION_VERDICTS
+from meltmark.specs_core import CHANGE_KINDS as CHANGE_KINDS
+from meltmark.specs_core import CHANGE_STATUSES as CHANGE_STATUSES
+from meltmark.specs_core import CHANGE_TRANSITIONS as CHANGE_TRANSITIONS
+from meltmark.specs_core import CHARGE_KINDS as CHARGE_KINDS
+from meltmark.specs_core import CHECK_KINDS as CHECK_KINDS
+from meltmark.specs_core import COMPLAINT_SEVERITIES as COMPLAINT_SEVERITIES
+from meltmark.specs_core import COMPLAINT_SOURCES as COMPLAINT_SOURCES
+from meltmark.specs_core import COMPLAINT_STATUSES as COMPLAINT_STATUSES
+from meltmark.specs_core import CONSUMPTION_MODES as CONSUMPTION_MODES
+from meltmark.specs_core import CONTROL_METHODS as CONTROL_METHODS
+from meltmark.specs_core import CONTROL_PLAN_STATUSES as CONTROL_PLAN_STATUSES
+from meltmark.specs_core import CORE_DEFECT_REASONS as CORE_DEFECT_REASONS
+from meltmark.specs_core import CORE_MACHINE_KINDS as CORE_MACHINE_KINDS
+from meltmark.specs_core import CORE_MACHINE_STATUSES as CORE_MACHINE_STATUSES
+from meltmark.specs_core import CORE_RECIPE_STATUSES as CORE_RECIPE_STATUSES
+from meltmark.specs_core import CORE_STATUSES as CORE_STATUSES
+from meltmark.specs_core import CORRECTIVE_STATUSES as CORRECTIVE_STATUSES
+from meltmark.specs_core import CORRECTIVE_TRANSITIONS as CORRECTIVE_TRANSITIONS
+from meltmark.specs_core import COST_COMPONENTS as COST_COMPONENTS
+from meltmark.specs_core import COUNT_ITEM_KINDS as COUNT_ITEM_KINDS
+from meltmark.specs_core import COUNT_KINDS as COUNT_KINDS
+from meltmark.specs_core import COUNT_LINE_STATUSES as COUNT_LINE_STATUSES
+from meltmark.specs_core import COUNT_SESSION_STATUSES as COUNT_SESSION_STATUSES
+from meltmark.specs_core import COURSE_STATUSES as COURSE_STATUSES
+from meltmark.specs_core import CYCLE_STATUSES as CYCLE_STATUSES
+from meltmark.specs_core import DISPOSAL_METHODS as DISPOSAL_METHODS
+from meltmark.specs_core import DOCUMENT_KINDS as DOCUMENT_KINDS
+from meltmark.specs_core import DOCUMENT_LINK_KINDS as DOCUMENT_LINK_KINDS
+from meltmark.specs_core import DOCUMENT_STATUSES as DOCUMENT_STATUSES
+from meltmark.specs_core import EMPLOYEE_ROLES as EMPLOYEE_ROLES
+from meltmark.specs_core import EMPLOYEE_STATUSES as EMPLOYEE_STATUSES
+from meltmark.specs_core import ENERGY_SOURCES as ENERGY_SOURCES
+from meltmark.specs_core import EQUIPMENT_KINDS as EQUIPMENT_KINDS
+from meltmark.specs_core import FINDING_GRADES as FINDING_GRADES
+from meltmark.specs_core import FINDING_STATUSES as FINDING_STATUSES
+from meltmark.specs_core import FMEA_STATUSES as FMEA_STATUSES
+from meltmark.specs_core import HEAT_STATUSES as HEAT_STATUSES
+from meltmark.specs_core import HEAT_TRANSITIONS as HEAT_TRANSITIONS
+from meltmark.specs_core import IMPACT_AREAS as IMPACT_AREAS
+from meltmark.specs_core import IMPACT_DISPOSITIONS as IMPACT_DISPOSITIONS
+from meltmark.specs_core import IMPACT_STATUSES as IMPACT_STATUSES
+from meltmark.specs_core import INCIDENT_KINDS as INCIDENT_KINDS
+from meltmark.specs_core import INCIDENT_SEVERITIES as INCIDENT_SEVERITIES
+from meltmark.specs_core import INCIDENT_STATUSES as INCIDENT_STATUSES
+from meltmark.specs_core import INSPECTION_RESULTS as INSPECTION_RESULTS
+from meltmark.specs_core import INSPECTION_STATUSES as INSPECTION_STATUSES
+from meltmark.specs_core import INSTRUMENT_KINDS as INSTRUMENT_KINDS
+from meltmark.specs_core import INSTRUMENT_STATUSES as INSTRUMENT_STATUSES
+from meltmark.specs_core import LABEL_RESULTS as LABEL_RESULTS
+from meltmark.specs_core import LABOUR_TARGETS as LABOUR_TARGETS
+from meltmark.specs_core import LADLE_STATUSES as LADLE_STATUSES
+from meltmark.specs_core import LOT_STATUSES as LOT_STATUSES
+from meltmark.specs_core import LPA_LAYERS as LPA_LAYERS
+from meltmark.specs_core import LPA_RESULTS as LPA_RESULTS
+from meltmark.specs_core import MATERIAL_CHARGE_KIND as MATERIAL_CHARGE_KIND
+from meltmark.specs_core import MATERIAL_KINDS as MATERIAL_KINDS
+from meltmark.specs_core import MAX_BOOKING_MINUTES as MAX_BOOKING_MINUTES
+from meltmark.specs_core import MOLD_STATUSES as MOLD_STATUSES
+from meltmark.specs_core import MOLD_TRANSITIONS as MOLD_TRANSITIONS
+from meltmark.specs_core import MOVEMENT_KINDS as MOVEMENT_KINDS
+from meltmark.specs_core import MSA_STUDY_KINDS as MSA_STUDY_KINDS
+from meltmark.specs_core import MSA_VERDICTS as MSA_VERDICTS
+from meltmark.specs_core import NCR_DISPOSITIONS as NCR_DISPOSITIONS
+from meltmark.specs_core import NCR_SEVERITIES as NCR_SEVERITIES
+from meltmark.specs_core import NCR_STATUSES as NCR_STATUSES
+from meltmark.specs_core import NUMERIC_CHECK_KINDS as NUMERIC_CHECK_KINDS
+from meltmark.specs_core import OPERATIONS as OPERATIONS
+from meltmark.specs_core import ORDER_STATUSES as ORDER_STATUSES
+from meltmark.specs_core import ORDER_TRANSITIONS as ORDER_TRANSITIONS
+from meltmark.specs_core import OVERTIME_THRESHOLD_MINUTES as OVERTIME_THRESHOLD_MINUTES
+from meltmark.specs_core import PACK_STATUSES as PACK_STATUSES
+from meltmark.specs_core import PACKAGE_KINDS as PACKAGE_KINDS
+from meltmark.specs_core import PERMIT_KINDS as PERMIT_KINDS
+from meltmark.specs_core import PERMIT_STATUSES as PERMIT_STATUSES
+from meltmark.specs_core import PLAN_STATUSES as PLAN_STATUSES
+from meltmark.specs_core import POUR_STATUSES as POUR_STATUSES
+from meltmark.specs_core import POUR_TEMP_TOLERANCE_C as POUR_TEMP_TOLERANCE_C
+from meltmark.specs_core import PPAP_ELEMENTS as PPAP_ELEMENTS
+from meltmark.specs_core import PPAP_LEVELS as PPAP_LEVELS
+from meltmark.specs_core import PPAP_STATUSES as PPAP_STATUSES
+from meltmark.specs_core import REACTION_PLANS as REACTION_PLANS
+from meltmark.specs_core import REASON_CODES as REASON_CODES
+from meltmark.specs_core import RECALL_SCOPES as RECALL_SCOPES
+from meltmark.specs_core import RECALL_STATUSES as RECALL_STATUSES
+from meltmark.specs_core import RESULT_VERDICTS as RESULT_VERDICTS
+from meltmark.specs_core import REVISION_STATUSES as REVISION_STATUSES
+from meltmark.specs_core import RMA_DISPOSITIONS as RMA_DISPOSITIONS
+from meltmark.specs_core import RMA_STATUSES as RMA_STATUSES
+from meltmark.specs_core import ROUTE_STEPS as ROUTE_STEPS
+from meltmark.specs_core import SKILLS as SKILLS
+from meltmark.specs_core import SPC_KINDS as SPC_KINDS
+from meltmark.specs_core import SPC_RULES as SPC_RULES
+from meltmark.specs_core import SPC_STATUSES as SPC_STATUSES
+from meltmark.specs_core import STAGING_STATUSES as STAGING_STATUSES
+from meltmark.specs_core import STANDARD_COST_STATUSES as STANDARD_COST_STATUSES
+from meltmark.specs_core import STEP_STATUSES as STEP_STATUSES
+from meltmark.specs_core import STOCK_STATUSES as STOCK_STATUSES
+from meltmark.specs_core import TRAINING_RESULTS as TRAINING_RESULTS
+from meltmark.specs_core import TREATMENT_KINDS as TREATMENT_KINDS
+from meltmark.specs_core import TREATMENT_UNIT_KINDS as TREATMENT_UNIT_KINDS
+from meltmark.specs_core import TREATMENT_UNIT_STATUSES as TREATMENT_UNIT_STATUSES
+from meltmark.specs_core import UTILITIES as UTILITIES
+from meltmark.specs_core import WASTE_STREAMS as WASTE_STREAMS
+from meltmark.specs_core import WORK_ORDER_KINDS as WORK_ORDER_KINDS
+from meltmark.specs_core import WORK_ORDER_STATUSES as WORK_ORDER_STATUSES
+from meltmark.specs_core import WORK_ORDER_TRANSITIONS as WORK_ORDER_TRANSITIONS
 from meltmark.specs_growth import (
+    BAY_STATUSES,
+    BLAST_MACHINE_KINDS,
+    BLAST_MACHINE_STATUSES,
+    BURNER_KINDS,
+    BURNER_STATUSES,
+    CHARGE_PLAN_STATUSES,
+    CLEANLINESS_GRADES,
+    COATING_KINDS,
+    COATING_LINE_STATUSES,
+    COATING_VERDICTS,
+    COIL_STATUSES,
+    COIL_VERDICTS,
     COLLECTOR_COMPONENTS,
     COLLECTOR_CONDITIONS,
     COLLECTOR_VERDICTS,
+    COMPRESSOR_KINDS,
+    COMPRESSOR_STATUSES,
+    COOLING_SYSTEM_KINDS,
+    COOLING_SYSTEM_STATUSES,
+    CORE_BATCH_STATUSES,
+    CORE_STORAGE_VERDICTS,
+    CORE_STORE_STATUSES,
     CUP_KINDS,
     CURVE_SAMPLE_STATUSES,
     CURVE_VERDICTS,
     DECLARATION_STATUSES,
     DUST_STATUSES,
     ETCHANTS,
+    FETTLING_CELL_STATUSES,
     FIT_EXERCISES,
     FIT_METHODS,
     FIT_STATUSES,
     FIT_VERDICTS,
     FIVE_S_PILLARS,
     FIVE_S_STATUSES,
+    FLUE_VERDICTS,
     FORKLIFT_COMPONENTS,
     FORKLIFT_CONDITIONS,
     FORKLIFT_STATUSES,
@@ -36,9 +174,12 @@ from meltmark.specs_growth import (
     INDICATION_KINDS,
     KAIZEN_CATEGORIES,
     KAIZEN_STATUSES,
+    LEAK_SEVERITIES,
+    LEAK_STATUSES,
     LIFTING_KINDS,
     LIFTING_RESULTS,
     LIFTING_STATUSES,
+    LOADING_VERDICTS,
     LOTO_AUDIT_RESULTS,
     LOTO_ENERGY_KINDS,
     LOTO_STATUSES,
@@ -46,6 +187,7 @@ from meltmark.specs_growth import (
     MECH_BATCH_STATUSES,
     MECH_RESULTS,
     MECH_TEST_KINDS,
+    MEDIA_KINDS,
     METABOLIC_CATEGORIES,
     MICRO_SAMPLE_STATUSES,
     MICRO_VERDICTS,
@@ -57,7 +199,24 @@ from meltmark.specs_growth import (
     NOISE_VERDICTS,
     OIL_SAMPLE_STATUSES,
     OIL_VERDICTS,
+    PATTERN_CONDITIONS,
+    PATTERN_LOAN_STATUSES,
+    PATTERN_REPAIR_STATUSES,
+    QUENCH_MEDIA,
+    QUENCH_TANK_STATUSES,
+    QUENCH_VERDICTS,
+    RACK_STATUSES,
+    RECLAIM_VERDICTS,
+    RECLAIMER_KINDS,
+    RECLAIMER_STATUSES,
     RESPIRATOR_KINDS,
+    RESTRAINT_RESULTS,
+    SAFETY_TEST_KINDS,
+    SAFETY_TEST_RESULTS,
+    SEQUENCE_STATUSES,
+    SEQUENCE_STEP_STATUSES,
+    SHAKEOUT_LINE_STATUSES,
+    SHAKEOUT_VERDICTS,
     SILICA_STATUSES,
     SILICA_TASKS,
     SILICA_VERDICTS,
@@ -66,7 +225,11 @@ from meltmark.specs_growth import (
     SUBSTANCE_CATEGORIES,
     SURVEY_STATUSES,
     VIBRATION_ZONES,
+    WATER_TEST_VERDICTS,
+    WATER_TREATMENT_KINDS,
     WEAR_METALS,
+    WHEEL_CHECK_RESULTS,
+    WHEEL_KINDS,
 )
 from meltmark.specs_launch import (
     AGREEMENT_STATUSES,
@@ -201,23 +364,42 @@ __all__ = [
     "APQP_PHASES",
     "APQP_STATUSES",
     "APQP_TRANSITIONS",
+    "BAY_STATUSES",
+    "BLAST_MACHINE_KINDS",
+    "BLAST_MACHINE_STATUSES",
+    "BURNER_KINDS",
+    "BURNER_STATUSES",
     "CAMPAIGN_END_REASONS",
     "CAMPAIGN_STATUSES",
     "CARBON_SOURCES",
     "CHARACTERISTIC_CLASSES",
     "CHARACTERISTIC_STATUSES",
+    "CHARGE_PLAN_STATUSES",
     "CLAIM_CATEGORIES",
     "CLAIM_STATUSES",
     "CLAUSE_KINDS",
+    "CLEANLINESS_GRADES",
+    "COATING_KINDS",
+    "COATING_LINE_STATUSES",
+    "COATING_VERDICTS",
+    "COIL_STATUSES",
+    "COIL_VERDICTS",
     "COLLECTOR_COMPONENTS",
     "COLLECTOR_CONDITIONS",
     "COLLECTOR_VERDICTS",
+    "COMPRESSOR_KINDS",
+    "COMPRESSOR_STATUSES",
     "CONTAINMENT_REASONS",
     "CONTAINMENT_STATUSES",
+    "COOLING_SYSTEM_KINDS",
+    "COOLING_SYSTEM_STATUSES",
     "COQ_CATEGORIES",
     "COQ_CONFORMANCE",
     "COQ_ENTRY_STATUSES",
     "COQ_SUBCATEGORIES",
+    "CORE_BATCH_STATUSES",
+    "CORE_STORAGE_VERDICTS",
+    "CORE_STORE_STATUSES",
     "CREDIT_NOTE_STATUSES",
     "CRITERION_KINDS",
     "CSR_CATEGORIES",
@@ -244,12 +426,14 @@ __all__ = [
     "FAILURE_MODES",
     "FAI_DISPOSITIONS",
     "FAI_REASONS",
+    "FETTLING_CELL_STATUSES",
     "FIT_EXERCISES",
     "FIT_METHODS",
     "FIT_STATUSES",
     "FIT_VERDICTS",
     "FIVE_S_PILLARS",
     "FIVE_S_STATUSES",
+    "FLUE_VERDICTS",
     "FORKLIFT_COMPONENTS",
     "FORKLIFT_CONDITIONS",
     "FORKLIFT_STATUSES",
@@ -281,6 +465,8 @@ __all__ = [
     "INVOICE_STATUSES",
     "KAIZEN_CATEGORIES",
     "KAIZEN_STATUSES",
+    "LEAK_SEVERITIES",
+    "LEAK_STATUSES",
     "LIFTING_KINDS",
     "LIFTING_RESULTS",
     "LIFTING_STATUSES",
@@ -290,6 +476,7 @@ __all__ = [
     "LINING_END_REASONS",
     "LINING_LOCATIONS",
     "LINING_MATERIALS",
+    "LOADING_VERDICTS",
     "LOTO_AUDIT_RESULTS",
     "LOTO_ENERGY_KINDS",
     "LOTO_STATUSES",
@@ -300,6 +487,7 @@ __all__ = [
     "MECH_BATCH_STATUSES",
     "MECH_RESULTS",
     "MECH_TEST_KINDS",
+    "MEDIA_KINDS",
     "MELT_TREATMENT_KINDS",
     "METABOLIC_CATEGORIES",
     "MICRO_SAMPLE_STATUSES",
@@ -314,24 +502,37 @@ __all__ = [
     "OIL_SAMPLE_STATUSES",
     "OIL_VERDICTS",
     "PATCH_KINDS",
+    "PATTERN_CONDITIONS",
+    "PATTERN_LOAN_STATUSES",
+    "PATTERN_REPAIR_STATUSES",
     "PAYMENT_METHODS",
     "PHASE_OUT_REASONS",
     "PHASE_OUT_STATUSES",
     "POWER_READING_KINDS",
     "PURCHASE_ORDER_STATUSES",
     "PURCHASE_ORDER_TRANSITIONS",
+    "QUENCH_MEDIA",
+    "QUENCH_TANK_STATUSES",
+    "QUENCH_VERDICTS",
     "QUOTE_STATUSES",
     "QUOTE_TRANSITIONS",
+    "RACK_STATUSES",
     "RATE_CARD_STATUSES",
     "READINESS_AREAS",
     "READINESS_STATUSES",
+    "RECLAIMER_KINDS",
+    "RECLAIMER_STATUSES",
+    "RECLAIM_VERDICTS",
     "REFRACTORY_KINDS",
     "REFRACTORY_STATUSES",
     "REFRACTORY_USE_KINDS",
     "REQUIREMENT_KINDS",
     "RESOURCE_KINDS",
     "RESPIRATOR_KINDS",
+    "RESTRAINT_RESULTS",
     "REVIEW_OUTCOMES",
+    "SAFETY_TEST_KINDS",
+    "SAFETY_TEST_RESULTS",
     "SAMPLE_KINDS",
     "SAND_BATCH_STATUSES",
     "SAND_EVENT_KINDS",
@@ -343,6 +544,10 @@ __all__ = [
     "SCORECARD_ACTION_STATUSES",
     "SCORECARD_METRICS",
     "SCORECARD_STATUSES",
+    "SEQUENCE_STATUSES",
+    "SEQUENCE_STEP_STATUSES",
+    "SHAKEOUT_LINE_STATUSES",
+    "SHAKEOUT_VERDICTS",
     "SHIPMENT_STATUSES",
     "SHIPMENT_TRANSITIONS",
     "SILICA_STATUSES",
@@ -375,339 +580,14 @@ __all__ = [
     "VISIT_OUTCOMES",
     "VISIT_PURPOSES",
     "WARRANTY_STATUSES",
+    "WATER_TEST_VERDICTS",
+    "WATER_TREATMENT_KINDS",
     "WEAR_METALS",
     "WEAR_ZONES",
     "WELD_REPAIR_STATUSES",
+    "WHEEL_CHECK_RESULTS",
+    "WHEEL_KINDS",
 ]
-
-ORDER_STATUSES = ("draft", "confirmed", "in_production", "completed", "cancelled")
-# The order state machine. Terminal states map to the empty tuple.
-ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed", "cancelled"),
-    "confirmed": ("in_production", "cancelled"),
-    "in_production": ("completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
-
-HEAT_STATUSES = ("planned", "melted", "poured", "cancelled")
-HEAT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "planned": ("melted", "cancelled"),
-    "melted": ("poured", "cancelled"),
-    "poured": (),
-    "cancelled": (),
-}
-
-CHARGE_KINDS = ("ingot", "scrap", "returns", "alloying", "pig_iron", "other")
-
-# Charge-material stock kinds. Ferroalloys are stocked under their trade
-# name and charged as alloying additions; every other kind charges as itself.
-MATERIAL_KINDS = ("ingot", "scrap", "returns", "ferroalloy", "pig_iron", "alloying", "other")
-MATERIAL_CHARGE_KIND = {"ferroalloy": "alloying"}
-CONSUMPTION_MODES = ("fifo", "specified")
-
-# Physical assets that consume energy and receive maintenance. A treatment
-# unit of kind oven/furnace is the "oven" of the shop floor.
-ASSET_KINDS = ("furnace", "ladle", "treatment_unit")
-ENERGY_SOURCES = ("heat", "cycle")
-
-WORK_ORDER_KINDS = ("preventive", "breakdown", "reline", "inspection")
-WORK_ORDER_STATUSES = ("open", "in_progress", "completed", "cancelled")
-WORK_ORDER_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "open": ("in_progress", "cancelled"),
-    "in_progress": ("completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
-
-MOLD_STATUSES = ("prepared", "poured", "shakeout", "closed", "scrapped")
-# A mold is poured once, shaken out once, then closed; scrapping is the
-# escape hatch from any state before closing.
-MOLD_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "prepared": ("poured", "scrapped"),
-    "poured": ("shakeout", "scrapped"),
-    "shakeout": ("closed", "scrapped"),
-    "closed": (),
-    "scrapped": (),
-}
-
-CORE_STATUSES = ("made", "installed", "scrapped")
-BINDER_KINDS = ("resin", "sodium_silicate", "oil", "clay", "other")
-# Core shop. Recipes state binder and moisture in basis points of sand
-# mass; production records good and scrap cores separately so yield and
-# defect rates are exact counts, never rounded percentages stored back.
-CORE_MACHINE_KINDS = ("cold_box", "hot_box", "shell", "co2", "manual")
-CORE_MACHINE_STATUSES = ("available", "maintenance", "retired")
-CORE_RECIPE_STATUSES = ("active", "retired")
-CORE_DEFECT_REASONS = (
-    "broken",
-    "soft",
-    "gas",
-    "dimension",
-    "surface",
-    "handling",
-    "other",
-)
-
-LADLE_STATUSES = ("available", "in_use", "maintenance", "relining", "retired")
-POUR_STATUSES = ("open", "completed", "cancelled")
-# Pouring temperature must stay within this window of the alloy's stated
-# pour temperature when the alloy declares one.
-POUR_TEMP_TOLERANCE_C = 60
-
-LOT_STATUSES = ("in_route", "completed", "scrapped")
-# The default finishing route every casting lot follows, in order.
-ROUTE_STEPS = ("shakeout", "cut_off", "grinding", "heat_treatment", "machining", "coating")
-STEP_STATUSES = ("pending", "in_progress", "completed", "reworked")
-# Shared scrap/rework/nonconformance reason vocabulary.
-TREATMENT_UNIT_KINDS = ("furnace", "oven", "quench_tank")
-TREATMENT_UNIT_STATUSES = ("available", "maintenance", "retired")
-TREATMENT_KINDS = ("normalizing", "annealing", "quench", "temper", "stress_relief")
-CYCLE_STATUSES = ("planned", "running", "completed", "cancelled")
-
-# Inspection plan check kinds. Dimensional values are integer micrometres,
-# hardness integer Brinell HB; ndt/visual checks are judged pass/fail with
-# no numeric limits.
-CHECK_KINDS = ("dimensional", "hardness", "ndt", "visual")
-NUMERIC_CHECK_KINDS = ("dimensional", "hardness")
-PLAN_STATUSES = ("active", "retired")
-INSPECTION_STATUSES = ("open", "accepted", "rejected")
-RESULT_VERDICTS = ("pass", "fail")
-NCR_SEVERITIES = ("minor", "major", "critical")
-NCR_STATUSES = ("open", "closed")
-NCR_DISPOSITIONS = ("scrap", "rework", "use_as_is", "return_to_melt")
-
-# Crew, shifts and labour. Rates are integer cents per minute; overtime
-# past the daily threshold pays time-and-a-half, kept exact in milli-cents.
-# Skills gate sign-off: pouring, heat treatment and inspection decisions
-# name a certified employee, recorded as attribution, not authentication.
-EMPLOYEE_ROLES = ("melter", "molder", "fettler", "inspector", "maintenance", "supervisor", "other")
-EMPLOYEE_STATUSES = ("active", "inactive")
-SKILLS = ("pouring", "heat_treatment", "inspection", "melting", "molding", "maintenance")
-LABOUR_TARGETS = ("heat", "order", "work_order", "route_step")
-OVERTIME_THRESHOLD_MINUTES = 480
-MAX_BOOKING_MINUTES = 960
-
-# Safety and permits. An expired permit linked to a furnace blocks
-# melting on that furnace; permits not linked to an asset are tracked
-# and reported but block nothing. Emissions values are milli-units of
-# the stated unit so comparisons stay exact.
-INCIDENT_KINDS = ("incident", "near_miss", "injury", "environmental")
-INCIDENT_SEVERITIES = ("low", "medium", "high", "critical")
-INCIDENT_STATUSES = ("open", "investigating", "closed")
-PERMIT_KINDS = ("hot_work", "confined_space", "electrical", "environmental", "pressure", "other")
-PERMIT_STATUSES = ("active", "suspended", "revoked")
-EQUIPMENT_KINDS = ("ppe", "equipment", "lifting", "fire", "ventilation")
-INSPECTION_RESULTS = ("pass", "fail")
-
-# Customer returns (RMA), distinct from returns metal charged to heats.
-# A return is authorised against a shipment, received, inspected line by
-# line, then dispositioned: rework, scrap, credit, or restock.
-RMA_STATUSES = ("authorised", "received", "inspected", "closed", "rejected")
-RMA_DISPOSITIONS = ("pending", "rework", "scrap", "credit", "restock")
-
-# Statistical process control. Values are integer milli-units of the
-# series unit; mean, sigma and capability indices are exact Decimal.
-SPC_KINDS = ("chemistry", "hardness", "dimensional", "temperature", "other")
-SPC_STATUSES = ("active", "retired")
-SPC_RULES = ("beyond_3sigma", "run_8", "trend_6", "two_of_three_2sigma")
-# Cycle counts. Expected quantities snapshot at session creation;
-# variances are investigated and adjustments approved by a second actor.
-COUNT_KINDS = ("material", "tooling", "core", "finished", "all")
-COUNT_SESSION_STATUSES = ("scheduled", "counting", "investigating", "closed")
-COUNT_LINE_STATUSES = ("pending", "counted", "variance", "adjusted", "accepted")
-COUNT_ITEM_KINDS = ("material_lot", "tooling", "core_part", "finished_stock")
-# Cost roll-up. Standard costs are per good casting in cents by
-# component; actuals are exact milli-cents allocated from heats, sand,
-# lab readings, labour, energy and tooling amortisation.
-STANDARD_COST_STATUSES = ("active", "retired")
-COST_COMPONENTS = ("material", "sand", "lab", "labour", "energy", "tooling")
-
-# Engineering change control. A part revision is draft until activated;
-# activating one supersedes the previously active revision of that part.
-# A superseded or obsolete revision blocks new orders naming it. Change
-# requests are approved by a second person and implemented only when
-# every recorded impact is closed.
-REVISION_STATUSES = ("draft", "active", "superseded", "obsolete")
-CHANGE_KINDS = ("request", "order")
-CHANGE_STATUSES = ("draft", "submitted", "approved", "rejected", "implemented", "cancelled")
-CHANGE_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("submitted", "cancelled"),
-    "submitted": ("approved", "rejected", "cancelled"),
-    "approved": ("implemented", "cancelled"),
-    "rejected": (),
-    "implemented": (),
-    "cancelled": (),
-}
-IMPACT_AREAS = ("tooling", "pattern", "inventory", "orders", "inspection", "documents", "customer")
-IMPACT_DISPOSITIONS = ("use_up", "rework", "scrap", "notify", "none")
-IMPACT_STATUSES = ("open", "done")
-
-# Finished-goods warehouse. Stock is counted in castings per bin;
-# a bin's capacity is a hard ceiling for putaway and moves. Staging
-# reserves quantity against a draft shipment without removing it;
-# dispatch staging is what finally takes castings off the shelf.
-BIN_STATUSES = ("active", "blocked", "retired")
-STOCK_STATUSES = ("available", "quarantined", "depleted")
-MOVEMENT_KINDS = ("putaway", "pick", "move", "stage", "dispatch", "adjust", "quarantine", "release")
-STAGING_STATUSES = ("staged", "dispatched", "cancelled")
-AGEING_BUCKETS = ((30, "0-30"), (60, "31-60"), (90, "61-90"), (None, "over-90"))
-
-# Instrument calibration. Readings are integer milli-units of the
-# instrument's unit; as-found error beyond tolerance quarantines the
-# instrument and makes every heat/inspection since the last good
-# calibration suspect until reviewed.
-INSTRUMENT_KINDS = (
-    "pyrometer",
-    "scale",
-    "spectrometer",
-    "hardness_tester",
-    "thermocouple",
-    "other",
-)
-INSTRUMENT_STATUSES = ("active", "quarantined", "retired")
-CALIBRATION_VERDICTS = ("pass", "adjusted", "fail")
-
-# Supplier quality. The approved supplier list gates sending purchase
-# orders once a supplier has approval records (adopted supplier by
-# supplier, like the revision register). Corrective actions walk the
-# 8D spine: containment, root cause, action, verification, closed.
-AUDIT_RESULTS = ("pass", "conditional", "fail")
-APPROVAL_STATUSES = ("approved", "conditional", "suspended", "removed")
-APPROVAL_SCOPES = ("all", *MATERIAL_KINDS)
-CORRECTIVE_STATUSES = ("open", "containment", "root_cause", "action", "verification", "closed")
-CORRECTIVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "open": ("containment", "closed"),
-    "containment": ("root_cause",),
-    "root_cause": ("action",),
-    "action": ("verification",),
-    "verification": ("closed", "action"),
-    "closed": (),
-}
-
-# Training and competency. A course certifies a skill for a validity
-# window; competency requirements name the courses an operation needs.
-# Expired or missing training blocks sign-off where a requirement
-# exists. Actor remains attribution, not authentication.
-COURSE_STATUSES = ("active", "retired")
-TRAINING_RESULTS = ("pass", "fail")
-OPERATIONS = (*ROUTE_STEPS, "melting", "pouring", "inspection", "maintenance", "molding")
-
-# Document control. One approved revision of a document number is
-# current; approving a new revision obsoletes the old, and obsolete
-# revisions cannot be recorded as used. Work instructions link to
-# route steps and parts so the floor can find the current revision.
-DOCUMENT_KINDS = ("work_instruction", "procedure", "specification", "form", "policy")
-DOCUMENT_STATUSES = ("draft", "approved", "obsolete")
-DOCUMENT_LINK_KINDS = ("route_step", "part", "operation")
-APPROVAL_DECISIONS = ("approved", "rejected")
-
-# Waste and utilities. Waste mass is integer grams with disposal
-# route and cost; utility quantities are integer milli-units of the
-# stated unit over an explicit period, so intensity per tonne poured
-# is exact arithmetic over recorded heats.
-WASTE_STREAMS = ("slag", "dust", "sand_waste", "scrap_metal", "oil", "refractory", "other")
-DISPOSAL_METHODS = ("landfill", "recycle", "contractor", "reuse", "treatment")
-UTILITIES = ("water", "compressed_air", "electricity", "gas")
-
-# Traceability and recall drills: a drill traces one lot, heat or
-# material lot forward to customers and reconciles shipped, stocked
-# and scrapped quantities against what was made.
-RECALL_SCOPES = ("lot", "heat", "material_lot")
-RECALL_STATUSES = ("open", "completed", "failed")
-
-# Process FMEA and control plans. Severity, occurrence and detection
-# are 1..10 scales; risk priority is their product and action priority
-# follows the severity-first rule stated in fmea.py.
-FMEA_STATUSES = ("draft", "approved", "superseded")
-CONTROL_PLAN_STATUSES = ("draft", "approved", "superseded")
-CONTROL_METHODS = ("measurement", "visual", "attribute", "spc", "record_review")
-REACTION_PLANS = ("stop_and_contain", "sort_and_rework", "adjust_process", "escalate")
-
-# Packaging and labelling: pack specifications per part/customer,
-# packed units with label serials, and label verification scans.
-PACKAGE_KINDS = ("crate", "pallet", "box", "stillage", "bag")
-PACK_STATUSES = ("open", "sealed", "dispatched", "returned")
-LABEL_RESULTS = ("match", "mismatch", "damaged", "missing")
-
-# Internal audit programme: scheduled audits by area/process,
-# findings graded major/minor/observation, and follow-up verification.
-AUDIT_AREAS = (
-    "melting",
-    "molding",
-    "finishing",
-    "inspection",
-    "warehouse",
-    "purchasing",
-    "engineering",
-    "maintenance",
-    "quality_system",
-)
-AUDIT_STATUSES = ("scheduled", "in_progress", "completed", "cancelled")
-FINDING_GRADES = ("major", "minor", "observation", "positive")
-FINDING_STATUSES = ("open", "action_agreed", "verified_closed")
-
-# Measurement system analysis: gage studies with repeated readings by
-# several operators on several parts; verdict from %GRR of tolerance.
-MSA_STUDY_KINDS = ("gage_rr", "bias", "linearity", "attribute_agreement")
-MSA_VERDICTS = ("acceptable", "conditional", "unacceptable")
-
-# PPAP submissions: element checklist per part/customer, warrant
-# disposition, and interim approval expiry.
-PPAP_ELEMENTS = (
-    "design_records",
-    "engineering_change",
-    "customer_approval",
-    "dfmea",
-    "process_flow",
-    "pfmea",
-    "control_plan",
-    "msa",
-    "dimensional_results",
-    "material_results",
-    "capability_studies",
-    "qualified_lab",
-    "appearance_approval",
-    "sample_parts",
-    "master_sample",
-    "checking_aids",
-    "customer_requirements",
-    "part_submission_warrant",
-)
-PPAP_STATUSES = ("draft", "submitted", "approved", "interim", "rejected")
-PPAP_LEVELS = (1, 2, 3, 4, 5)
-
-# Customer complaints: intake, containment, root cause and corrective
-# action tracked to customer-confirmed closure.
-COMPLAINT_SOURCES = ("customer", "warranty", "field", "audit", "internal")
-COMPLAINT_STATUSES = (
-    "open",
-    "containment",
-    "root_cause",
-    "corrective_action",
-    "verification",
-    "closed",
-)
-COMPLAINT_SEVERITIES = ("critical", "major", "minor")
-
-# Layered process audits: short frequent checks by layer, each item
-# judged conforming or not with immediate correction noted.
-LPA_LAYERS = ("operator", "supervisor", "manager", "executive")
-LPA_RESULTS = ("conforming", "nonconforming", "not_applicable")
-
-REASON_CODES = (
-    "porosity",
-    "shrinkage",
-    "crack",
-    "misrun",
-    "cold_shut",
-    "sand_inclusion",
-    "dimensional",
-    "hardness",
-    "surface",
-    "handling_damage",
-    "other",
-)
 
 
 def check_member(value: str, allowed: tuple[str, ...], what: str) -> str:

@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (848)
+## Commands (962)
 
 | Command | Purpose |
 | --- | --- |
@@ -868,6 +868,120 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `forklift finding --code --inspection --component --condition [--note]` | Record one checklist finding |
 | `forklift report-inspection CODE` | Report an inspection; exit 1 unless fit |
 | `forklift report [--as-of]` | Forklift fleet report |
+| `sequence plan-create --code --furnace [--planned-on] [--start-minute] [--notes]` | Open a heat sequence plan |
+| `sequence plan-list [--furnace] [--status]` | List sequence plans |
+| `sequence plan-show CODE` | Show a plan with timed steps |
+| `sequence step-add --code --plan --heat --family --charge-kg --melt-minutes --due-minute` | Append a heat to a plan |
+| `sequence rule-set --code --from-family --to-family --minutes [--flush-kg]` | State a changeover rule |
+| `sequence optimise CODE` | Reorder a plan to its lowest score |
+| `sequence release CODE` | Release an optimised plan; exit 1 if late |
+| `sequence report` | Sequence report by furnace |
+| `charge plan-create --code --alloy --element --total-kg --min-bp --max-bp [--notes]` | Open a charge optimisation plan |
+| `charge candidate-add --code --plan --material --cost-cents-per-kg --element-bp --available-kg [--carbon-milli-kg-per-kg]` | Offer a candidate material to a plan |
+| `charge plan-list [--alloy] [--status]` | List charge plans |
+| `charge plan-show CODE` | Show a plan with candidates and blend |
+| `charge optimise CODE` | Record the cheapest feasible blend |
+| `charge release CODE` | Release an optimised plan to the melt shop |
+| `charge cancel CODE` | Cancel a draft or optimised plan |
+| `charge report` | Charge report by alloy |
+| `cooling system-create --code --name --kind --volume-litres [--serves] [--flow-litres-min] [--ph-min-milli] [--ph-max-milli] [--conductivity-max-us] [--hardness-max-mg-l] [--cycles-max-milli] [--test-interval-days] [--notes]` | Register a cooling water system with chemistry limits |
+| `cooling system-list [--kind] [--status]` | List cooling systems |
+| `cooling system-show CODE` | Show a system with tests and treatments |
+| `cooling system-status CODE --status` | Move a system to a new status |
+| `cooling test-record --code --system --ph-milli --conductivity-us --makeup-conductivity-us --hardness-mg-l [--tested-on] [--chlorine-milli-mg-l]` | Record a chemistry test; cycles and verdict derived, exit 1 on action |
+| `cooling treatment-record --code --system --kind [--treated-on] [--quantity-milli] [--unit] [--cost-cents] [--notes]` | Record a treatment dose or blowdown |
+| `cooling report [--as-of]` | Cooling report: overdue tests and treatment spend |
+| `air compressor-create --code --name --kind --rated-kw-milli --rated-flow-litres-min --header-pressure-deci-kpa --specific-power-milli [--energy-cents-per-kwh] [--notes]` | Register a compressor with its rated duty |
+| `air compressor-list [--kind] [--status]` | List compressors |
+| `air compressor-show CODE` | Show a compressor with readings and leaks |
+| `air compressor-status CODE --status` | Move a compressor to a new status |
+| `air reading-record --code --compressor --pressure-deci-kpa --dew-point-milli-c [--read-on] [--flow-litres-min] [--energy-kwh-milli]` | Record a header pressure and dew-point reading |
+| `air leak-record --code --location --orifice-milli-mm --pressure-deci-kpa [--compressor] [--found-on] [--notes]` | Register a leak; flow and severity derived, exit 1 if major or critical |
+| `air leak-list [--status] [--severity]` | List leaks by estimated flow |
+| `air leak-show CODE` | Show one leak |
+| `air leak-repair CODE [--repaired-on] [--repair-cost-cents]` | Close a leak as repaired |
+| `air report [--year-hours]` | Priced open-leak report |
+| `burner create --code --name --kind --rated-kw-milli [--furnace] [--oxygen-min-bp] [--oxygen-max-bp] [--co-max-ppm] [--safety-test-interval-days] [--notes]` | Register a burner with its combustion window |
+| `burner list [--kind] [--status]` | List burners |
+| `burner show CODE` | Show a burner with readings and safety tests |
+| `burner status CODE --status` | Move a burner to a new status; failed safeguards block firing |
+| `burner flue-record --code --burner --oxygen-bp [--co-ppm] [--flue-temp-c] [--read-on]` | Record a flue-gas reading; verdict derived, exit 1 if unsafe or inefficient |
+| `burner safety-test --code --burner --kind --result [--tested-on] [--notes]` | Record a flame-safeguard safety test; exit 1 on fail |
+| `burner report [--as-of]` | Burner report: flagged flue and overdue safeguards |
+| `quench tank-create --code --name --medium --volume-litres [--temp-min-c] [--temp-max-c] [--concentration-min-bp] [--concentration-max-bp] [--agitation-min-litres-min] [--test-interval-days] [--notes]` | Register a quench tank with bath limits |
+| `quench tank-list [--medium] [--status]` | List quench tanks |
+| `quench tank-show CODE` | Show a tank with tests and loads |
+| `quench tank-status CODE --status` | Move a tank to a new status |
+| `quench test-record --code --tank --temp-c [--concentration-bp] [--agitation-litres-min] [--tested-on]` | Record a bath test; verdict derived, exit 1 on action |
+| `quench load-record --code --tank --part --mass-kg --entry-temp-c [--loaded-on] [--bath-temp-after-c] [--notes]` | Record a quench load; exit 1 if overloaded |
+| `quench report [--as-of]` | Quench report: action verdicts and overdue tests |
+| `blast machine-create --code --name --kind --media-kind --media-size-milli-mm [--wheel-kw-milli] [--profile-min-milli-mm] [--profile-max-milli-mm] [--notes]` | Register a blast machine with media and profile window |
+| `blast machine-list [--kind] [--status]` | List blast machines |
+| `blast machine-show CODE` | Show a machine with runs and top-ups |
+| `blast machine-status CODE --status` | Move a machine to a new status |
+| `blast run-record --code --machine --part --quantity --minutes --grade [--profile-milli-mm] [--run-on]` | Record a blast run; exit 1 if profile fails |
+| `blast topup-record --code --machine --kg [--topped-on] [--cost-cents] [--notes]` | Record a media top-up |
+| `blast report` | Blast report: failed runs and media consumption |
+| `coil create --code --furnace --turns --rated-kw-milli [--insulation-min-megaohm-milli] [--outlet-temp-max-c] [--test-interval-days] [--notes]` | Register an induction coil with health limits |
+| `coil list [--furnace] [--status]` | List induction coils |
+| `coil show CODE` | Show a coil with tests and repairs |
+| `coil status CODE --status` | Move a coil to a new status |
+| `coil test-record --code --coil --insulation-megaohm-milli [--outlet-temp-c] [--inlet-temp-c] [--tested-on]` | Record an insulation and cooling test; exit 1 on action |
+| `coil repair-record --code --coil --description [--repaired-on] [--cost-cents] [--downtime-minutes]` | Record a coil repair |
+| `coil report [--as-of]` | Coil health report |
+| `coating line-create --code --name --kind --film-min-micron --film-max-micron [--cure-min-c] [--cure-max-c] [--notes]` | Register a coating line |
+| `coating line-list [--kind] [--status]` | List coating lines |
+| `coating line-show CODE` | Show a line with runs and materials |
+| `coating line-status CODE --status` | Move a line to a new status |
+| `coating run-record --code --line --part --quantity --film-micron [--cure-temp-c] [--run-on]` | Record a coating run; exit 1 on action |
+| `coating material-record --code --line --kg [--used-on] [--cost-cents] [--notes]` | Record coating material used |
+| `coating report` | Coating report |
+| `reclaim create --code --name --kind --capacity-kg-per-hour [--recovery-min-bp] [--loi-max-bp] [--notes]` | Register a sand reclaimer |
+| `reclaim list [--kind] [--status]` | List sand reclaimers |
+| `reclaim show CODE` | Show a reclaimer with batches and energy |
+| `reclaim status CODE --status` | Move a reclaimer to a new status |
+| `reclaim batch-record --code --reclaimer --input-kg --output-kg [--loi-bp] [--run-on]` | Record a reclamation batch; exit 1 on action |
+| `reclaim energy-record --code --reclaimer --kwh-milli [--used-on] [--cost-cents] [--notes]` | Record reclaimer energy use |
+| `reclaim report` | Sand reclamation report |
+| `core-store create --code --name [--humidity-max-bp] [--shelf-life-days] [--notes]` | Register a core store |
+| `core-store list [--status] [--as-of]` | List core stores |
+| `core-store show CODE [--as-of]` | Show a store with batches and readings |
+| `core-store status CODE --status` | Open, close or retire a store |
+| `core-store batch-store --code --store --part --quantity [--stored-on]` | Store a batch of made cores |
+| `core-store batch-status CODE --status` | Issue, bake or scrap a core batch |
+| `core-store reading-record --code --store --humidity-bp [--temperature-c] [--read-on]` | Record a humidity reading; exit 1 on action |
+| `core-store report [--as-of]` | Core storage report |
+| `fettling cell-create --code --name --wheel-kind --wheel-diameter-min-mm [--extraction-min-milli-ms] [--notes]` | Register a fettling cell |
+| `fettling cell-list [--wheel-kind] [--status]` | List fettling cells |
+| `fettling cell-show CODE` | Show a cell with checks and shifts |
+| `fettling cell-status CODE --status` | Move a cell to a new status |
+| `fettling check-record --code --cell --wheel-diameter-mm [--extraction-milli-ms] [--checked-on]` | Record a wheel check; exit 1 on fail |
+| `fettling shift-record --code --cell --part --quantity --minutes [--worked-on]` | Record fettling shift output |
+| `fettling report` | Fettling report |
+| `shakeout line-create --code --name --temp-max-c [--cooling-min-minutes] [--notes]` | Register a shakeout line |
+| `shakeout line-list [--status]` | List shakeout lines |
+| `shakeout line-show CODE` | Show a line with runs and sand returns |
+| `shakeout line-status CODE --status` | Move a line to a new status |
+| `shakeout run-record --code --line --part --quantity --temp-c [--cooling-minutes] [--run-on]` | Record a shakeout run; exit 1 on action |
+| `shakeout sand-return --code --line --kg [--returned-on] [--notes]` | Record moulding sand returned |
+| `shakeout report` | Shakeout report |
+| `dispatch bay-create --code --name --weight-limit-kg [--notes]` | Register a dispatch loading bay |
+| `dispatch bay-list [--status]` | List dispatch bays |
+| `dispatch bay-show CODE` | Show a bay with loadings and checks |
+| `dispatch bay-status CODE --status` | Open, close, maintain or retire a bay |
+| `dispatch loading-record --code --bay --vehicle --weight-kg --restraint [--quantity] [--loaded-on]` | Record a vehicle loading; exit 1 on action |
+| `dispatch check-record --code --bay --result [--checked-on] [--notes]` | Record a bay safety check; exit 1 on fail |
+| `dispatch report` | Dispatch yard report |
+| `pattern-shop rack-create --code --name --capacity [--notes]` | Register a pattern storage rack |
+| `pattern-shop rack-list [--status] [--as-of]` | List pattern racks |
+| `pattern-shop rack-show CODE [--as-of]` | Show a rack with inspections, repairs and loans |
+| `pattern-shop rack-status CODE --status` | Open, close or retire a rack |
+| `pattern-shop inspect-record --code --rack --pattern --condition [--inspected-on] [--notes]` | Record a pattern inspection; exit 1 if repair needed |
+| `pattern-shop repair-open --code --rack --pattern [--opened-on] [--cost-cents] [--notes]` | Open a pattern repair |
+| `pattern-shop repair-status CODE --status [--cost-cents]` | Move a pattern repair to a new status |
+| `pattern-shop loan-record --code --rack --pattern --borrower --due-on [--loaned-on]` | Loan a pattern to moulding |
+| `pattern-shop loan-return CODE [--returned-on]` | Return a loaned pattern |
+| `pattern-shop report [--as-of]` | Pattern shop report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
