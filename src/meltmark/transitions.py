@@ -32,15 +32,26 @@ def change_status(
     final_suffix: str = "",
     detail: str | None = None,
     action: str = "set_status",
+    allow_noop: bool = False,
+    detail_arrow: bool = False,
 ) -> dict[str, Any]:
-    """Move one row to ``status`` under audit, refusing no-ops/finals."""
+    """Move one row to ``status`` under audit, refusing no-ops/finals.
+
+    Plant-equipment setters allow re-stating the current status and
+    audit the move as ``status old -> new``; catalogue setters refuse
+    no-ops. A final status refuses only moves away from it."""
     with store.audited(actor, action, entity, code) as entry:
         row = getter(store, code)
         entry.code = row["code"]
-        entry.detail = detail if detail is not None else f"status={status}"
-        if row["status"] == status:
+        if detail is not None:
+            entry.detail = detail
+        elif detail_arrow:
+            entry.detail = f"status {row['status']} -> {status}"
+        else:
+            entry.detail = f"status={status}"
+        if row["status"] == status and not allow_noop:
             raise ConflictError(f"{label} {row['code']} is already {status}")
-        if row["status"] in final:
+        if row["status"] in final and status != row["status"]:
             raise ConflictError(f"{label} {row['code']} is {row['status']}{final_suffix}")
         store.conn.execute(f"UPDATE {table} SET status = ? WHERE id = ?", (status, row["id"]))
     return getter(store, code)
@@ -56,6 +67,10 @@ def status_setter(
     final: tuple[str, ...] = (),
     status_label: str = "status",
     detail_is_status: bool = False,
+    action: str = "set_status",
+    allow_noop: bool = False,
+    detail_arrow: bool = False,
+    final_suffix: str = "",
 ) -> StatusSetter:
     """Declare one entity's status setter instead of re-writing the
     validate-then-change spine in every catalogue module. Entities
@@ -67,6 +82,8 @@ def status_setter(
         return change_status(
             store, actor, entity, code, table, label, getter, wanted,
             final=final, detail=wanted if detail_is_status else None,
+            action=action, allow_noop=allow_noop,
+            detail_arrow=detail_arrow, final_suffix=final_suffix,
         )  # fmt: skip
 
     return setter
