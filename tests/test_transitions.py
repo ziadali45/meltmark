@@ -57,6 +57,33 @@ def test_change_status_missing_row(foundry: Store) -> None:
         _change_alloy(foundry, "NOPE", "retired")
 
 
+def test_plant_setter_allows_noop_and_audits_arrow(foundry: Store) -> None:
+    setter = transitions.status_setter(
+        "alloy",
+        "alloys",
+        "alloy",
+        alloys.get_alloy,
+        specs.ALLOY_STATUSES,
+        final=("retired",),
+        final_suffix="; status is final",
+        action="alloy_status",
+        allow_noop=True,
+        detail_arrow=True,
+    )
+    assert setter(foundry, ACTOR, "GJL250", "active")["status"] == "active"
+    setter(foundry, ACTOR, "GJL250", "retired")
+    assert setter(foundry, ACTOR, "GJL250", "retired")["status"] == "retired"
+    with pytest.raises(ConflictError, match="status is final"):
+        setter(foundry, ACTOR, "GJL250", "active")
+    audit = foundry.one(
+        "SELECT action, detail FROM audit WHERE entity = 'alloy' "
+        "AND entity_code = 'GJL250' ORDER BY id DESC"
+    )
+    assert audit is not None
+    assert audit["action"] == "alloy_status"
+    assert audit["detail"] == "status retired -> retired"
+
+
 def test_detail_is_status_variant(foundry: Store) -> None:
     setter = transitions.status_setter(
         "alloy",
