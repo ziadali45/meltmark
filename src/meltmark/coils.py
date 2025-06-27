@@ -16,7 +16,7 @@ from meltmark.units import (
     clean_code,
     clean_text,
     date_or_today,
-    due_after,
+    decorate_interval_tests,
     overdue_entry,
     require_positive,
 )
@@ -66,14 +66,9 @@ def register_coil(
 def _with_tests(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "coil_tests", "coil_id", "tests", "tested_on, code")
     store.attach_children(rows, "coil_repairs", "coil_id", "repairs", "repaired_on, code")
+    decorate_interval_tests(rows)
     for row in rows:
         tests = row["tests"]
-        latest = tests[-1] if tests else None
-        row["test_count"] = len(tests)
-        row["latest_verdict"] = latest["verdict"] if latest else None
-        row["next_test_due_on"] = (
-            due_after(str(latest["tested_on"]), int(row["test_interval_days"])) if latest else None
-        )
         if len(tests) >= 2:
             first = int(tests[0]["insulation_megaohm_milli"])
             last = int(tests[-1]["insulation_megaohm_milli"])
