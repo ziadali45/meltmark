@@ -6,6 +6,7 @@ from meltmark.units import (
     clean_actor,
     clean_code,
     clean_part_number,
+    decorate_interval_tests,
     format_bp,
     format_cents,
     format_kg,
@@ -98,6 +99,27 @@ def test_bp_amount_rounds_half_up() -> None:
     assert bp_amount(4, 1_000) == 0
     with pytest.raises(ValidationError, match="basis points"):
         bp_amount(100, -1)
+
+
+def test_decorate_interval_tests_derives_due_state() -> None:
+    rows = [
+        {
+            "test_interval_days": 30,
+            "tests": [
+                {"tested_on": "2026-11-01", "verdict": "watch"},
+                {"tested_on": "2026-12-01", "verdict": "pass"},
+            ],
+        },
+        {"test_interval_days": 90, "tests": []},
+    ]
+    decorated = decorate_interval_tests(rows, include_latest_on=True)
+    assert decorated[0]["test_count"] == 2
+    assert decorated[0]["latest_verdict"] == "pass"
+    assert decorated[0]["latest_tested_on"] == "2026-12-01"
+    assert decorated[0]["next_test_due_on"] == "2026-12-31"
+    assert decorated[1]["test_count"] == 0
+    assert decorated[1]["latest_verdict"] is None
+    assert decorated[1]["next_test_due_on"] is None
 
 
 def test_parse_date_refuses_timestamps() -> None:
