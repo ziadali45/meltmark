@@ -19,7 +19,7 @@ from meltmark.units import (
     clean_code,
     clean_text,
     date_or_today,
-    due_after,
+    decorate_interval_tests,
     overdue_entry,
     require_positive,
 )
@@ -88,15 +88,8 @@ def create_system(
 def _decorate(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "water_tests", "system_id", "tests", "tested_on, code")
     store.attach_children(rows, "water_treatments", "system_id", "treatments", "treated_on, code")
+    decorate_interval_tests(rows, include_latest_on=True)
     for row in rows:
-        tests = row["tests"]
-        latest = tests[-1] if tests else None
-        row["test_count"] = len(tests)
-        row["latest_verdict"] = latest["verdict"] if latest else None
-        row["latest_tested_on"] = latest["tested_on"] if latest else None
-        row["next_test_due_on"] = (
-            due_after(str(latest["tested_on"]), int(row["test_interval_days"])) if latest else None
-        )
         row["treatment_count"] = len(row["treatments"])
         row["treatment_cost_cents"] = sum(int(t["cost_cents"]) for t in row["treatments"])
     return rows
