@@ -17,7 +17,7 @@ from meltmark.units import (
     clean_code,
     clean_text,
     date_or_today,
-    due_after,
+    decorate_interval_tests,
     overdue_entry,
     require_positive,
 )
@@ -83,14 +83,8 @@ def create_tank(
 def _decorate(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "quench_tests", "tank_id", "tests", "tested_on, code")
     store.attach_children(rows, "quench_loads", "tank_id", "loads", "loaded_on, code")
+    decorate_interval_tests(rows)
     for row in rows:
-        tests = row["tests"]
-        latest = tests[-1] if tests else None
-        row["test_count"] = len(tests)
-        row["latest_verdict"] = latest["verdict"] if latest else None
-        row["next_test_due_on"] = (
-            due_after(str(latest["tested_on"]), int(row["test_interval_days"])) if latest else None
-        )
         row["load_count"] = len(row["loads"])
         row["loaded_mass_kg"] = sum(int(load["mass_kg"]) for load in row["loads"])
     return rows
