@@ -7,7 +7,7 @@ is visible per part."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
@@ -199,18 +199,13 @@ def record_material(
     return line(store, line_code)
 
 
-def set_line_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    """Move a coating line between running, standby, maintenance
-    and retired. A retired line is terminal."""
-    chosen = specs.check_member(status, specs.COATING_LINE_STATUSES, "status")
-    with store.audited(actor, "coating_line_status", "coating_line", code) as entry:
-        row = line(store, code)
-        entry.code = row["code"]
-        if row["status"] == "retired" and chosen != "retired":
-            raise ConflictError(f"coating line {row['code']} is retired; status is final")
-        entry.detail = f"status {row['status']} -> {chosen}"
-        store.conn.execute("UPDATE coating_lines SET status = ? WHERE id = ?", (chosen, row["id"]))
-    return line(store, code)
+# Running, standby, maintenance, retired; retired is terminal.
+set_line_status = transitions.status_setter(
+    "coating_line", "coating_lines", "coating line", line,
+    specs.COATING_LINE_STATUSES, final=("retired",),
+    final_suffix="; status is final", action="coating_line_status",
+    allow_noop=True, detail_arrow=True,
+)  # fmt: skip
 
 
 def coating_report(store: Store) -> dict[str, Any]:
