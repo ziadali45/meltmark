@@ -8,7 +8,7 @@ derived so a falling trend warns before a ground fault."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import (
@@ -206,20 +206,13 @@ def record_repair(
     return coil(store, coil_code)
 
 
-def set_coil_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    """Move a coil between in_service, standby, maintenance and
-    retired. A retired coil is terminal."""
-    chosen = specs.check_member(status, specs.COIL_STATUSES, "status")
-    with store.audited(actor, "coil_status", "induction_coil", code) as entry:
-        row = coil(store, code)
-        entry.code = row["code"]
-        if row["status"] == "retired" and chosen != "retired":
-            raise ConflictError(f"coil {row['code']} is retired; status is final")
-        entry.detail = f"status {row['status']} -> {chosen}"
-        store.conn.execute(
-            "UPDATE induction_coils SET status = ? WHERE id = ?", (chosen, row["id"])
-        )
-    return coil(store, code)
+# In service, standby, maintenance, retired; retired is terminal.
+set_coil_status = transitions.status_setter(
+    "induction_coil", "induction_coils", "coil", coil,
+    specs.COIL_STATUSES, final=("retired",),
+    final_suffix="; status is final", action="coil_status",
+    allow_noop=True, detail_arrow=True,
+)  # fmt: skip
 
 
 def coil_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
