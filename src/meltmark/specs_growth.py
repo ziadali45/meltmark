@@ -333,3 +333,19 @@ RACK_STATUSES = ("open", "closed", "retired")
 PATTERN_CONDITIONS = ("good", "watch", "repair_needed")
 PATTERN_REPAIR_STATUSES = ("open", "in_progress", "done", "cancelled")
 PATTERN_LOAN_STATUSES = ("out", "returned", "overdue")
+
+# Casting simulation: a run predicts shrinkage and porosity for one
+# part and alloy before tooling is cut. Findings must be
+# dispositioned before a run can be approved, and poured actuals
+# are compared against the prediction so model error is measured.
+SIMULATION_STATUSES = ("draft", "complete", "approved", "rejected")
+SIMULATION_FINDING_KINDS = (
+    "shrinkage",
+    "porosity",
+    "hot_spot",
+    "misrun",
+    "cold_shut",
+    "gas",
+)
+SIMULATION_DISPOSITIONS = ("open", "accepted", "mitigated")
+SIMULATION_VERDICTS = ("accurate", "watch", "inaccurate")
