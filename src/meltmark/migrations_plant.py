@@ -234,4 +234,49 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON pattern_loans (rack_id, due_on);
         """,
     ),
+    (
+        109,
+        f"""
+        CREATE TABLE simulation_runs (
+            {_ID_CODE}
+            part_number TEXT NOT NULL,
+            alloy_code TEXT NOT NULL,
+            software TEXT NOT NULL DEFAULT '',
+            mesh_elements INTEGER NOT NULL DEFAULT 0,
+            pouring_temp_c INTEGER NOT NULL,
+            mould_temp_c INTEGER NOT NULL,
+            predicted_shrinkage_bp INTEGER NOT NULL,
+            predicted_porosity_bp INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            run_on TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE simulation_findings (
+            {_ID_CODE}
+            run_id INTEGER NOT NULL REFERENCES simulation_runs(id),
+            kind TEXT NOT NULL,
+            location TEXT NOT NULL DEFAULT '',
+            severity_bp INTEGER NOT NULL,
+            disposition TEXT NOT NULL DEFAULT 'open',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE simulation_actuals (
+            {_ID_CODE}
+            run_id INTEGER NOT NULL REFERENCES simulation_runs(id),
+            lot_code TEXT NOT NULL DEFAULT '',
+            quantity INTEGER NOT NULL,
+            scrap_quantity INTEGER NOT NULL DEFAULT 0,
+            actual_porosity_bp INTEGER NOT NULL,
+            porosity_error_bp INTEGER NOT NULL,
+            verdict TEXT NOT NULL,
+            compared_on TEXT NOT NULL,
+            {_ACTOR});
+        CREATE INDEX idx_simulation_runs_part
+            ON simulation_runs (part_number, status);
+        CREATE INDEX idx_simulation_findings_run
+            ON simulation_findings (run_id, disposition);
+        CREATE INDEX idx_simulation_actuals_run
+            ON simulation_actuals (run_id, verdict);
+        """,
+    ),
 )
