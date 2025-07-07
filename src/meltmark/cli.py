@@ -103,6 +103,7 @@ from meltmark import (
     cli_sequence,
     cli_shakeout,
     cli_silica,
+    cli_simulation,
     cli_spc,
     cli_supplier_dev,
     cli_supplier_quality,
@@ -241,6 +242,7 @@ _GROUPS = (
     cli_shakeout,
     cli_dispatch,
     cli_pattern_racks,
+    cli_simulation,
 )
 _HANDLERS: dict[str, Handler] = {}
 
