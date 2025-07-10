@@ -279,4 +279,43 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON simulation_actuals (run_id, verdict);
         """,
     ),
+    (
+        110,
+        f"""
+        CREATE TABLE lev_hoods (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            area TEXT NOT NULL DEFAULT '',
+            kind TEXT NOT NULL,
+            design_velocity_milli_ms INTEGER NOT NULL,
+            duct_diameter_mm INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'standby',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE lev_readings (
+            {_ID_CODE}
+            hood_id INTEGER NOT NULL REFERENCES lev_hoods(id),
+            read_on TEXT NOT NULL,
+            face_velocity_milli_ms INTEGER NOT NULL,
+            duct_pressure_pa INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE lev_filter_changes (
+            {_ID_CODE}
+            hood_id INTEGER NOT NULL REFERENCES lev_hoods(id),
+            kind TEXT NOT NULL,
+            changed_on TEXT NOT NULL,
+            pressure_drop_pa INTEGER NOT NULL DEFAULT 0,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_lev_hoods_status
+            ON lev_hoods (status, area);
+        CREATE INDEX idx_lev_readings_hood
+            ON lev_readings (hood_id, read_on);
+        CREATE INDEX idx_lev_filter_changes_hood
+            ON lev_filter_changes (hood_id, changed_on);
+        """,
+    ),
 )
