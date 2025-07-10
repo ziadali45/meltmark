@@ -349,3 +349,12 @@ SIMULATION_FINDING_KINDS = (
 )
 SIMULATION_DISPOSITIONS = ("open", "accepted", "mitigated")
 SIMULATION_VERDICTS = ("accurate", "watch", "inaccurate")
+
+# Local exhaust ventilation: hoods over shakeout, fettling and
+# pouring capture fume at source. A hood whose measured face
+# velocity falls well under its design velocity is not capturing,
+# whatever the fan sounds like, and is flagged until restored.
+LEV_HOOD_KINDS = ("capture", "enclosing", "receiving", "downdraft")
+LEV_HOOD_STATUSES = ("running", "standby", "maintenance", "retired")
+LEV_VERDICTS = ("pass", "watch", "fail")
+LEV_FILTER_KINDS = ("bag", "cartridge", "hepa", "carbon")
