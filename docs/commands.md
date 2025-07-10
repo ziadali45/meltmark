@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (962)
+## Commands (970)
 
 | Command | Purpose |
 | --- | --- |
@@ -982,6 +982,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `pattern-shop loan-record --code --rack --pattern --borrower --due-on [--loaned-on]` | Loan a pattern to moulding |
 | `pattern-shop loan-return CODE [--returned-on]` | Return a loaned pattern |
 | `pattern-shop report [--as-of]` | Pattern shop report |
+| `simulation run-create --code --part --alloy --pouring-temp-c --mould-temp-c --predicted-shrinkage-bp --predicted-porosity-bp [--software] [--mesh-elements] [--run-on] [--notes]` | Record a simulation run with predicted defect rates |
+| `simulation run-list [--part] [--status]` | List simulation runs |
+| `simulation run-show CODE` | Show one run with findings and actuals |
+| `simulation finding-add --code --run --kind --severity-bp [--location] [--notes]` | Flag a predicted defect location; exit 1 if severe |
+| `simulation finding-disposition CODE --disposition` | Accept or mitigate one finding |
+| `simulation run-decide CODE --decision` | Complete, approve or reject a run; approval needs no open findings |
+| `simulation actual-record --code --run --quantity --actual-porosity-bp [--lot] [--scrap-quantity] [--compared-on]` | Compare poured castings with the prediction; exit 1 if inaccurate |
+| `simulation report` | Model accuracy by alloy and approval backlog |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
