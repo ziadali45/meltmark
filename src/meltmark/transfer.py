@@ -57,6 +57,7 @@ from meltmark.importing_launch import (
 from meltmark.importing_oee_lpa import LPA_SCHEDULING_SECTIONS, OEE_SECTIONS
 from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
 from meltmark.importing_packaging_audit import INTERNAL_AUDIT_SECTIONS, PACKAGING_SECTIONS
+from meltmark.importing_plant import PLANT_SECTIONS
 from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.importing_quality import (
     CALIBRATION_SECTIONS,
@@ -383,6 +384,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *TREATMENT_SECTIONS,
     *WELD_SECTIONS,
     *GROWTH_SECTIONS,
+    *PLANT_SECTIONS,
 )
 
 

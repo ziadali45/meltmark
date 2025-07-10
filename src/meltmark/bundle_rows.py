@@ -304,6 +304,9 @@ TABLES = {
     "pattern_inspection": "pattern_inspections",
     "pattern_repair": "pattern_repairs",
     "pattern_loan": "pattern_loans",
+    "simulation_run": "simulation_runs",
+    "simulation_finding": "simulation_findings",
+    "simulation_actual": "simulation_actuals",
 }
 
 
