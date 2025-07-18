@@ -11,9 +11,17 @@ visible per hood."""
 from typing import Any
 
 from meltmark import specs, transitions
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, due_after, require_positive
+from meltmark.units import (
+    as_of_date,
+    clean_code,
+    clean_text,
+    date_or_today,
+    due_after,
+    overdue_entry,
+    require_positive,
+)
 
 # A reading is due at least every 90 days per hood; older than
 # that the capture claim is stale.
@@ -117,3 +125,108 @@ set_hood_status = transitions.status_setter(
     final_suffix="; status is final", action="lev_hood_status",
     allow_noop=True, detail_arrow=True,
 )  # fmt: skip
+
+
+def record_reading(
+    store: Store,
+    actor: str | None,
+    code: str,
+    hood_code: str,
+    face_velocity_milli_ms: int,
+    duct_pressure_pa: int = 0,
+    read_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Measure one hood; the verdict is judged against design."""
+    cleaned = clean_code(code, "reading code")
+    hood = get_hood(store, hood_code)
+    if hood["status"] == "retired":
+        raise ConflictError(f"lev hood {hood['code']} is retired; readings closed")
+    require_positive(face_velocity_milli_ms, "face velocity")
+    if duct_pressure_pa < 0:
+        raise ValidationError("duct pressure must not be negative")
+    verdict = capture_verdict(int(hood["design_velocity_milli_ms"]), face_velocity_milli_ms)
+    store.insert_audited(
+        actor,
+        "lev_reading",
+        cleaned,
+        f"hood={hood['code']} verdict={verdict}",
+        "lev_readings",
+        {
+            "code": cleaned,
+            "hood_id": hood["id"],
+            "read_on": date_or_today(read_on, "read on"),
+            "face_velocity_milli_ms": face_velocity_milli_ms,
+            "duct_pressure_pa": duct_pressure_pa,
+            "verdict": verdict,
+            "notes": notes.strip(),
+        },
+        "lev reading",
+    )
+    return get_hood(store, str(hood["code"]))
+
+
+def record_filter_change(
+    store: Store,
+    actor: str | None,
+    code: str,
+    hood_code: str,
+    kind: str,
+    pressure_drop_pa: int = 0,
+    cost_cents: int = 0,
+    changed_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one filter change with its cost and pressure drop."""
+    cleaned = clean_code(code, "filter change code")
+    hood = get_hood(store, hood_code)
+    chosen = specs.check_member(kind, specs.LEV_FILTER_KINDS, "filter kind")
+    if pressure_drop_pa < 0 or cost_cents < 0:
+        raise ValidationError("pressure drop and cost must not be negative")
+    store.insert_audited(
+        actor,
+        "lev_filter_change",
+        cleaned,
+        f"hood={hood['code']} kind={chosen} cost_cents={cost_cents}",
+        "lev_filter_changes",
+        {
+            "code": cleaned,
+            "hood_id": hood["id"],
+            "kind": chosen,
+            "changed_on": date_or_today(changed_on, "changed on"),
+            "pressure_drop_pa": pressure_drop_pa,
+            "cost_cents": cost_cents,
+            "notes": notes.strip(),
+        },
+        "lev filter change",
+    )
+    return get_hood(store, str(hood["code"]))
+
+
+def lev_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Capture health: failing and watch hoods, stale readings,
+    filter spend. Exit-1 facts are the fail and overdue lists."""
+    day = as_of_date(as_of)
+    hoods = [hood for hood in list_hoods(store) if hood["status"] != "retired"]
+    failing = [
+        {"code": h["code"], "area": h["area"], "latest_read_on": h["latest_read_on"]}
+        for h in hoods
+        if h["latest_verdict"] == "fail"
+    ]
+    watching = [h["code"] for h in hoods if h["latest_verdict"] == "watch"]
+    overdue = [
+        overdue_entry(str(h["code"]), str(h["next_reading_due_on"]), day)
+        for h in hoods
+        if h["next_reading_due_on"] is not None and str(h["next_reading_due_on"]) < day.isoformat()
+    ]
+    unmeasured = [h["code"] for h in hoods if h["reading_count"] == 0]
+    return {
+        "as_of": day.isoformat(),
+        "hoods": len(hoods),
+        "running": sum(1 for h in hoods if h["status"] == "running"),
+        "failing_capture": failing,
+        "watch_capture": watching,
+        "overdue_readings": overdue,
+        "never_measured": unmeasured,
+        "filter_cost_cents": sum(int(h["filter_cost_cents"]) for h in hoods),
+    }
