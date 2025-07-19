@@ -60,4 +60,50 @@ SIMULATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
-PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (*SIMULATION_SECTIONS,)
+LEV_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "lev_hoods",
+        "lev_hood",
+        (
+            _CODE,
+            ("name", "text"),
+            ("area", "text0"),
+            ("kind", "member", specs.LEV_HOOD_KINDS, None),
+            ("design_velocity_milli_ms", "int"),
+            ("duct_diameter_mm", "int0"),
+            ("status", "member", specs.LEV_HOOD_STATUSES, "standby"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "lev_readings",
+        "lev_reading",
+        (
+            _CODE,
+            ("hood_id", "ref", "lev_hood", "hood_code"),
+            ("read_on", "text"),
+            ("face_velocity_milli_ms", "int"),
+            ("duct_pressure_pa", "int0"),
+            ("verdict", "member", specs.LEV_VERDICTS, None),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "lev_filter_changes",
+        "lev_filter_change",
+        (
+            _CODE,
+            ("hood_id", "ref", "lev_hood", "hood_code"),
+            ("kind", "member", specs.LEV_FILTER_KINDS, None),
+            ("changed_on", "text"),
+            ("pressure_drop_pa", "int0"),
+            ("cost_cents", "int0"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
+PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (*SIMULATION_SECTIONS, *LEV_SECTIONS)
