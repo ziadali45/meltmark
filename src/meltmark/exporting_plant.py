@@ -31,7 +31,29 @@ def simulation_sections(store: Store) -> dict[str, Any]:
     }
 
 
-_PLANT_EXPORTS = (simulation_sections,)
+def lev_sections(store: Store) -> dict[str, Any]:
+    return {
+        "lev_hoods": store.rows(
+            "SELECT code, name, area, kind, design_velocity_milli_ms, "
+            "duct_diameter_mm, status, notes, actor, created_at "
+            "FROM lev_hoods ORDER BY code"
+        ),
+        "lev_readings": store.rows(
+            "SELECT r.code, h.code AS hood_code, r.read_on, "
+            "r.face_velocity_milli_ms, r.duct_pressure_pa, r.verdict, "
+            "r.notes, r.actor, r.created_at FROM lev_readings r "
+            "JOIN lev_hoods h ON h.id = r.hood_id ORDER BY r.code"
+        ),
+        "lev_filter_changes": store.rows(
+            "SELECT f.code, h.code AS hood_code, f.kind, f.changed_on, "
+            "f.pressure_drop_pa, f.cost_cents, f.notes, f.actor, "
+            "f.created_at FROM lev_filter_changes f "
+            "JOIN lev_hoods h ON h.id = f.hood_id ORDER BY f.code"
+        ),
+    }
+
+
+_PLANT_EXPORTS = (simulation_sections, lev_sections)
 
 
 def plant_sections(store: Store) -> dict[str, Any]:

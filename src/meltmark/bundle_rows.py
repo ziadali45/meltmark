@@ -307,6 +307,9 @@ TABLES = {
     "simulation_run": "simulation_runs",
     "simulation_finding": "simulation_findings",
     "simulation_actual": "simulation_actuals",
+    "lev_hood": "lev_hoods",
+    "lev_reading": "lev_readings",
+    "lev_filter_change": "lev_filter_changes",
 }
 
 
