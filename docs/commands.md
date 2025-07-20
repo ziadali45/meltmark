@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (970)
+## Commands (977)
 
 | Command | Purpose |
 | --- | --- |
@@ -990,6 +990,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `simulation run-decide CODE --decision` | Complete, approve or reject a run; approval needs no open findings |
 | `simulation actual-record --code --run --quantity --actual-porosity-bp [--lot] [--scrap-quantity] [--compared-on]` | Compare poured castings with the prediction; exit 1 if inaccurate |
 | `simulation report` | Model accuracy by alloy and approval backlog |
+| `lev hood-create --code --name --kind --design-velocity-milli-ms [--area] [--duct-diameter-mm] [--notes]` | Register an extraction hood with its design velocity |
+| `lev hood-list [--area] [--status]` | List extraction hoods |
+| `lev hood-show CODE` | Show one hood with readings and filter changes |
+| `lev hood-status CODE --status` | Move a hood to a new status |
+| `lev reading-record --code --hood --face-velocity-milli-ms [--duct-pressure-pa] [--read-on] [--notes]` | Measure capture velocity against design; exit 1 on fail |
+| `lev filter-record --code --hood --kind [--pressure-drop-pa] [--cost-cents] [--changed-on] [--notes]` | Record a filter change with its cost |
+| `lev report [--as-of]` | Capture health: failing hoods and stale readings |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
