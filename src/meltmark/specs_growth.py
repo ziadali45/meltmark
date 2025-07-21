@@ -358,3 +358,12 @@ LEV_HOOD_KINDS = ("capture", "enclosing", "receiving", "downdraft")
 LEV_HOOD_STATUSES = ("running", "standby", "maintenance", "retired")
 LEV_VERDICTS = ("pass", "watch", "fail")
 LEV_FILTER_KINDS = ("bag", "cartridge", "hepa", "carbon")
+
+# Lubrication: every bearing, gearbox and slideway has a point
+# with a lubricant, a dose and an interval. A point past its
+# interval is running dry on a schedule nobody chose, and a
+# completion that finds contamination is a defect signal, not
+# routine servicing.
+LUBE_KINDS = ("grease", "oil", "oil_mist", "dry_film")
+LUBE_POINT_STATUSES = ("active", "paused", "retired")
+LUBE_CONDITIONS = ("ok", "low", "contaminated", "dry")
