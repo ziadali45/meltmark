@@ -10,9 +10,17 @@ as such, not assumed serviced."""
 from typing import Any
 
 from meltmark import specs, transitions
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, due_after, require_positive
+from meltmark.units import (
+    as_of_date,
+    clean_code,
+    clean_text,
+    date_or_today,
+    due_after,
+    overdue_entry,
+    require_positive,
+)
 
 
 def create_point(
@@ -100,3 +108,72 @@ set_point_status = transitions.status_setter(
     final_suffix="; status is final", action="lube_point_status",
     allow_noop=True, detail_arrow=True,
 )  # fmt: skip
+
+
+def complete_point(
+    store: Store,
+    actor: str | None,
+    code: str,
+    point_code: str,
+    quantity_ml: int = 0,
+    condition: str = "ok",
+    done_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one visit; quantity defaults to the point's dose."""
+    cleaned = clean_code(code, "completion code")
+    point = get_point(store, point_code)
+    if point["status"] == "retired":
+        raise ConflictError(f"lube point {point['code']} is retired; visits closed")
+    chosen = specs.check_member(condition, specs.LUBE_CONDITIONS, "condition")
+    if quantity_ml < 0:
+        raise ValidationError("quantity must not be negative")
+    used = quantity_ml if quantity_ml else int(point["dose_ml"])
+    store.insert_audited(
+        actor,
+        "lube_completion",
+        cleaned,
+        f"point={point['code']} condition={chosen} quantity_ml={used}",
+        "lube_completions",
+        {
+            "code": cleaned,
+            "point_id": point["id"],
+            "done_on": date_or_today(done_on, "done on"),
+            "quantity_ml": used,
+            "condition": chosen,
+            "notes": notes.strip(),
+        },
+        "lube completion",
+    )
+    return get_point(store, str(point["code"]))
+
+
+def lubrication_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Overdue and never-visited points, abnormal findings at the
+    last visit, and consumption by lubricant."""
+    day = as_of_date(as_of)
+    points = [p for p in list_points(store) if p["status"] == "active"]
+    overdue = [
+        overdue_entry(str(p["code"]), str(p["next_due_on"]), day)
+        for p in points
+        if p["next_due_on"] is not None and str(p["next_due_on"]) < day.isoformat()
+    ]
+    abnormal = [
+        {"code": p["code"], "asset_code": p["asset_code"], "condition": p["latest_condition"]}
+        for p in points
+        if p["latest_condition"] in ("contaminated", "dry")
+    ]
+    by_lubricant: dict[str, int] = {}
+    for point in points:
+        key = str(point["lubricant"])
+        by_lubricant[key] = by_lubricant.get(key, 0) + int(point["total_ml"])
+    return {
+        "as_of": day.isoformat(),
+        "active_points": len(points),
+        "overdue": overdue,
+        "never_visited": [p["code"] for p in points if p["completion_count"] == 0],
+        "abnormal_findings": abnormal,
+        "consumption_ml_by_lubricant": [
+            {"lubricant": name, "total_ml": total} for name, total in sorted(by_lubricant.items())
+        ],
+    }
