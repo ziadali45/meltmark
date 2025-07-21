@@ -318,4 +318,32 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON lev_filter_changes (hood_id, changed_on);
         """,
     ),
+    (
+        111,
+        f"""
+        CREATE TABLE lube_points (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            asset_code TEXT NOT NULL DEFAULT '',
+            lubricant TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            interval_days INTEGER NOT NULL,
+            dose_ml INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE lube_completions (
+            {_ID_CODE}
+            point_id INTEGER NOT NULL REFERENCES lube_points(id),
+            done_on TEXT NOT NULL,
+            quantity_ml INTEGER NOT NULL DEFAULT 0,
+            condition TEXT NOT NULL DEFAULT 'ok',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_lube_points_status
+            ON lube_points (status, asset_code);
+        CREATE INDEX idx_lube_completions_point
+            ON lube_completions (point_id, done_on);
+        """,
+    ),
 )
