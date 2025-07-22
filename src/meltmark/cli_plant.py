@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import lev, specs
+from meltmark import lev, lubrication, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
@@ -115,4 +115,100 @@ _ACTIONS: Actions = {
     "report": _report,
 }
 
-register = group_register("lev", "local exhaust ventilation", "lev_command", _COMMANDS, _ACTIONS)
+_LUBE_COMMANDS: tuple[Command, ...] = (
+    (
+        "point-create",
+        "register a lubrication point with interval and dose",
+        ("--code", _REQ),
+        ("--name", _REQ),
+        ("--lubricant", _REQ),
+        ("--kind", {"required": True, "choices": specs.LUBE_KINDS}),
+        ("--interval-days", {"required": True, "type": int}),
+        ("--asset", _EMPTY),
+        ("--dose-ml", {"type": int, "default": 0}),
+        ("--notes", _EMPTY),
+    ),
+    (
+        "point-list",
+        "list lubrication points",
+        ("--asset", _EMPTY),
+        ("--status", {"choices": specs.LUBE_POINT_STATUSES}),
+    ),
+    ("point-show", "show one point with its visit history", "code"),
+    (
+        "point-status",
+        "move a point to a new status",
+        "code",
+        ("--status", {"required": True, "choices": specs.LUBE_POINT_STATUSES}),
+    ),
+    (
+        "complete",
+        "record one lubrication visit; exit 1 on dry or contaminated",
+        ("--code", _REQ),
+        ("--point", _REQ),
+        ("--quantity-ml", {"type": int, "default": 0}),
+        ("--condition", {"choices": specs.LUBE_CONDITIONS, "default": "ok"}),
+        ("--done-on", _EMPTY),
+        ("--notes", _EMPTY),
+    ),
+    ("report", "overdue points, abnormal findings, consumption", ("--as-of", _EMPTY)),
+)
+
+
+def _lube_complete(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    point = lubrication.complete_point(
+        s,
+        c.actor,
+        a.code,
+        a.point,
+        quantity_ml=a.quantity_ml,
+        condition=a.condition,
+        done_on=a.done_on or None,
+        notes=a.notes,
+    )
+    return point, 1 if a.condition in ("dry", "contaminated") else 0
+
+
+def _lube_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    report = lubrication.lubrication_report(s, a.as_of or None)
+    bad = report["overdue"] or report["abnormal_findings"]
+    return report, 1 if bad else 0
+
+
+_LUBE_ACTIONS: Actions = {
+    "point-create": lambda s, c, a: ok(
+        lubrication.create_point(
+            s,
+            c.actor,
+            a.code,
+            a.name,
+            a.lubricant,
+            a.kind,
+            a.interval_days,
+            asset_code=a.asset,
+            dose_ml=a.dose_ml,
+            notes=a.notes,
+        )
+    ),
+    "point-list": lambda s, c, a: ok(
+        {"points": lubrication.list_points(s, a.asset or None, a.status)}
+    ),
+    "point-show": lambda s, c, a: ok(lubrication.get_point(s, a.code)),
+    "point-status": lambda s, c, a: ok(lubrication.set_point_status(s, c.actor, a.code, a.status)),
+    "complete": _lube_complete,
+    "report": _lube_report,
+}
+
+_lev_register = group_register(
+    "lev", "local exhaust ventilation", "lev_command", _COMMANDS, _ACTIONS
+)
+_lube_register = group_register(
+    "lubrication", "lubrication points", "lubrication_command", _LUBE_COMMANDS, _LUBE_ACTIONS
+)
+
+
+def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
+    """Register every plant-services group in this module."""
+    handlers = _lev_register(sub)
+    handlers.update(_lube_register(sub))
+    return handlers
