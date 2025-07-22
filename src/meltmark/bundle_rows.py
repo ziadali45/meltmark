@@ -310,6 +310,8 @@ TABLES = {
     "lev_hood": "lev_hoods",
     "lev_reading": "lev_readings",
     "lev_filter_change": "lev_filter_changes",
+    "lube_point": "lube_points",
+    "lube_completion": "lube_completions",
 }
 
 

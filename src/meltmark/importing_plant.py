@@ -106,4 +106,40 @@ LEV_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
-PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (*SIMULATION_SECTIONS, *LEV_SECTIONS)
+LUBRICATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "lube_points",
+        "lube_point",
+        (
+            _CODE,
+            ("name", "text"),
+            ("asset_code", "text0"),
+            ("lubricant", "text"),
+            ("kind", "member", specs.LUBE_KINDS, None),
+            ("interval_days", "int"),
+            ("dose_ml", "int0"),
+            ("status", "member", specs.LUBE_POINT_STATUSES, "active"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "lube_completions",
+        "lube_completion",
+        (
+            _CODE,
+            ("point_id", "ref", "lube_point", "point_code"),
+            ("done_on", "text"),
+            ("quantity_ml", "int0"),
+            ("condition", "member", specs.LUBE_CONDITIONS, "ok"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
+PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    *SIMULATION_SECTIONS,
+    *LEV_SECTIONS,
+    *LUBRICATION_SECTIONS,
+)

@@ -53,7 +53,23 @@ def lev_sections(store: Store) -> dict[str, Any]:
     }
 
 
-_PLANT_EXPORTS = (simulation_sections, lev_sections)
+def lubrication_sections(store: Store) -> dict[str, Any]:
+    return {
+        "lube_points": store.rows(
+            "SELECT code, name, asset_code, lubricant, kind, "
+            "interval_days, dose_ml, status, notes, actor, created_at "
+            "FROM lube_points ORDER BY code"
+        ),
+        "lube_completions": store.rows(
+            "SELECT c.code, p.code AS point_code, c.done_on, "
+            "c.quantity_ml, c.condition, c.notes, c.actor, "
+            "c.created_at FROM lube_completions c "
+            "JOIN lube_points p ON p.id = c.point_id ORDER BY c.code"
+        ),
+    }
+
+
+_PLANT_EXPORTS = (simulation_sections, lev_sections, lubrication_sections)
 
 
 def plant_sections(store: Store) -> dict[str, Any]:
