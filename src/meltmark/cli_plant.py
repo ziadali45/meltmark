@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import lev, lubrication, specs
+from meltmark import bulk_gas, lev, lubrication, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
@@ -199,11 +199,93 @@ _LUBE_ACTIONS: Actions = {
     "report": _lube_report,
 }
 
+_GAS_COMMANDS: tuple[Command, ...] = (
+    (
+        "tank-create",
+        "register a bulk gas tank",
+        ("--code", _REQ),
+        ("--name", _REQ),
+        ("--gas", {"required": True, "choices": specs.BULK_GASES}),
+        ("--capacity-litres", {"required": True, "type": int}),
+        ("--reorder-litres", {"type": int, "default": 0}),
+        ("--notes", _EMPTY),
+    ),
+    (
+        "tank-list",
+        "list bulk gas tanks with levels",
+        ("--gas", {"choices": specs.BULK_GASES}),
+        ("--status", {"choices": specs.GAS_TANK_STATUSES}),
+    ),
+    ("tank-show", "show one tank with its event history", "code"),
+    (
+        "tank-status",
+        "move a tank to a new status",
+        "code",
+        ("--status", {"required": True, "choices": specs.GAS_TANK_STATUSES}),
+    ),
+    (
+        "event-record",
+        "record a delivery, consumption or adjustment; exit 1 below reorder",
+        ("--code", _REQ),
+        ("--tank", _REQ),
+        ("--kind", {"required": True, "choices": specs.GAS_EVENT_KINDS}),
+        ("--litres", {"required": True, "type": int}),
+        ("--cost-cents", {"type": int, "default": 0}),
+        ("--event-on", _EMPTY),
+        ("--notes", _EMPTY),
+    ),
+    ("report", "levels by gas and tanks below reorder point"),
+)
+
+
+def _gas_event(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    tank = bulk_gas.record_event(
+        s,
+        c.actor,
+        a.code,
+        a.tank,
+        a.kind,
+        a.litres,
+        cost_cents=a.cost_cents,
+        event_on=a.event_on or None,
+        notes=a.notes,
+    )
+    return tank, 1 if tank["below_reorder"] else 0
+
+
+def _gas_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    report = bulk_gas.gas_report(s)
+    return report, 1 if report["below_reorder"] else 0
+
+
+_GAS_ACTIONS: Actions = {
+    "tank-create": lambda s, c, a: ok(
+        bulk_gas.create_tank(
+            s,
+            c.actor,
+            a.code,
+            a.name,
+            a.gas,
+            a.capacity_litres,
+            reorder_litres=a.reorder_litres,
+            notes=a.notes,
+        )
+    ),
+    "tank-list": lambda s, c, a: ok({"tanks": bulk_gas.list_tanks(s, a.gas, a.status)}),
+    "tank-show": lambda s, c, a: ok(bulk_gas.get_tank(s, a.code)),
+    "tank-status": lambda s, c, a: ok(bulk_gas.set_tank_status(s, c.actor, a.code, a.status)),
+    "event-record": _gas_event,
+    "report": _gas_report,
+}
+
 _lev_register = group_register(
     "lev", "local exhaust ventilation", "lev_command", _COMMANDS, _ACTIONS
 )
 _lube_register = group_register(
     "lubrication", "lubrication points", "lubrication_command", _LUBE_COMMANDS, _LUBE_ACTIONS
+)
+_gas_register = group_register(
+    "bulk-gas", "bulk gas tanks", "bulk_gas_command", _GAS_COMMANDS, _GAS_ACTIONS
 )
 
 
@@ -211,4 +293,5 @@ def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore
     """Register every plant-services group in this module."""
     handlers = _lev_register(sub)
     handlers.update(_lube_register(sub))
+    handlers.update(_gas_register(sub))
     return handlers
