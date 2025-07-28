@@ -10,9 +10,9 @@ the delivery paperwork is wrong and both matter."""
 from typing import Any
 
 from meltmark import specs, transitions
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, require_positive
+from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def create_tank(
@@ -106,3 +106,96 @@ set_tank_status = transitions.status_setter(
     final_suffix="; status is final", action="gas_tank_status",
     allow_noop=True, detail_arrow=True,
 )  # fmt: skip
+
+
+def record_event(
+    store: Store,
+    actor: str | None,
+    code: str,
+    tank_code: str,
+    kind: str,
+    litres: int,
+    cost_cents: int = 0,
+    event_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record a delivery, metered consumption or signed adjustment.
+
+    Deliveries may not overfill the tank and consumption may not
+    exceed the recorded level; adjustments are signed and must
+    keep the level inside the tank."""
+    cleaned = clean_code(code, "event code")
+    tank = get_tank(store, tank_code)
+    if tank["status"] == "retired":
+        raise ConflictError(f"gas tank {tank['code']} is retired; events closed")
+    chosen = specs.check_member(kind, specs.GAS_EVENT_KINDS, "event kind")
+    if cost_cents < 0:
+        raise ValidationError("cost must not be negative")
+    level = int(tank["level_litres"])
+    capacity = int(tank["capacity_litres"])
+    if chosen == "delivery":
+        require_positive(litres, "delivery litres")
+        if level + litres > capacity:
+            raise ConflictError(
+                f"delivery of {litres} litres overfills tank {tank['code']} "
+                f"at {level} of {capacity} litres"
+            )
+    elif chosen == "consumption":
+        require_positive(litres, "consumption litres")
+        if litres > level:
+            raise ConflictError(
+                f"consumption of {litres} litres exceeds level {level} in tank {tank['code']}"
+            )
+    else:
+        if litres == 0:
+            raise ValidationError("adjustment litres must not be zero")
+        if not 0 <= level + litres <= capacity:
+            raise ConflictError(
+                f"adjustment of {litres} litres takes tank {tank['code']} "
+                f"outside 0..{capacity} litres"
+            )
+    store.insert_audited(
+        actor,
+        "gas_event",
+        cleaned,
+        f"tank={tank['code']} kind={chosen} litres={litres}",
+        "gas_events",
+        {
+            "code": cleaned,
+            "tank_id": tank["id"],
+            "kind": chosen,
+            "litres": litres,
+            "event_on": date_or_today(event_on, "event on"),
+            "cost_cents": cost_cents,
+            "notes": notes.strip(),
+        },
+        "gas event",
+    )
+    return get_tank(store, str(tank["code"]))
+
+
+def gas_report(store: Store) -> dict[str, Any]:
+    """Levels by gas, tanks at or below reorder point, spend."""
+    tanks = [t for t in list_tanks(store) if t["status"] != "retired"]
+    by_gas: dict[str, dict[str, int]] = {}
+    for tank in tanks:
+        entry = by_gas.setdefault(
+            str(tank["gas"]), {"level_litres": 0, "consumed_litres": 0, "cost_cents": 0}
+        )
+        entry["level_litres"] += int(tank["level_litres"])
+        entry["consumed_litres"] += int(tank["consumed_litres"])
+        entry["cost_cents"] += int(tank["delivery_cost_cents"])
+    return {
+        "tanks": len(tanks),
+        "below_reorder": [
+            {
+                "code": t["code"],
+                "gas": t["gas"],
+                "level_litres": t["level_litres"],
+                "reorder_litres": t["reorder_litres"],
+            }
+            for t in tanks
+            if t["below_reorder"] and t["status"] == "in_service"
+        ],
+        "by_gas": [{"gas": gas, **totals} for gas, totals in sorted(by_gas.items())],
+    }
