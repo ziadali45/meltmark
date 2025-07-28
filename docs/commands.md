@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (977)
+## Commands (983)
 
 | Command | Purpose |
 | --- | --- |
@@ -997,6 +997,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lev reading-record --code --hood --face-velocity-milli-ms [--duct-pressure-pa] [--read-on] [--notes]` | Measure capture velocity against design; exit 1 on fail |
 | `lev filter-record --code --hood --kind [--pressure-drop-pa] [--cost-cents] [--changed-on] [--notes]` | Record a filter change with its cost |
 | `lev report [--as-of]` | Capture health: failing hoods and stale readings |
+| `lubrication point-create --code --name --lubricant --kind --interval-days [--asset] [--dose-ml] [--notes]` | Register a lubrication point with interval and dose |
+| `lubrication point-list [--asset] [--status]` | List lubrication points |
+| `lubrication point-show CODE` | Show one point with its visit history |
+| `lubrication point-status CODE --status` | Move a point to a new status |
+| `lubrication complete --code --point [--quantity-ml] [--condition] [--done-on] [--notes]` | Record one lubrication visit; exit 1 on dry or contaminated |
+| `lubrication report [--as-of]` | Overdue points, abnormal findings, consumption |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
