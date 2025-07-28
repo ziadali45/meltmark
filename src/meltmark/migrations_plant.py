@@ -346,4 +346,31 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON lube_completions (point_id, done_on);
         """,
     ),
+    (
+        112,
+        f"""
+        CREATE TABLE gas_tanks (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            gas TEXT NOT NULL,
+            capacity_litres INTEGER NOT NULL,
+            reorder_litres INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'in_service',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE gas_events (
+            {_ID_CODE}
+            tank_id INTEGER NOT NULL REFERENCES gas_tanks(id),
+            kind TEXT NOT NULL,
+            litres INTEGER NOT NULL,
+            event_on TEXT NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_gas_tanks_gas
+            ON gas_tanks (gas, status);
+        CREATE INDEX idx_gas_events_tank
+            ON gas_events (tank_id, event_on);
+        """,
+    ),
 )

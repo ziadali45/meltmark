@@ -367,3 +367,11 @@ LEV_FILTER_KINDS = ("bag", "cartridge", "hepa", "carbon")
 LUBE_KINDS = ("grease", "oil", "oil_mist", "dry_film")
 LUBE_POINT_STATUSES = ("active", "paused", "retired")
 LUBE_CONDITIONS = ("ok", "low", "contaminated", "dry")
+
+# Bulk gas: oxygen, nitrogen, argon and propane arrive by tanker
+# into yard tanks. Level is deliveries minus metered consumption,
+# never a guess from the gauge, and a tank under its reorder
+# point is flagged before the melt shop finds out the hard way.
+BULK_GASES = ("oxygen", "nitrogen", "argon", "carbon_dioxide", "propane")
+GAS_TANK_STATUSES = ("in_service", "isolated", "retired")
+GAS_EVENT_KINDS = ("delivery", "consumption", "adjustment")
