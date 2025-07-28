@@ -138,8 +138,40 @@ LUBRICATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
+BULK_GAS_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "gas_tanks",
+        "gas_tank",
+        (
+            _CODE,
+            ("name", "text"),
+            ("gas", "member", specs.BULK_GASES, None),
+            ("capacity_litres", "int"),
+            ("reorder_litres", "int0"),
+            ("status", "member", specs.GAS_TANK_STATUSES, "in_service"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "gas_events",
+        "gas_event",
+        (
+            _CODE,
+            ("tank_id", "ref", "gas_tank", "tank_code"),
+            ("kind", "member", specs.GAS_EVENT_KINDS, None),
+            ("litres", "int"),
+            ("event_on", "text"),
+            ("cost_cents", "int0"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
 PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SIMULATION_SECTIONS,
     *LEV_SECTIONS,
     *LUBRICATION_SECTIONS,
+    *BULK_GAS_SECTIONS,
 )
