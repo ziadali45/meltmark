@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (983)
+## Commands (989)
 
 | Command | Purpose |
 | --- | --- |
@@ -1003,6 +1003,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `lubrication point-status CODE --status` | Move a point to a new status |
 | `lubrication complete --code --point [--quantity-ml] [--condition] [--done-on] [--notes]` | Record one lubrication visit; exit 1 on dry or contaminated |
 | `lubrication report [--as-of]` | Overdue points, abnormal findings, consumption |
+| `bulk-gas tank-create --code --name --gas --capacity-litres [--reorder-litres] [--notes]` | Register a bulk gas tank |
+| `bulk-gas tank-list [--gas] [--status]` | List bulk gas tanks with levels |
+| `bulk-gas tank-show CODE` | Show one tank with its event history |
+| `bulk-gas tank-status CODE --status` | Move a tank to a new status |
+| `bulk-gas event-record --code --tank --kind --litres [--cost-cents] [--event-on] [--notes]` | Record a delivery, consumption or adjustment; exit 1 below reorder |
+| `bulk-gas report` | Levels by gas and tanks below reorder point |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
