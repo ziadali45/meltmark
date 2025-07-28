@@ -69,7 +69,27 @@ def lubrication_sections(store: Store) -> dict[str, Any]:
     }
 
 
-_PLANT_EXPORTS = (simulation_sections, lev_sections, lubrication_sections)
+def bulk_gas_sections(store: Store) -> dict[str, Any]:
+    return {
+        "gas_tanks": store.rows(
+            "SELECT code, name, gas, capacity_litres, reorder_litres, "
+            "status, notes, actor, created_at FROM gas_tanks ORDER BY code"
+        ),
+        "gas_events": store.rows(
+            "SELECT e.code, t.code AS tank_code, e.kind, e.litres, "
+            "e.event_on, e.cost_cents, e.notes, e.actor, e.created_at "
+            "FROM gas_events e JOIN gas_tanks t ON t.id = e.tank_id "
+            "ORDER BY e.code"
+        ),
+    }
+
+
+_PLANT_EXPORTS = (
+    simulation_sections,
+    lev_sections,
+    lubrication_sections,
+    bulk_gas_sections,
+)
 
 
 def plant_sections(store: Store) -> dict[str, Any]:
