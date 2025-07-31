@@ -169,6 +169,57 @@ BULK_GAS_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
+# Shot-blast sections, consolidated here from their own module:
+# machines, runs with derived profile verdicts, media top-ups.
+BLAST_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "blast_machines",
+        "blast_machine",
+        (
+            _CODE,
+            ("name", "text"),
+            ("kind", "member", specs.BLAST_MACHINE_KINDS, None),
+            ("status", "member", specs.BLAST_MACHINE_STATUSES, "standby"),
+            ("media_kind", "member", specs.MEDIA_KINDS, None),
+            ("media_size_milli_mm", "int"),
+            ("wheel_kw_milli", "int0"),
+            ("profile_min_milli_mm", "int0"),
+            ("profile_max_milli_mm", "int0"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "blast_runs",
+        "blast_run",
+        (
+            _CODE,
+            ("machine_id", "ref", "blast_machine", "machine_code"),
+            ("part_number", "text"),
+            ("quantity", "int"),
+            ("run_on", "text"),
+            ("minutes", "int"),
+            ("grade", "member", specs.CLEANLINESS_GRADES, None),
+            ("profile_milli_mm", "int0"),
+            ("verdict", "text"),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "media_topups",
+        "media_topup",
+        (
+            _CODE,
+            ("machine_id", "ref", "blast_machine", "machine_code"),
+            ("topped_on", "text"),
+            ("kg", "int"),
+            ("cost_cents", "int0"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
 PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SIMULATION_SECTIONS,
     *LEV_SECTIONS,

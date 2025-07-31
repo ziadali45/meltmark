@@ -8,7 +8,6 @@ from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import Handler, recorded_section
 from meltmark.importing_air import AIR_SECTIONS
-from meltmark.importing_blast import BLAST_SECTIONS
 from meltmark.importing_burners import BURNER_SECTIONS
 from meltmark.importing_checklists import DUST_SECTIONS, FORKLIFT_SECTIONS
 from meltmark.importing_coating import COATING_SECTIONS
@@ -26,6 +25,7 @@ from meltmark.importing_lab import (
 )
 from meltmark.importing_melt_plans import CHARGE_SECTIONS, SEQUENCE_SECTIONS
 from meltmark.importing_pattern_racks import PATTERN_RACK_SECTIONS
+from meltmark.importing_plant import BLAST_SECTIONS
 from meltmark.importing_quench import QUENCH_SECTIONS
 from meltmark.importing_reclaim import RECLAIM_SECTIONS
 from meltmark.importing_shakeout import SHAKEOUT_SECTIONS
