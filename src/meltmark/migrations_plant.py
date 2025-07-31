@@ -373,4 +373,34 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON gas_events (tank_id, event_on);
         """,
     ),
+    (
+        113,
+        f"""
+        CREATE TABLE degassers (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            rotor_rpm INTEGER NOT NULL DEFAULT 0,
+            hydrogen_limit_milli INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'available',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE degas_treatments (
+            {_ID_CODE}
+            degasser_id INTEGER NOT NULL REFERENCES degassers(id),
+            heat_code TEXT NOT NULL DEFAULT '',
+            alloy_code TEXT NOT NULL DEFAULT '',
+            minutes INTEGER NOT NULL,
+            hydrogen_before_milli INTEGER NOT NULL,
+            hydrogen_after_milli INTEGER NOT NULL,
+            verdict TEXT NOT NULL,
+            treated_on TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_degassers_status
+            ON degassers (status, kind);
+        CREATE INDEX idx_degas_treatments_unit
+            ON degas_treatments (degasser_id, treated_on);
+        """,
+    ),
 )

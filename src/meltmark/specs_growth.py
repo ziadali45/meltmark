@@ -375,3 +375,12 @@ LUBE_CONDITIONS = ("ok", "low", "contaminated", "dry")
 BULK_GASES = ("oxygen", "nitrogen", "argon", "carbon_dioxide", "propane")
 GAS_TANK_STATUSES = ("in_service", "isolated", "retired")
 GAS_EVENT_KINDS = ("delivery", "consumption", "adjustment")
+
+# Degassing: rotary impellers and porous plugs strip dissolved
+# hydrogen from aluminium before pouring. A treatment is judged
+# by hydrogen before and after, not by minutes run, and a melt
+# still above its hydrogen limit after treatment is not ready
+# to pour however long the rotor spun.
+DEGASSER_KINDS = ("rotary_impeller", "porous_plug", "lance")
+DEGASSER_STATUSES = ("available", "in_use", "maintenance", "retired")
+DEGAS_VERDICTS = ("ready", "watch", "not_ready")
