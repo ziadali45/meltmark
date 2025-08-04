@@ -10,9 +10,9 @@ a gassy melt into a ready one."""
 from typing import Any
 
 from meltmark import specs, transitions
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, require_positive
+from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def hydrogen_verdict(limit_milli: int, after_milli: int) -> str:
@@ -107,3 +107,79 @@ set_degasser_status = transitions.status_setter(
     final_suffix="; status is final", action="degasser_status",
     allow_noop=True, detail_arrow=True,
 )  # fmt: skip
+
+
+def record_treatment(
+    store: Store,
+    actor: str | None,
+    code: str,
+    degasser_code: str,
+    minutes: int,
+    hydrogen_before_milli: int,
+    hydrogen_after_milli: int,
+    heat_code: str = "",
+    alloy_code: str = "",
+    treated_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one treatment; verdict from hydrogen after vs limit."""
+    cleaned = clean_code(code, "treatment code")
+    unit = get_degasser(store, degasser_code)
+    if unit["status"] in ("maintenance", "retired"):
+        raise ConflictError(f"degasser {unit['code']} is {unit['status']}; treatments closed")
+    require_positive(minutes, "minutes")
+    require_positive(hydrogen_before_milli, "hydrogen before")
+    if hydrogen_after_milli < 0:
+        raise ValidationError("hydrogen after must not be negative")
+    verdict = hydrogen_verdict(int(unit["hydrogen_limit_milli"]), hydrogen_after_milli)
+    store.insert_audited(
+        actor,
+        "degas_treatment",
+        cleaned,
+        f"degasser={unit['code']} verdict={verdict}",
+        "degas_treatments",
+        {
+            "code": cleaned,
+            "degasser_id": unit["id"],
+            "heat_code": heat_code.strip(),
+            "alloy_code": alloy_code.strip(),
+            "minutes": minutes,
+            "hydrogen_before_milli": hydrogen_before_milli,
+            "hydrogen_after_milli": hydrogen_after_milli,
+            "verdict": verdict,
+            "treated_on": date_or_today(treated_on, "treated on"),
+            "notes": notes.strip(),
+        },
+        "degas treatment",
+    )
+    return get_degasser(store, str(unit["code"]))
+
+
+def degassing_report(store: Store) -> dict[str, Any]:
+    """Readiness by unit and alloy: melts left not ready are the
+    exit-1 fact, mean removal shows whether units still work."""
+    units = [u for u in list_degassers(store) if u["status"] != "retired"]
+    not_ready = [
+        {
+            "code": t["code"],
+            "degasser": u["code"],
+            "heat_code": t["heat_code"],
+            "hydrogen_after_milli": t["hydrogen_after_milli"],
+        }
+        for u in units
+        for t in u["treatments"]
+        if t["verdict"] == "not_ready"
+    ]
+    by_alloy: dict[str, dict[str, int]] = {}
+    for unit in units:
+        for treatment in unit["treatments"]:
+            alloy = str(treatment["alloy_code"]) or "(unspecified)"
+            entry = by_alloy.setdefault(alloy, {"treatments": 0, "ready": 0})
+            entry["treatments"] += 1
+            entry["ready"] += 1 if treatment["verdict"] == "ready" else 0
+    return {
+        "units": len(units),
+        "treatments": sum(int(u["treatment_count"]) for u in units),
+        "not_ready": not_ready,
+        "by_alloy": [{"alloy_code": a, **totals} for a, totals in sorted(by_alloy.items())],
+    }
