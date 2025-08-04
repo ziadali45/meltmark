@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import bulk_gas, lev, lubrication, specs
+from meltmark import bulk_gas, degassing, lev, lubrication, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
@@ -278,6 +278,89 @@ _GAS_ACTIONS: Actions = {
     "report": _gas_report,
 }
 
+_DEGAS_COMMANDS: tuple[Command, ...] = (
+    (
+        "unit-create",
+        "register a degassing unit with its hydrogen limit",
+        ("--code", _REQ),
+        ("--name", _REQ),
+        ("--kind", {"required": True, "choices": specs.DEGASSER_KINDS}),
+        ("--hydrogen-limit-milli", {"required": True, "type": int}),
+        ("--rotor-rpm", {"type": int, "default": 0}),
+        ("--notes", _EMPTY),
+    ),
+    (
+        "unit-list",
+        "list degassing units",
+        ("--kind", {"choices": specs.DEGASSER_KINDS}),
+        ("--status", {"choices": specs.DEGASSER_STATUSES}),
+    ),
+    ("unit-show", "show one unit with its treatments", "code"),
+    (
+        "unit-status",
+        "move a unit to a new status",
+        "code",
+        ("--status", {"required": True, "choices": specs.DEGASSER_STATUSES}),
+    ),
+    (
+        "treatment-record",
+        "record a treatment; exit 1 when the melt is not ready",
+        ("--code", _REQ),
+        ("--degasser", _REQ),
+        ("--minutes", {"required": True, "type": int}),
+        ("--hydrogen-before-milli", {"required": True, "type": int}),
+        ("--hydrogen-after-milli", {"required": True, "type": int}),
+        ("--heat", _EMPTY),
+        ("--alloy", _EMPTY),
+        ("--treated-on", _EMPTY),
+        ("--notes", _EMPTY),
+    ),
+    ("report", "readiness by unit and alloy"),
+)
+
+
+def _degas_treatment(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    unit = degassing.record_treatment(
+        s,
+        c.actor,
+        a.code,
+        a.degasser,
+        a.minutes,
+        a.hydrogen_before_milli,
+        a.hydrogen_after_milli,
+        heat_code=a.heat,
+        alloy_code=a.alloy,
+        treated_on=a.treated_on or None,
+        notes=a.notes,
+    )
+    return unit, 1 if unit["latest_verdict"] == "not_ready" else 0
+
+
+def _degas_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    report = degassing.degassing_report(s)
+    return report, 1 if report["not_ready"] else 0
+
+
+_DEGAS_ACTIONS: Actions = {
+    "unit-create": lambda s, c, a: ok(
+        degassing.create_degasser(
+            s,
+            c.actor,
+            a.code,
+            a.name,
+            a.kind,
+            a.hydrogen_limit_milli,
+            rotor_rpm=a.rotor_rpm,
+            notes=a.notes,
+        )
+    ),
+    "unit-list": lambda s, c, a: ok({"units": degassing.list_degassers(s, a.kind, a.status)}),
+    "unit-show": lambda s, c, a: ok(degassing.get_degasser(s, a.code)),
+    "unit-status": lambda s, c, a: ok(degassing.set_degasser_status(s, c.actor, a.code, a.status)),
+    "treatment-record": _degas_treatment,
+    "report": _degas_report,
+}
+
 _lev_register = group_register(
     "lev", "local exhaust ventilation", "lev_command", _COMMANDS, _ACTIONS
 )
@@ -287,6 +370,9 @@ _lube_register = group_register(
 _gas_register = group_register(
     "bulk-gas", "bulk gas tanks", "bulk_gas_command", _GAS_COMMANDS, _GAS_ACTIONS
 )
+_degas_register = group_register(
+    "degassing", "melt degassing", "degassing_command", _DEGAS_COMMANDS, _DEGAS_ACTIONS
+)
 
 
 def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
@@ -294,4 +380,5 @@ def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore
     handlers = _lev_register(sub)
     handlers.update(_lube_register(sub))
     handlers.update(_gas_register(sub))
+    handlers.update(_degas_register(sub))
     return handlers
