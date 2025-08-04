@@ -314,6 +314,8 @@ TABLES = {
     "lube_completion": "lube_completions",
     "gas_tank": "gas_tanks",
     "gas_event": "gas_events",
+    "degasser": "degassers",
+    "degas_treatment": "degas_treatments",
 }
 
 

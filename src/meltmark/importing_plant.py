@@ -220,9 +220,44 @@ BLAST_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
+DEGASSING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "degassers",
+        "degasser",
+        (
+            _CODE,
+            ("name", "text"),
+            ("kind", "member", specs.DEGASSER_KINDS, None),
+            ("rotor_rpm", "int0"),
+            ("hydrogen_limit_milli", "int"),
+            ("status", "member", specs.DEGASSER_STATUSES, "available"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "degas_treatments",
+        "degas_treatment",
+        (
+            _CODE,
+            ("degasser_id", "ref", "degasser", "degasser_code"),
+            ("heat_code", "text0"),
+            ("alloy_code", "text0"),
+            ("minutes", "int"),
+            ("hydrogen_before_milli", "int"),
+            ("hydrogen_after_milli", "int"),
+            ("verdict", "member", specs.DEGAS_VERDICTS, None),
+            ("treated_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
 PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SIMULATION_SECTIONS,
     *LEV_SECTIONS,
     *LUBRICATION_SECTIONS,
     *BULK_GAS_SECTIONS,
+    *DEGASSING_SECTIONS,
 )
