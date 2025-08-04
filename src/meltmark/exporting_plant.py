@@ -84,11 +84,28 @@ def bulk_gas_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def degassing_sections(store: Store) -> dict[str, Any]:
+    return {
+        "degassers": store.rows(
+            "SELECT code, name, kind, rotor_rpm, hydrogen_limit_milli, "
+            "status, notes, actor, created_at FROM degassers ORDER BY code"
+        ),
+        "degas_treatments": store.rows(
+            "SELECT t.code, d.code AS degasser_code, t.heat_code, "
+            "t.alloy_code, t.minutes, t.hydrogen_before_milli, "
+            "t.hydrogen_after_milli, t.verdict, t.treated_on, t.notes, "
+            "t.actor, t.created_at FROM degas_treatments t "
+            "JOIN degassers d ON d.id = t.degasser_id ORDER BY t.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
     lubrication_sections,
     bulk_gas_sections,
+    degassing_sections,
 )
 
 
