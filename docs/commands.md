@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (989)
+## Commands (995)
 
 | Command | Purpose |
 | --- | --- |
@@ -1009,6 +1009,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `bulk-gas tank-status CODE --status` | Move a tank to a new status |
 | `bulk-gas event-record --code --tank --kind --litres [--cost-cents] [--event-on] [--notes]` | Record a delivery, consumption or adjustment; exit 1 below reorder |
 | `bulk-gas report` | Levels by gas and tanks below reorder point |
+| `degassing unit-create --code --name --kind --hydrogen-limit-milli [--rotor-rpm] [--notes]` | Register a degassing unit with its hydrogen limit |
+| `degassing unit-list [--kind] [--status]` | List degassing units |
+| `degassing unit-show CODE` | Show one unit with its treatments |
+| `degassing unit-status CODE --status` | Move a unit to a new status |
+| `degassing treatment-record --code --degasser --minutes --hydrogen-before-milli --hydrogen-after-milli [--heat] [--alloy] [--treated-on] [--notes]` | Record a treatment; exit 1 when the melt is not ready |
+| `degassing report` | Readiness by unit and alloy |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
