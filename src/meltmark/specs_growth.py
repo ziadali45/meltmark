@@ -384,3 +384,11 @@ GAS_EVENT_KINDS = ("delivery", "consumption", "adjustment")
 DEGASSER_KINDS = ("rotary_impeller", "porous_plug", "lance")
 DEGASSER_STATUSES = ("available", "in_use", "maintenance", "retired")
 DEGAS_VERDICTS = ("ready", "watch", "not_ready")
+
+# Shell room: investment-casting ceramic shells are built layer
+# by layer on wax patterns. A shell is ready only when its
+# recorded layers reach the target for the part; a shell short
+# of layers or rushed through drying cracks at dewax, so layer
+# count and drying minutes are recorded per coat, not assumed.
+SHELL_BUILD_STATUSES = ("building", "drying", "ready", "scrapped")
+SHELL_LAYER_KINDS = ("prime", "backup", "seal")

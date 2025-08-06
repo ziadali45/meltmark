@@ -403,4 +403,33 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON degas_treatments (degasser_id, treated_on);
         """,
     ),
+    (
+        114,
+        f"""
+        CREATE TABLE shell_builds (
+            {_ID_CODE}
+            part_number TEXT NOT NULL,
+            pattern_code TEXT NOT NULL DEFAULT '',
+            target_layers INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'building',
+            started_on TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE shell_layers (
+            {_ID_CODE}
+            build_id INTEGER NOT NULL REFERENCES shell_builds(id),
+            layer_no INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            slurry TEXT NOT NULL DEFAULT '',
+            stucco TEXT NOT NULL DEFAULT '',
+            dried_minutes INTEGER NOT NULL DEFAULT 0,
+            applied_on TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_shell_builds_status
+            ON shell_builds (status, part_number);
+        CREATE INDEX idx_shell_layers_build
+            ON shell_layers (build_id, layer_no);
+        """,
+    ),
 )
