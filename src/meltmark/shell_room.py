@@ -11,7 +11,7 @@ is measured instead of remembered."""
 from typing import Any
 
 from meltmark import specs
-from meltmark.errors import ConflictError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
@@ -107,3 +107,77 @@ def set_build_status(
         entry.detail = f"{build['status']}->{chosen}"
         store.conn.execute("UPDATE shell_builds SET status = ? WHERE id = ?", (chosen, build["id"]))
     return get_build(store, str(build["code"]))
+
+
+def add_layer(
+    store: Store,
+    actor: str | None,
+    code: str,
+    build_code: str,
+    kind: str,
+    slurry: str = "",
+    stucco: str = "",
+    dried_minutes: int = 0,
+    applied_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Apply one coat; layer number is the next in sequence and
+    the first coat must be the prime coat."""
+    cleaned = clean_code(code, "layer code")
+    build = get_build(store, build_code)
+    if build["status"] in ("ready", "scrapped"):
+        raise ConflictError(f"shell build {build['code']} is {build['status']}; layers closed")
+    chosen = specs.check_member(kind, specs.SHELL_LAYER_KINDS, "layer kind")
+    if dried_minutes < 0:
+        raise ValidationError("dried minutes must not be negative")
+    layer_no = int(build["layer_count"]) + 1
+    if layer_no == 1 and chosen != "prime":
+        raise ConflictError("first shell layer must be the prime coat")
+    if layer_no > 1 and chosen == "prime":
+        raise ConflictError("prime coat is only the first shell layer")
+    store.insert_audited(
+        actor,
+        "shell_layer",
+        cleaned,
+        f"build={build['code']} layer_no={layer_no} kind={chosen}",
+        "shell_layers",
+        {
+            "code": cleaned,
+            "build_id": build["id"],
+            "layer_no": layer_no,
+            "kind": chosen,
+            "slurry": slurry.strip(),
+            "stucco": stucco.strip(),
+            "dried_minutes": dried_minutes,
+            "applied_on": date_or_today(applied_on, "applied on"),
+            "notes": notes.strip(),
+        },
+        "shell layer",
+    )
+    return get_build(store, str(build["code"]))
+
+
+def shell_report(store: Store) -> dict[str, Any]:
+    """Shell yield: ready, in progress and scrapped builds, with
+    builds still short of their layer target named."""
+    builds = list_builds(store)
+    ready = [b for b in builds if b["status"] == "ready"]
+    scrapped = [b for b in builds if b["status"] == "scrapped"]
+    short = [
+        {
+            "code": b["code"],
+            "part_number": b["part_number"],
+            "layers": b["layer_count"],
+            "target_layers": b["target_layers"],
+        }
+        for b in builds
+        if b["status"] in ("building", "drying") and int(b["layers_remaining"]) > 0
+    ]
+    finished = len(ready) + len(scrapped)
+    return {
+        "builds": len(builds),
+        "ready": len(ready),
+        "scrapped": len(scrapped),
+        "yield_bp": len(ready) * 10000 // finished if finished else None,
+        "short_of_target": short,
+    }
