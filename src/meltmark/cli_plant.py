@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import bulk_gas, degassing, lev, lubrication, specs
+from meltmark import bulk_gas, degassing, lev, lubrication, shell_room, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
@@ -361,6 +361,86 @@ _DEGAS_ACTIONS: Actions = {
     "report": _degas_report,
 }
 
+_SHELL_COMMANDS: tuple[Command, ...] = (
+    (
+        "build-create",
+        "start a shell build with its target layer count",
+        ("--code", _REQ),
+        ("--part", _REQ),
+        ("--target-layers", {"required": True, "type": int}),
+        ("--pattern", _EMPTY),
+        ("--started-on", _EMPTY),
+        ("--notes", _EMPTY),
+    ),
+    (
+        "build-list",
+        "list shell builds",
+        ("--part", _EMPTY),
+        ("--status", {"choices": specs.SHELL_BUILD_STATUSES}),
+    ),
+    ("build-show", "show one build with its layers", "code"),
+    (
+        "build-status",
+        "move a build; ready needs the target layers",
+        "code",
+        ("--status", {"required": True, "choices": specs.SHELL_BUILD_STATUSES}),
+    ),
+    (
+        "layer-add",
+        "apply one coat in sequence",
+        ("--code", _REQ),
+        ("--build", _REQ),
+        ("--kind", {"required": True, "choices": specs.SHELL_LAYER_KINDS}),
+        ("--slurry", _EMPTY),
+        ("--stucco", _EMPTY),
+        ("--dried-minutes", {"type": int, "default": 0}),
+        ("--applied-on", _EMPTY),
+        ("--notes", _EMPTY),
+    ),
+    ("report", "shell yield and builds short of target"),
+)
+
+
+def _shell_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    report = shell_room.shell_report(s)
+    return report, 1 if report["scrapped"] else 0
+
+
+_SHELL_ACTIONS: Actions = {
+    "build-create": lambda s, c, a: ok(
+        shell_room.create_build(
+            s,
+            c.actor,
+            a.code,
+            a.part,
+            a.target_layers,
+            pattern_code=a.pattern,
+            started_on=a.started_on or None,
+            notes=a.notes,
+        )
+    ),
+    "build-list": lambda s, c, a: ok(
+        {"builds": shell_room.list_builds(s, a.part or None, a.status)}
+    ),
+    "build-show": lambda s, c, a: ok(shell_room.get_build(s, a.code)),
+    "build-status": lambda s, c, a: ok(shell_room.set_build_status(s, c.actor, a.code, a.status)),
+    "layer-add": lambda s, c, a: ok(
+        shell_room.add_layer(
+            s,
+            c.actor,
+            a.code,
+            a.build,
+            a.kind,
+            slurry=a.slurry,
+            stucco=a.stucco,
+            dried_minutes=a.dried_minutes,
+            applied_on=a.applied_on or None,
+            notes=a.notes,
+        )
+    ),
+    "report": _shell_report,
+}
+
 _lev_register = group_register(
     "lev", "local exhaust ventilation", "lev_command", _COMMANDS, _ACTIONS
 )
@@ -373,6 +453,9 @@ _gas_register = group_register(
 _degas_register = group_register(
     "degassing", "melt degassing", "degassing_command", _DEGAS_COMMANDS, _DEGAS_ACTIONS
 )
+_shell_register = group_register(
+    "shell-room", "ceramic shell builds", "shell_room_command", _SHELL_COMMANDS, _SHELL_ACTIONS
+)
 
 
 def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
@@ -381,4 +464,5 @@ def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore
     handlers.update(_lube_register(sub))
     handlers.update(_gas_register(sub))
     handlers.update(_degas_register(sub))
+    handlers.update(_shell_register(sub))
     return handlers
