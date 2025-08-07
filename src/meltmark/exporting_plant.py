@@ -100,12 +100,29 @@ def degassing_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def shell_room_sections(store: Store) -> dict[str, Any]:
+    return {
+        "shell_builds": store.rows(
+            "SELECT code, part_number, pattern_code, target_layers, "
+            "status, started_on, notes, actor, created_at "
+            "FROM shell_builds ORDER BY code"
+        ),
+        "shell_layers": store.rows(
+            "SELECT l.code, b.code AS build_code, l.layer_no, l.kind, "
+            "l.slurry, l.stucco, l.dried_minutes, l.applied_on, "
+            "l.notes, l.actor, l.created_at FROM shell_layers l "
+            "JOIN shell_builds b ON b.id = l.build_id ORDER BY l.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
     lubrication_sections,
     bulk_gas_sections,
     degassing_sections,
+    shell_room_sections,
 )
 
 

@@ -316,6 +316,8 @@ TABLES = {
     "gas_event": "gas_events",
     "degasser": "degassers",
     "degas_treatment": "degas_treatments",
+    "shell_build": "shell_builds",
+    "shell_layer": "shell_layers",
 }
 
 
