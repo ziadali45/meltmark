@@ -254,10 +254,44 @@ DEGASSING_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
+SHELL_ROOM_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "shell_builds",
+        "shell_build",
+        (
+            _CODE,
+            _PART,
+            ("pattern_code", "text0"),
+            ("target_layers", "int"),
+            ("status", "member", specs.SHELL_BUILD_STATUSES, "building"),
+            ("started_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "shell_layers",
+        "shell_layer",
+        (
+            _CODE,
+            ("build_id", "ref", "shell_build", "build_code"),
+            ("layer_no", "int"),
+            ("kind", "member", specs.SHELL_LAYER_KINDS, None),
+            ("slurry", "text0"),
+            ("stucco", "text0"),
+            ("dried_minutes", "int0"),
+            ("applied_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
 PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SIMULATION_SECTIONS,
     *LEV_SECTIONS,
     *LUBRICATION_SECTIONS,
     *BULK_GAS_SECTIONS,
     *DEGASSING_SECTIONS,
+    *SHELL_ROOM_SECTIONS,
 )
