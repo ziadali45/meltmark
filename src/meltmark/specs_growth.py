@@ -392,3 +392,11 @@ DEGAS_VERDICTS = ("ready", "watch", "not_ready")
 # count and drying minutes are recorded per coat, not assumed.
 SHELL_BUILD_STATUSES = ("building", "drying", "ready", "scrapped")
 SHELL_LAYER_KINDS = ("prime", "backup", "seal")
+
+# Metal surcharge: casting prices carry a surcharge that tracks
+# a published metal index against an agreed base. The index
+# series is recorded period by period so a surcharge quoted
+# today can be re-derived months later from the same numbers,
+# not from whoever remembers the spreadsheet.
+SURCHARGE_METALS = ("aluminium", "copper", "zinc", "nickel", "iron", "manganese")
+SURCHARGE_INDEX_STATUSES = ("active", "suspended", "retired")
