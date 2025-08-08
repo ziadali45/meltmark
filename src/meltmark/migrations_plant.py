@@ -432,4 +432,28 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON shell_layers (build_id, layer_no);
         """,
     ),
+    (
+        115,
+        f"""
+        CREATE TABLE surcharge_indexes (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            metal TEXT NOT NULL,
+            base_cents_per_kg INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE surcharge_points (
+            {_ID_CODE}
+            index_id INTEGER NOT NULL REFERENCES surcharge_indexes(id),
+            period TEXT NOT NULL,
+            value_cents_per_kg INTEGER NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_surcharge_indexes_metal
+            ON surcharge_indexes (metal, status);
+        CREATE INDEX idx_surcharge_points_index
+            ON surcharge_points (index_id, period);
+        """,
+    ),
 )
