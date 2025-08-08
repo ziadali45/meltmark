@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (995)
+## Commands (1001)
 
 | Command | Purpose |
 | --- | --- |
@@ -1015,6 +1015,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `degassing unit-status CODE --status` | Move a unit to a new status |
 | `degassing treatment-record --code --degasser --minutes --hydrogen-before-milli --hydrogen-after-milli [--heat] [--alloy] [--treated-on] [--notes]` | Record a treatment; exit 1 when the melt is not ready |
 | `degassing report` | Readiness by unit and alloy |
+| `shell-room build-create --code --part --target-layers [--pattern] [--started-on] [--notes]` | Start a shell build with its target layer count |
+| `shell-room build-list [--part] [--status]` | List shell builds |
+| `shell-room build-show CODE` | Show one build with its layers |
+| `shell-room build-status CODE --status` | Move a build; ready needs the target layers |
+| `shell-room layer-add --code --build --kind [--slurry] [--stucco] [--dried-minutes] [--applied-on] [--notes]` | Apply one coat in sequence |
+| `shell-room report` | Shell yield and builds short of target |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
