@@ -318,6 +318,8 @@ TABLES = {
     "degas_treatment": "degas_treatments",
     "shell_build": "shell_builds",
     "shell_layer": "shell_layers",
+    "surcharge_index": "surcharge_indexes",
+    "surcharge_point": "surcharge_points",
 }
 
 
