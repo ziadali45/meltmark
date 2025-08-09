@@ -364,6 +364,51 @@ COATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
+# Fettling-cell sections, consolidated here from their own
+# module: cells, wheel checks, and shift output.
+FETTLING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "fettling_cells",
+        "fettling_cell",
+        (
+            _CODE,
+            ("name", "text"),
+            ("status", "member", specs.FETTLING_CELL_STATUSES, "standby"),
+            ("wheel_kind", "member", specs.WHEEL_KINDS, None),
+            ("wheel_diameter_min_mm", "int"),
+            ("extraction_min_milli_ms", "int"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "wheel_checks",
+        "wheel_check",
+        (
+            _CODE,
+            ("cell_id", "ref", "fettling_cell", "cell_code"),
+            ("checked_on", "text"),
+            ("wheel_diameter_mm", "int"),
+            ("extraction_milli_ms", "int0"),
+            ("result", "member", specs.WHEEL_CHECK_RESULTS, None),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "fettling_shifts",
+        "fettling_shift",
+        (
+            _CODE,
+            ("cell_id", "ref", "fettling_cell", "cell_code"),
+            ("part_number", "text"),
+            ("quantity", "int"),
+            ("minutes", "int"),
+            ("worked_on", "text"),
+            _ACTOR,
+        ),
+    ),
+)
+
 PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SIMULATION_SECTIONS,
     *LEV_SECTIONS,
