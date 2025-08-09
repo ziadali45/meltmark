@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1001)
+## Commands (1008)
 
 | Command | Purpose |
 | --- | --- |
@@ -1021,6 +1021,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `shell-room build-status CODE --status` | Move a build; ready needs the target layers |
 | `shell-room layer-add --code --build --kind [--slurry] [--stucco] [--dried-minutes] [--applied-on] [--notes]` | Apply one coat in sequence |
 | `shell-room report` | Shell yield and builds short of target |
+| `surcharge index-create --code --name --metal --base-cents-per-kg [--notes]` | Register a surcharge index with its base price |
+| `surcharge index-list [--metal] [--status]` | List surcharge indexes with movement |
+| `surcharge index-show CODE` | Show one index with its period points |
+| `surcharge index-status CODE --status` | Move an index to a new status |
+| `surcharge point-record --code --index --period --value-cents-per-kg [--notes]` | Record one period value, once per period |
+| `surcharge quote CODE --weight-kg [--pass-through-falls]` | Surcharge for one weight at the latest period |
+| `surcharge report` | Movement by index; exit 1 when an index has no points |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
