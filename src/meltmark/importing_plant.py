@@ -287,6 +287,34 @@ SHELL_ROOM_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
+SURCHARGE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "surcharge_indexes",
+        "surcharge_index",
+        (
+            _CODE,
+            ("name", "text"),
+            ("metal", "member", specs.SURCHARGE_METALS, None),
+            ("base_cents_per_kg", "int"),
+            ("status", "member", specs.SURCHARGE_INDEX_STATUSES, "active"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "surcharge_points",
+        "surcharge_point",
+        (
+            _CODE,
+            ("index_id", "ref", "surcharge_index", "index_code"),
+            ("period", "text"),
+            ("value_cents_per_kg", "int"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
 PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SIMULATION_SECTIONS,
     *LEV_SECTIONS,
@@ -294,4 +322,5 @@ PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *BULK_GAS_SECTIONS,
     *DEGASSING_SECTIONS,
     *SHELL_ROOM_SECTIONS,
+    *SURCHARGE_SECTIONS,
 )
