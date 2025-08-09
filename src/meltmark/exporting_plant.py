@@ -116,6 +116,21 @@ def shell_room_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def surcharge_sections(store: Store) -> dict[str, Any]:
+    return {
+        "surcharge_indexes": store.rows(
+            "SELECT code, name, metal, base_cents_per_kg, status, "
+            "notes, actor, created_at FROM surcharge_indexes ORDER BY code"
+        ),
+        "surcharge_points": store.rows(
+            "SELECT p.code, i.code AS index_code, p.period, "
+            "p.value_cents_per_kg, p.notes, p.actor, p.created_at "
+            "FROM surcharge_points p "
+            "JOIN surcharge_indexes i ON i.id = p.index_id ORDER BY p.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -123,6 +138,7 @@ _PLANT_EXPORTS = (
     bulk_gas_sections,
     degassing_sections,
     shell_room_sections,
+    surcharge_sections,
 )
 
 
