@@ -1,6 +1,6 @@
-"""Bundle import for dispatch-yard sections: bays, loadings
-with derived weight/restraint verdicts, and bay checks,
-restored by business code."""
+"""Bundle import for finishing and dispatch sections, restored
+by business code. Consolidated from the single-domain import
+modules so the shared header and field shorthands live once."""
 
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
@@ -8,6 +8,8 @@ from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import Handler, recorded_section
 
+# Dispatch yard: bays, loadings with derived weight/restraint
+# verdicts, and bay checks.
 DISPATCH_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
         "dispatch_bays",
