@@ -51,3 +51,50 @@ DISPATCH_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+# Sand reclamation: reclaimers, batches with derived
+# recovery/LOI verdicts, and energy use.
+RECLAIM_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "reclaimers",
+        "reclaimer",
+        (
+            _CODE,
+            ("name", "text"),
+            ("kind", "member", specs.RECLAIMER_KINDS, None),
+            ("status", "member", specs.RECLAIMER_STATUSES, "standby"),
+            ("capacity_kg_per_hour", "int"),
+            ("recovery_min_bp", "int"),
+            ("loi_max_bp", "int"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "reclaim_batches",
+        "reclaim_batch",
+        (
+            _CODE,
+            ("reclaimer_id", "ref", "reclaimer", "reclaimer_code"),
+            ("run_on", "text"),
+            ("input_kg", "int"),
+            ("output_kg", "int"),
+            ("loi_bp", "int0"),
+            ("verdict", "member", specs.RECLAIM_VERDICTS, None),
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "reclaim_energy",
+        "reclaim_energy",
+        (
+            _CODE,
+            ("reclaimer_id", "ref", "reclaimer", "reclaimer_code"),
+            ("used_on", "text"),
+            ("kwh_milli", "int"),
+            ("cost_cents", "int0"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
