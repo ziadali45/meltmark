@@ -15,6 +15,7 @@ from meltmark.importing_finish import (
     BURNER_SECTIONS,
     CORE_STORE_SECTIONS,
     DISPATCH_SECTIONS,
+    QUENCH_SECTIONS,
     RECLAIM_SECTIONS,
     SHAKEOUT_SECTIONS,
 )
@@ -28,7 +29,6 @@ from meltmark.importing_lab import (
 from meltmark.importing_melt_plans import CHARGE_SECTIONS, SEQUENCE_SECTIONS
 from meltmark.importing_pattern_racks import PATTERN_RACK_SECTIONS
 from meltmark.importing_plant import BLAST_SECTIONS, COATING_SECTIONS, FETTLING_SECTIONS
-from meltmark.importing_quench import QUENCH_SECTIONS
 
 DECLARATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
