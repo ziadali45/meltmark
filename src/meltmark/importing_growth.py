@@ -10,9 +10,9 @@ from meltmark.bundle_rows import Handler, recorded_section
 from meltmark.importing_air import AIR_SECTIONS
 from meltmark.importing_checklists import DUST_SECTIONS, FORKLIFT_SECTIONS
 from meltmark.importing_coils import COIL_SECTIONS
-from meltmark.importing_cooling import COOLING_SECTIONS
 from meltmark.importing_finish import (
     BURNER_SECTIONS,
+    COOLING_SECTIONS,
     CORE_STORE_SECTIONS,
     DISPATCH_SECTIONS,
     QUENCH_SECTIONS,
