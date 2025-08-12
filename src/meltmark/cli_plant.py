@@ -509,36 +509,20 @@ _SURCHARGE_ACTIONS: Actions = {
     "report": _surcharge_report,
 }
 
-_lev_register = group_register(
-    "lev", "local exhaust ventilation", "lev_command", _COMMANDS, _ACTIONS
-)
-_lube_register = group_register(
-    "lubrication", "lubrication points", "lubrication_command", _LUBE_COMMANDS, _LUBE_ACTIONS
-)
-_gas_register = group_register(
-    "bulk-gas", "bulk gas tanks", "bulk_gas_command", _GAS_COMMANDS, _GAS_ACTIONS
-)
-_degas_register = group_register(
-    "degassing", "melt degassing", "degassing_command", _DEGAS_COMMANDS, _DEGAS_ACTIONS
-)
-_shell_register = group_register(
-    "shell-room", "ceramic shell builds", "shell_room_command", _SHELL_COMMANDS, _SHELL_ACTIONS
-)
-_surcharge_register = group_register(
-    "surcharge",
-    "metal surcharge indexes",
-    "surcharge_command",
-    _SURCHARGE_COMMANDS,
-    _SURCHARGE_ACTIONS,
-)
+# Every plant-services group in this module, in help order.
+_GROUPS = (
+    ("lev", "local exhaust ventilation", "lev_command", _COMMANDS, _ACTIONS),
+    ("lubrication", "lubrication points", "lubrication_command", _LUBE_COMMANDS, _LUBE_ACTIONS),
+    ("bulk-gas", "bulk gas tanks", "bulk_gas_command", _GAS_COMMANDS, _GAS_ACTIONS),
+    ("degassing", "melt degassing", "degassing_command", _DEGAS_COMMANDS, _DEGAS_ACTIONS),
+    ("shell-room", "ceramic shell builds", "shell_room_command", _SHELL_COMMANDS, _SHELL_ACTIONS),
+    ("surcharge", "metal surcharge", "surcharge_command", _SURCHARGE_COMMANDS, _SURCHARGE_ACTIONS),
+)  # fmt: skip
 
 
 def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
     """Register every plant-services group in this module."""
-    handlers = _lev_register(sub)
-    handlers.update(_lube_register(sub))
-    handlers.update(_gas_register(sub))
-    handlers.update(_degas_register(sub))
-    handlers.update(_shell_register(sub))
-    handlers.update(_surcharge_register(sub))
+    handlers: dict[str, Any] = {}
+    for group, help_text, dest, commands, actions in _GROUPS:
+        handlers.update(group_register(group, help_text, dest, commands, actions)(sub))
     return handlers
