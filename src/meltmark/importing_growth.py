@@ -7,9 +7,9 @@ from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import Handler, recorded_section
-from meltmark.importing_air import AIR_SECTIONS
 from meltmark.importing_checklists import DUST_SECTIONS, FORKLIFT_SECTIONS
 from meltmark.importing_finish import (
+    AIR_SECTIONS,
     BURNER_SECTIONS,
     COIL_SECTIONS,
     COOLING_SECTIONS,
