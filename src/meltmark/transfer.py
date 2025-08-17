@@ -17,7 +17,7 @@ from meltmark.bundle_rows import text as _text
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
 from meltmark.importing_agreements import AGREEMENT_SECTIONS, UNCERTAINTY_SECTIONS
-from meltmark.importing_checklists import MSA_SECTIONS, PPAP_SECTIONS
+from meltmark.importing_checklists import FAI_SECTIONS, MSA_SECTIONS, PPAP_SECTIONS
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
 from meltmark.importing_complaints import COMPLAINT_SECTIONS, LPA_SECTIONS
 from meltmark.importing_corrective import CLAIM_SECTIONS, EIGHT_D_SECTIONS
@@ -37,7 +37,6 @@ from meltmark.importing_depth import (
     TRIAL_SECTIONS,
     WELD_SECTIONS,
 )
-from meltmark.importing_fai import FAI_SECTIONS
 from meltmark.importing_growth import GROWTH_SECTIONS
 from meltmark.importing_inspection_control import DEVIATION_SECTIONS, SWITCHING_SECTIONS
 from meltmark.importing_launch import (
