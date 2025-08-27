@@ -20,11 +20,13 @@ from meltmark.importing_agreements import AGREEMENT_SECTIONS, UNCERTAINTY_SECTIO
 from meltmark.importing_checklists import (
     CLAIM_SECTIONS,
     COMPLAINT_SECTIONS,
+    CONTAINMENT_SECTIONS,
     EIGHT_D_SECTIONS,
     FAI_SECTIONS,
     LPA_SECTIONS,
     MSA_SECTIONS,
     PPAP_SECTIONS,
+    WARRANTY_SECTIONS,
 )
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
 from meltmark.importing_customer_quality import (
@@ -81,7 +83,6 @@ from meltmark.importing_shop import (
     PATTERN_SECTIONS,
     SPC_COUNT_COST_SECTIONS,
 )
-from meltmark.importing_warranty import CONTAINMENT_SECTIONS, WARRANTY_SECTIONS
 from meltmark.store import Store
 
 
