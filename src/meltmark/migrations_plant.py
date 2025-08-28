@@ -456,4 +456,32 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON surcharge_points (index_id, period);
         """,
     ),
+    (
+        116,
+        f"""
+        CREATE TABLE consignment_accounts (
+            {_ID_CODE}
+            customer_code TEXT NOT NULL,
+            part_number TEXT NOT NULL,
+            site TEXT NOT NULL DEFAULT '',
+            unit_price_cents INTEGER NOT NULL DEFAULT 0,
+            min_quantity INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE consignment_events (
+            {_ID_CODE}
+            account_id INTEGER NOT NULL REFERENCES consignment_accounts(id),
+            kind TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            event_on TEXT NOT NULL,
+            reference TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_consignment_accounts_customer
+            ON consignment_accounts (customer_code, status);
+        CREATE INDEX idx_consignment_events_account
+            ON consignment_events (account_id, event_on);
+        """,
+    ),
 )
