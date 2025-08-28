@@ -400,3 +400,11 @@ SHELL_LAYER_KINDS = ("prime", "backup", "seal")
 # not from whoever remembers the spreadsheet.
 SURCHARGE_METALS = ("aluminium", "copper", "zinc", "nickel", "iron", "manganese")
 SURCHARGE_INDEX_STATUSES = ("active", "suspended", "retired")
+
+# Consignment stock: castings held at the customer site, still
+# owned by the foundry until withdrawn into their line. Stock
+# is deliveries minus withdrawals, reconciled against counts;
+# a withdrawal beyond recorded stock means the paperwork, not
+# the shelf, is wrong.
+CONSIGNMENT_STATUSES = ("active", "suspended", "closed")
+CONSIGNMENT_EVENT_KINDS = ("delivery", "withdrawal", "return", "count")
