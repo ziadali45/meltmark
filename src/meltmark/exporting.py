@@ -11,6 +11,7 @@ from meltmark.exporting_commercial import (
     scheduling_sections,
     shipment_sections,
 )
+from meltmark.exporting_customer import customer_sections
 from meltmark.exporting_depth import (
     agreement_sections,
     characteristic_sections,
@@ -215,6 +216,7 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **weld_sections(store),
         **growth_sections(store),
         **plant_sections(store),
+        **customer_sections(store),
     }
 
 
