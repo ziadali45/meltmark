@@ -320,6 +320,8 @@ TABLES = {
     "shell_layer": "shell_layers",
     "surcharge_index": "surcharge_indexes",
     "surcharge_point": "surcharge_points",
+    "consignment_account": "consignment_accounts",
+    "consignment_event": "consignment_events",
 }
 
 
