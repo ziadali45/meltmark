@@ -29,6 +29,7 @@ from meltmark.importing_checklists import (
     WARRANTY_SECTIONS,
 )
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
+from meltmark.importing_customer import CUSTOMER_SECTIONS
 from meltmark.importing_customer_quality import (
     CHARACTERISTIC_SECTIONS,
     REQUIREMENT_SECTIONS,
@@ -391,6 +392,7 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *WELD_SECTIONS,
     *GROWTH_SECTIONS,
     *PLANT_SECTIONS,
+    *CUSTOMER_SECTIONS,
 )
 
 
