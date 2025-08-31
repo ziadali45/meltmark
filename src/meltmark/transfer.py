@@ -21,11 +21,13 @@ from meltmark.importing_checklists import (
     CLAIM_SECTIONS,
     COMPLAINT_SECTIONS,
     CONTAINMENT_SECTIONS,
+    DEVIATION_SECTIONS,
     EIGHT_D_SECTIONS,
     FAI_SECTIONS,
     LPA_SECTIONS,
     MSA_SECTIONS,
     PPAP_SECTIONS,
+    SWITCHING_SECTIONS,
     WARRANTY_SECTIONS,
 )
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
@@ -47,7 +49,6 @@ from meltmark.importing_depth import (
     WELD_SECTIONS,
 )
 from meltmark.importing_growth import GROWTH_SECTIONS
-from meltmark.importing_inspection_control import DEVIATION_SECTIONS, SWITCHING_SECTIONS
 from meltmark.importing_launch import (
     APQP_SECTIONS,
     CAPACITY_SECTIONS,
