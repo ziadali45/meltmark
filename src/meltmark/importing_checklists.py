@@ -351,3 +351,56 @@ CONTAINMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+# Inspection control: sampling severity switching state with
+# outcomes, and deviation requests against customer requirements.
+SWITCHING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "inspection_switching",
+        "inspection_switching",
+        (
+            ("plan_id", "ref", "inspection_plan", "plan_code"),
+            ("severity", "member", specs.SWITCHING_SEVERITIES, "normal"),
+            ("consecutive_accepts", "int"),
+            ("recent_outcomes", "text0"),
+            ("updated_on", "text"),
+            _ACTOR,
+        ),
+        audit_field="plan_code",
+    ),
+    recorded_section(
+        "switching_outcomes",
+        "switching_outcome",
+        (
+            _CODE,
+            ("plan_id", "ref", "inspection_plan", "plan_code"),
+            ("outcome", "member", ("accepted", "rejected"), None),
+            ("severity_before", "member", specs.SWITCHING_SEVERITIES, "normal"),
+            ("severity_after", "member", specs.SWITCHING_SEVERITIES, "normal"),
+            ("recorded_on", "text"),
+            _ACTOR,
+        ),
+    ),
+)
+
+DEVIATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "deviation_requests",
+        "deviation_request",
+        (
+            _CODE,
+            ("customer_id", "ref", "customer", "customer_code"),
+            ("part_number", "text"),
+            ("description", "text"),
+            ("reason", "text0"),
+            ("quantity_limit", "int"),
+            ("quantity_used", "int"),
+            ("status", "member", specs.DEVIATION_STATUSES, "requested"),
+            ("requested_on", "text"),
+            ("decided_on", "opt_text"),
+            ("decided_by", "text0"),
+            ("expires_on", "opt_text"),
+            _ACTOR,
+        ),
+    ),
+)
