@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1008)
+## Commands (1014)
 
 | Command | Purpose |
 | --- | --- |
@@ -1028,6 +1028,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `surcharge point-record --code --index --period --value-cents-per-kg [--notes]` | Record one period value, once per period |
 | `surcharge quote CODE --weight-kg [--pass-through-falls]` | Surcharge for one weight at the latest period |
 | `surcharge report` | Movement by index; exit 1 when an index has no points |
+| `consignment account-create --code --customer --part [--site] [--unit-price-cents] [--min-quantity] [--notes]` | Open a consignment account for a part at a customer site |
+| `consignment account-list [--customer] [--status]` | List consignment accounts with book stock |
+| `consignment account-show CODE` | Show one account with its events |
+| `consignment account-status CODE --status` | Move an account to a new status |
+| `consignment event-record --code --account --kind --quantity [--event-on] [--reference] [--notes]` | Record a delivery, withdrawal, return or count; exit 1 below minimum |
+| `consignment report` | Stock value, below-minimum accounts and count variances |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
