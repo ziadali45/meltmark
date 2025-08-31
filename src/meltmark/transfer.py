@@ -29,9 +29,9 @@ from meltmark.importing_checklists import (
     WARRANTY_SECTIONS,
 )
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
-from meltmark.importing_customer import CUSTOMER_SECTIONS
-from meltmark.importing_customer_quality import (
+from meltmark.importing_customer import (
     CHARACTERISTIC_SECTIONS,
+    CUSTOMER_SECTIONS,
     REQUIREMENT_SECTIONS,
     SUPPLIER_PPAP_SECTIONS,
 )
