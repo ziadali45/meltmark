@@ -1,13 +1,14 @@
-"""Customer-site commands: consignment stock accounts, their
-deliveries, withdrawals, returns and counts, and the stock
-report. Freight groups join this module as they are built."""
+"""Customer-facing commands: consignment stock accounts with
+their deliveries, withdrawals, returns and counts, and metal
+surcharge indexes quoted to customers. Freight groups join
+this module as they are built."""
 
 from __future__ import annotations
 
 import argparse
 from typing import Any
 
-from meltmark import consignment, specs
+from meltmark import consignment, specs, surcharge
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
@@ -99,7 +100,75 @@ _CONSIGNMENT_ACTIONS: Actions = {
     "report": _consignment_report,
 }
 
-# Every customer-site group in this module, in help order.
+_SURCHARGE_COMMANDS: tuple[Command, ...] = (
+    (
+        "index-create",
+        "register a surcharge index with its base price",
+        ("--code", _REQ),
+        ("--name", _REQ),
+        ("--metal", {"required": True, "choices": specs.SURCHARGE_METALS}),
+        ("--base-cents-per-kg", {"required": True, "type": int}),
+        ("--notes", _EMPTY),
+    ),
+    (
+        "index-list",
+        "list surcharge indexes with movement",
+        ("--metal", {"choices": specs.SURCHARGE_METALS}),
+        ("--status", {"choices": specs.SURCHARGE_INDEX_STATUSES}),
+    ),
+    ("index-show", "show one index with its period points", "code"),
+    (
+        "index-status",
+        "move an index to a new status",
+        "code",
+        ("--status", {"required": True, "choices": specs.SURCHARGE_INDEX_STATUSES}),
+    ),
+    (
+        "point-record",
+        "record one period value, once per period",
+        ("--code", _REQ),
+        ("--index", _REQ),
+        ("--period", _REQ),
+        ("--value-cents-per-kg", {"required": True, "type": int}),
+        ("--notes", _EMPTY),
+    ),
+    (
+        "quote",
+        "surcharge for one weight at the latest period",
+        "code",
+        ("--weight-kg", {"required": True, "type": int}),
+        ("--pass-through-falls", {"action": "store_true"}),
+    ),
+    ("report", "movement by index; exit 1 when an index has no points"),
+)
+
+
+def _surcharge_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    report = surcharge.surcharge_report(s)
+    return report, 1 if report["without_points"] else 0
+
+
+_SURCHARGE_ACTIONS: Actions = {
+    "index-create": lambda s, c, a: ok(
+        surcharge.create_index(
+            s, c.actor, a.code, a.name, a.metal, a.base_cents_per_kg, notes=a.notes
+        )
+    ),
+    "index-list": lambda s, c, a: ok({"indexes": surcharge.list_indexes(s, a.metal, a.status)}),
+    "index-show": lambda s, c, a: ok(surcharge.get_index(s, a.code)),
+    "index-status": lambda s, c, a: ok(surcharge.set_index_status(s, c.actor, a.code, a.status)),
+    "point-record": lambda s, c, a: ok(
+        surcharge.record_point(
+            s, c.actor, a.code, a.index, a.period, a.value_cents_per_kg, notes=a.notes
+        )
+    ),
+    "quote": lambda s, c, a: ok(
+        surcharge.quote_surcharge(s, a.code, a.weight_kg, a.pass_through_falls)
+    ),
+    "report": _surcharge_report,
+}
+
+# Every customer-facing group in this module, in help order.
 _GROUPS = (
     (
         "consignment",
@@ -108,6 +177,7 @@ _GROUPS = (
         _CONSIGNMENT_COMMANDS,
         _CONSIGNMENT_ACTIONS,
     ),
+    ("surcharge", "metal surcharge", "surcharge_command", _SURCHARGE_COMMANDS, _SURCHARGE_ACTIONS),
 )
 
 
