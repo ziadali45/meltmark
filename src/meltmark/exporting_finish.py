@@ -1,0 +1,113 @@
+"""JSON export sections for finishing and dispatch modules:
+fettling cells, shakeout lines, dispatch bays and pattern
+racks. Bundles use business codes, never row ids."""
+
+from typing import Any
+
+from meltmark.store import Store
+
+
+def fettling_sections(store: Store) -> dict[str, Any]:
+    return {
+        "fettling_cells": store.rows(
+            "SELECT code, name, status, wheel_kind, "
+            "wheel_diameter_min_mm, extraction_min_milli_ms, notes, "
+            "actor, created_at FROM fettling_cells ORDER BY code"
+        ),
+        "wheel_checks": store.rows(
+            "SELECT w.code, c.code AS cell_code, w.checked_on, "
+            "w.wheel_diameter_mm, w.extraction_milli_ms, w.result, "
+            "w.actor, w.created_at FROM wheel_checks w "
+            "JOIN fettling_cells c ON c.id = w.cell_id ORDER BY w.code"
+        ),
+        "fettling_shifts": store.rows(
+            "SELECT s.code, c.code AS cell_code, s.part_number, "
+            "s.quantity, s.minutes, s.worked_on, s.actor, s.created_at "
+            "FROM fettling_shifts s "
+            "JOIN fettling_cells c ON c.id = s.cell_id ORDER BY s.code"
+        ),
+    }
+
+
+def shakeout_sections(store: Store) -> dict[str, Any]:
+    return {
+        "shakeout_lines": store.rows(
+            "SELECT code, name, status, temp_max_c, "
+            "cooling_min_minutes, notes, actor, created_at "
+            "FROM shakeout_lines ORDER BY code"
+        ),
+        "shakeout_runs": store.rows(
+            "SELECT r.code, l.code AS line_code, r.part_number, "
+            "r.quantity, r.run_on, r.temp_c, r.cooling_minutes, "
+            "r.verdict, r.actor, r.created_at FROM shakeout_runs r "
+            "JOIN shakeout_lines l ON l.id = r.line_id ORDER BY r.code"
+        ),
+        "sand_returns": store.rows(
+            "SELECT s.code, l.code AS line_code, s.returned_on, "
+            "s.kg, s.notes, s.actor, s.created_at FROM sand_returns s "
+            "JOIN shakeout_lines l ON l.id = s.line_id ORDER BY s.code"
+        ),
+    }
+
+
+def dispatch_sections(store: Store) -> dict[str, Any]:
+    return {
+        "dispatch_bays": store.rows(
+            "SELECT code, name, status, weight_limit_kg, notes, "
+            "actor, created_at FROM dispatch_bays ORDER BY code"
+        ),
+        "loadings": store.rows(
+            "SELECT l.code, b.code AS bay_code, l.vehicle_ref, "
+            "l.loaded_on, l.weight_kg, l.quantity, l.restraint, "
+            "l.verdict, l.actor, l.created_at FROM loadings l "
+            "JOIN dispatch_bays b ON b.id = l.bay_id ORDER BY l.code"
+        ),
+        "bay_checks": store.rows(
+            "SELECT c.code, b.code AS bay_code, c.checked_on, "
+            "c.result, c.notes, c.actor, c.created_at FROM bay_checks c "
+            "JOIN dispatch_bays b ON b.id = c.bay_id ORDER BY c.code"
+        ),
+    }
+
+
+def pattern_rack_sections(store: Store) -> dict[str, Any]:
+    return {
+        "pattern_racks": store.rows(
+            "SELECT code, name, status, capacity, notes, actor, "
+            "created_at FROM pattern_racks ORDER BY code"
+        ),
+        "pattern_inspections": store.rows(
+            "SELECT i.code, r.code AS rack_code, i.pattern_code, "
+            "i.inspected_on, i.condition, i.notes, i.actor, i.created_at "
+            "FROM pattern_inspections i "
+            "JOIN pattern_racks r ON r.id = i.rack_id ORDER BY i.code"
+        ),
+        "pattern_repairs": store.rows(
+            "SELECT p.code, r.code AS rack_code, p.pattern_code, "
+            "p.opened_on, p.status, p.cost_cents, p.notes, p.actor, "
+            "p.created_at FROM pattern_repairs p "
+            "JOIN pattern_racks r ON r.id = p.rack_id ORDER BY p.code"
+        ),
+        "pattern_loans": store.rows(
+            "SELECT l.code, r.code AS rack_code, l.pattern_code, "
+            "l.borrower, l.loaned_on, l.due_on, l.returned_on, "
+            "l.status, l.actor, l.created_at FROM pattern_loans l "
+            "JOIN pattern_racks r ON r.id = l.rack_id ORDER BY l.code"
+        ),
+    }
+
+
+_FINISH_EXPORTS = (
+    fettling_sections,
+    shakeout_sections,
+    dispatch_sections,
+    pattern_rack_sections,
+)
+
+
+def finish_sections(store: Store) -> dict[str, Any]:
+    """Every finishing export section, merged in registry order."""
+    merged: dict[str, Any] = {}
+    for export in _FINISH_EXPORTS:
+        merged.update(export(store))
+    return merged
