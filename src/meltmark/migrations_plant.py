@@ -484,4 +484,48 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON consignment_events (account_id, event_on);
         """,
     ),
+    (
+        117,
+        f"""
+        CREATE TABLE carriers (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'road',
+            payment_terms_days INTEGER NOT NULL DEFAULT 30,
+            insurance_limit_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE freight_bookings (
+            {_ID_CODE}
+            carrier_id INTEGER NOT NULL REFERENCES carriers(id),
+            origin TEXT NOT NULL,
+            destination TEXT NOT NULL,
+            weight_kg INTEGER NOT NULL,
+            quoted_cents INTEGER NOT NULL,
+            invoiced_cents INTEGER,
+            status TEXT NOT NULL DEFAULT 'booked',
+            booked_on TEXT NOT NULL,
+            promised_on TEXT,
+            delivered_on TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE freight_claims (
+            {_ID_CODE}
+            booking_id INTEGER NOT NULL REFERENCES freight_bookings(id),
+            kind TEXT NOT NULL,
+            claimed_cents INTEGER NOT NULL,
+            recovered_cents INTEGER,
+            status TEXT NOT NULL DEFAULT 'open',
+            opened_on TEXT NOT NULL,
+            settled_on TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_carriers_status ON carriers (status, kind);
+        CREATE INDEX idx_freight_bookings_carrier
+            ON freight_bookings (carrier_id, status);
+        CREATE INDEX idx_freight_claims_booking
+            ON freight_claims (booking_id, status);
+        """,
+    ),
 )
