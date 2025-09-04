@@ -408,3 +408,13 @@ SURCHARGE_INDEX_STATUSES = ("active", "suspended", "retired")
 # the shelf, is wrong.
 CONSIGNMENT_STATUSES = ("active", "suspended", "closed")
 CONSIGNMENT_EVENT_KINDS = ("delivery", "withdrawal", "return", "count")
+
+# Carriers and freight: castings leave on booked lanes at a
+# quoted price; the invoice is checked against the quote and
+# late or damaged arrivals become claims with a recovery, so
+# freight cost per lane is measured, not remembered.
+CARRIER_KINDS = ("road", "rail", "sea", "air", "courier")
+CARRIER_STATUSES = ("active", "suspended", "retired")
+FREIGHT_BOOKING_STATUSES = ("booked", "in_transit", "delivered", "claimed", "closed")
+FREIGHT_CLAIM_KINDS = ("damage", "loss", "delay", "shortage")
+FREIGHT_CLAIM_STATUSES = ("open", "accepted", "rejected", "settled")
