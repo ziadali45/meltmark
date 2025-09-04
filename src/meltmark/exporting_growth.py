@@ -490,50 +490,6 @@ def coil_sections(store: Store) -> dict[str, Any]:
     }
 
 
-def coating_sections(store: Store) -> dict[str, Any]:
-    return {
-        "coating_lines": store.rows(
-            "SELECT code, name, kind, status, film_min_micron, "
-            "film_max_micron, cure_min_c, cure_max_c, notes, actor, "
-            "created_at FROM coating_lines ORDER BY code"
-        ),
-        "coating_runs": store.rows(
-            "SELECT r.code, l.code AS line_code, r.part_number, "
-            "r.quantity, r.run_on, r.film_micron, r.cure_temp_c, "
-            "r.verdict, r.actor, r.created_at FROM coating_runs r "
-            "JOIN coating_lines l ON l.id = r.line_id ORDER BY r.code"
-        ),
-        "coating_materials": store.rows(
-            "SELECT m.code, l.code AS line_code, m.used_on, m.kg, "
-            "m.cost_cents, m.notes, m.actor, m.created_at "
-            "FROM coating_materials m "
-            "JOIN coating_lines l ON l.id = m.line_id ORDER BY m.code"
-        ),
-    }
-
-
-def reclaim_sections(store: Store) -> dict[str, Any]:
-    return {
-        "reclaimers": store.rows(
-            "SELECT code, name, kind, status, capacity_kg_per_hour, "
-            "recovery_min_bp, loi_max_bp, notes, actor, created_at "
-            "FROM reclaimers ORDER BY code"
-        ),
-        "reclaim_batches": store.rows(
-            "SELECT b.code, r.code AS reclaimer_code, b.run_on, "
-            "b.input_kg, b.output_kg, b.loi_bp, b.verdict, b.actor, "
-            "b.created_at FROM reclaim_batches b "
-            "JOIN reclaimers r ON r.id = b.reclaimer_id ORDER BY b.code"
-        ),
-        "reclaim_energy": store.rows(
-            "SELECT e.code, r.code AS reclaimer_code, e.used_on, "
-            "e.kwh_milli, e.cost_cents, e.notes, e.actor, e.created_at "
-            "FROM reclaim_energy e "
-            "JOIN reclaimers r ON r.id = e.reclaimer_id ORDER BY e.code"
-        ),
-    }
-
-
 def core_store_sections(store: Store) -> dict[str, Any]:
     return {
         "core_stores": store.rows(
@@ -584,8 +540,6 @@ _GROWTH_EXPORTS = (
     quench_sections,
     blast_sections,
     coil_sections,
-    coating_sections,
-    reclaim_sections,
     core_store_sections,
 )
 
