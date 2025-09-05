@@ -14,9 +14,9 @@ from datetime import date
 from typing import Any
 
 from meltmark import specs, transitions
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text
+from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def create_carrier(
@@ -99,3 +99,92 @@ def _late_days(booking: dict[str, Any]) -> int | None:
     promised = date.fromisoformat(str(booking["promised_on"]))
     delivered = date.fromisoformat(str(booking["delivered_on"]))
     return max(0, (delivered - promised).days)
+
+
+def _decorate_bookings(store: Store, rows: Rows) -> Rows:
+    store.attach_children(rows, "freight_claims", "booking_id", "claims", "opened_on, code")
+    carriers = {int(r["id"]): str(r["code"]) for r in store.rows("SELECT id, code FROM carriers")}
+    for row in rows:
+        row["carrier_code"] = carriers.get(int(row["carrier_id"]), "")
+        invoiced = row["invoiced_cents"]
+        row["invoice_variance_cents"] = (
+            int(invoiced) - int(row["quoted_cents"]) if invoiced is not None else None
+        )
+        row["late_days"] = _late_days(row)
+        row["cents_per_kg"] = int(row["quoted_cents"]) // int(row["weight_kg"])
+        row["open_claims"] = sum(1 for c in row["claims"] if c["status"] == "open")
+    return rows
+
+
+def create_booking(
+    store: Store,
+    actor: str | None,
+    code: str,
+    carrier_code: str,
+    origin: str,
+    destination: str,
+    weight_kg: int,
+    quoted_cents: int,
+    booked_on: str | None = None,
+    promised_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Book one lane movement at the carrier's quoted price."""
+    cleaned = clean_code(code, "booking code")
+    require_positive(weight_kg, "weight kg")
+    require_positive(quoted_cents, "quoted cents")
+    carrier = get_carrier(store, carrier_code)
+    if carrier["status"] != "active":
+        raise ConflictError(f"carrier {carrier['code']} is {carrier['status']}; cannot book")
+    store.insert_audited(
+        actor,
+        "freight_booking",
+        cleaned,
+        f"carrier={carrier['code']} {origin.strip()}->{destination.strip()}",
+        "freight_bookings",
+        {
+            "code": cleaned,
+            "carrier_id": carrier["id"],
+            "origin": clean_text(origin, "origin"),
+            "destination": clean_text(destination, "destination"),
+            "weight_kg": weight_kg,
+            "quoted_cents": quoted_cents,
+            "invoiced_cents": None,
+            "status": "booked",
+            "booked_on": date_or_today(booked_on, "booked date"),
+            "promised_on": date_or_today(promised_on, "promised date") if promised_on else None,
+            "delivered_on": None,
+            "notes": notes.strip(),
+        },
+        "freight booking",
+    )
+    return get_booking(store, cleaned)
+
+
+def get_booking(store: Store, code: str) -> dict[str, Any]:
+    row = store.by_code(
+        "SELECT * FROM freight_bookings WHERE code = ?", code, "freight booking", "booking code"
+    )
+    return _decorate_bookings(store, [row])[0]
+
+
+def list_bookings(store: Store, carrier_code: str | None = None, status: str | None = None) -> Rows:
+    carrier_id = get_carrier(store, carrier_code)["id"] if carrier_code else None
+    rows = store.filtered(
+        "SELECT * FROM freight_bookings",
+        [
+            ("carrier_id = ?", carrier_id),
+            specs.member_filter("status = ?", status, specs.FREIGHT_BOOKING_STATUSES, "status"),
+        ],
+        "booked_on, code",
+    )
+    return _decorate_bookings(store, rows)
+
+
+# Booked, in transit, delivered, claimed, closed; closed is final.
+set_booking_status = transitions.status_setter(
+    "freight_booking", "freight_bookings", "freight booking", get_booking,
+    specs.FREIGHT_BOOKING_STATUSES, final=("closed",),
+    final_suffix="; status is final", action="freight_booking_status",
+    allow_noop=True, detail_arrow=True,
+)  # fmt: skip
