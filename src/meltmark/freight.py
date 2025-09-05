@@ -288,3 +288,78 @@ def settle_claim(
         (claim["code"],),
     )
     return get_booking(store, str(rows[0]["code"]))
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Freight spend, invoice variance, lateness and open claims."""
+    bookings = list_bookings(store)
+    claims = [c for b in bookings for c in b["claims"]]
+    return {
+        "carriers": len(list_carriers(store)),
+        "bookings": len(bookings),
+        "weight_kg": sum(int(b["weight_kg"]) for b in bookings),
+        "quoted_cents": sum(int(b["quoted_cents"]) for b in bookings),
+        "invoiced_cents": sum(int(b["invoiced_cents"] or 0) for b in bookings),
+        "invoice_variance_cents": sum(int(b["invoice_variance_cents"] or 0) for b in bookings),
+        "over_invoiced": [
+            {
+                "code": b["code"],
+                "carrier_code": b["carrier_code"],
+                "quoted_cents": b["quoted_cents"],
+                "invoiced_cents": b["invoiced_cents"],
+                "variance_cents": b["invoice_variance_cents"],
+            }
+            for b in bookings
+            if int(b["invoice_variance_cents"] or 0) > 0
+        ],
+        "late_deliveries": [
+            {
+                "code": b["code"],
+                "carrier_code": b["carrier_code"],
+                "promised_on": b["promised_on"],
+                "delivered_on": b["delivered_on"],
+                "late_days": b["late_days"],
+            }
+            for b in bookings
+            if b["late_days"]
+        ],
+        "open_claims": [
+            {
+                "code": c["code"],
+                "kind": c["kind"],
+                "claimed_cents": c["claimed_cents"],
+                "opened_on": c["opened_on"],
+            }
+            for c in claims
+            if c["status"] == "open"
+        ],
+        "claimed_cents": sum(int(c["claimed_cents"]) for c in claims),
+        "recovered_cents": sum(int(c["recovered_cents"] or 0) for c in claims),
+        "by_carrier": _by_carrier(bookings),
+    }
+
+
+def _by_carrier(bookings: Rows) -> list[dict[str, Any]]:
+    grouped: dict[str, dict[str, Any]] = {}
+    for booking in bookings:
+        entry = grouped.setdefault(
+            str(booking["carrier_code"]),
+            {
+                "carrier_code": booking["carrier_code"],
+                "bookings": 0,
+                "weight_kg": 0,
+                "quoted_cents": 0,
+                "invoiced_cents": 0,
+                "late": 0,
+            },
+        )
+        entry["bookings"] += 1
+        entry["weight_kg"] += int(booking["weight_kg"])
+        entry["quoted_cents"] += int(booking["quoted_cents"])
+        entry["invoiced_cents"] += int(booking["invoiced_cents"] or 0)
+        entry["late"] += 1 if booking["late_days"] else 0
+    for entry in grouped.values():
+        entry["cents_per_kg"] = (
+            entry["quoted_cents"] // entry["weight_kg"] if entry["weight_kg"] else 0
+        )
+    return [grouped[key] for key in sorted(grouped)]
