@@ -188,3 +188,103 @@ set_booking_status = transitions.status_setter(
     final_suffix="; status is final", action="freight_booking_status",
     allow_noop=True, detail_arrow=True,
 )  # fmt: skip
+
+
+def record_delivery(
+    store: Store,
+    actor: str | None,
+    booking_code: str,
+    invoiced_cents: int,
+    delivered_on: str | None = None,
+) -> dict[str, Any]:
+    """Record arrival and the carrier invoice against the quote."""
+    if invoiced_cents < 0:
+        raise ValidationError("invoiced cents must not be negative")
+    booking = get_booking(store, booking_code)
+    if booking["status"] not in ("booked", "in_transit"):
+        raise ConflictError(f"booking {booking['code']} is {booking['status']}; cannot deliver")
+    when = date_or_today(delivered_on, "delivered date")
+    with store.audited(actor, "freight_delivery", "freight_booking", str(booking["code"])) as entry:
+        entry.detail = f"invoiced={invoiced_cents} quoted={booking['quoted_cents']}"
+        store.conn.execute(
+            "UPDATE freight_bookings SET status = 'delivered', invoiced_cents = ?, "
+            "delivered_on = ? WHERE id = ?",
+            (invoiced_cents, when, booking["id"]),
+        )
+    return get_booking(store, str(booking["code"]))
+
+
+def open_claim(
+    store: Store,
+    actor: str | None,
+    code: str,
+    booking_code: str,
+    kind: str,
+    claimed_cents: int,
+    opened_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Open a damage, loss, delay or shortage claim on a booking."""
+    cleaned = clean_code(code, "claim code")
+    if kind not in specs.FREIGHT_CLAIM_KINDS:
+        raise ValidationError(f"kind must be one of {', '.join(specs.FREIGHT_CLAIM_KINDS)}")
+    require_positive(claimed_cents, "claimed cents")
+    booking = get_booking(store, booking_code)
+    if booking["status"] not in ("delivered", "claimed"):
+        raise ConflictError(f"booking {booking['code']} is {booking['status']}; no claim yet")
+    store.insert_audited(
+        actor,
+        "freight_claim",
+        cleaned,
+        f"booking={booking['code']} kind={kind} claimed={claimed_cents}",
+        "freight_claims",
+        {
+            "code": cleaned,
+            "booking_id": booking["id"],
+            "kind": kind,
+            "claimed_cents": claimed_cents,
+            "recovered_cents": None,
+            "status": "open",
+            "opened_on": date_or_today(opened_on, "opened date"),
+            "settled_on": None,
+            "notes": notes.strip(),
+        },
+        "freight claim",
+    )
+    if booking["status"] == "delivered":
+        set_booking_status(store, actor, str(booking["code"]), "claimed")
+    return get_booking(store, str(booking["code"]))
+
+
+def settle_claim(
+    store: Store,
+    actor: str | None,
+    claim_code: str,
+    status: str,
+    recovered_cents: int = 0,
+    settled_on: str | None = None,
+) -> dict[str, Any]:
+    """Settle or reject one claim with its recovered amount."""
+    if status not in ("accepted", "rejected", "settled"):
+        raise ValidationError("claim status must be accepted, rejected or settled")
+    if recovered_cents < 0:
+        raise ValidationError("recovered cents must not be negative")
+    claim = store.by_code(
+        "SELECT * FROM freight_claims WHERE code = ?", claim_code, "freight claim", "claim code"
+    )
+    if claim["status"] in ("rejected", "settled"):
+        raise ConflictError(f"claim {claim['code']} is {claim['status']}; status is final")
+    when = date_or_today(settled_on, "settled date")
+    with store.audited(actor, "freight_claim_settle", "freight_claim", str(claim["code"])) as entry:
+        entry.detail = f"{claim['status']}->{status} recovered={recovered_cents}"
+        store.conn.execute(
+            "UPDATE freight_claims SET status = ?, recovered_cents = ?, settled_on = ? "
+            "WHERE id = ?",
+            (status, recovered_cents, when, claim["id"]),
+        )
+    rows = store.rows(
+        "SELECT b.code FROM freight_bookings b JOIN freight_claims c "
+        "ON c.booking_id = b.id WHERE c.code = ?",
+        (claim["code"],),
+    )
+    return get_booking(store, str(rows[0]["code"]))
