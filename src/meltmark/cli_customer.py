@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import consignment, specs, surcharge
+from meltmark import consignment, freight, specs, surcharge
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
@@ -168,6 +168,59 @@ _SURCHARGE_ACTIONS: Actions = {
     "report": _surcharge_report,
 }
 
+_FREIGHT_COMMANDS: tuple[Command, ...] = (
+    (
+        "carrier-create",
+        "register a carrier the foundry books freight with",
+        ("--code", _REQ),
+        ("--name", _REQ),
+        ("--kind", {"choices": specs.CARRIER_KINDS, "default": "road"}),
+        ("--payment-terms-days", {"type": int, "default": 30}),
+        ("--insurance-limit-cents", {"type": int, "default": 0}),
+        ("--notes", _EMPTY),
+    ),
+    (
+        "carrier-list",
+        "list carriers with booking totals",
+        ("--kind", {"choices": specs.CARRIER_KINDS}),
+        ("--status", {"choices": specs.CARRIER_STATUSES}),
+    ),
+    ("carrier-show", "show one carrier with its bookings", "code"),
+    (
+        "carrier-status",
+        "move a carrier to a new status",
+        "code",
+        ("--status", {"required": True, "choices": specs.CARRIER_STATUSES}),
+    ),
+    ("report", "freight spend, over-invoicing, lateness and open claims"),
+)
+
+
+def _freight_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    report = freight.report(s)
+    bad = report["over_invoiced"] or report["late_deliveries"] or report["open_claims"]
+    return report, 1 if bad else 0
+
+
+_FREIGHT_ACTIONS: Actions = {
+    "carrier-create": lambda s, c, a: ok(
+        freight.create_carrier(
+            s,
+            c.actor,
+            a.code,
+            a.name,
+            kind=a.kind,
+            payment_terms_days=a.payment_terms_days,
+            insurance_limit_cents=a.insurance_limit_cents,
+            notes=a.notes,
+        )
+    ),
+    "carrier-list": lambda s, c, a: ok({"carriers": freight.list_carriers(s, a.kind, a.status)}),
+    "carrier-show": lambda s, c, a: ok(freight.get_carrier(s, a.code)),
+    "carrier-status": lambda s, c, a: ok(freight.set_carrier_status(s, c.actor, a.code, a.status)),
+    "report": _freight_report,
+}
+
 # Every customer-facing group in this module, in help order.
 _GROUPS = (
     (
@@ -178,6 +231,13 @@ _GROUPS = (
         _CONSIGNMENT_ACTIONS,
     ),
     ("surcharge", "metal surcharge", "surcharge_command", _SURCHARGE_COMMANDS, _SURCHARGE_ACTIONS),
+    (
+        "freight",
+        "carriers and freight bookings",
+        "freight_command",
+        _FREIGHT_COMMANDS,
+        _FREIGHT_ACTIONS,
+    ),
 )
 
 
