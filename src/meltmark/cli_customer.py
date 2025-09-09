@@ -192,8 +192,67 @@ _FREIGHT_COMMANDS: tuple[Command, ...] = (
         "code",
         ("--status", {"required": True, "choices": specs.CARRIER_STATUSES}),
     ),
+    (
+        "booking-create",
+        "book one lane movement at the quoted price",
+        ("--code", _REQ),
+        ("--carrier", _REQ),
+        ("--origin", _REQ),
+        ("--destination", _REQ),
+        ("--weight-kg", {"required": True, "type": int}),
+        ("--quoted-cents", {"required": True, "type": int}),
+        ("--booked-on", _EMPTY),
+        ("--promised-on", _EMPTY),
+        ("--notes", _EMPTY),
+    ),
+    (
+        "booking-list",
+        "list freight bookings",
+        ("--carrier", _EMPTY),
+        ("--status", {"choices": specs.FREIGHT_BOOKING_STATUSES}),
+    ),
+    ("booking-show", "show one booking with its claims", "code"),
+    (
+        "booking-status",
+        "move a booking to a new status",
+        "code",
+        ("--status", {"required": True, "choices": specs.FREIGHT_BOOKING_STATUSES}),
+    ),
+    (
+        "delivery-record",
+        "record arrival and invoice; exit 1 over quote or late",
+        "code",
+        ("--invoiced-cents", {"required": True, "type": int}),
+        ("--delivered-on", _EMPTY),
+    ),
+    (
+        "claim-open",
+        "open a damage, loss, delay or shortage claim",
+        ("--code", _REQ),
+        ("--booking", _REQ),
+        ("--kind", {"required": True, "choices": specs.FREIGHT_CLAIM_KINDS}),
+        ("--claimed-cents", {"required": True, "type": int}),
+        ("--opened-on", _EMPTY),
+        ("--notes", _EMPTY),
+    ),
+    (
+        "claim-settle",
+        "settle or reject a claim with its recovery",
+        "code",
+        ("--status", {"required": True, "choices": ("accepted", "rejected", "settled")}),
+        ("--recovered-cents", {"type": int, "default": 0}),
+        ("--settled-on", _EMPTY),
+    ),
     ("report", "freight spend, over-invoicing, lateness and open claims"),
 )
+
+
+def _delivery_record(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    booking = freight.record_delivery(
+        s, c.actor, a.code, a.invoiced_cents, delivered_on=a.delivered_on or None
+    )
+    bad = int(booking["invoice_variance_cents"] or 0) > 0 or bool(booking["late_days"])
+    return booking, 1 if bad else 0
 
 
 def _freight_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
@@ -218,6 +277,49 @@ _FREIGHT_ACTIONS: Actions = {
     "carrier-list": lambda s, c, a: ok({"carriers": freight.list_carriers(s, a.kind, a.status)}),
     "carrier-show": lambda s, c, a: ok(freight.get_carrier(s, a.code)),
     "carrier-status": lambda s, c, a: ok(freight.set_carrier_status(s, c.actor, a.code, a.status)),
+    "booking-create": lambda s, c, a: ok(
+        freight.create_booking(
+            s,
+            c.actor,
+            a.code,
+            a.carrier,
+            a.origin,
+            a.destination,
+            a.weight_kg,
+            a.quoted_cents,
+            booked_on=a.booked_on or None,
+            promised_on=a.promised_on or None,
+            notes=a.notes,
+        )
+    ),
+    "booking-list": lambda s, c, a: ok(
+        {"bookings": freight.list_bookings(s, a.carrier or None, a.status)}
+    ),
+    "booking-show": lambda s, c, a: ok(freight.get_booking(s, a.code)),
+    "booking-status": lambda s, c, a: ok(freight.set_booking_status(s, c.actor, a.code, a.status)),
+    "delivery-record": _delivery_record,
+    "claim-open": lambda s, c, a: ok(
+        freight.open_claim(
+            s,
+            c.actor,
+            a.code,
+            a.booking,
+            a.kind,
+            a.claimed_cents,
+            opened_on=a.opened_on or None,
+            notes=a.notes,
+        )
+    ),
+    "claim-settle": lambda s, c, a: ok(
+        freight.settle_claim(
+            s,
+            c.actor,
+            a.code,
+            a.status,
+            recovered_cents=a.recovered_cents,
+            settled_on=a.settled_on or None,
+        )
+    ),
     "report": _freight_report,
 }
 
