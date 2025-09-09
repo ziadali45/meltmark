@@ -103,4 +103,61 @@ SUPPLIER_PPAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
-CUSTOMER_SECTIONS: tuple[tuple[str, Handler], ...] = (*CONSIGNMENT_SECTIONS,)
+# Carriers, freight bookings and claims; invoice variance and
+# late days are re-derived from the recorded dates and amounts.
+FREIGHT_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "carriers",
+        "carrier",
+        (
+            _CODE,
+            ("name", "text"),
+            ("kind", "member", specs.CARRIER_KINDS, "road"),
+            ("payment_terms_days", "int0"),
+            ("insurance_limit_cents", "int0"),
+            ("status", "member", specs.CARRIER_STATUSES, "active"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "freight_bookings",
+        "freight_booking",
+        (
+            _CODE,
+            ("carrier_id", "ref", "carrier", "carrier_code"),
+            ("origin", "text"),
+            ("destination", "text"),
+            ("weight_kg", "int"),
+            ("quoted_cents", "int"),
+            ("invoiced_cents", "opt_int"),
+            ("status", "member", specs.FREIGHT_BOOKING_STATUSES, "booked"),
+            ("booked_on", "text"),
+            ("promised_on", "opt_text"),
+            ("delivered_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "freight_claims",
+        "freight_claim",
+        (
+            _CODE,
+            ("booking_id", "ref", "freight_booking", "booking_code"),
+            ("kind", "member", specs.FREIGHT_CLAIM_KINDS, None),
+            ("claimed_cents", "int"),
+            ("recovered_cents", "opt_int"),
+            ("status", "member", specs.FREIGHT_CLAIM_STATUSES, "open"),
+            ("opened_on", "text"),
+            ("settled_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
+CUSTOMER_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    *CONSIGNMENT_SECTIONS,
+    *FREIGHT_SECTIONS,
+)
