@@ -322,6 +322,9 @@ TABLES = {
     "surcharge_point": "surcharge_points",
     "consignment_account": "consignment_accounts",
     "consignment_event": "consignment_events",
+    "carrier": "carriers",
+    "freight_booking": "freight_bookings",
+    "freight_claim": "freight_claims",
 }
 
 
