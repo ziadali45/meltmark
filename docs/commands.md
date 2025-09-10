@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1014)
+## Commands (1026)
 
 | Command | Purpose |
 | --- | --- |
@@ -1034,6 +1034,18 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `consignment account-status CODE --status` | Move an account to a new status |
 | `consignment event-record --code --account --kind --quantity [--event-on] [--reference] [--notes]` | Record a delivery, withdrawal, return or count; exit 1 below minimum |
 | `consignment report` | Stock value, below-minimum accounts and count variances |
+| `freight carrier-create --code --name [--kind] [--payment-terms-days] [--insurance-limit-cents] [--notes]` | Register a carrier the foundry books freight with |
+| `freight carrier-list [--kind] [--status]` | List carriers with booking totals |
+| `freight carrier-show CODE` | Show one carrier with its bookings |
+| `freight carrier-status CODE --status` | Move a carrier to a new status |
+| `freight booking-create --code --carrier --origin --destination --weight-kg --quoted-cents [--booked-on] [--promised-on] [--notes]` | Book one lane movement at the quoted price |
+| `freight booking-list [--carrier] [--status]` | List freight bookings |
+| `freight booking-show CODE` | Show one booking with its claims |
+| `freight booking-status CODE --status` | Move a booking to a new status |
+| `freight delivery-record CODE --invoiced-cents [--delivered-on]` | Record arrival and invoice; exit 1 over quote or late |
+| `freight claim-open --code --booking --kind --claimed-cents [--opened-on] [--notes]` | Open a damage, loss, delay or shortage claim |
+| `freight claim-settle CODE --status [--recovered-cents] [--settled-on]` | Settle or reject a claim with its recovery |
+| `freight report` | Freight spend, over-invoicing, lateness and open claims |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
