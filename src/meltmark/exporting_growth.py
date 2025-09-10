@@ -446,27 +446,6 @@ def quench_sections(store: Store) -> dict[str, Any]:
     }
 
 
-def blast_sections(store: Store) -> dict[str, Any]:
-    return {
-        "blast_machines": store.rows(
-            "SELECT code, name, kind, status, media_kind, media_size_milli_mm, "
-            "wheel_kw_milli, profile_min_milli_mm, profile_max_milli_mm, "
-            "notes, actor, created_at FROM blast_machines ORDER BY code"
-        ),
-        "blast_runs": store.rows(
-            "SELECT r.code, m.code AS machine_code, r.part_number, r.quantity, "
-            "r.run_on, r.minutes, r.grade, r.profile_milli_mm, r.verdict, "
-            "r.actor, r.created_at FROM blast_runs r "
-            "JOIN blast_machines m ON m.id = r.machine_id ORDER BY r.code"
-        ),
-        "media_topups": store.rows(
-            "SELECT t.code, m.code AS machine_code, t.topped_on, t.kg, "
-            "t.cost_cents, t.notes, t.actor, t.created_at FROM media_topups t "
-            "JOIN blast_machines m ON m.id = t.machine_id ORDER BY t.code"
-        ),
-    }
-
-
 def coil_sections(store: Store) -> dict[str, Any]:
     return {
         "induction_coils": store.rows(
@@ -486,28 +465,6 @@ def coil_sections(store: Store) -> dict[str, Any]:
             "r.description, r.cost_cents, r.downtime_minutes, r.actor, "
             "r.created_at FROM coil_repairs r "
             "JOIN induction_coils c ON c.id = r.coil_id ORDER BY r.code"
-        ),
-    }
-
-
-def core_store_sections(store: Store) -> dict[str, Any]:
-    return {
-        "core_stores": store.rows(
-            "SELECT code, name, status, humidity_max_bp, "
-            "shelf_life_days, notes, actor, created_at "
-            "FROM core_stores ORDER BY code"
-        ),
-        "core_batches": store.rows(
-            "SELECT b.code, s.code AS store_code, b.part_number, "
-            "b.quantity, b.stored_on, b.status, b.actor, b.created_at "
-            "FROM core_batches b "
-            "JOIN core_stores s ON s.id = b.store_id ORDER BY b.code"
-        ),
-        "core_store_readings": store.rows(
-            "SELECT r.code, s.code AS store_code, r.read_on, "
-            "r.humidity_bp, r.temperature_c, r.verdict, r.actor, "
-            "r.created_at FROM core_store_readings r "
-            "JOIN core_stores s ON s.id = r.store_id ORDER BY r.code"
         ),
     }
 
@@ -538,9 +495,7 @@ _GROWTH_EXPORTS = (
     air_sections,
     burner_sections,
     quench_sections,
-    blast_sections,
     coil_sections,
-    core_store_sections,
 )
 
 
