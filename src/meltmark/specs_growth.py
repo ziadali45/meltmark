@@ -418,3 +418,11 @@ CARRIER_STATUSES = ("active", "suspended", "retired")
 FREIGHT_BOOKING_STATUSES = ("booked", "in_transit", "delivered", "claimed", "closed")
 FREIGHT_CLAIM_KINDS = ("damage", "loss", "delay", "shortage")
 FREIGHT_CLAIM_STATUSES = ("open", "accepted", "rejected", "settled")
+
+# Core shooters: cold-box cores are blown with amine-cured
+# sand; shot yield, amine use per core and scrubber outlet
+# readings decide whether the core shop is in control or
+# quietly making scrap and emissions.
+SHOOTER_KINDS = ("cold_box", "hot_box", "shell", "inorganic")
+SHOOTER_STATUSES = ("available", "in_use", "maintenance", "retired")
+SCRUBBER_VERDICTS = ("pass", "watch", "fail")
