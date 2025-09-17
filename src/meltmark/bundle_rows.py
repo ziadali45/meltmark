@@ -325,6 +325,9 @@ TABLES = {
     "carrier": "carriers",
     "freight_booking": "freight_bookings",
     "freight_claim": "freight_claims",
+    "core_shooter": "core_shooters",
+    "shooter_shot": "shooter_shots",
+    "scrubber_reading": "scrubber_readings",
 }
 
 

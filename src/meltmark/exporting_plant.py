@@ -131,6 +131,28 @@ def surcharge_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def core_shooter_sections(store: Store) -> dict[str, Any]:
+    return {
+        "core_shooters": store.rows(
+            "SELECT code, name, kind, amine_limit_milli_ppm, status, "
+            "notes, actor, created_at FROM core_shooters ORDER BY code"
+        ),
+        "shooter_shots": store.rows(
+            "SELECT s.code, m.code AS shooter_code, s.core_box, "
+            "s.part_number, s.sand_kg, s.amine_ml, s.cure_seconds, "
+            "s.good_cores, s.scrap_cores, s.shot_on, s.notes, "
+            "s.actor, s.created_at FROM shooter_shots s "
+            "JOIN core_shooters m ON m.id = s.shooter_id ORDER BY s.code"
+        ),
+        "scrubber_readings": store.rows(
+            "SELECT r.code, m.code AS shooter_code, r.read_on, "
+            "r.amine_milli_ppm, r.verdict, r.notes, r.actor, "
+            "r.created_at FROM scrubber_readings r "
+            "JOIN core_shooters m ON m.id = r.shooter_id ORDER BY r.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -139,6 +161,7 @@ _PLANT_EXPORTS = (
     degassing_sections,
     shell_room_sections,
     surcharge_sections,
+    core_shooter_sections,
 )
 
 
