@@ -468,6 +468,53 @@ PATTERN_RACK_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
+CORE_SHOOTER_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "core_shooters",
+        "core_shooter",
+        (
+            _CODE,
+            ("name", "text"),
+            ("kind", "member", specs.SHOOTER_KINDS, "cold_box"),
+            ("amine_limit_milli_ppm", "int0"),
+            ("status", "member", specs.SHOOTER_STATUSES, "available"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "shooter_shots",
+        "shooter_shot",
+        (
+            _CODE,
+            ("shooter_id", "ref", "core_shooter", "shooter_code"),
+            ("core_box", "text"),
+            ("part_number", "text0"),
+            ("sand_kg", "int"),
+            ("amine_ml", "int0"),
+            ("cure_seconds", "int0"),
+            ("good_cores", "int"),
+            ("scrap_cores", "int0"),
+            ("shot_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "scrubber_readings",
+        "scrubber_reading",
+        (
+            _CODE,
+            ("shooter_id", "ref", "core_shooter", "shooter_code"),
+            ("read_on", "text"),
+            ("amine_milli_ppm", "int"),
+            ("verdict", "member", specs.SCRUBBER_VERDICTS, None),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
 PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SIMULATION_SECTIONS,
     *LEV_SECTIONS,
@@ -476,4 +523,5 @@ PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *DEGASSING_SECTIONS,
     *SHELL_ROOM_SECTIONS,
     *SURCHARGE_SECTIONS,
+    *CORE_SHOOTER_SECTIONS,
 )
