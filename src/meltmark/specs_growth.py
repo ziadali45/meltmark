@@ -426,3 +426,12 @@ FREIGHT_CLAIM_STATUSES = ("open", "accepted", "rejected", "settled")
 SHOOTER_KINDS = ("cold_box", "hot_box", "shell", "inorganic")
 SHOOTER_STATUSES = ("available", "in_use", "maintenance", "retired")
 SCRUBBER_VERDICTS = ("pass", "watch", "fail")
+
+# Health surveillance: exposure programmes enrol crew by
+# employee code, tests fall due on an interval, and a refer
+# result opens a follow-up that stays visible until closed.
+# Records hold programme facts only, never diagnoses.
+SURVEILLANCE_KINDS = ("noise", "dust", "vibration", "skin", "respiratory")
+SURVEILLANCE_STATUSES = ("active", "paused", "closed")
+SURVEILLANCE_RESULTS = ("pass", "review", "refer")
+REFERRAL_STATUSES = ("open", "booked", "closed")

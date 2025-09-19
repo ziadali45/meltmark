@@ -568,4 +568,52 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON scrubber_readings (shooter_id, read_on);
         """,
     ),
+    (
+        119,
+        f"""
+        CREATE TABLE surveillance_programmes (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            interval_days INTEGER NOT NULL DEFAULT 365,
+            status TEXT NOT NULL DEFAULT 'active',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE surveillance_enrolments (
+            {_ID_CODE}
+            programme_id INTEGER NOT NULL
+                REFERENCES surveillance_programmes(id),
+            employee_code TEXT NOT NULL,
+            enrolled_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE surveillance_tests (
+            {_ID_CODE}
+            enrolment_id INTEGER NOT NULL
+                REFERENCES surveillance_enrolments(id),
+            tested_on TEXT NOT NULL,
+            result TEXT NOT NULL,
+            next_due_on TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE surveillance_referrals (
+            {_ID_CODE}
+            test_id INTEGER NOT NULL REFERENCES surveillance_tests(id),
+            opened_on TEXT NOT NULL,
+            due_on TEXT,
+            status TEXT NOT NULL DEFAULT 'open',
+            closed_on TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_surveillance_programmes_kind
+            ON surveillance_programmes (kind, status);
+        CREATE INDEX idx_surveillance_enrolments_programme
+            ON surveillance_enrolments (programme_id, status);
+        CREATE INDEX idx_surveillance_tests_enrolment
+            ON surveillance_tests (enrolment_id, tested_on);
+        CREATE INDEX idx_surveillance_referrals_status
+            ON surveillance_referrals (status, due_on);
+        """,
+    ),
 )
