@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1026)
+## Commands (1033)
 
 | Command | Purpose |
 | --- | --- |
@@ -1046,6 +1046,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `freight claim-open --code --booking --kind --claimed-cents [--opened-on] [--notes]` | Open a damage, loss, delay or shortage claim |
 | `freight claim-settle CODE --status [--recovered-cents] [--settled-on]` | Settle or reject a claim with its recovery |
 | `freight report` | Freight spend, over-invoicing, lateness and open claims |
+| `core-shooter machine-create --code --name [--kind] [--amine-limit-milli-ppm] [--notes]` | Register a core shooter with its scrubber amine limit |
+| `core-shooter machine-list [--kind] [--status]` | List core shooters with yield and scrubber verdict |
+| `core-shooter machine-show CODE` | Show one shooter with shots and readings |
+| `core-shooter machine-status CODE --status` | Move a shooter to a new status |
+| `core-shooter shot-record --code --shooter --core-box --sand-kg --good-cores [--part] [--amine-ml] [--cure-seconds] [--scrap-cores] [--shot-on] [--notes]` | Record one production shot with good and scrap cores |
+| `core-shooter reading-record --code --shooter --amine-milli-ppm [--read-on] [--notes]` | Record a scrubber reading; exit 1 on fail |
+| `core-shooter report` | Yield, amine use and scrubber health by machine |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
