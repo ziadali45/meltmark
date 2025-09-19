@@ -16,7 +16,6 @@ from meltmark.bundle_rows import row as _row
 from meltmark.bundle_rows import text as _text
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
-from meltmark.importing_agreements import AGREEMENT_SECTIONS, UNCERTAINTY_SECTIONS
 from meltmark.importing_checklists import (
     CLAIM_SECTIONS,
     COMPLAINT_SECTIONS,
@@ -32,10 +31,12 @@ from meltmark.importing_checklists import (
 )
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
 from meltmark.importing_customer import (
+    AGREEMENT_SECTIONS,
     CHARACTERISTIC_SECTIONS,
     CUSTOMER_SECTIONS,
     REQUIREMENT_SECTIONS,
     SUPPLIER_PPAP_SECTIONS,
+    UNCERTAINTY_SECTIONS,
 )
 from meltmark.importing_depth import (
     CREW_SECTIONS,
