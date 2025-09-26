@@ -13,7 +13,7 @@ from typing import Any
 from meltmark import specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today, due_after
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, due_after
 
 
 def create_programme(
@@ -242,3 +242,72 @@ def close_referral(
         (referral["code"],),
     )
     return get_programme(store, str(rows[0]["code"]))
+
+
+def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Overdue tests and open referrals across programmes."""
+    day = as_of_date(as_of)
+    programmes = list_programmes(store)
+    overdue: list[dict[str, Any]] = []
+    never_tested: list[dict[str, Any]] = []
+    for programme in programmes:
+        if programme["status"] != "active":
+            continue
+        for enrolment in programme["enrolments"]:
+            if enrolment["status"] != "active":
+                continue
+            tests = store.rows(
+                "SELECT * FROM surveillance_tests WHERE enrolment_id = ? ORDER BY tested_on, code",
+                (enrolment["id"],),
+            )
+            if not tests:
+                due = first_due(programme, str(enrolment["enrolled_on"]))
+                entry = {
+                    "programme_code": programme["code"],
+                    "enrolment_code": enrolment["code"],
+                    "employee_code": enrolment["employee_code"],
+                    "due_on": due,
+                }
+                never_tested.append(entry)
+                if due < day.isoformat():
+                    overdue.append(entry)
+                continue
+            due = str(tests[-1]["next_due_on"])
+            if due < day.isoformat():
+                overdue.append(
+                    {
+                        "programme_code": programme["code"],
+                        "enrolment_code": enrolment["code"],
+                        "employee_code": enrolment["employee_code"],
+                        "due_on": due,
+                        "last_result": tests[-1]["result"],
+                    }
+                )
+    referrals = store.rows(
+        "SELECT r.code, r.status, r.opened_on, r.due_on, e.employee_code, "
+        "p.code AS programme_code FROM surveillance_referrals r "
+        "JOIN surveillance_tests t ON t.id = r.test_id "
+        "JOIN surveillance_enrolments e ON e.id = t.enrolment_id "
+        "JOIN surveillance_programmes p ON p.id = e.programme_id "
+        "WHERE r.status != 'closed' ORDER BY r.due_on, r.code"
+    )
+    return {
+        "as_of": day.isoformat(),
+        "programmes": len(programmes),
+        "enrolled": sum(int(p["enrolled"]) for p in programmes),
+        "overdue_tests": overdue,
+        "never_tested": never_tested,
+        "open_referrals": referrals,
+        "overdue_referrals": [
+            r for r in referrals if r["due_on"] and str(r["due_on"]) < day.isoformat()
+        ],
+        "by_programme": [
+            {
+                "code": p["code"],
+                "kind": p["kind"],
+                "status": p["status"],
+                "enrolled": p["enrolled"],
+            }
+            for p in programmes
+        ],
+    }
