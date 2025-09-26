@@ -328,6 +328,10 @@ TABLES = {
     "core_shooter": "core_shooters",
     "shooter_shot": "shooter_shots",
     "scrubber_reading": "scrubber_readings",
+    "surveillance_programme": "surveillance_programmes",
+    "surveillance_enrolment": "surveillance_enrolments",
+    "surveillance_test": "surveillance_tests",
+    "surveillance_referral": "surveillance_referrals",
 }
 
 

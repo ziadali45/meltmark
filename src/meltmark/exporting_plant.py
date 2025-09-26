@@ -153,6 +153,35 @@ def core_shooter_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def surveillance_sections(store: Store) -> dict[str, Any]:
+    return {
+        "surveillance_programmes": store.rows(
+            "SELECT code, name, kind, interval_days, status, notes, "
+            "actor, created_at FROM surveillance_programmes ORDER BY code"
+        ),
+        "surveillance_enrolments": store.rows(
+            "SELECT e.code, p.code AS programme_code, e.employee_code, "
+            "e.enrolled_on, e.status, e.notes, e.actor, e.created_at "
+            "FROM surveillance_enrolments e "
+            "JOIN surveillance_programmes p ON p.id = e.programme_id "
+            "ORDER BY e.code"
+        ),
+        "surveillance_tests": store.rows(
+            "SELECT t.code, e.code AS enrolment_code, t.tested_on, "
+            "t.result, t.next_due_on, t.notes, t.actor, t.created_at "
+            "FROM surveillance_tests t "
+            "JOIN surveillance_enrolments e ON e.id = t.enrolment_id "
+            "ORDER BY t.code"
+        ),
+        "surveillance_referrals": store.rows(
+            "SELECT r.code, t.code AS test_code, r.opened_on, "
+            "r.due_on, r.status, r.closed_on, r.notes, r.actor, "
+            "r.created_at FROM surveillance_referrals r "
+            "JOIN surveillance_tests t ON t.id = r.test_id ORDER BY r.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -162,6 +191,7 @@ _PLANT_EXPORTS = (
     shell_room_sections,
     surcharge_sections,
     core_shooter_sections,
+    surveillance_sections,
 )
 
 
