@@ -515,6 +515,62 @@ CORE_SHOOTER_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
+SURVEILLANCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "surveillance_programmes",
+        "surveillance_programme",
+        (
+            _CODE,
+            ("name", "text"),
+            ("kind", "member", specs.SURVEILLANCE_KINDS, None),
+            ("interval_days", "int"),
+            ("status", "member", specs.SURVEILLANCE_STATUSES, "active"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "surveillance_enrolments",
+        "surveillance_enrolment",
+        (
+            _CODE,
+            ("programme_id", "ref", "surveillance_programme", "programme_code"),
+            ("employee_code", "text"),
+            ("enrolled_on", "text"),
+            ("status", "text0"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "surveillance_tests",
+        "surveillance_test",
+        (
+            _CODE,
+            ("enrolment_id", "ref", "surveillance_enrolment", "enrolment_code"),
+            ("tested_on", "text"),
+            ("result", "member", specs.SURVEILLANCE_RESULTS, None),
+            ("next_due_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "surveillance_referrals",
+        "surveillance_referral",
+        (
+            _CODE,
+            ("test_id", "ref", "surveillance_test", "test_code"),
+            ("opened_on", "text"),
+            ("due_on", "opt_text"),
+            ("status", "member", specs.REFERRAL_STATUSES, "open"),
+            ("closed_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
 PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SIMULATION_SECTIONS,
     *LEV_SECTIONS,
@@ -524,4 +580,5 @@ PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SHELL_ROOM_SECTIONS,
     *SURCHARGE_SECTIONS,
     *CORE_SHOOTER_SECTIONS,
+    *SURVEILLANCE_SECTIONS,
 )
