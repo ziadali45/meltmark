@@ -137,3 +137,108 @@ def enrol(
 def first_due(programme: dict[str, Any], enrolled_on: str) -> str:
     """The first test due date for a new enrolment."""
     return due_after(enrolled_on, int(programme["interval_days"]))
+
+
+def _enrolment(store: Store, code: str) -> dict[str, Any]:
+    return store.by_code(
+        "SELECT * FROM surveillance_enrolments WHERE code = ?",
+        code,
+        "surveillance enrolment",
+        "enrolment code",
+    )
+
+
+def record_test(
+    store: Store,
+    actor: str | None,
+    code: str,
+    enrolment_code: str,
+    result: str,
+    tested_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one test; refer opens a referral due in 30 days."""
+    cleaned = clean_code(code, "test code")
+    if result not in specs.SURVEILLANCE_RESULTS:
+        raise ValidationError(f"result must be one of {', '.join(specs.SURVEILLANCE_RESULTS)}")
+    enrolment = _enrolment(store, enrolment_code)
+    if enrolment["status"] != "active":
+        raise ConflictError(f"enrolment {enrolment['code']} is {enrolment['status']}")
+    programme = store.rows(
+        "SELECT * FROM surveillance_programmes WHERE id = ?",
+        (enrolment["programme_id"],),
+    )[0]
+    when = date_or_today(tested_on, "tested date")
+    next_due = due_after(when, int(programme["interval_days"]))
+    test_id = store.insert_audited(
+        actor,
+        "surveillance_test",
+        cleaned,
+        f"enrolment={enrolment['code']} result={result}",
+        "surveillance_tests",
+        {
+            "code": cleaned,
+            "enrolment_id": enrolment["id"],
+            "tested_on": when,
+            "result": result,
+            "next_due_on": next_due,
+            "notes": notes.strip(),
+        },
+        "surveillance test",
+    )
+    if result == "refer":
+        store.insert_audited(
+            actor,
+            "surveillance_referral",
+            f"{cleaned}-REF",
+            f"test={cleaned} employee={enrolment['employee_code']}",
+            "surveillance_referrals",
+            {
+                "code": f"{cleaned}-REF",
+                "test_id": test_id,
+                "opened_on": when,
+                "due_on": due_after(when, 30),
+                "status": "open",
+                "closed_on": None,
+                "notes": "",
+            },
+            "surveillance referral",
+        )
+    return get_programme(store, str(programme["code"]))
+
+
+def close_referral(
+    store: Store,
+    actor: str | None,
+    referral_code: str,
+    status: str = "closed",
+    closed_on: str | None = None,
+) -> dict[str, Any]:
+    """Book or close one referral; closed is final."""
+    if status not in specs.REFERRAL_STATUSES or status == "open":
+        raise ValidationError("referral status must be booked or closed")
+    referral = store.by_code(
+        "SELECT * FROM surveillance_referrals WHERE code = ?",
+        referral_code,
+        "surveillance referral",
+        "referral code",
+    )
+    if referral["status"] == "closed":
+        raise ConflictError(f"referral {referral['code']} is closed; status is final")
+    when = date_or_today(closed_on, "closed date") if status == "closed" else None
+    with store.audited(
+        actor, "surveillance_referral_status", "surveillance_referral", str(referral["code"])
+    ) as entry:
+        entry.detail = f"{referral['status']}->{status}"
+        store.conn.execute(
+            "UPDATE surveillance_referrals SET status = ?, closed_on = ? WHERE id = ?",
+            (status, when, referral["id"]),
+        )
+    rows = store.rows(
+        "SELECT p.code FROM surveillance_programmes p "
+        "JOIN surveillance_enrolments e ON e.programme_id = p.id "
+        "JOIN surveillance_tests t ON t.enrolment_id = e.id "
+        "JOIN surveillance_referrals r ON r.test_id = t.id WHERE r.code = ?",
+        (referral["code"],),
+    )
+    return get_programme(store, str(rows[0]["code"]))
