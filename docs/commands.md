@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1033)
+## Commands (1041)
 
 | Command | Purpose |
 | --- | --- |
@@ -1053,6 +1053,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `core-shooter shot-record --code --shooter --core-box --sand-kg --good-cores [--part] [--amine-ml] [--cure-seconds] [--scrap-cores] [--shot-on] [--notes]` | Record one production shot with good and scrap cores |
 | `core-shooter reading-record --code --shooter --amine-milli-ppm [--read-on] [--notes]` | Record a scrubber reading; exit 1 on fail |
 | `core-shooter report` | Yield, amine use and scrubber health by machine |
+| `surveillance programme-create --code --name --kind [--interval-days] [--notes]` | Start a surveillance programme on a test interval |
+| `surveillance programme-list [--kind] [--status]` | List surveillance programmes with enrolment counts |
+| `surveillance programme-show CODE` | Show one programme with its enrolments |
+| `surveillance programme-status CODE --status` | Move a programme to a new status |
+| `surveillance enrol --code --programme --employee [--enrolled-on] [--notes]` | Enrol one employee code on a programme |
+| `surveillance test-record --code --enrolment --result [--tested-on] [--notes]` | Record a test result; exit 1 on refer |
+| `surveillance referral-close CODE [--status] [--closed-on]` | Book or close one referral |
+| `surveillance report [--as-of]` | Overdue tests and open referrals |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
