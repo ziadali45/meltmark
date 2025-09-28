@@ -7,6 +7,7 @@ from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Handler, recorded_section
+from meltmark.importing_core_health import CORE_SHOOTER_SECTIONS, SURVEILLANCE_SECTIONS
 
 SIMULATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
@@ -463,109 +464,6 @@ PATTERN_RACK_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("due_on", "text"),
             ("returned_on", "text"),
             ("status", "member", specs.PATTERN_LOAN_STATUSES, "out"),
-            _ACTOR,
-        ),
-    ),
-)
-
-CORE_SHOOTER_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
-        "core_shooters",
-        "core_shooter",
-        (
-            _CODE,
-            ("name", "text"),
-            ("kind", "member", specs.SHOOTER_KINDS, "cold_box"),
-            ("amine_limit_milli_ppm", "int0"),
-            ("status", "member", specs.SHOOTER_STATUSES, "available"),
-            _NOTES,
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "shooter_shots",
-        "shooter_shot",
-        (
-            _CODE,
-            ("shooter_id", "ref", "core_shooter", "shooter_code"),
-            ("core_box", "text"),
-            ("part_number", "text0"),
-            ("sand_kg", "int"),
-            ("amine_ml", "int0"),
-            ("cure_seconds", "int0"),
-            ("good_cores", "int"),
-            ("scrap_cores", "int0"),
-            ("shot_on", "text"),
-            _NOTES,
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "scrubber_readings",
-        "scrubber_reading",
-        (
-            _CODE,
-            ("shooter_id", "ref", "core_shooter", "shooter_code"),
-            ("read_on", "text"),
-            ("amine_milli_ppm", "int"),
-            ("verdict", "member", specs.SCRUBBER_VERDICTS, None),
-            _NOTES,
-            _ACTOR,
-        ),
-    ),
-)
-
-SURVEILLANCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
-        "surveillance_programmes",
-        "surveillance_programme",
-        (
-            _CODE,
-            ("name", "text"),
-            ("kind", "member", specs.SURVEILLANCE_KINDS, None),
-            ("interval_days", "int"),
-            ("status", "member", specs.SURVEILLANCE_STATUSES, "active"),
-            _NOTES,
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "surveillance_enrolments",
-        "surveillance_enrolment",
-        (
-            _CODE,
-            ("programme_id", "ref", "surveillance_programme", "programme_code"),
-            ("employee_code", "text"),
-            ("enrolled_on", "text"),
-            ("status", "text0"),
-            _NOTES,
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "surveillance_tests",
-        "surveillance_test",
-        (
-            _CODE,
-            ("enrolment_id", "ref", "surveillance_enrolment", "enrolment_code"),
-            ("tested_on", "text"),
-            ("result", "member", specs.SURVEILLANCE_RESULTS, None),
-            ("next_due_on", "opt_text"),
-            _NOTES,
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "surveillance_referrals",
-        "surveillance_referral",
-        (
-            _CODE,
-            ("test_id", "ref", "surveillance_test", "test_code"),
-            ("opened_on", "text"),
-            ("due_on", "opt_text"),
-            ("status", "member", specs.REFERRAL_STATUSES, "open"),
-            ("closed_on", "opt_text"),
-            _NOTES,
             _ACTOR,
         ),
     ),
