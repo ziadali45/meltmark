@@ -435,3 +435,10 @@ SURVEILLANCE_KINDS = ("noise", "dust", "vibration", "skin", "respiratory")
 SURVEILLANCE_STATUSES = ("active", "paused", "closed")
 SURVEILLANCE_RESULTS = ("pass", "review", "refer")
 REFERRAL_STATUSES = ("open", "booked", "closed")
+
+# Tool crib: shared hand tools and gauges are issued to a
+# person or job and returned in a recorded condition; overdue
+# and damaged returns stay visible until resolved.
+CRIB_ITEM_KINDS = ("hand_tool", "gauge", "power_tool", "lifting", "other")
+CRIB_ITEM_STATUSES = ("available", "issued", "repair", "retired")
+CRIB_CONDITIONS = ("good", "worn", "damaged", "lost")
