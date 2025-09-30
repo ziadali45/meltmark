@@ -616,4 +616,34 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON surveillance_referrals (status, due_on);
         """,
     ),
+    (
+        120,
+        f"""
+        CREATE TABLE crib_items (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'hand_tool',
+            location TEXT NOT NULL DEFAULT '',
+            replacement_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'available',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE crib_issues (
+            {_ID_CODE}
+            item_id INTEGER NOT NULL REFERENCES crib_items(id),
+            issued_to TEXT NOT NULL,
+            job_ref TEXT NOT NULL DEFAULT '',
+            issued_on TEXT NOT NULL,
+            due_on TEXT,
+            returned_on TEXT,
+            condition TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_crib_items_status ON crib_items (status, kind);
+        CREATE INDEX idx_crib_issues_item
+            ON crib_issues (item_id, issued_on);
+        CREATE INDEX idx_crib_issues_due
+            ON crib_issues (due_on, returned_on);
+        """,
+    ),
 )
