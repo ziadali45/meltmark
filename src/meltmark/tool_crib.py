@@ -10,9 +10,9 @@ the report. Overdue issues stay visible until returned."""
 from typing import Any
 
 from meltmark import specs, transitions
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today
 
 
 def create_item(
@@ -86,3 +86,106 @@ set_item_status = transitions.status_setter(
     final_suffix="; status is final", action="crib_item_status",
     allow_noop=True, detail_arrow=True,
 )  # fmt: skip
+
+
+def issue_item(
+    store: Store,
+    actor: str | None,
+    code: str,
+    item_code: str,
+    issued_to: str,
+    job_ref: str = "",
+    issued_on: str | None = None,
+    due_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Issue one available item to a person or job."""
+    cleaned = clean_code(code, "issue code")
+    item = get_item(store, item_code)
+    if item["status"] != "available":
+        raise ConflictError(f"item {item['code']} is {item['status']}; cannot issue")
+    store.insert_audited(
+        actor,
+        "crib_issue",
+        cleaned,
+        f"item={item['code']} to={issued_to.strip()}",
+        "crib_issues",
+        {
+            "code": cleaned,
+            "item_id": item["id"],
+            "issued_to": clean_text(issued_to, "issued to"),
+            "job_ref": job_ref.strip(),
+            "issued_on": date_or_today(issued_on, "issued date"),
+            "due_on": date_or_today(due_on, "due date") if due_on else None,
+            "returned_on": None,
+            "condition": None,
+            "notes": notes.strip(),
+        },
+        "crib issue",
+    )
+    set_item_status(store, actor, str(item["code"]), "issued")
+    return get_item(store, str(item["code"]))
+
+
+def return_item(
+    store: Store,
+    actor: str | None,
+    issue_code: str,
+    condition: str = "good",
+    returned_on: str | None = None,
+) -> dict[str, Any]:
+    """Return an issued item in a recorded condition.
+
+    Good or worn returns to available, damaged goes to repair,
+    lost retires the item."""
+    if condition not in specs.CRIB_CONDITIONS:
+        raise ValidationError(f"condition must be one of {', '.join(specs.CRIB_CONDITIONS)}")
+    issue = store.by_code(
+        "SELECT * FROM crib_issues WHERE code = ?", issue_code, "crib issue", "issue code"
+    )
+    if issue["returned_on"]:
+        raise ConflictError(f"issue {issue['code']} was already returned")
+    when = date_or_today(returned_on, "returned date")
+    with store.audited(actor, "crib_return", "crib_issue", str(issue["code"])) as entry:
+        entry.detail = f"condition={condition}"
+        store.conn.execute(
+            "UPDATE crib_issues SET returned_on = ?, condition = ? WHERE id = ?",
+            (when, condition, issue["id"]),
+        )
+    rows = store.rows(
+        "SELECT i.code FROM crib_items i JOIN crib_issues s ON s.item_id = i.id WHERE s.code = ?",
+        (issue["code"],),
+    )
+    item_code = str(rows[0]["code"])
+    next_status = {"good": "available", "worn": "available", "damaged": "repair", "lost": "retired"}
+    set_item_status(store, actor, item_code, next_status[condition])
+    return get_item(store, item_code)
+
+
+def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Issued, overdue, damaged and lost crib items."""
+    day = as_of_date(as_of)
+    items = list_items(store)
+    overdue = []
+    for item in items:
+        issue = item["open_issue"]
+        if issue and issue["due_on"] and str(issue["due_on"]) < day.isoformat():
+            overdue.append(
+                {
+                    "item_code": item["code"],
+                    "issue_code": issue["code"],
+                    "issued_to": issue["issued_to"],
+                    "due_on": issue["due_on"],
+                }
+            )
+    lost = [i for i in items if i["last_condition"] == "lost"]
+    return {
+        "as_of": day.isoformat(),
+        "items": len(items),
+        "available": sum(1 for i in items if i["status"] == "available"),
+        "issued": sum(1 for i in items if i["status"] == "issued"),
+        "in_repair": [i["code"] for i in items if i["status"] == "repair"],
+        "overdue": overdue,
+        "lost": [{"code": i["code"], "replacement_cents": i["replacement_cents"]} for i in lost],
+        "lost_replacement_cents": sum(int(i["replacement_cents"]) for i in lost),
+    }
