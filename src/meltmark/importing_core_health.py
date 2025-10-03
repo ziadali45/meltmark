@@ -110,3 +110,36 @@ SURVEILLANCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+CRIB_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "crib_items",
+        "crib_item",
+        (
+            _CODE,
+            ("name", "text"),
+            ("kind", "member", specs.CRIB_ITEM_KINDS, "hand_tool"),
+            ("location", "text0"),
+            ("replacement_cents", "int0"),
+            ("status", "member", specs.CRIB_ITEM_STATUSES, "available"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "crib_issues",
+        "crib_issue",
+        (
+            _CODE,
+            ("item_id", "ref", "crib_item", "item_code"),
+            ("issued_to", "text"),
+            ("job_ref", "text0"),
+            ("issued_on", "text"),
+            ("due_on", "opt_text"),
+            ("returned_on", "opt_text"),
+            ("condition", "opt_member", specs.CRIB_CONDITIONS),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)

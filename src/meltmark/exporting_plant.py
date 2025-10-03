@@ -182,6 +182,22 @@ def surveillance_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def tool_crib_sections(store: Store) -> dict[str, Any]:
+    return {
+        "crib_items": store.rows(
+            "SELECT code, name, kind, location, replacement_cents, "
+            "status, notes, actor, created_at FROM crib_items ORDER BY code"
+        ),
+        "crib_issues": store.rows(
+            "SELECT s.code, i.code AS item_code, s.issued_to, "
+            "s.job_ref, s.issued_on, s.due_on, s.returned_on, "
+            "s.condition, s.notes, s.actor, s.created_at "
+            "FROM crib_issues s JOIN crib_items i ON i.id = s.item_id "
+            "ORDER BY s.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -192,6 +208,7 @@ _PLANT_EXPORTS = (
     surcharge_sections,
     core_shooter_sections,
     surveillance_sections,
+    tool_crib_sections,
 )
 
 
