@@ -332,6 +332,8 @@ TABLES = {
     "surveillance_enrolment": "surveillance_enrolments",
     "surveillance_test": "surveillance_tests",
     "surveillance_referral": "surveillance_referrals",
+    "crib_item": "crib_items",
+    "crib_issue": "crib_issues",
 }
 
 
