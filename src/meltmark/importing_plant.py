@@ -7,7 +7,11 @@ from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Handler, recorded_section
-from meltmark.importing_core_health import CORE_SHOOTER_SECTIONS, SURVEILLANCE_SECTIONS
+from meltmark.importing_core_health import (
+    CORE_SHOOTER_SECTIONS,
+    CRIB_SECTIONS,
+    SURVEILLANCE_SECTIONS,
+)
 
 SIMULATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
@@ -479,4 +483,5 @@ PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SURCHARGE_SECTIONS,
     *CORE_SHOOTER_SECTIONS,
     *SURVEILLANCE_SECTIONS,
+    *CRIB_SECTIONS,
 )
