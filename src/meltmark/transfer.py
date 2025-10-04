@@ -64,8 +64,12 @@ from meltmark.importing_launch import (
     SUPPLIER_DEV_SECTIONS,
     VALIDATION_SECTIONS,
 )
-from meltmark.importing_oee_lpa import LPA_SCHEDULING_SECTIONS, OEE_SECTIONS
-from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
+from meltmark.importing_operations import (
+    LPA_SCHEDULING_SECTIONS,
+    MATERIAL_LOT_SECTIONS,
+    OEE_SECTIONS,
+    OPERATION_SECTIONS,
+)
 from meltmark.importing_packaging_audit import INTERNAL_AUDIT_SECTIONS, PACKAGING_SECTIONS
 from meltmark.importing_plant import PLANT_SECTIONS
 from meltmark.importing_production import PRODUCTION_SECTIONS
