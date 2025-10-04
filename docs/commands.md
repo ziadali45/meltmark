@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1041)
+## Commands (1048)
 
 | Command | Purpose |
 | --- | --- |
@@ -1061,6 +1061,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `surveillance test-record --code --enrolment --result [--tested-on] [--notes]` | Record a test result; exit 1 on refer |
 | `surveillance referral-close CODE [--status] [--closed-on]` | Book or close one referral |
 | `surveillance report [--as-of]` | Overdue tests and open referrals |
+| `tool-crib item-create --code --name [--kind] [--location] [--replacement-cents] [--notes]` | Register a crib item at its home location |
+| `tool-crib item-list [--kind] [--status]` | List crib items with open issues |
+| `tool-crib item-show CODE` | Show one item with its issue history |
+| `tool-crib item-status CODE --status` | Move an item to a new status |
+| `tool-crib issue --code --item --to [--job] [--issued-on] [--due-on] [--notes]` | Issue one available item to a person or job |
+| `tool-crib return CODE [--condition] [--returned-on]` | Return an issued item; exit 1 on damaged or lost |
+| `tool-crib report [--as-of]` | Issued, overdue, repair and lost items |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
