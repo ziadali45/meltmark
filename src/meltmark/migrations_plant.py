@@ -646,4 +646,44 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON crib_issues (due_on, returned_on);
         """,
     ),
+    (
+        121,
+        f"""
+        CREATE TABLE wax_injectors (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            temp_min_c INTEGER NOT NULL DEFAULT 0,
+            temp_max_c INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'available',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE wax_batches (
+            {_ID_CODE}
+            kind TEXT NOT NULL DEFAULT 'virgin',
+            kg INTEGER NOT NULL,
+            ash_bp INTEGER NOT NULL DEFAULT 0,
+            received_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'available',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE wax_injections (
+            {_ID_CODE}
+            injector_id INTEGER NOT NULL REFERENCES wax_injectors(id),
+            batch_id INTEGER NOT NULL REFERENCES wax_batches(id),
+            part_number TEXT NOT NULL DEFAULT '',
+            temp_c INTEGER NOT NULL,
+            good_patterns INTEGER NOT NULL,
+            scrap_patterns INTEGER NOT NULL DEFAULT 0,
+            wax_kg INTEGER NOT NULL DEFAULT 0,
+            injected_on TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_wax_injectors_status
+            ON wax_injectors (status);
+        CREATE INDEX idx_wax_batches_status
+            ON wax_batches (status, kind);
+        CREATE INDEX idx_wax_injections_injector
+            ON wax_injections (injector_id, injected_on);
+        """,
+    ),
 )

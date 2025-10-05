@@ -442,3 +442,10 @@ REFERRAL_STATUSES = ("open", "booked", "closed")
 CRIB_ITEM_KINDS = ("hand_tool", "gauge", "power_tool", "lifting", "other")
 CRIB_ITEM_STATUSES = ("available", "issued", "repair", "retired")
 CRIB_CONDITIONS = ("good", "worn", "damaged", "lost")
+
+# Wax room: investment-casting wax patterns are injected at a
+# controlled temperature from virgin and reclaimed wax; batch
+# ash and injection yield decide whether patterns hold size.
+WAX_KINDS = ("virgin", "reclaimed", "runner", "soluble")
+WAX_BATCH_STATUSES = ("available", "in_use", "quarantined", "exhausted")
+INJECTOR_STATUSES = ("available", "in_use", "maintenance", "retired")
