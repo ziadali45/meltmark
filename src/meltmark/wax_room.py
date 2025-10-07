@@ -9,7 +9,7 @@ per good pattern come from the injection rows themselves."""
 from typing import Any
 
 from meltmark import specs, transitions
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today
 
@@ -147,3 +147,93 @@ set_batch_status = transitions.status_setter(
     final_suffix="; status is final", action="wax_batch_status",
     allow_noop=True, detail_arrow=True,
 )  # fmt: skip
+
+
+def record_injection(
+    store: Store,
+    actor: str | None,
+    code: str,
+    injector_code: str,
+    batch_code: str,
+    temp_c: int,
+    good_patterns: int,
+    part_number: str = "",
+    scrap_patterns: int = 0,
+    wax_kg: int = 0,
+    injected_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one injection run inside the temperature window."""
+    cleaned = clean_code(code, "injection code")
+    if good_patterns < 0 or scrap_patterns < 0 or wax_kg < 0:
+        raise ValidationError("pattern counts and wax mass must not be negative")
+    if good_patterns + scrap_patterns == 0:
+        raise ValidationError("an injection must make at least one pattern")
+    injector = get_injector(store, injector_code)
+    if injector["status"] in ("maintenance", "retired"):
+        raise ConflictError(f"injector {injector['code']} is {injector['status']}")
+    if not int(injector["temp_min_c"]) <= temp_c <= int(injector["temp_max_c"]):
+        raise ConflictError(
+            f"temperature {temp_c}C is outside the "
+            f"{injector['temp_min_c']}-{injector['temp_max_c']}C window"
+        )
+    batch = get_batch(store, batch_code)
+    if batch["status"] in ("quarantined", "exhausted"):
+        raise ConflictError(f"wax batch {batch['code']} is {batch['status']}")
+    store.insert_audited(
+        actor,
+        "wax_injection",
+        cleaned,
+        f"injector={injector['code']} batch={batch['code']} good={good_patterns}",
+        "wax_injections",
+        {
+            "code": cleaned,
+            "injector_id": injector["id"],
+            "batch_id": batch["id"],
+            "part_number": part_number.strip(),
+            "temp_c": temp_c,
+            "good_patterns": good_patterns,
+            "scrap_patterns": scrap_patterns,
+            "wax_kg": wax_kg,
+            "injected_on": date_or_today(injected_on, "injected date"),
+            "notes": notes.strip(),
+        },
+        "wax injection",
+    )
+    return get_injector(store, str(injector["code"]))
+
+
+def report(store: Store, ash_limit_bp: int = 50) -> dict[str, Any]:
+    """Pattern yield, wax use and high-ash batches."""
+    injectors = list_injectors(store)
+    batches = list_batches(store)
+    return {
+        "injectors": len(injectors),
+        "good_patterns": sum(int(i["good_patterns"]) for i in injectors),
+        "scrap_patterns": sum(int(i["scrap_patterns"]) for i in injectors),
+        "wax_kg": sum(int(i["wax_kg"]) for i in injectors),
+        "batches": len(batches),
+        "wax_stock_kg": sum(
+            int(b["kg"]) for b in batches if b["status"] in ("available", "in_use")
+        ),
+        "high_ash_batches": [
+            {"code": b["code"], "kind": b["kind"], "ash_bp": b["ash_bp"]}
+            for b in batches
+            if int(b["ash_bp"]) > ash_limit_bp and b["status"] != "exhausted"
+        ],
+        "quarantined": [b["code"] for b in batches if b["status"] == "quarantined"],
+        "low_yield": [
+            {"code": i["code"], "yield_bp": i["yield_bp"]}
+            for i in injectors
+            if i["yield_bp"] is not None and int(i["yield_bp"]) < 9000
+        ],
+        "by_injector": [
+            {
+                "code": i["code"],
+                "good_patterns": i["good_patterns"],
+                "yield_bp": i["yield_bp"],
+                "grams_per_good_pattern": i["grams_per_good_pattern"],
+            }
+            for i in injectors
+        ],
+    }
