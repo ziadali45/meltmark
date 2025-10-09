@@ -143,3 +143,50 @@ CRIB_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+WAX_ROOM_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "wax_injectors",
+        "wax_injector",
+        (
+            _CODE,
+            ("name", "text"),
+            ("temp_min_c", "int0"),
+            ("temp_max_c", "int0"),
+            ("status", "member", specs.INJECTOR_STATUSES, "available"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "wax_batches",
+        "wax_batch",
+        (
+            _CODE,
+            ("kind", "member", specs.WAX_KINDS, "virgin"),
+            ("kg", "int"),
+            ("ash_bp", "int0"),
+            ("received_on", "text"),
+            ("status", "member", specs.WAX_BATCH_STATUSES, "available"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "wax_injections",
+        "wax_injection",
+        (
+            _CODE,
+            ("injector_id", "ref", "wax_injector", "injector_code"),
+            ("batch_id", "ref", "wax_batch", "batch_code"),
+            ("part_number", "text0"),
+            ("temp_c", "int"),
+            ("good_patterns", "int"),
+            ("scrap_patterns", "int0"),
+            ("wax_kg", "int0"),
+            ("injected_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
