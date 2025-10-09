@@ -198,6 +198,28 @@ def tool_crib_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def wax_room_sections(store: Store) -> dict[str, Any]:
+    return {
+        "wax_injectors": store.rows(
+            "SELECT code, name, temp_min_c, temp_max_c, status, "
+            "notes, actor, created_at FROM wax_injectors ORDER BY code"
+        ),
+        "wax_batches": store.rows(
+            "SELECT code, kind, kg, ash_bp, received_on, status, "
+            "notes, actor, created_at FROM wax_batches ORDER BY code"
+        ),
+        "wax_injections": store.rows(
+            "SELECT n.code, i.code AS injector_code, "
+            "b.code AS batch_code, n.part_number, n.temp_c, "
+            "n.good_patterns, n.scrap_patterns, n.wax_kg, "
+            "n.injected_on, n.notes, n.actor, n.created_at "
+            "FROM wax_injections n "
+            "JOIN wax_injectors i ON i.id = n.injector_id "
+            "JOIN wax_batches b ON b.id = n.batch_id ORDER BY n.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -209,6 +231,7 @@ _PLANT_EXPORTS = (
     core_shooter_sections,
     surveillance_sections,
     tool_crib_sections,
+    wax_room_sections,
 )
 
 
