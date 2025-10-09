@@ -334,6 +334,9 @@ TABLES = {
     "surveillance_referral": "surveillance_referrals",
     "crib_item": "crib_items",
     "crib_issue": "crib_issues",
+    "wax_injector": "wax_injectors",
+    "wax_batch": "wax_batches",
+    "wax_injection": "wax_injections",
 }
 
 
