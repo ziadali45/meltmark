@@ -123,6 +123,7 @@ from meltmark import (
     cli_vibration,
     cli_warehouse,
     cli_warranty,
+    cli_wax_room,
     cli_weld,
 )
 from meltmark.cli_common import Handler
@@ -253,6 +254,7 @@ _GROUPS = (
     cli_shooter,
     cli_surveillance,
     cli_tool_crib,
+    cli_wax_room,
 )
 _HANDLERS: dict[str, Handler] = {}
 
