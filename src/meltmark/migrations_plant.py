@@ -686,4 +686,45 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON wax_injections (injector_id, injected_on);
         """,
     ),
+    (
+        122,
+        f"""
+        CREATE TABLE die_cells (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            clamp_tonnes INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'available',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE casting_dies (
+            {_ID_CODE}
+            part_number TEXT NOT NULL DEFAULT '',
+            cavities INTEGER NOT NULL DEFAULT 1,
+            service_interval_shots INTEGER NOT NULL DEFAULT 0,
+            shots_since_service INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'available',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE die_casting_runs (
+            {_ID_CODE}
+            cell_id INTEGER NOT NULL REFERENCES die_cells(id),
+            die_id INTEGER NOT NULL REFERENCES casting_dies(id),
+            alloy_code TEXT NOT NULL DEFAULT '',
+            shots INTEGER NOT NULL,
+            good_castings INTEGER NOT NULL,
+            scrap_castings INTEGER NOT NULL DEFAULT 0,
+            cycle_seconds INTEGER NOT NULL DEFAULT 0,
+            die_temp_c INTEGER NOT NULL DEFAULT 0,
+            run_on TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_die_cells_status ON die_cells (status);
+        CREATE INDEX idx_casting_dies_status
+            ON casting_dies (status);
+        CREATE INDEX idx_die_casting_runs_cell
+            ON die_casting_runs (cell_id, run_on);
+        CREATE INDEX idx_die_casting_runs_die
+            ON die_casting_runs (die_id, run_on);
+        """,
+    ),
 )

@@ -449,3 +449,9 @@ CRIB_CONDITIONS = ("good", "worn", "damaged", "lost")
 WAX_KINDS = ("virgin", "reclaimed", "runner", "soluble")
 WAX_BATCH_STATUSES = ("available", "in_use", "quarantined", "exhausted")
 INJECTOR_STATUSES = ("available", "in_use", "maintenance", "retired")
+
+# Die casting: high-pressure cells run dies for a counted
+# number of shots before the die needs service; shot yield,
+# cycle time and die temperature decide cell health.
+DIE_CELL_STATUSES = ("available", "running", "maintenance", "retired")
+DIE_STATUSES = ("available", "mounted", "service", "retired")
