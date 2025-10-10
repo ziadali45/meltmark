@@ -23,8 +23,10 @@ from meltmark.importing_checklists import (
     DEVIATION_SECTIONS,
     EIGHT_D_SECTIONS,
     FAI_SECTIONS,
+    INTERNAL_AUDIT_SECTIONS,
     LPA_SECTIONS,
     MSA_SECTIONS,
+    PACKAGING_SECTIONS,
     PPAP_SECTIONS,
     SWITCHING_SECTIONS,
     WARRANTY_SECTIONS,
@@ -70,7 +72,6 @@ from meltmark.importing_operations import (
     OEE_SECTIONS,
     OPERATION_SECTIONS,
 )
-from meltmark.importing_packaging_audit import INTERNAL_AUDIT_SECTIONS, PACKAGING_SECTIONS
 from meltmark.importing_plant import PLANT_SECTIONS
 from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.importing_quality import (
