@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1048)
+## Commands (1057)
 
 | Command | Purpose |
 | --- | --- |
@@ -1068,6 +1068,15 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `tool-crib issue --code --item --to [--job] [--issued-on] [--due-on] [--notes]` | Issue one available item to a person or job |
 | `tool-crib return CODE [--condition] [--returned-on]` | Return an issued item; exit 1 on damaged or lost |
 | `tool-crib report [--as-of]` | Issued, overdue, repair and lost items |
+| `wax-room injector-create --code --name [--temp-min-c] [--temp-max-c] [--notes]` | Register a wax injector with its temperature window |
+| `wax-room injector-list [--status]` | List injectors with pattern yield |
+| `wax-room injector-show CODE` | Show one injector with its injections |
+| `wax-room injector-status CODE --status` | Move an injector to a new status |
+| `wax-room batch-create --code --kg [--kind] [--ash-bp] [--received-on] [--notes]` | Receive one wax batch with its ash content |
+| `wax-room batch-list [--kind] [--status]` | List wax batches |
+| `wax-room batch-status CODE --status` | Move a wax batch to a new status |
+| `wax-room injection-record --code --injector --batch --temp-c --good-patterns [--part] [--scrap-patterns] [--wax-kg] [--injected-on] [--notes]` | Record one injection run inside the temperature window |
+| `wax-room report [--ash-limit-bp]` | Pattern yield, wax stock and high-ash batches |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
