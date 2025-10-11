@@ -8,9 +8,9 @@ Run yield and castings per shot come from the run rows."""
 from typing import Any
 
 from meltmark import specs, transitions
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text
+from meltmark.units import clean_code, clean_text, date_or_today
 
 
 def create_cell(
@@ -147,3 +147,107 @@ set_die_status = transitions.status_setter(
     final_suffix="; status is final", action="casting_die_status",
     allow_noop=True, detail_arrow=True,
 )  # fmt: skip
+
+
+def record_run(
+    store: Store,
+    actor: str | None,
+    code: str,
+    cell_code: str,
+    die_code: str,
+    shots: int,
+    good_castings: int,
+    alloy_code: str = "",
+    scrap_castings: int = 0,
+    cycle_seconds: int = 0,
+    die_temp_c: int = 0,
+    run_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one production run; shots advance the die counter."""
+    cleaned = clean_code(code, "run code")
+    if shots <= 0 or good_castings < 0 or scrap_castings < 0:
+        raise ValidationError("shots must be positive and castings not negative")
+    cell = get_cell(store, cell_code)
+    if cell["status"] in ("maintenance", "retired"):
+        raise ConflictError(f"cell {cell['code']} is {cell['status']}; cannot run")
+    die = get_die(store, die_code)
+    if die["status"] in ("service", "retired"):
+        raise ConflictError(f"die {die['code']} is {die['status']}; cannot run")
+    store.insert_audited(
+        actor,
+        "die_casting_run",
+        cleaned,
+        f"cell={cell['code']} die={die['code']} shots={shots}",
+        "die_casting_runs",
+        {
+            "code": cleaned,
+            "cell_id": cell["id"],
+            "die_id": die["id"],
+            "alloy_code": alloy_code.strip(),
+            "shots": shots,
+            "good_castings": good_castings,
+            "scrap_castings": scrap_castings,
+            "cycle_seconds": cycle_seconds,
+            "die_temp_c": die_temp_c,
+            "run_on": date_or_today(run_on, "run date"),
+            "notes": notes.strip(),
+        },
+        "die casting run",
+    )
+    with store.audited(actor, "casting_die_shots", "casting_die", str(die["code"])) as entry:
+        entry.detail = f"shots+={shots}"
+        store.conn.execute(
+            "UPDATE casting_dies SET shots_since_service = shots_since_service + ? WHERE id = ?",
+            (shots, die["id"]),
+        )
+    return get_cell(store, str(cell["code"]))
+
+
+def service_die(store: Store, actor: str | None, die_code: str) -> dict[str, Any]:
+    """Reset the shot counter after die service."""
+    die = get_die(store, die_code)
+    with store.audited(actor, "casting_die_service", "casting_die", str(die["code"])) as entry:
+        entry.detail = f"shots_since_service={die['shots_since_service']}->0"
+        store.conn.execute(
+            "UPDATE casting_dies SET shots_since_service = 0, status = 'available' WHERE id = ?",
+            (die["id"],),
+        )
+    return get_die(store, str(die["code"]))
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Cell yield and dies due for service."""
+    cells = list_cells(store)
+    dies = list_dies(store)
+    return {
+        "cells": len(cells),
+        "dies": len(dies),
+        "shots": sum(int(c["shots"]) for c in cells),
+        "good_castings": sum(int(c["good_castings"]) for c in cells),
+        "scrap_castings": sum(int(c["scrap_castings"]) for c in cells),
+        "service_due": [
+            {
+                "code": d["code"],
+                "part_number": d["part_number"],
+                "shots_since_service": d["shots_since_service"],
+                "service_interval_shots": d["service_interval_shots"],
+            }
+            for d in dies
+            if d["service_due"]
+        ],
+        "low_yield": [
+            {"code": c["code"], "yield_bp": c["yield_bp"]}
+            for c in cells
+            if c["yield_bp"] is not None and int(c["yield_bp"]) < 9000
+        ],
+        "by_cell": [
+            {
+                "code": c["code"],
+                "clamp_tonnes": c["clamp_tonnes"],
+                "shots": c["shots"],
+                "yield_bp": c["yield_bp"],
+            }
+            for c in cells
+        ],
+    }
