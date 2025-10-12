@@ -39,6 +39,7 @@ from meltmark import (
     cli_customer,
     cli_declarations,
     cli_deviations,
+    cli_die_casting,
     cli_dispatch,
     cli_documents,
     cli_dust,
@@ -255,6 +256,7 @@ _GROUPS = (
     cli_surveillance,
     cli_tool_crib,
     cli_wax_room,
+    cli_die_casting,
 )
 _HANDLERS: dict[str, Handler] = {}
 
