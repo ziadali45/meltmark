@@ -10,6 +10,7 @@ from meltmark.bundle_rows import Handler, recorded_section
 from meltmark.importing_core_health import (
     CORE_SHOOTER_SECTIONS,
     CRIB_SECTIONS,
+    DIE_CASTING_SECTIONS,
     SURVEILLANCE_SECTIONS,
     WAX_ROOM_SECTIONS,
 )
@@ -486,4 +487,5 @@ PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SURVEILLANCE_SECTIONS,
     *CRIB_SECTIONS,
     *WAX_ROOM_SECTIONS,
+    *DIE_CASTING_SECTIONS,
 )
