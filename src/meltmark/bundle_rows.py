@@ -337,6 +337,9 @@ TABLES = {
     "wax_injector": "wax_injectors",
     "wax_batch": "wax_batches",
     "wax_injection": "wax_injections",
+    "die_cell": "die_cells",
+    "casting_die": "casting_dies",
+    "die_casting_run": "die_casting_runs",
 }
 
 
