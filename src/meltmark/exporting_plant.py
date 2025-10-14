@@ -220,6 +220,29 @@ def wax_room_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def die_casting_sections(store: Store) -> dict[str, Any]:
+    return {
+        "die_cells": store.rows(
+            "SELECT code, name, clamp_tonnes, status, notes, "
+            "actor, created_at FROM die_cells ORDER BY code"
+        ),
+        "casting_dies": store.rows(
+            "SELECT code, part_number, cavities, "
+            "service_interval_shots, shots_since_service, status, "
+            "notes, actor, created_at FROM casting_dies ORDER BY code"
+        ),
+        "die_casting_runs": store.rows(
+            "SELECT r.code, c.code AS cell_code, d.code AS die_code, "
+            "r.alloy_code, r.shots, r.good_castings, "
+            "r.scrap_castings, r.cycle_seconds, r.die_temp_c, "
+            "r.run_on, r.notes, r.actor, r.created_at "
+            "FROM die_casting_runs r "
+            "JOIN die_cells c ON c.id = r.cell_id "
+            "JOIN casting_dies d ON d.id = r.die_id ORDER BY r.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -232,6 +255,7 @@ _PLANT_EXPORTS = (
     surveillance_sections,
     tool_crib_sections,
     wax_room_sections,
+    die_casting_sections,
 )
 
 

@@ -190,3 +190,50 @@ WAX_ROOM_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+DIE_CASTING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "die_cells",
+        "die_cell",
+        (
+            _CODE,
+            ("name", "text"),
+            ("clamp_tonnes", "int0"),
+            ("status", "member", specs.DIE_CELL_STATUSES, "available"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "casting_dies",
+        "casting_die",
+        (
+            _CODE,
+            ("part_number", "text0"),
+            ("cavities", "int"),
+            ("service_interval_shots", "int0"),
+            ("shots_since_service", "int0"),
+            ("status", "member", specs.DIE_STATUSES, "available"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "die_casting_runs",
+        "die_casting_run",
+        (
+            _CODE,
+            ("cell_id", "ref", "die_cell", "cell_code"),
+            ("die_id", "ref", "casting_die", "die_code"),
+            ("alloy_code", "text0"),
+            ("shots", "int"),
+            ("good_castings", "int"),
+            ("scrap_castings", "int0"),
+            ("cycle_seconds", "int0"),
+            ("die_temp_c", "int0"),
+            ("run_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
