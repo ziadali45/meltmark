@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1057)
+## Commands (1068)
 
 | Command | Purpose |
 | --- | --- |
@@ -1077,6 +1077,17 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `wax-room batch-status CODE --status` | Move a wax batch to a new status |
 | `wax-room injection-record --code --injector --batch --temp-c --good-patterns [--part] [--scrap-patterns] [--wax-kg] [--injected-on] [--notes]` | Record one injection run inside the temperature window |
 | `wax-room report [--ash-limit-bp]` | Pattern yield, wax stock and high-ash batches |
+| `die-casting cell-create --code --name [--clamp-tonnes] [--notes]` | Register a die-casting cell by clamp force |
+| `die-casting cell-list [--status]` | List cells with run yield |
+| `die-casting cell-show CODE` | Show one cell with its runs |
+| `die-casting cell-status CODE --status` | Move a cell to a new status |
+| `die-casting die-create --code [--part] [--cavities] [--service-interval-shots] [--notes]` | Register a casting die with its service interval |
+| `die-casting die-list [--status]` | List dies with shots to service |
+| `die-casting die-show CODE` | Show one die with its runs |
+| `die-casting die-status CODE --status` | Move a die to a new status |
+| `die-casting die-service CODE` | Reset the shot counter after die service |
+| `die-casting run-record --code --cell --die --shots --good-castings [--alloy] [--scrap-castings] [--cycle-seconds] [--die-temp-c] [--run-on] [--notes]` | Record one production run; shots advance the die counter |
+| `die-casting report` | Cell yield and dies due for service |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
