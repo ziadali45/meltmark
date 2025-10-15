@@ -26,13 +26,13 @@ from meltmark.importing_lab import (
     NDT_SECTIONS,
     THERMAL_SECTIONS,
 )
-from meltmark.importing_melt_plans import CHARGE_SECTIONS, SEQUENCE_SECTIONS
 from meltmark.importing_plant import (
     BLAST_SECTIONS,
     COATING_SECTIONS,
     FETTLING_SECTIONS,
     PATTERN_RACK_SECTIONS,
 )
+from meltmark.importing_production import CHARGE_SECTIONS, SEQUENCE_SECTIONS
 
 DECLARATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
