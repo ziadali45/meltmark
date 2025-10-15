@@ -727,4 +727,38 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON die_casting_runs (die_id, run_on);
         """,
     ),
+    (
+        123,
+        """
+        CREATE TABLE grind_wheels (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            diameter_mm INTEGER NOT NULL DEFAULT 0,
+            discard_mm INTEGER NOT NULL DEFAULT 0,
+            max_rpm INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'in_stock',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE grind_events (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            wheel_id INTEGER NOT NULL REFERENCES grind_wheels (id),
+            event_kind TEXT NOT NULL,
+            diameter_mm INTEGER NOT NULL DEFAULT 0,
+            verdict TEXT NOT NULL DEFAULT '',
+            machine_code TEXT NOT NULL DEFAULT '',
+            event_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_grind_wheels_status
+            ON grind_wheels (status);
+        CREATE INDEX idx_grind_events_wheel
+            ON grind_events (wheel_id, event_on);
+        """,
+    ),
 )

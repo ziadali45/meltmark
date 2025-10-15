@@ -455,3 +455,9 @@ INJECTOR_STATUSES = ("available", "in_use", "maintenance", "retired")
 # cycle time and die temperature decide cell health.
 DIE_CELL_STATUSES = ("available", "running", "maintenance", "retired")
 DIE_STATUSES = ("available", "mounted", "service", "retired")
+
+# Grinding wheels: a wheel wears toward its discard diameter;
+# dressing restores the face, ring tests gate mounting.
+GRIND_WHEEL_KINDS = ("straight", "cup", "dish", "cut_off", "mounted_point")
+GRIND_WHEEL_STATUSES = ("in_stock", "mounted", "quarantined", "discarded")
+RING_TEST_VERDICTS = ("pass", "fail")
