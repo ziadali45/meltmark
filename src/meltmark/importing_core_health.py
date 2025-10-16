@@ -237,3 +237,35 @@ DIE_CASTING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+GRINDING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "grind_wheels",
+        "grind_wheel",
+        (
+            _CODE,
+            ("kind", "member", specs.GRIND_WHEEL_KINDS, None),
+            ("diameter_mm", "int"),
+            ("discard_mm", "int0"),
+            ("max_rpm", "int0"),
+            ("status", "member", specs.GRIND_WHEEL_STATUSES, "in_stock"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "grind_events",
+        "grind_event",
+        (
+            _CODE,
+            ("wheel_id", "ref", "grind_wheel", "wheel_code"),
+            ("event_kind", "text"),
+            ("diameter_mm", "int0"),
+            ("verdict", "text0"),
+            ("machine_code", "text0"),
+            ("event_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
