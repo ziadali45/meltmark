@@ -55,6 +55,7 @@ from meltmark import (
     cli_forklift,
     cli_fulfilment,
     cli_gating,
+    cli_grinding,
     cli_handover,
     cli_heat_stress,
     cli_heat_treatment,
@@ -257,6 +258,7 @@ _GROUPS = (
     cli_tool_crib,
     cli_wax_room,
     cli_die_casting,
+    cli_grinding,
 )
 _HANDLERS: dict[str, Handler] = {}
 
