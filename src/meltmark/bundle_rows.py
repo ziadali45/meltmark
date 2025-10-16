@@ -340,6 +340,8 @@ TABLES = {
     "die_cell": "die_cells",
     "casting_die": "casting_dies",
     "die_casting_run": "die_casting_runs",
+    "grind_wheel": "grind_wheels",
+    "grind_event": "grind_events",
 }
 
 
