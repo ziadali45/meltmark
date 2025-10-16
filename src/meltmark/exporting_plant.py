@@ -243,6 +243,22 @@ def die_casting_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def grinding_sections(store: Store) -> dict[str, Any]:
+    return {
+        "grind_wheels": store.rows(
+            "SELECT code, kind, diameter_mm, discard_mm, max_rpm, "
+            "status, notes, actor, created_at FROM grind_wheels "
+            "ORDER BY code"
+        ),
+        "grind_events": store.rows(
+            "SELECT e.code, w.code AS wheel_code, e.event_kind, "
+            "e.diameter_mm, e.verdict, e.machine_code, e.event_on, "
+            "e.notes, e.actor, e.created_at FROM grind_events e "
+            "JOIN grind_wheels w ON w.id = e.wheel_id ORDER BY e.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -256,6 +272,7 @@ _PLANT_EXPORTS = (
     tool_crib_sections,
     wax_room_sections,
     die_casting_sections,
+    grinding_sections,
 )
 
 
