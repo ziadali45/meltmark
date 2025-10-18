@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1068)
+## Commands (1076)
 
 | Command | Purpose |
 | --- | --- |
@@ -1088,6 +1088,14 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `die-casting die-service CODE` | Reset the shot counter after die service |
 | `die-casting run-record --code --cell --die --shots --good-castings [--alloy] [--scrap-castings] [--cycle-seconds] [--die-temp-c] [--run-on] [--notes]` | Record one production run; shots advance the die counter |
 | `die-casting report` | Cell yield and dies due for service |
+| `grinding wheel-create --code --kind --diameter-mm [--discard-mm] [--max-rpm] [--notes]` | Register a grinding wheel at its new diameter |
+| `grinding wheel-list [--status]` | List wheels with wear left |
+| `grinding wheel-show CODE` | Show one wheel with its events |
+| `grinding wheel-status CODE --status` | Move a wheel to a new status |
+| `grinding ring-test --code --wheel --verdict [--event-on]` | Record a ring test; failure quarantines the wheel |
+| `grinding mount --code --wheel --machine [--event-on]` | Mount a ring-tested wheel above its discard diameter |
+| `grinding dress --code --wheel --diameter-mm [--event-on]` | Dress or measure the wheel down to a new diameter |
+| `grinding report` | Untested, quarantined and near-discard wheels |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
