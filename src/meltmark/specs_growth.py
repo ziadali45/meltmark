@@ -461,3 +461,8 @@ DIE_STATUSES = ("available", "mounted", "service", "retired")
 GRIND_WHEEL_KINDS = ("straight", "cup", "dish", "cut_off", "mounted_point")
 GRIND_WHEEL_STATUSES = ("in_stock", "mounted", "quarantined", "discarded")
 RING_TEST_VERDICTS = ("pass", "fail")
+
+# Returnable packaging: stillages and pallets go out on deposit
+# and come back; the balance owed is units out times deposit.
+RETURNABLE_KINDS = ("stillage", "pallet", "crate", "dunnage")
+RETURNABLE_MOVEMENTS = ("out", "back", "lost", "scrapped")
