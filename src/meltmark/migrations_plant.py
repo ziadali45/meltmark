@@ -761,4 +761,33 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON grind_events (wheel_id, event_on);
         """,
     ),
+    (
+        124,
+        """
+        CREATE TABLE returnable_types (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            deposit_cents INTEGER NOT NULL DEFAULT 0,
+            owned INTEGER NOT NULL DEFAULT 0,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE returnable_movements (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            type_id INTEGER NOT NULL REFERENCES returnable_types (id),
+            movement TEXT NOT NULL,
+            quantity INTEGER NOT NULL,
+            customer_code TEXT NOT NULL DEFAULT '',
+            moved_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_returnable_movements_type
+            ON returnable_movements (type_id, moved_on);
+        """,
+    ),
 )
