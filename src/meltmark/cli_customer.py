@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from meltmark import consignment, freight, specs, surcharge
+from meltmark import consignment, freight, returnables, specs, surcharge
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
@@ -323,6 +323,72 @@ _FREIGHT_ACTIONS: Actions = {
     "report": _freight_report,
 }
 
+_RETURNABLE_COMMANDS: tuple[Command, ...] = (
+    (
+        "type-create",
+        "register a returnable packaging type and its fleet",
+        ("--code", _REQ),
+        ("--kind", {"required": True, "choices": specs.RETURNABLE_KINDS}),
+        ("--deposit-cents", {"type": int, "default": 0}),
+        ("--owned", {"type": int, "default": 0}),
+        ("--notes", _EMPTY),
+    ),
+    (
+        "type-list",
+        "list returnable types with units out",
+        ("--kind", {"choices": specs.RETURNABLE_KINDS}),
+    ),
+    ("type-show", "show one type with its movements", "code"),
+    (
+        "move",
+        "move units out, back, lost or scrapped within the fleet",
+        ("--code", _REQ),
+        ("--type", _REQ),
+        ("--movement", {"required": True, "choices": specs.RETURNABLE_MOVEMENTS}),
+        ("--quantity", {"required": True, "type": int}),
+        ("--customer", _EMPTY),
+        ("--moved-on", _EMPTY),
+        ("--notes", _EMPTY),
+    ),
+    ("report", "fleet position and deposit owed"),
+)
+
+
+def _returnable_report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+    report = returnables.report(s)
+    return report, 1 if report["low_return"] or report["lost"] else 0
+
+
+_RETURNABLE_ACTIONS: Actions = {
+    "type-create": lambda s, c, a: ok(
+        returnables.create_type(
+            s,
+            c.actor,
+            a.code,
+            a.kind,
+            deposit_cents=a.deposit_cents,
+            owned=a.owned,
+            notes=a.notes,
+        )
+    ),
+    "type-list": lambda s, c, a: ok({"types": returnables.list_types(s, a.kind)}),
+    "type-show": lambda s, c, a: ok(returnables.get_type(s, a.code)),
+    "move": lambda s, c, a: ok(
+        returnables.record_movement(
+            s,
+            c.actor,
+            a.code,
+            a.type,
+            a.movement,
+            a.quantity,
+            customer_code=a.customer,
+            moved_on=a.moved_on or None,
+            notes=a.notes,
+        )
+    ),
+    "report": _returnable_report,
+}
+
 # Every customer-facing group in this module, in help order.
 _GROUPS = (
     (
@@ -339,6 +405,13 @@ _GROUPS = (
         "freight_command",
         _FREIGHT_COMMANDS,
         _FREIGHT_ACTIONS,
+    ),
+    (
+        "returnables",
+        "returnable packaging on deposit",
+        "returnables_command",
+        _RETURNABLE_COMMANDS,
+        _RETURNABLE_ACTIONS,
     ),
 )
 
