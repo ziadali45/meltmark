@@ -50,7 +50,22 @@ def freight_sections(store: Store) -> dict[str, Any]:
     }
 
 
-_CUSTOMER_EXPORTS = (consignment_sections, freight_sections)
+def returnable_sections(store: Store) -> dict[str, Any]:
+    return {
+        "returnable_types": store.rows(
+            "SELECT code, kind, deposit_cents, owned, notes, actor, "
+            "created_at FROM returnable_types ORDER BY code"
+        ),
+        "returnable_movements": store.rows(
+            "SELECT m.code, t.code AS type_code, m.movement, "
+            "m.quantity, m.customer_code, m.moved_on, m.notes, "
+            "m.actor, m.created_at FROM returnable_movements m "
+            "JOIN returnable_types t ON t.id = m.type_id ORDER BY m.code"
+        ),
+    }
+
+
+_CUSTOMER_EXPORTS = (consignment_sections, freight_sections, returnable_sections)
 
 
 def customer_sections(store: Store) -> dict[str, Any]:
