@@ -233,7 +233,37 @@ UNCERTAINTY_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
+RETURNABLE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "returnable_types",
+        "returnable_type",
+        (
+            _CODE,
+            ("kind", "member", specs.RETURNABLE_KINDS, None),
+            ("deposit_cents", "int0"),
+            ("owned", "int0"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "returnable_movements",
+        "returnable_movement",
+        (
+            _CODE,
+            ("type_id", "ref", "returnable_type", "type_code"),
+            ("movement", "member", specs.RETURNABLE_MOVEMENTS, None),
+            ("quantity", "int"),
+            ("customer_code", "text0"),
+            ("moved_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
 CUSTOMER_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *CONSIGNMENT_SECTIONS,
     *FREIGHT_SECTIONS,
+    *RETURNABLE_SECTIONS,
 )
