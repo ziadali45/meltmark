@@ -342,6 +342,8 @@ TABLES = {
     "die_casting_run": "die_casting_runs",
     "grind_wheel": "grind_wheels",
     "grind_event": "grind_events",
+    "returnable_type": "returnable_types",
+    "returnable_movement": "returnable_movements",
 }
 
 
