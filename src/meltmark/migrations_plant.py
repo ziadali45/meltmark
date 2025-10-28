@@ -790,4 +790,37 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON returnable_movements (type_id, moved_on);
         """,
     ),
+    (
+        125,
+        """
+        CREATE TABLE site_passes (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            person_name TEXT NOT NULL,
+            company TEXT NOT NULL DEFAULT '',
+            host_code TEXT NOT NULL DEFAULT '',
+            induction_on TEXT,
+            expires_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'issued',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE pass_events (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            pass_id INTEGER NOT NULL REFERENCES site_passes (id),
+            event_kind TEXT NOT NULL,
+            event_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_site_passes_status
+            ON site_passes (status, expires_on);
+        CREATE INDEX idx_pass_events_pass
+            ON pass_events (pass_id, event_on);
+        """,
+    ),
 )
