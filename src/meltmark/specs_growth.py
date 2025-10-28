@@ -466,3 +466,8 @@ RING_TEST_VERDICTS = ("pass", "fail")
 # and come back; the balance owed is units out times deposit.
 RETURNABLE_KINDS = ("stillage", "pallet", "crate", "dunnage")
 RETURNABLE_MOVEMENTS = ("out", "back", "lost", "scrapped")
+
+# Visitor and contractor passes: a pass is signed in and out;
+# anyone still on site past the pass expiry is an overstay.
+PASS_KINDS = ("visitor", "contractor", "driver", "auditor")
+PASS_STATUSES = ("issued", "on_site", "left", "revoked")
