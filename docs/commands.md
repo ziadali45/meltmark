@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1076)
+## Commands (1081)
 
 | Command | Purpose |
 | --- | --- |
@@ -1096,6 +1096,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `grinding mount --code --wheel --machine [--event-on]` | Mount a ring-tested wheel above its discard diameter |
 | `grinding dress --code --wheel --diameter-mm [--event-on]` | Dress or measure the wheel down to a new diameter |
 | `grinding report` | Untested, quarantined and near-discard wheels |
+| `returnables type-create --code --kind [--deposit-cents] [--owned] [--notes]` | Register a returnable packaging type and its fleet |
+| `returnables type-list [--kind]` | List returnable types with units out |
+| `returnables type-show CODE` | Show one type with its movements |
+| `returnables move --code --type --movement --quantity [--customer] [--moved-on] [--notes]` | Move units out, back, lost or scrapped within the fleet |
+| `returnables report` | Fleet position and deposit owed |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
