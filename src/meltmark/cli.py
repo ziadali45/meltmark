@@ -83,6 +83,7 @@ from meltmark import (
     cli_orders,
     cli_packaging,
     cli_pareto,
+    cli_passes,
     cli_pattern,
     cli_pattern_racks,
     cli_planning,
@@ -259,6 +260,7 @@ _GROUPS = (
     cli_wax_room,
     cli_die_casting,
     cli_grinding,
+    cli_passes,
 )
 _HANDLERS: dict[str, Handler] = {}
 
