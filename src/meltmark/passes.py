@@ -9,7 +9,7 @@ from datetime import date
 from typing import Any
 
 from meltmark import specs, transitions
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import as_of_date, clean_code, clean_text, date_or_today
 
@@ -83,3 +83,86 @@ set_pass_status = transitions.status_setter(
     final_suffix="; status is final", action="site_pass_status",
     allow_noop=True, detail_arrow=True,
 )  # fmt: skip
+
+
+def _event(
+    store: Store,
+    actor: str | None,
+    code: str,
+    site_pass: dict[str, Any],
+    event_kind: str,
+    event_on: str | None,
+) -> None:
+    store.insert_audited(
+        actor,
+        "pass_event",
+        clean_code(code, "event code"),
+        f"pass={site_pass['code']} kind={event_kind}",
+        "pass_events",
+        {
+            "code": clean_code(code, "event code"),
+            "pass_id": site_pass["id"],
+            "event_kind": event_kind,
+            "event_on": date_or_today(event_on, "event date"),
+            "notes": "",
+        },
+        "pass event",
+    )
+
+
+def sign_in(
+    store: Store,
+    actor: str | None,
+    code: str,
+    pass_code: str,
+    event_on: str | None = None,
+) -> dict[str, Any]:
+    """Sign a pass holder in; expired or uninducted refused."""
+    site_pass = get_pass(store, pass_code, as_of=event_on)
+    if site_pass["status"] not in ("issued", "left"):
+        raise ConflictError(f"pass {site_pass['code']} is {site_pass['status']}")
+    if site_pass["expired"]:
+        raise ConflictError(f"pass {site_pass['code']} expired {site_pass['expires_on']}")
+    if site_pass["kind"] == "contractor" and not site_pass["inducted"]:
+        raise ConflictError(f"contractor pass {site_pass['code']} has no induction")
+    _event(store, actor, code, site_pass, "sign_in", event_on)
+    set_pass_status(store, actor, str(site_pass["code"]), "on_site")
+    return get_pass(store, str(site_pass["code"]), as_of=event_on)
+
+
+def sign_out(
+    store: Store,
+    actor: str | None,
+    code: str,
+    pass_code: str,
+    event_on: str | None = None,
+) -> dict[str, Any]:
+    """Sign a pass holder out at the gate."""
+    site_pass = get_pass(store, pass_code, as_of=event_on)
+    if site_pass["status"] != "on_site":
+        raise ConflictError(f"pass {site_pass['code']} is not on site")
+    _event(store, actor, code, site_pass, "sign_out", event_on)
+    set_pass_status(store, actor, str(site_pass["code"]), "left")
+    return get_pass(store, str(site_pass["code"]), as_of=event_on)
+
+
+def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Who is on site, overstays and passes expiring soon."""
+    passes = list_passes(store, as_of=as_of)
+    on_site = [p for p in passes if p["status"] == "on_site"]
+    return {
+        "passes": len(passes),
+        "on_site": len(on_site),
+        "overstays": [
+            {"code": p["code"], "person_name": p["person_name"], "expires_on": p["expires_on"]}
+            for p in on_site
+            if p["overstay"]
+        ],
+        "expired": [p["code"] for p in passes if p["expired"] and p["status"] != "revoked"],
+        "uninducted_contractors": [
+            p["code"] for p in passes if p["kind"] == "contractor" and not p["inducted"]
+        ],
+        "by_kind": {
+            kind: sum(1 for p in on_site if p["kind"] == kind) for kind in specs.PASS_KINDS
+        },
+    }
