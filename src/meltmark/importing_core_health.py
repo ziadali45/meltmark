@@ -269,3 +269,34 @@ GRINDING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+PASS_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "site_passes",
+        "site_pass",
+        (
+            _CODE,
+            ("kind", "member", specs.PASS_KINDS, None),
+            ("person_name", "text"),
+            ("company", "text0"),
+            ("host_code", "text0"),
+            ("induction_on", "opt_text"),
+            ("expires_on", "text"),
+            ("status", "member", specs.PASS_STATUSES, "issued"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "pass_events",
+        "pass_event",
+        (
+            _CODE,
+            ("pass_id", "ref", "site_pass", "pass_code"),
+            ("event_kind", "text"),
+            ("event_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
