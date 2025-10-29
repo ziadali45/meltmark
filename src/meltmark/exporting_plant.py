@@ -259,6 +259,22 @@ def grinding_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def pass_sections(store: Store) -> dict[str, Any]:
+    return {
+        "site_passes": store.rows(
+            "SELECT code, kind, person_name, company, host_code, "
+            "induction_on, expires_on, status, notes, actor, "
+            "created_at FROM site_passes ORDER BY code"
+        ),
+        "pass_events": store.rows(
+            "SELECT e.code, p.code AS pass_code, e.event_kind, "
+            "e.event_on, e.notes, e.actor, e.created_at "
+            "FROM pass_events e "
+            "JOIN site_passes p ON p.id = e.pass_id ORDER BY e.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -273,6 +289,7 @@ _PLANT_EXPORTS = (
     wax_room_sections,
     die_casting_sections,
     grinding_sections,
+    pass_sections,
 )
 
 
