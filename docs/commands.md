@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1081)
+## Commands (1088)
 
 | Command | Purpose |
 | --- | --- |
@@ -1101,6 +1101,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `returnables type-show CODE` | Show one type with its movements |
 | `returnables move --code --type --movement --quantity [--customer] [--moved-on] [--notes]` | Move units out, back, lost or scrapped within the fleet |
 | `returnables report` | Fleet position and deposit owed |
+| `passes issue --code --kind --person --expires-on [--company] [--host] [--induction-on] [--notes]` | Issue a site pass with an expiry date |
+| `passes list [--status] [--as-of]` | List passes with expiry state |
+| `passes show CODE` | Show one pass with its gate events |
+| `passes status CODE --status` | Move a pass to a new status |
+| `passes sign-in --code --pass-code [--event-on]` | Sign a pass holder in; expired or uninducted refused |
+| `passes sign-out --code --pass-code [--event-on]` | Sign a pass holder out at the gate |
+| `passes report [--as-of]` | Who is on site, overstays and uninducted contractors |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
