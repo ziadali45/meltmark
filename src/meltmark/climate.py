@@ -10,7 +10,14 @@ from typing import Any
 
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today
+from meltmark.units import (
+    as_of_date,
+    clean_code,
+    clean_text,
+    date_or_today,
+    due_after,
+    overdue_entry,
+)
 
 
 def create_zone(
@@ -121,3 +128,27 @@ def record_reading(
         "climate reading",
     )
     return get_zone(store, str(zone["code"]))
+
+
+def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Excursions, watch zones and overdue readings."""
+    today = as_of_date(as_of)
+    zones = list_zones(store)
+    overdue = []
+    for zone in zones:
+        if zone["latest_on"] is None:
+            continue
+        due = due_after(str(zone["latest_on"]), int(zone["reading_interval_days"]))
+        if due < today.isoformat():
+            overdue.append(overdue_entry(str(zone["code"]), due, today))
+    return {
+        "zones": len(zones),
+        "excursions": [
+            {"code": z["code"], "excursions": z["excursions"]}
+            for z in zones
+            if z["latest_verdict"] == "excursion"
+        ],
+        "watch": [z["code"] for z in zones if z["latest_verdict"] == "watch"],
+        "never_read": [z["code"] for z in zones if z["latest_on"] is None],
+        "overdue": overdue,
+    }
