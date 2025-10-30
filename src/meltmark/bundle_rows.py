@@ -344,6 +344,8 @@ TABLES = {
     "grind_event": "grind_events",
     "returnable_type": "returnable_types",
     "returnable_movement": "returnable_movements",
+    "site_pass": "site_passes",
+    "pass_event": "pass_events",
 }
 
 
