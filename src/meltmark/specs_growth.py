@@ -471,3 +471,7 @@ RETURNABLE_MOVEMENTS = ("out", "back", "lost", "scrapped")
 # anyone still on site past the pass expiry is an overstay.
 PASS_KINDS = ("visitor", "contractor", "driver", "auditor")
 PASS_STATUSES = ("issued", "on_site", "left", "revoked")
+
+# Pattern-store climate: wooden patterns warp outside a humidity
+# and temperature band; readings outside it are excursions.
+CLIMATE_VERDICTS = ("in_band", "watch", "excursion")

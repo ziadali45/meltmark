@@ -823,4 +823,36 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON pass_events (pass_id, event_on);
         """,
     ),
+    (
+        126,
+        """
+        CREATE TABLE climate_zones (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            humidity_min_bp INTEGER NOT NULL DEFAULT 4000,
+            humidity_max_bp INTEGER NOT NULL DEFAULT 6000,
+            temp_min_c INTEGER NOT NULL DEFAULT 10,
+            temp_max_c INTEGER NOT NULL DEFAULT 25,
+            reading_interval_days INTEGER NOT NULL DEFAULT 7,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE climate_readings (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            zone_id INTEGER NOT NULL REFERENCES climate_zones (id),
+            humidity_bp INTEGER NOT NULL,
+            temp_c INTEGER NOT NULL,
+            verdict TEXT NOT NULL,
+            read_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_climate_readings_zone
+            ON climate_readings (zone_id, read_on);
+        """,
+    ),
 )
