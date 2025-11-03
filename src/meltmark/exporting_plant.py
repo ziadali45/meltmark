@@ -275,6 +275,22 @@ def pass_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def climate_sections(store: Store) -> dict[str, Any]:
+    return {
+        "climate_zones": store.rows(
+            "SELECT code, name, humidity_min_bp, humidity_max_bp, "
+            "temp_min_c, temp_max_c, reading_interval_days, notes, "
+            "actor, created_at FROM climate_zones ORDER BY code"
+        ),
+        "climate_readings": store.rows(
+            "SELECT r.code, z.code AS zone_code, r.humidity_bp, "
+            "r.temp_c, r.verdict, r.read_on, r.notes, r.actor, "
+            "r.created_at FROM climate_readings r "
+            "JOIN climate_zones z ON z.id = r.zone_id ORDER BY r.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -290,6 +306,7 @@ _PLANT_EXPORTS = (
     die_casting_sections,
     grinding_sections,
     pass_sections,
+    climate_sections,
 )
 
 

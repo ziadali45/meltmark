@@ -8,6 +8,7 @@ from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Handler, recorded_section
 from meltmark.importing_core_health import (
+    CLIMATE_SECTIONS,
     CORE_SHOOTER_SECTIONS,
     CRIB_SECTIONS,
     DIE_CASTING_SECTIONS,
@@ -492,4 +493,5 @@ PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *DIE_CASTING_SECTIONS,
     *GRINDING_SECTIONS,
     *PASS_SECTIONS,
+    *CLIMATE_SECTIONS,
 )
