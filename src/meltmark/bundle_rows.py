@@ -346,6 +346,8 @@ TABLES = {
     "returnable_movement": "returnable_movements",
     "site_pass": "site_passes",
     "pass_event": "pass_events",
+    "climate_zone": "climate_zones",
+    "climate_reading": "climate_readings",
 }
 
 
