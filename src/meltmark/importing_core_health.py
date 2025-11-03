@@ -300,3 +300,35 @@ PASS_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+CLIMATE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "climate_zones",
+        "climate_zone",
+        (
+            _CODE,
+            ("name", "text"),
+            ("humidity_min_bp", "int"),
+            ("humidity_max_bp", "int"),
+            ("temp_min_c", "int"),
+            ("temp_max_c", "int"),
+            ("reading_interval_days", "int"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "climate_readings",
+        "climate_reading",
+        (
+            _CODE,
+            ("zone_id", "ref", "climate_zone", "zone_code"),
+            ("humidity_bp", "int"),
+            ("temp_c", "int"),
+            ("verdict", "member", specs.CLIMATE_VERDICTS, None),
+            ("read_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
