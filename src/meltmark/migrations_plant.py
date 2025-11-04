@@ -855,4 +855,35 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON climate_readings (zone_id, read_on);
         """,
     ),
+    (
+        127,
+        """
+        CREATE TABLE brick_batches (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            shape TEXT NOT NULL DEFAULT '',
+            quantity INTEGER NOT NULL DEFAULT 0,
+            reorder_level INTEGER NOT NULL DEFAULT 0,
+            received_on TEXT NOT NULL,
+            dried_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE brick_issues (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            batch_id INTEGER NOT NULL REFERENCES brick_batches (id),
+            quantity INTEGER NOT NULL,
+            job_code TEXT NOT NULL DEFAULT '',
+            issued_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_brick_issues_batch
+            ON brick_issues (batch_id, issued_on);
+        """,
+    ),
 )

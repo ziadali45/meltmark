@@ -475,3 +475,7 @@ PASS_STATUSES = ("issued", "on_site", "left", "revoked")
 # Pattern-store climate: wooden patterns warp outside a humidity
 # and temperature band; readings outside it are excursions.
 CLIMATE_VERDICTS = ("in_band", "watch", "excursion")
+
+# Refractory brick store: bricks age in storage and must be dried
+# before use; stock below the reorder level risks a reline delay.
+BRICK_KINDS = ("fireclay", "high_alumina", "magnesia", "silica", "insulating")
