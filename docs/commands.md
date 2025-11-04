@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1088)
+## Commands (1093)
 
 | Command | Purpose |
 | --- | --- |
@@ -1108,6 +1108,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `passes sign-in --code --pass-code [--event-on]` | Sign a pass holder in; expired or uninducted refused |
 | `passes sign-out --code --pass-code [--event-on]` | Sign a pass holder out at the gate |
 | `passes report [--as-of]` | Who is on site, overstays and uninducted contractors |
+| `climate zone-create --code --name [--humidity-min-bp] [--humidity-max-bp] [--temp-min-c] [--temp-max-c] [--reading-interval-days] [--notes]` | Register a climate-controlled storage zone |
+| `climate zone-list` | List zones with latest verdict |
+| `climate zone-show CODE` | Show one zone with its readings |
+| `climate reading-record --code --zone --humidity-bp --temp-c [--read-on] [--notes]` | Record a humidity and temperature reading |
+| `climate report [--as-of]` | Excursions, watch zones and overdue readings |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
