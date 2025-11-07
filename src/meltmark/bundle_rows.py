@@ -348,6 +348,8 @@ TABLES = {
     "pass_event": "pass_events",
     "climate_zone": "climate_zones",
     "climate_reading": "climate_readings",
+    "brick_batch": "brick_batches",
+    "brick_issue": "brick_issues",
 }
 
 
