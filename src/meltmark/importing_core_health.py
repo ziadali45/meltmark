@@ -332,3 +332,34 @@ CLIMATE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+BRICK_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "brick_batches",
+        "brick_batch",
+        (
+            _CODE,
+            ("kind", "member", specs.BRICK_KINDS, None),
+            ("shape", "text0"),
+            ("quantity", "int"),
+            ("reorder_level", "int0"),
+            ("received_on", "text"),
+            ("dried_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "brick_issues",
+        "brick_issue",
+        (
+            _CODE,
+            ("batch_id", "ref", "brick_batch", "batch_code"),
+            ("quantity", "int"),
+            ("job_code", "text0"),
+            ("issued_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
