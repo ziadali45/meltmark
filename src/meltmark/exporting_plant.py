@@ -291,6 +291,22 @@ def climate_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def brick_sections(store: Store) -> dict[str, Any]:
+    return {
+        "brick_batches": store.rows(
+            "SELECT code, kind, shape, quantity, reorder_level, "
+            "received_on, dried_on, notes, actor, created_at "
+            "FROM brick_batches ORDER BY code"
+        ),
+        "brick_issues": store.rows(
+            "SELECT i.code, b.code AS batch_code, i.quantity, "
+            "i.job_code, i.issued_on, i.notes, i.actor, i.created_at "
+            "FROM brick_issues i "
+            "JOIN brick_batches b ON b.id = i.batch_id ORDER BY i.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -307,6 +323,7 @@ _PLANT_EXPORTS = (
     grinding_sections,
     pass_sections,
     climate_sections,
+    brick_sections,
 )
 
 
