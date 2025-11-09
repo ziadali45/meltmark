@@ -479,3 +479,8 @@ CLIMATE_VERDICTS = ("in_band", "watch", "excursion")
 # Refractory brick store: bricks age in storage and must be dried
 # before use; stock below the reorder level risks a reline delay.
 BRICK_KINDS = ("fireclay", "high_alumina", "magnesia", "silica", "insulating")
+
+# Paint booths: face velocity and filter pressure drop decide
+# whether overspray is captured; loaded filters are changed.
+BOOTH_STATUSES = ("running", "maintenance", "retired")
+BOOTH_VERDICTS = ("pass", "watch", "fail")
