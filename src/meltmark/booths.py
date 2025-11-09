@@ -130,3 +130,58 @@ def record_reading(
         "booth reading",
     )
     return get_booth(store, str(booth["code"]))
+
+
+def change_filter(
+    store: Store,
+    actor: str | None,
+    code: str,
+    booth_code: str,
+    filter_kind: str = "",
+    cost_cents: int = 0,
+    changed_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record a filter change with its cost."""
+    if cost_cents < 0:
+        raise ValidationError("filter cost must not be negative")
+    booth = get_booth(store, booth_code)
+    store.insert_audited(
+        actor,
+        "booth_filter_change",
+        clean_code(code, "change code"),
+        f"booth={booth['code']} cost_cents={cost_cents}",
+        "booth_filter_changes",
+        {
+            "code": clean_code(code, "change code"),
+            "booth_id": booth["id"],
+            "filter_kind": filter_kind.strip(),
+            "cost_cents": cost_cents,
+            "changed_on": date_or_today(changed_on, "changed date"),
+            "notes": notes.strip(),
+        },
+        "filter change",
+    )
+    return get_booth(store, str(booth["code"]))
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Failing and watch booths, unmeasured booths, filter cost."""
+    booths = list_booths(store)
+    return {
+        "booths": len(booths),
+        "failing": [b["code"] for b in booths if b["latest_verdict"] == "fail"],
+        "watch": [b["code"] for b in booths if b["latest_verdict"] == "watch"],
+        "never_measured": [b["code"] for b in booths if b["latest_on"] is None],
+        "filter_cost_cents": sum(int(b["filter_cost_cents"]) for b in booths),
+        "by_booth": [
+            {
+                "code": b["code"],
+                "status": b["status"],
+                "latest_verdict": b["latest_verdict"],
+                "filter_changes": b["filter_changes_count"],
+                "filter_cost_cents": b["filter_cost_cents"],
+            }
+            for b in booths
+        ],
+    }
