@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1093)
+## Commands (1099)
 
 | Command | Purpose |
 | --- | --- |
@@ -1113,6 +1113,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `climate zone-show CODE` | Show one zone with its readings |
 | `climate reading-record --code --zone --humidity-bp --temp-c [--read-on] [--notes]` | Record a humidity and temperature reading |
 | `climate report [--as-of]` | Excursions, watch zones and overdue readings |
+| `bricks receive --code --kind --quantity [--shape] [--reorder-level] [--received-on] [--notes]` | Receive a batch of refractory bricks into store |
+| `bricks list [--kind]` | List batches with stock |
+| `bricks show CODE` | Show one batch with its issues |
+| `bricks dry CODE [--dried-on]` | Record drying so the batch may be issued |
+| `bricks issue --code --batch --quantity [--job] [--issued-on] [--notes]` | Issue dried bricks to a lining job within stock |
+| `bricks report` | Stock by kind, undried batches and reorder alerts |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
