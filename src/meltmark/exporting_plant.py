@@ -307,6 +307,28 @@ def brick_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def booth_sections(store: Store) -> dict[str, Any]:
+    return {
+        "paint_booths": store.rows(
+            "SELECT code, name, design_velocity_milli, "
+            "max_pressure_pa, status, notes, actor, created_at "
+            "FROM paint_booths ORDER BY code"
+        ),
+        "booth_readings": store.rows(
+            "SELECT r.code, b.code AS booth_code, r.velocity_milli, "
+            "r.pressure_pa, r.verdict, r.read_on, r.notes, r.actor, "
+            "r.created_at FROM booth_readings r "
+            "JOIN paint_booths b ON b.id = r.booth_id ORDER BY r.code"
+        ),
+        "booth_filter_changes": store.rows(
+            "SELECT f.code, b.code AS booth_code, f.filter_kind, "
+            "f.cost_cents, f.changed_on, f.notes, f.actor, "
+            "f.created_at FROM booth_filter_changes f "
+            "JOIN paint_booths b ON b.id = f.booth_id ORDER BY f.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -324,6 +346,7 @@ _PLANT_EXPORTS = (
     pass_sections,
     climate_sections,
     brick_sections,
+    booth_sections,
 )
 
 

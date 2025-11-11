@@ -363,3 +363,46 @@ BRICK_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+BOOTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "paint_booths",
+        "paint_booth",
+        (
+            _CODE,
+            ("name", "text"),
+            ("design_velocity_milli", "int"),
+            ("max_pressure_pa", "int"),
+            ("status", "member", specs.BOOTH_STATUSES, "running"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "booth_readings",
+        "booth_reading",
+        (
+            _CODE,
+            ("booth_id", "ref", "paint_booth", "booth_code"),
+            ("velocity_milli", "int"),
+            ("pressure_pa", "int"),
+            ("verdict", "member", specs.BOOTH_VERDICTS, None),
+            ("read_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "booth_filter_changes",
+        "booth_filter_change",
+        (
+            _CODE,
+            ("booth_id", "ref", "paint_booth", "booth_code"),
+            ("filter_kind", "text0"),
+            ("cost_cents", "int0"),
+            ("changed_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
