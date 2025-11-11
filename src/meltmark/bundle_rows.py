@@ -350,6 +350,9 @@ TABLES = {
     "climate_reading": "climate_readings",
     "brick_batch": "brick_batches",
     "brick_issue": "brick_issues",
+    "paint_booth": "paint_booths",
+    "booth_reading": "booth_readings",
+    "booth_filter_change": "booth_filter_changes",
 }
 
 
