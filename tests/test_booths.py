@@ -63,6 +63,15 @@ def test_booth_status_filter(foundry: Store) -> None:
     assert booths.list_booths(foundry, "running") == []
 
 
+def test_recovery_after_filter_change(foundry: Store) -> None:
+    _booth(foundry)
+    booths.record_reading(foundry, ACTOR, "R-1", "PB-1", 300, 320)
+    booths.change_filter(foundry, ACTOR, "F-1", "PB-1", cost_cents=45000)
+    row = booths.record_reading(foundry, ACTOR, "R-2", "PB-1", 490, 150)
+    assert row["latest_verdict"] == "pass"
+    assert booths.report(foundry)["failing"] == []
+
+
 def test_booths_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
     _booth(foundry)
     booths.record_reading(foundry, ACTOR, "R-1", "PB-1", 300, 320)
