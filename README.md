@@ -79,7 +79,7 @@ code contract below holds either way. Invalid input fails loudly with a
 typed error code on stderr — values are never silently clamped,
 rounded or skipped.
 
-See `docs/commands.md` for the full command reference (1099 commands),
+See `docs/commands.md` for the full command reference (1106 commands),
 `docs/architecture.md` for the design, `docs/commercial.md`,
 `docs/scheduling-and-costs.md` and `docs/shop-floor.md` for those
 workflows, and

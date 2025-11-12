@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1099)
+## Commands (1106)
 
 | Command | Purpose |
 | --- | --- |
@@ -1119,6 +1119,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `bricks dry CODE [--dried-on]` | Record drying so the batch may be issued |
 | `bricks issue --code --batch --quantity [--job] [--issued-on] [--notes]` | Issue dried bricks to a lining job within stock |
 | `bricks report` | Stock by kind, undried batches and reorder alerts |
+| `booths booth-create --code --name [--design-velocity-milli] [--max-pressure-pa] [--notes]` | Register a paint booth with its design airflow |
+| `booths booth-list [--status]` | List booths with latest verdict |
+| `booths booth-show CODE` | Show one booth with readings and filter changes |
+| `booths booth-status CODE --status` | Move a booth to a new status |
+| `booths reading-record --code --booth --velocity-milli --pressure-pa [--read-on] [--notes]` | Record a face-velocity and pressure reading |
+| `booths filter-change --code --booth [--filter-kind] [--cost-cents] [--changed-on] [--notes]` | Record a filter change with its cost |
+| `booths report` | Failing and watch booths, unmeasured booths, filter cost |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
