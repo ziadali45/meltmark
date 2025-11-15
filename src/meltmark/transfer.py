@@ -16,15 +16,29 @@ from meltmark.bundle_rows import row as _row
 from meltmark.bundle_rows import text as _text
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
-from meltmark.importing_agreements import AGREEMENT_SECTIONS, UNCERTAINTY_SECTIONS
-from meltmark.importing_approval import MSA_SECTIONS, PPAP_SECTIONS
+from meltmark.importing_checklists import (
+    CLAIM_SECTIONS,
+    COMPLAINT_SECTIONS,
+    CONTAINMENT_SECTIONS,
+    DEVIATION_SECTIONS,
+    EIGHT_D_SECTIONS,
+    FAI_SECTIONS,
+    INTERNAL_AUDIT_SECTIONS,
+    LPA_SECTIONS,
+    MSA_SECTIONS,
+    PACKAGING_SECTIONS,
+    PPAP_SECTIONS,
+    SWITCHING_SECTIONS,
+    WARRANTY_SECTIONS,
+)
 from meltmark.importing_commercial import COMMERCIAL_REFERENCE_SECTIONS, COMMERCIAL_SECTIONS
-from meltmark.importing_complaints import COMPLAINT_SECTIONS, LPA_SECTIONS
-from meltmark.importing_corrective import CLAIM_SECTIONS, EIGHT_D_SECTIONS
-from meltmark.importing_customer_quality import (
+from meltmark.importing_customer import (
+    AGREEMENT_SECTIONS,
     CHARACTERISTIC_SECTIONS,
+    CUSTOMER_SECTIONS,
     REQUIREMENT_SECTIONS,
     SUPPLIER_PPAP_SECTIONS,
+    UNCERTAINTY_SECTIONS,
 )
 from meltmark.importing_depth import (
     CREW_SECTIONS,
@@ -37,9 +51,7 @@ from meltmark.importing_depth import (
     TRIAL_SECTIONS,
     WELD_SECTIONS,
 )
-from meltmark.importing_fai import FAI_SECTIONS
 from meltmark.importing_growth import GROWTH_SECTIONS
-from meltmark.importing_inspection_control import DEVIATION_SECTIONS, SWITCHING_SECTIONS
 from meltmark.importing_launch import (
     APQP_SECTIONS,
     CAPACITY_SECTIONS,
@@ -54,9 +66,13 @@ from meltmark.importing_launch import (
     SUPPLIER_DEV_SECTIONS,
     VALIDATION_SECTIONS,
 )
-from meltmark.importing_oee_lpa import LPA_SCHEDULING_SECTIONS, OEE_SECTIONS
-from meltmark.importing_operations import MATERIAL_LOT_SECTIONS, OPERATION_SECTIONS
-from meltmark.importing_packaging_audit import INTERNAL_AUDIT_SECTIONS, PACKAGING_SECTIONS
+from meltmark.importing_operations import (
+    LPA_SCHEDULING_SECTIONS,
+    MATERIAL_LOT_SECTIONS,
+    OEE_SECTIONS,
+    OPERATION_SECTIONS,
+)
+from meltmark.importing_plant import PLANT_SECTIONS
 from meltmark.importing_production import PRODUCTION_SECTIONS
 from meltmark.importing_quality import (
     CALIBRATION_SECTIONS,
@@ -75,7 +91,6 @@ from meltmark.importing_shop import (
     PATTERN_SECTIONS,
     SPC_COUNT_COST_SECTIONS,
 )
-from meltmark.importing_warranty import CONTAINMENT_SECTIONS, WARRANTY_SECTIONS
 from meltmark.store import Store
 
 
@@ -383,6 +398,8 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
     *TREATMENT_SECTIONS,
     *WELD_SECTIONS,
     *GROWTH_SECTIONS,
+    *PLANT_SECTIONS,
+    *CUSTOMER_SECTIONS,
 )
 
 

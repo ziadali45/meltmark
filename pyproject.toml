@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "meltmark"
-version = "0.11.0"
+version = "0.12.0"
 description = "Metal casting foundry operations: alloys, patterns, furnaces, heats, and casting orders."
 readme = "README.md"
 license = { text = "MIT" }

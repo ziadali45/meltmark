@@ -9,7 +9,7 @@ as rising consumption rather than opinion."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
@@ -199,18 +199,13 @@ def top_up_media(
     return machine(store, machine_code)
 
 
-def set_machine_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    """Move a machine between running, standby, maintenance and
-    retired. A retired machine is terminal."""
-    chosen = specs.check_member(status, specs.BLAST_MACHINE_STATUSES, "status")
-    with store.audited(actor, "blast_status", "blast_machine", code) as entry:
-        row = machine(store, code)
-        entry.code = row["code"]
-        if row["status"] == "retired" and chosen != "retired":
-            raise ConflictError(f"blast machine {row['code']} is retired; status is final")
-        entry.detail = f"status {row['status']} -> {chosen}"
-        store.conn.execute("UPDATE blast_machines SET status = ? WHERE id = ?", (chosen, row["id"]))
-    return machine(store, code)
+# Running, standby, maintenance, retired; retired is terminal.
+set_machine_status = transitions.status_setter(
+    "blast_machine", "blast_machines", "blast machine", machine,
+    specs.BLAST_MACHINE_STATUSES, final=("retired",),
+    final_suffix="; status is final", action="blast_status",
+    allow_noop=True, detail_arrow=True,
+)  # fmt: skip
 
 
 def blast_report(store: Store) -> dict[str, Any]:

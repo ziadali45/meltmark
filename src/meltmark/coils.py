@@ -8,7 +8,7 @@ derived so a falling trend warns before a ground fault."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import (
@@ -16,7 +16,7 @@ from meltmark.units import (
     clean_code,
     clean_text,
     date_or_today,
-    due_after,
+    decorate_interval_tests,
     overdue_entry,
     require_positive,
 )
@@ -66,14 +66,9 @@ def register_coil(
 def _with_tests(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "coil_tests", "coil_id", "tests", "tested_on, code")
     store.attach_children(rows, "coil_repairs", "coil_id", "repairs", "repaired_on, code")
+    decorate_interval_tests(rows)
     for row in rows:
         tests = row["tests"]
-        latest = tests[-1] if tests else None
-        row["test_count"] = len(tests)
-        row["latest_verdict"] = latest["verdict"] if latest else None
-        row["next_test_due_on"] = (
-            due_after(str(latest["tested_on"]), int(row["test_interval_days"])) if latest else None
-        )
         if len(tests) >= 2:
             first = int(tests[0]["insulation_megaohm_milli"])
             last = int(tests[-1]["insulation_megaohm_milli"])
@@ -206,20 +201,13 @@ def record_repair(
     return coil(store, coil_code)
 
 
-def set_coil_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    """Move a coil between in_service, standby, maintenance and
-    retired. A retired coil is terminal."""
-    chosen = specs.check_member(status, specs.COIL_STATUSES, "status")
-    with store.audited(actor, "coil_status", "induction_coil", code) as entry:
-        row = coil(store, code)
-        entry.code = row["code"]
-        if row["status"] == "retired" and chosen != "retired":
-            raise ConflictError(f"coil {row['code']} is retired; status is final")
-        entry.detail = f"status {row['status']} -> {chosen}"
-        store.conn.execute(
-            "UPDATE induction_coils SET status = ? WHERE id = ?", (chosen, row["id"])
-        )
-    return coil(store, code)
+# In service, standby, maintenance, retired; retired is terminal.
+set_coil_status = transitions.status_setter(
+    "induction_coil", "induction_coils", "coil", coil,
+    specs.COIL_STATUSES, final=("retired",),
+    final_suffix="; status is final", action="coil_status",
+    allow_noop=True, detail_arrow=True,
+)  # fmt: skip
 
 
 def coil_report(store: Store, as_of: str | None = None) -> dict[str, Any]:

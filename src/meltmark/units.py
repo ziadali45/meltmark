@@ -245,6 +245,26 @@ def due_after(day_text: str, interval_days: int) -> str:
     return (date.fromisoformat(day_text) + timedelta(days=interval_days)).isoformat()
 
 
+def decorate_interval_tests(
+    rows: list[dict[str, Any]], *, include_latest_on: bool = False
+) -> list[dict[str, Any]]:
+    """Derived test state for interval-tested equipment: count,
+    latest verdict and the next due date one recorded interval
+    after the latest test. Rows carry their tests under "tests"
+    in tested order; equipment-specific derivations stay local."""
+    for row in rows:
+        tests = row["tests"]
+        latest = tests[-1] if tests else None
+        row["test_count"] = len(tests)
+        row["latest_verdict"] = latest["verdict"] if latest else None
+        if include_latest_on:
+            row["latest_tested_on"] = latest["tested_on"] if latest else None
+        row["next_test_due_on"] = (
+            due_after(str(latest["tested_on"]), int(row["test_interval_days"])) if latest else None
+        )
+    return rows
+
+
 def overdue_entry(code: str, due_on: str | None, day: date) -> dict[str, Any]:
     """One overdue-report row: the record, its due date and whole
     days overdue, with never-tested records carrying no count."""
