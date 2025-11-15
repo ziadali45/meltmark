@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.12.0
+
+- Casting simulation runs with finding-gated approval and scored
+  actuals; LEV hoods, lubrication points, bulk-gas tanks,
+  degassing units and shell-room builds with judged readings.
+- Metal surcharge indexes, consignment stock, freight carriers
+  with booking variance and claims, core shooters, health
+  surveillance, tool crib and wax room.
+- Die-casting cells and dies with shot-count service intervals,
+  grinding wheels gated on ring tests, returnable packaging on
+  deposit, visitor and contractor passes, pattern-store climate
+  zones, refractory brick store with a drying gate, and paint
+  booths with airflow verdicts and priced filter changes.
+- Store hardening: busy timeout for concurrent CLI use and
+  identifier checks on audited inserts. Bundle version 9 carries
+  every new section; older bundles still import. 1106 CLI
+  commands.
+
 ## 0.11.0
 
 - Heat sequencing: furnace sequence plans with changeover rules,

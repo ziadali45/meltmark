@@ -333,3 +333,154 @@ RACK_STATUSES = ("open", "closed", "retired")
 PATTERN_CONDITIONS = ("good", "watch", "repair_needed")
 PATTERN_REPAIR_STATUSES = ("open", "in_progress", "done", "cancelled")
 PATTERN_LOAN_STATUSES = ("out", "returned", "overdue")
+
+# Casting simulation: a run predicts shrinkage and porosity for one
+# part and alloy before tooling is cut. Findings must be
+# dispositioned before a run can be approved, and poured actuals
+# are compared against the prediction so model error is measured.
+SIMULATION_STATUSES = ("draft", "complete", "approved", "rejected")
+SIMULATION_FINDING_KINDS = (
+    "shrinkage",
+    "porosity",
+    "hot_spot",
+    "misrun",
+    "cold_shut",
+    "gas",
+)
+SIMULATION_DISPOSITIONS = ("open", "accepted", "mitigated")
+SIMULATION_VERDICTS = ("accurate", "watch", "inaccurate")
+
+# Local exhaust ventilation: hoods over shakeout, fettling and
+# pouring capture fume at source. A hood whose measured face
+# velocity falls well under its design velocity is not capturing,
+# whatever the fan sounds like, and is flagged until restored.
+LEV_HOOD_KINDS = ("capture", "enclosing", "receiving", "downdraft")
+LEV_HOOD_STATUSES = ("running", "standby", "maintenance", "retired")
+LEV_VERDICTS = ("pass", "watch", "fail")
+LEV_FILTER_KINDS = ("bag", "cartridge", "hepa", "carbon")
+
+# Lubrication: every bearing, gearbox and slideway has a point
+# with a lubricant, a dose and an interval. A point past its
+# interval is running dry on a schedule nobody chose, and a
+# completion that finds contamination is a defect signal, not
+# routine servicing.
+LUBE_KINDS = ("grease", "oil", "oil_mist", "dry_film")
+LUBE_POINT_STATUSES = ("active", "paused", "retired")
+LUBE_CONDITIONS = ("ok", "low", "contaminated", "dry")
+
+# Bulk gas: oxygen, nitrogen, argon and propane arrive by tanker
+# into yard tanks. Level is deliveries minus metered consumption,
+# never a guess from the gauge, and a tank under its reorder
+# point is flagged before the melt shop finds out the hard way.
+BULK_GASES = ("oxygen", "nitrogen", "argon", "carbon_dioxide", "propane")
+GAS_TANK_STATUSES = ("in_service", "isolated", "retired")
+GAS_EVENT_KINDS = ("delivery", "consumption", "adjustment")
+
+# Degassing: rotary impellers and porous plugs strip dissolved
+# hydrogen from aluminium before pouring. A treatment is judged
+# by hydrogen before and after, not by minutes run, and a melt
+# still above its hydrogen limit after treatment is not ready
+# to pour however long the rotor spun.
+DEGASSER_KINDS = ("rotary_impeller", "porous_plug", "lance")
+DEGASSER_STATUSES = ("available", "in_use", "maintenance", "retired")
+DEGAS_VERDICTS = ("ready", "watch", "not_ready")
+
+# Shell room: investment-casting ceramic shells are built layer
+# by layer on wax patterns. A shell is ready only when its
+# recorded layers reach the target for the part; a shell short
+# of layers or rushed through drying cracks at dewax, so layer
+# count and drying minutes are recorded per coat, not assumed.
+SHELL_BUILD_STATUSES = ("building", "drying", "ready", "scrapped")
+SHELL_LAYER_KINDS = ("prime", "backup", "seal")
+
+# Metal surcharge: casting prices carry a surcharge that tracks
+# a published metal index against an agreed base. The index
+# series is recorded period by period so a surcharge quoted
+# today can be re-derived months later from the same numbers,
+# not from whoever remembers the spreadsheet.
+SURCHARGE_METALS = ("aluminium", "copper", "zinc", "nickel", "iron", "manganese")
+SURCHARGE_INDEX_STATUSES = ("active", "suspended", "retired")
+
+# Consignment stock: castings held at the customer site, still
+# owned by the foundry until withdrawn into their line. Stock
+# is deliveries minus withdrawals, reconciled against counts;
+# a withdrawal beyond recorded stock means the paperwork, not
+# the shelf, is wrong.
+CONSIGNMENT_STATUSES = ("active", "suspended", "closed")
+CONSIGNMENT_EVENT_KINDS = ("delivery", "withdrawal", "return", "count")
+
+# Carriers and freight: castings leave on booked lanes at a
+# quoted price; the invoice is checked against the quote and
+# late or damaged arrivals become claims with a recovery, so
+# freight cost per lane is measured, not remembered.
+CARRIER_KINDS = ("road", "rail", "sea", "air", "courier")
+CARRIER_STATUSES = ("active", "suspended", "retired")
+FREIGHT_BOOKING_STATUSES = ("booked", "in_transit", "delivered", "claimed", "closed")
+FREIGHT_CLAIM_KINDS = ("damage", "loss", "delay", "shortage")
+FREIGHT_CLAIM_STATUSES = ("open", "accepted", "rejected", "settled")
+
+# Core shooters: cold-box cores are blown with amine-cured
+# sand; shot yield, amine use per core and scrubber outlet
+# readings decide whether the core shop is in control or
+# quietly making scrap and emissions.
+SHOOTER_KINDS = ("cold_box", "hot_box", "shell", "inorganic")
+SHOOTER_STATUSES = ("available", "in_use", "maintenance", "retired")
+SCRUBBER_VERDICTS = ("pass", "watch", "fail")
+
+# Health surveillance: exposure programmes enrol crew by
+# employee code, tests fall due on an interval, and a refer
+# result opens a follow-up that stays visible until closed.
+# Records hold programme facts only, never diagnoses.
+SURVEILLANCE_KINDS = ("noise", "dust", "vibration", "skin", "respiratory")
+SURVEILLANCE_STATUSES = ("active", "paused", "closed")
+SURVEILLANCE_RESULTS = ("pass", "review", "refer")
+REFERRAL_STATUSES = ("open", "booked", "closed")
+
+# Tool crib: shared hand tools and gauges are issued to a
+# person or job and returned in a recorded condition; overdue
+# and damaged returns stay visible until resolved.
+CRIB_ITEM_KINDS = ("hand_tool", "gauge", "power_tool", "lifting", "other")
+CRIB_ITEM_STATUSES = ("available", "issued", "repair", "retired")
+CRIB_CONDITIONS = ("good", "worn", "damaged", "lost")
+
+# Wax room: investment-casting wax patterns are injected at a
+# controlled temperature from virgin and reclaimed wax; batch
+# ash and injection yield decide whether patterns hold size.
+WAX_KINDS = ("virgin", "reclaimed", "runner", "soluble")
+WAX_BATCH_STATUSES = ("available", "in_use", "quarantined", "exhausted")
+INJECTOR_STATUSES = ("available", "in_use", "maintenance", "retired")
+
+# Die casting: high-pressure cells run dies for a counted
+# number of shots before the die needs service; shot yield,
+# cycle time and die temperature decide cell health.
+DIE_CELL_STATUSES = ("available", "running", "maintenance", "retired")
+DIE_STATUSES = ("available", "mounted", "service", "retired")
+
+# Grinding wheels: a wheel wears toward its discard diameter;
+# dressing restores the face, ring tests gate mounting.
+GRIND_WHEEL_KINDS = ("straight", "cup", "dish", "cut_off", "mounted_point")
+GRIND_WHEEL_STATUSES = ("in_stock", "mounted", "quarantined", "discarded")
+RING_TEST_VERDICTS = ("pass", "fail")
+
+# Returnable packaging: stillages and pallets go out on deposit
+# and come back; the balance owed is units out times deposit.
+RETURNABLE_KINDS = ("stillage", "pallet", "crate", "dunnage")
+RETURNABLE_MOVEMENTS = ("out", "back", "lost", "scrapped")
+
+# Visitor and contractor passes: a pass is signed in and out;
+# anyone still on site past the pass expiry is an overstay.
+PASS_KINDS = ("visitor", "contractor", "driver", "auditor")
+PASS_STATUSES = ("issued", "on_site", "left", "revoked")
+
+# Pattern-store climate: wooden patterns warp outside a humidity
+# and temperature band; readings outside it are excursions.
+CLIMATE_VERDICTS = ("in_band", "watch", "excursion")
+
+# Refractory brick store: bricks age in storage and must be dried
+# before use; stock below the reorder level risks a reline delay.
+BRICK_KINDS = ("fireclay", "high_alumina", "magnesia", "silica", "insulating")
+
+# Paint booths: face velocity and filter pressure drop decide
+# whether overspray is captured; loaded filters are changed.
+BOOTH_STATUSES = ("running", "maintenance", "retired")
+BOOTH_VERDICTS = ("pass", "watch", "fail")

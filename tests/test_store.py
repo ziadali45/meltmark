@@ -97,6 +97,19 @@ def test_audited_writes_audit_only_on_success(store: Store) -> None:
     assert store.aggregate("SELECT COUNT(*) AS n FROM audit") == {"n": 1}
 
 
+def test_filtered_orders_nulls_last_and_refuses_unsafe_terms(store: Store) -> None:
+    from meltmark.errors import StoreError
+
+    store.conn.execute(
+        "INSERT INTO customers (code, name, contact, created_at) "
+        "VALUES ('C1', 'One', '', '2026-01-01'), ('C2', 'Two', '', '2026-01-01')"
+    )
+    rows = store.filtered("SELECT code FROM customers", [], "contact IS NULL, code")
+    assert [row["code"] for row in rows] == ["C1", "C2"]
+    with pytest.raises(StoreError, match="unsafe ordering"):
+        store.filtered("SELECT code FROM customers", [], "code; DROP TABLE customers")
+
+
 def test_attach_children_batches_and_keeps_empty_parents(store: Store) -> None:
     assert store.attach_children([], "audit", "id", "entries", "id") == []
     for code in ("A1", "A2"):
