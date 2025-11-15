@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (962)
+## Commands (1106)
 
 | Command | Purpose |
 | --- | --- |
@@ -982,6 +982,150 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `pattern-shop loan-record --code --rack --pattern --borrower --due-on [--loaned-on]` | Loan a pattern to moulding |
 | `pattern-shop loan-return CODE [--returned-on]` | Return a loaned pattern |
 | `pattern-shop report [--as-of]` | Pattern shop report |
+| `simulation run-create --code --part --alloy --pouring-temp-c --mould-temp-c --predicted-shrinkage-bp --predicted-porosity-bp [--software] [--mesh-elements] [--run-on] [--notes]` | Record a simulation run with predicted defect rates |
+| `simulation run-list [--part] [--status]` | List simulation runs |
+| `simulation run-show CODE` | Show one run with findings and actuals |
+| `simulation finding-add --code --run --kind --severity-bp [--location] [--notes]` | Flag a predicted defect location; exit 1 if severe |
+| `simulation finding-disposition CODE --disposition` | Accept or mitigate one finding |
+| `simulation run-decide CODE --decision` | Complete, approve or reject a run; approval needs no open findings |
+| `simulation actual-record --code --run --quantity --actual-porosity-bp [--lot] [--scrap-quantity] [--compared-on]` | Compare poured castings with the prediction; exit 1 if inaccurate |
+| `simulation report` | Model accuracy by alloy and approval backlog |
+| `lev hood-create --code --name --kind --design-velocity-milli-ms [--area] [--duct-diameter-mm] [--notes]` | Register an extraction hood with its design velocity |
+| `lev hood-list [--area] [--status]` | List extraction hoods |
+| `lev hood-show CODE` | Show one hood with readings and filter changes |
+| `lev hood-status CODE --status` | Move a hood to a new status |
+| `lev reading-record --code --hood --face-velocity-milli-ms [--duct-pressure-pa] [--read-on] [--notes]` | Measure capture velocity against design; exit 1 on fail |
+| `lev filter-record --code --hood --kind [--pressure-drop-pa] [--cost-cents] [--changed-on] [--notes]` | Record a filter change with its cost |
+| `lev report [--as-of]` | Capture health: failing hoods and stale readings |
+| `lubrication point-create --code --name --lubricant --kind --interval-days [--asset] [--dose-ml] [--notes]` | Register a lubrication point with interval and dose |
+| `lubrication point-list [--asset] [--status]` | List lubrication points |
+| `lubrication point-show CODE` | Show one point with its visit history |
+| `lubrication point-status CODE --status` | Move a point to a new status |
+| `lubrication complete --code --point [--quantity-ml] [--condition] [--done-on] [--notes]` | Record one lubrication visit; exit 1 on dry or contaminated |
+| `lubrication report [--as-of]` | Overdue points, abnormal findings, consumption |
+| `bulk-gas tank-create --code --name --gas --capacity-litres [--reorder-litres] [--notes]` | Register a bulk gas tank |
+| `bulk-gas tank-list [--gas] [--status]` | List bulk gas tanks with levels |
+| `bulk-gas tank-show CODE` | Show one tank with its event history |
+| `bulk-gas tank-status CODE --status` | Move a tank to a new status |
+| `bulk-gas event-record --code --tank --kind --litres [--cost-cents] [--event-on] [--notes]` | Record a delivery, consumption or adjustment; exit 1 below reorder |
+| `bulk-gas report` | Levels by gas and tanks below reorder point |
+| `degassing unit-create --code --name --kind --hydrogen-limit-milli [--rotor-rpm] [--notes]` | Register a degassing unit with its hydrogen limit |
+| `degassing unit-list [--kind] [--status]` | List degassing units |
+| `degassing unit-show CODE` | Show one unit with its treatments |
+| `degassing unit-status CODE --status` | Move a unit to a new status |
+| `degassing treatment-record --code --degasser --minutes --hydrogen-before-milli --hydrogen-after-milli [--heat] [--alloy] [--treated-on] [--notes]` | Record a treatment; exit 1 when the melt is not ready |
+| `degassing report` | Readiness by unit and alloy |
+| `shell-room build-create --code --part --target-layers [--pattern] [--started-on] [--notes]` | Start a shell build with its target layer count |
+| `shell-room build-list [--part] [--status]` | List shell builds |
+| `shell-room build-show CODE` | Show one build with its layers |
+| `shell-room build-status CODE --status` | Move a build; ready needs the target layers |
+| `shell-room layer-add --code --build --kind [--slurry] [--stucco] [--dried-minutes] [--applied-on] [--notes]` | Apply one coat in sequence |
+| `shell-room report` | Shell yield and builds short of target |
+| `surcharge index-create --code --name --metal --base-cents-per-kg [--notes]` | Register a surcharge index with its base price |
+| `surcharge index-list [--metal] [--status]` | List surcharge indexes with movement |
+| `surcharge index-show CODE` | Show one index with its period points |
+| `surcharge index-status CODE --status` | Move an index to a new status |
+| `surcharge point-record --code --index --period --value-cents-per-kg [--notes]` | Record one period value, once per period |
+| `surcharge quote CODE --weight-kg [--pass-through-falls]` | Surcharge for one weight at the latest period |
+| `surcharge report` | Movement by index; exit 1 when an index has no points |
+| `consignment account-create --code --customer --part [--site] [--unit-price-cents] [--min-quantity] [--notes]` | Open a consignment account for a part at a customer site |
+| `consignment account-list [--customer] [--status]` | List consignment accounts with book stock |
+| `consignment account-show CODE` | Show one account with its events |
+| `consignment account-status CODE --status` | Move an account to a new status |
+| `consignment event-record --code --account --kind --quantity [--event-on] [--reference] [--notes]` | Record a delivery, withdrawal, return or count; exit 1 below minimum |
+| `consignment report` | Stock value, below-minimum accounts and count variances |
+| `freight carrier-create --code --name [--kind] [--payment-terms-days] [--insurance-limit-cents] [--notes]` | Register a carrier the foundry books freight with |
+| `freight carrier-list [--kind] [--status]` | List carriers with booking totals |
+| `freight carrier-show CODE` | Show one carrier with its bookings |
+| `freight carrier-status CODE --status` | Move a carrier to a new status |
+| `freight booking-create --code --carrier --origin --destination --weight-kg --quoted-cents [--booked-on] [--promised-on] [--notes]` | Book one lane movement at the quoted price |
+| `freight booking-list [--carrier] [--status]` | List freight bookings |
+| `freight booking-show CODE` | Show one booking with its claims |
+| `freight booking-status CODE --status` | Move a booking to a new status |
+| `freight delivery-record CODE --invoiced-cents [--delivered-on]` | Record arrival and invoice; exit 1 over quote or late |
+| `freight claim-open --code --booking --kind --claimed-cents [--opened-on] [--notes]` | Open a damage, loss, delay or shortage claim |
+| `freight claim-settle CODE --status [--recovered-cents] [--settled-on]` | Settle or reject a claim with its recovery |
+| `freight report` | Freight spend, over-invoicing, lateness and open claims |
+| `core-shooter machine-create --code --name [--kind] [--amine-limit-milli-ppm] [--notes]` | Register a core shooter with its scrubber amine limit |
+| `core-shooter machine-list [--kind] [--status]` | List core shooters with yield and scrubber verdict |
+| `core-shooter machine-show CODE` | Show one shooter with shots and readings |
+| `core-shooter machine-status CODE --status` | Move a shooter to a new status |
+| `core-shooter shot-record --code --shooter --core-box --sand-kg --good-cores [--part] [--amine-ml] [--cure-seconds] [--scrap-cores] [--shot-on] [--notes]` | Record one production shot with good and scrap cores |
+| `core-shooter reading-record --code --shooter --amine-milli-ppm [--read-on] [--notes]` | Record a scrubber reading; exit 1 on fail |
+| `core-shooter report` | Yield, amine use and scrubber health by machine |
+| `surveillance programme-create --code --name --kind [--interval-days] [--notes]` | Start a surveillance programme on a test interval |
+| `surveillance programme-list [--kind] [--status]` | List surveillance programmes with enrolment counts |
+| `surveillance programme-show CODE` | Show one programme with its enrolments |
+| `surveillance programme-status CODE --status` | Move a programme to a new status |
+| `surveillance enrol --code --programme --employee [--enrolled-on] [--notes]` | Enrol one employee code on a programme |
+| `surveillance test-record --code --enrolment --result [--tested-on] [--notes]` | Record a test result; exit 1 on refer |
+| `surveillance referral-close CODE [--status] [--closed-on]` | Book or close one referral |
+| `surveillance report [--as-of]` | Overdue tests and open referrals |
+| `tool-crib item-create --code --name [--kind] [--location] [--replacement-cents] [--notes]` | Register a crib item at its home location |
+| `tool-crib item-list [--kind] [--status]` | List crib items with open issues |
+| `tool-crib item-show CODE` | Show one item with its issue history |
+| `tool-crib item-status CODE --status` | Move an item to a new status |
+| `tool-crib issue --code --item --to [--job] [--issued-on] [--due-on] [--notes]` | Issue one available item to a person or job |
+| `tool-crib return CODE [--condition] [--returned-on]` | Return an issued item; exit 1 on damaged or lost |
+| `tool-crib report [--as-of]` | Issued, overdue, repair and lost items |
+| `wax-room injector-create --code --name [--temp-min-c] [--temp-max-c] [--notes]` | Register a wax injector with its temperature window |
+| `wax-room injector-list [--status]` | List injectors with pattern yield |
+| `wax-room injector-show CODE` | Show one injector with its injections |
+| `wax-room injector-status CODE --status` | Move an injector to a new status |
+| `wax-room batch-create --code --kg [--kind] [--ash-bp] [--received-on] [--notes]` | Receive one wax batch with its ash content |
+| `wax-room batch-list [--kind] [--status]` | List wax batches |
+| `wax-room batch-status CODE --status` | Move a wax batch to a new status |
+| `wax-room injection-record --code --injector --batch --temp-c --good-patterns [--part] [--scrap-patterns] [--wax-kg] [--injected-on] [--notes]` | Record one injection run inside the temperature window |
+| `wax-room report [--ash-limit-bp]` | Pattern yield, wax stock and high-ash batches |
+| `die-casting cell-create --code --name [--clamp-tonnes] [--notes]` | Register a die-casting cell by clamp force |
+| `die-casting cell-list [--status]` | List cells with run yield |
+| `die-casting cell-show CODE` | Show one cell with its runs |
+| `die-casting cell-status CODE --status` | Move a cell to a new status |
+| `die-casting die-create --code [--part] [--cavities] [--service-interval-shots] [--notes]` | Register a casting die with its service interval |
+| `die-casting die-list [--status]` | List dies with shots to service |
+| `die-casting die-show CODE` | Show one die with its runs |
+| `die-casting die-status CODE --status` | Move a die to a new status |
+| `die-casting die-service CODE` | Reset the shot counter after die service |
+| `die-casting run-record --code --cell --die --shots --good-castings [--alloy] [--scrap-castings] [--cycle-seconds] [--die-temp-c] [--run-on] [--notes]` | Record one production run; shots advance the die counter |
+| `die-casting report` | Cell yield and dies due for service |
+| `grinding wheel-create --code --kind --diameter-mm [--discard-mm] [--max-rpm] [--notes]` | Register a grinding wheel at its new diameter |
+| `grinding wheel-list [--status]` | List wheels with wear left |
+| `grinding wheel-show CODE` | Show one wheel with its events |
+| `grinding wheel-status CODE --status` | Move a wheel to a new status |
+| `grinding ring-test --code --wheel --verdict [--event-on]` | Record a ring test; failure quarantines the wheel |
+| `grinding mount --code --wheel --machine [--event-on]` | Mount a ring-tested wheel above its discard diameter |
+| `grinding dress --code --wheel --diameter-mm [--event-on]` | Dress or measure the wheel down to a new diameter |
+| `grinding report` | Untested, quarantined and near-discard wheels |
+| `returnables type-create --code --kind [--deposit-cents] [--owned] [--notes]` | Register a returnable packaging type and its fleet |
+| `returnables type-list [--kind]` | List returnable types with units out |
+| `returnables type-show CODE` | Show one type with its movements |
+| `returnables move --code --type --movement --quantity [--customer] [--moved-on] [--notes]` | Move units out, back, lost or scrapped within the fleet |
+| `returnables report` | Fleet position and deposit owed |
+| `passes issue --code --kind --person --expires-on [--company] [--host] [--induction-on] [--notes]` | Issue a site pass with an expiry date |
+| `passes list [--status] [--as-of]` | List passes with expiry state |
+| `passes show CODE` | Show one pass with its gate events |
+| `passes status CODE --status` | Move a pass to a new status |
+| `passes sign-in --code --pass-code [--event-on]` | Sign a pass holder in; expired or uninducted refused |
+| `passes sign-out --code --pass-code [--event-on]` | Sign a pass holder out at the gate |
+| `passes report [--as-of]` | Who is on site, overstays and uninducted contractors |
+| `climate zone-create --code --name [--humidity-min-bp] [--humidity-max-bp] [--temp-min-c] [--temp-max-c] [--reading-interval-days] [--notes]` | Register a climate-controlled storage zone |
+| `climate zone-list` | List zones with latest verdict |
+| `climate zone-show CODE` | Show one zone with its readings |
+| `climate reading-record --code --zone --humidity-bp --temp-c [--read-on] [--notes]` | Record a humidity and temperature reading |
+| `climate report [--as-of]` | Excursions, watch zones and overdue readings |
+| `bricks receive --code --kind --quantity [--shape] [--reorder-level] [--received-on] [--notes]` | Receive a batch of refractory bricks into store |
+| `bricks list [--kind]` | List batches with stock |
+| `bricks show CODE` | Show one batch with its issues |
+| `bricks dry CODE [--dried-on]` | Record drying so the batch may be issued |
+| `bricks issue --code --batch --quantity [--job] [--issued-on] [--notes]` | Issue dried bricks to a lining job within stock |
+| `bricks report` | Stock by kind, undried batches and reorder alerts |
+| `booths booth-create --code --name [--design-velocity-milli] [--max-pressure-pa] [--notes]` | Register a paint booth with its design airflow |
+| `booths booth-list [--status]` | List booths with latest verdict |
+| `booths booth-show CODE` | Show one booth with readings and filter changes |
+| `booths booth-status CODE --status` | Move a booth to a new status |
+| `booths reading-record --code --booth --velocity-milli --pressure-pa [--read-on] [--notes]` | Record a face-velocity and pressure reading |
+| `booths filter-change --code --booth [--filter-kind] [--cost-cents] [--changed-on] [--notes]` | Record a filter change with its cost |
+| `booths report` | Failing and watch booths, unmeasured booths, filter cost |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |

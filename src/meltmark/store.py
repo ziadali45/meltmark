@@ -20,10 +20,8 @@ Row = dict[str, Any]
 Rows = list[Row]
 
 _IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$")
-_ORDERING = re.compile(
-    r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( DESC| ASC)?"
-    r"(, [a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( DESC| ASC)?)*$"
-)
+_ORDER_TERM = r"[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( DESC| ASC| IS NULL)?"
+_ORDERING = re.compile(rf"^{_ORDER_TERM}(, {_ORDER_TERM})*$")
 
 
 def _require_identifier(value: str, label: str) -> str:
@@ -68,6 +66,9 @@ class Store:
             self.conn = sqlite3.connect(path)
             self.conn.row_factory = sqlite3.Row
             self.conn.execute("PRAGMA foreign_keys = ON")
+            # Two CLI invocations at once should queue briefly
+            # instead of surfacing a raw locking error.
+            self.conn.execute("PRAGMA busy_timeout = 5000")
             # The database holds the whole foundry record; keep it
             # owner-only whether this open created it or found it.
             os.chmod(path, 0o600)
@@ -201,9 +202,10 @@ class Store:
     ) -> int:
         """Insert one coded row inside an audited block the caller
         already opened, stamping actor and timestamp from the entry.
-        Column names are the caller's internal constants."""
+        Table and column names are enforced plain identifiers."""
         stamped = {**values, "actor": entry.actor, "created_at": utc_now()}
-        columns = ", ".join(stamped)
+        _require_identifier(table, "table")
+        columns = ", ".join(_require_identifier(name, "column") for name in stamped)
         marks = ", ".join("?" for _ in stamped)
         return self.insert_unique(
             f"INSERT INTO {table} ({columns}) VALUES ({marks})",

@@ -11,6 +11,7 @@ from meltmark.exporting_commercial import (
     scheduling_sections,
     shipment_sections,
 )
+from meltmark.exporting_customer import customer_sections
 from meltmark.exporting_depth import (
     agreement_sections,
     characteristic_sections,
@@ -31,6 +32,7 @@ from meltmark.exporting_depth import (
     uncertainty_sections,
     weld_sections,
 )
+from meltmark.exporting_finish import finish_sections
 from meltmark.exporting_growth import growth_sections
 from meltmark.exporting_launch import (
     apqp_sections,
@@ -51,6 +53,7 @@ from meltmark.exporting_launch import (
     warranty_sections,
 )
 from meltmark.exporting_operations import material_sections, operation_sections
+from meltmark.exporting_plant import plant_sections
 from meltmark.exporting_production import production_sections
 from meltmark.exporting_quality import (
     calibration_sections,
@@ -213,6 +216,9 @@ def export_bundle(store: Store) -> dict[str, Any]:
         **treatment_sections(store),
         **weld_sections(store),
         **growth_sections(store),
+        **finish_sections(store),
+        **plant_sections(store),
+        **customer_sections(store),
     }
 
 
