@@ -8,6 +8,7 @@ an unmeasured store is not a controlled one."""
 
 from typing import Any
 
+from meltmark import entities
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import (
@@ -62,23 +63,18 @@ def create_zone(
 def _decorate(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "climate_readings", "zone_id", "readings", "read_on, code")
     for row in rows:
-        readings = row["readings"]
-        latest = readings[-1] if readings else None
-        row["readings_count"] = len(readings)
-        row["latest_verdict"] = latest["verdict"] if latest else None
-        row["latest_on"] = latest["read_on"] if latest else None
-        row["excursions"] = sum(1 for r in readings if r["verdict"] == "excursion")
+        entities.summarise_children(
+            row,
+            "readings",
+            count_as="readings_count",
+            latest_fields={"latest_verdict": "verdict", "latest_on": "read_on"},
+        )
+        row["excursions"] = sum(1 for r in row["readings"] if r["verdict"] == "excursion")
     return rows
 
 
-def get_zone(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code("SELECT * FROM climate_zones WHERE code = ?", code, "zone", "zone code")
-    return _decorate(store, [row])[0]
-
-
-def list_zones(store: Store) -> Rows:
-    rows = store.filtered("SELECT * FROM climate_zones", [], "name, code")
-    return _decorate(store, rows)
+get_zone = entities.code_getter("climate_zones", "zone", _decorate)
+list_zones = entities.plain_lister("climate_zones", _decorate)
 
 
 def _verdict(zone: dict[str, Any], humidity_bp: int, temp_c: int) -> str:
