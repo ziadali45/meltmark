@@ -54,7 +54,12 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
     try:
         result = transfer.import_bundle(fresh, "sam", bundle)
         assert result["partial"] is True
-        assert result["imported"] == {
+        # Every section that landed a row, exactly; the long
+        # table below then pins the named sections at zero
+        # without going stale as new sections are added.
+        landed = {name: n for name, n in result["imported"].items() if n}
+        assert landed == {"alloys": 1, "customers": 1, "tooling": 2, "furnaces": 1}
+        expected_zero = {
             "alloys": 1,
             "customers": 1,
             "tooling": 2,  # pattern and core box from the shared seed
@@ -215,6 +220,9 @@ def test_import_reference_data_with_partial_errors(store: Store, tmp_path: Path)
             "emission_factors": 0,
             "carbon_targets": 0,
         }
+        assert all(
+            result["imported"][name] == 0 for name, count in expected_zero.items() if count == 0
+        )
         assert [(e["section"], e["index"]) for e in result["errors"]] == [
             ("alloys", 1),
             ("customers", 1),
