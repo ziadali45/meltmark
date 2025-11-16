@@ -8,7 +8,7 @@ priced so booth running cost is visible per booth."""
 
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import entities, specs, transitions
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today
@@ -52,30 +52,24 @@ def _decorate(store: Store, rows: Rows) -> Rows:
         rows, "booth_filter_changes", "booth_id", "filter_changes", "changed_on, code"
     )
     for row in rows:
-        readings = row["readings"]
-        latest = readings[-1] if readings else None
-        changes = row["filter_changes"]
-        row["readings_count"] = len(readings)
-        row["latest_verdict"] = latest["verdict"] if latest else None
-        row["latest_on"] = latest["read_on"] if latest else None
-        row["filter_changes_count"] = len(changes)
-        row["filter_cost_cents"] = sum(int(c["cost_cents"]) for c in changes)
-        row["last_filter_on"] = changes[-1]["changed_on"] if changes else None
+        entities.summarise_children(
+            row,
+            "readings",
+            count_as="readings_count",
+            latest_fields={"latest_verdict": "verdict", "latest_on": "read_on"},
+        )
+        entities.summarise_children(
+            row,
+            "filter_changes",
+            count_as="filter_changes_count",
+            sum_fields={"filter_cost_cents": "cost_cents"},
+            last_on=("last_filter_on", "changed_on"),
+        )
     return rows
 
 
-def get_booth(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code("SELECT * FROM paint_booths WHERE code = ?", code, "booth", "booth code")
-    return _decorate(store, [row])[0]
-
-
-def list_booths(store: Store, status: str | None = None) -> Rows:
-    rows = store.filtered(
-        "SELECT * FROM paint_booths",
-        [specs.member_filter("status = ?", status, specs.BOOTH_STATUSES, "status")],
-        "name, code",
-    )
-    return _decorate(store, rows)
+get_booth = entities.code_getter("paint_booths", "booth", _decorate)
+list_booths = entities.status_lister("paint_booths", specs.BOOTH_STATUSES, _decorate)
 
 
 # Running, maintenance, retired; retired is terminal.

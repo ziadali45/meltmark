@@ -49,26 +49,49 @@ def code_getter(
     return get
 
 
+def member_lister(
+    table: str,
+    column: str,
+    vocabulary: tuple[str, ...],
+    decorate: Decorate,
+    order_by: str = "name, code",
+) -> Lister:
+    """A lister for one coded register, optionally filtered to
+    one member of a closed vocabulary column."""
+    if not _TABLE.match(column):
+        raise StoreError(f"unsafe column identifier: {column!r}")
+    safe = _table(table)
+
+    def list_rows(store: Store, member: str | None = None) -> Rows:
+        rows = store.filtered(
+            f"SELECT * FROM {safe}",
+            [specs.member_filter(f"{column} = ?", member, vocabulary, column)],
+            order_by,
+        )
+        return decorate(store, rows)
+
+    list_rows.__doc__ = f"Rows from {table}, optionally one {column} only."
+    return list_rows
+
+
 def status_lister(
     table: str,
     statuses: tuple[str, ...],
     decorate: Decorate,
     order_by: str = "name, code",
 ) -> Lister:
-    """A lister for one coded register, optionally filtered to
-    one status from its closed vocabulary."""
+    """A lister filtered by the register's status vocabulary."""
+    return member_lister(table, "status", statuses, decorate, order_by)
 
+
+def plain_lister(table: str, decorate: Decorate, order_by: str = "name, code") -> Lister:
+    """A lister for a register with no list filter."""
     safe = _table(table)
 
-    def list_rows(store: Store, status: str | None = None) -> Rows:
-        rows = store.filtered(
-            f"SELECT * FROM {safe}",
-            [specs.member_filter("status = ?", status, statuses, "status")],
-            order_by,
-        )
-        return decorate(store, rows)
+    def list_rows(store: Store) -> Rows:
+        return decorate(store, store.filtered(f"SELECT * FROM {safe}", [], order_by))
 
-    list_rows.__doc__ = f"Rows from {table}, optionally one status only."
+    list_rows.__doc__ = f"Every row from {table}, decorated."
     return list_rows
 
 
