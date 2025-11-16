@@ -14,6 +14,7 @@ from meltmark.bundle_rows import opt_text as _opt_text
 from meltmark.bundle_rows import resolve
 from meltmark.bundle_rows import row as _row
 from meltmark.bundle_rows import text as _text
+from meltmark.bundle_schema import validate_bundle_envelope
 from meltmark.errors import MeltmarkError, ValidationError
 from meltmark.exporting import SUPPORTED_BUNDLE_VERSIONS
 from meltmark.importing_checklists import (
@@ -406,23 +407,14 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
 def import_bundle(store: Store, actor: str | None, bundle: Any) -> dict[str, Any]:
     """Import a bundle in one transaction, savepoint per row. Returns counts
     and per-row errors; the caller maps any error to the partial exit code."""
-    if not isinstance(bundle, dict):
-        raise ValidationError("bundle must be a JSON object")
-    unknown = set(bundle) - {"version", *(name for name, _ in _SECTIONS)}
-    if unknown:
-        raise ValidationError(f"bundle has unknown sections: {sorted(unknown)}")
-    if bundle.get("version") not in SUPPORTED_BUNDLE_VERSIONS:
-        raise ValidationError(
-            f"bundle version must be one of {SUPPORTED_BUNDLE_VERSIONS}, "
-            f"got {bundle.get('version')!r}"
-        )
+    sections = validate_bundle_envelope(
+        bundle, {name for name, _ in _SECTIONS}, SUPPORTED_BUNDLE_VERSIONS
+    )
     imported: dict[str, int] = {}
     errors: list[dict[str, Any]] = []
     with store.mutation(actor) as who:
         for section, handler in _SECTIONS:
-            rows = bundle.get(section, [])
-            if not isinstance(rows, list):
-                raise ValidationError(f"bundle section {section} must be a list")
+            rows = sections.get(section, [])
             imported[section] = 0
             for index, raw in enumerate(rows):
                 try:
