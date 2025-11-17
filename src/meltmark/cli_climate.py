@@ -9,7 +9,16 @@ from typing import Any
 from meltmark import climate
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
+from meltmark.cli_common import (
+    Actions,
+    Command,
+    Config,
+    Store,
+    group_register,
+    list_action,
+    ok,
+    show_action,
+)
 
 _COMMANDS: tuple[Command, ...] = (
     (
@@ -61,8 +70,8 @@ _ACTIONS: Actions = {
             notes=a.notes,
         )
     ),
-    "zone-list": lambda s, c, a: ok({"zones": climate.list_zones(s)}),
-    "zone-show": lambda s, c, a: ok(climate.get_zone(s, a.code)),
+    "zone-list": list_action("zones", climate.list_zones),
+    "zone-show": show_action(climate.get_zone),
     "reading-record": lambda s, c, a: ok(
         climate.record_reading(
             s,

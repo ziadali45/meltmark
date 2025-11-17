@@ -9,7 +9,15 @@ from typing import Any
 from meltmark import bricks, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
+from meltmark.cli_common import (
+    Actions,
+    Command,
+    group_register,
+    list_action,
+    ok,
+    report_action,
+    show_action,
+)
 
 _COMMANDS: tuple[Command, ...] = (
     (
@@ -44,11 +52,6 @@ _COMMANDS: tuple[Command, ...] = (
 )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
-    report = bricks.report(s)
-    return report, 1 if report["below_reorder"] or report["undried"] else 0
-
-
 _ACTIONS: Actions = {
     "receive": lambda s, c, a: ok(
         bricks.receive_batch(
@@ -63,8 +66,8 @@ _ACTIONS: Actions = {
             notes=a.notes,
         )
     ),
-    "list": lambda s, c, a: ok({"batches": bricks.list_batches(s, a.kind)}),
-    "show": lambda s, c, a: ok(bricks.get_batch(s, a.code)),
+    "list": list_action("batches", bricks.list_batches, "kind"),
+    "show": show_action(bricks.get_batch),
     "dry": lambda s, c, a: ok(bricks.dry_batch(s, c.actor, a.code, dried_on=a.dried_on or None)),
     "issue": lambda s, c, a: ok(
         bricks.issue_bricks(
@@ -78,7 +81,7 @@ _ACTIONS: Actions = {
             notes=a.notes,
         )
     ),
-    "report": _report,
+    "report": report_action(bricks.report, "below_reorder", "undried"),
 }
 
 
