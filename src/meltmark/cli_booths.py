@@ -9,7 +9,16 @@ from typing import Any
 from meltmark import booths, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
+from meltmark.cli_common import (
+    Actions,
+    Command,
+    group_register,
+    list_action,
+    ok,
+    report_action,
+    show_action,
+    status_action,
+)
 
 _COMMANDS: tuple[Command, ...] = (
     (
@@ -57,12 +66,6 @@ _COMMANDS: tuple[Command, ...] = (
 )
 
 
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
-    report = booths.report(s)
-    bad = report["failing"] or report["never_measured"]
-    return report, 1 if bad else 0
-
-
 _ACTIONS: Actions = {
     "booth-create": lambda s, c, a: ok(
         booths.create_booth(
@@ -75,9 +78,9 @@ _ACTIONS: Actions = {
             notes=a.notes,
         )
     ),
-    "booth-list": lambda s, c, a: ok({"booths": booths.list_booths(s, a.status)}),
-    "booth-show": lambda s, c, a: ok(booths.get_booth(s, a.code)),
-    "booth-status": lambda s, c, a: ok(booths.set_booth_status(s, c.actor, a.code, a.status)),
+    "booth-list": list_action("booths", booths.list_booths, "status"),
+    "booth-show": show_action(booths.get_booth),
+    "booth-status": status_action(booths.set_booth_status),
     "reading-record": lambda s, c, a: ok(
         booths.record_reading(
             s,
@@ -102,7 +105,7 @@ _ACTIONS: Actions = {
             notes=a.notes,
         )
     ),
-    "report": _report,
+    "report": report_action(booths.report, "failing", "never_measured"),
 }
 
 
