@@ -23,11 +23,46 @@ SubParsers: TypeAlias = "argparse._SubParsersAction[argparse.ArgumentParser]"
 # Argument option shorthands for declarative command tables.
 REQUIRED: dict[str, Any] = {"required": True}
 EMPTY_DEFAULT: dict[str, Any] = {"default": ""}
+REQUIRED_INT: dict[str, Any] = {"required": True, "type": int}
+# Whole argument declarations repeated across command groups.
+CODE_ARG: Command = ("--code", REQUIRED)
+NAME_ARG: Command = ("--name", REQUIRED)
+NOTES_ARG: Command = ("--notes", EMPTY_DEFAULT)
+QUANTITY_ARG: Command = ("--quantity", REQUIRED_INT)
+COST_CENTS_ARG: Command = ("--cost-cents", {"type": int, "default": 0})
 
 
 def ok(payload: Any) -> tuple[Any, int]:
     """Successful handler result: payload with exit code 0."""
     return payload, 0
+
+
+def show_action(getter: Callable[[Store, str], Any]) -> Action:
+    """The show-one-record action every register group declares:
+    fetch by the positional code argument, exit 0."""
+    return lambda s, c, a: ok(getter(s, a.code))
+
+
+def list_action(key: str, lister: Callable[..., Any], *arg_names: str) -> Action:
+    """The list action: rows under one payload key, filtered by
+    the named namespace arguments in declaration order."""
+    return lambda s, c, a: ok({key: lister(s, *(getattr(a, name) for name in arg_names))})
+
+
+def status_action(setter: Callable[[Store, str, str, str], Any]) -> Action:
+    """The status-move action: actor, code and target status."""
+    return lambda s, c, a: ok(setter(s, c.actor, a.code, a.status))
+
+
+def report_action(report: Callable[[Store], dict[str, Any]], *bad_keys: str) -> Action:
+    """The report action: exit 1 when any named report list is
+    non-empty (the negative answer), else exit 0."""
+
+    def run(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+        payload = report(s)
+        return payload, 1 if any(payload[key] for key in bad_keys) else 0
+
+    return run
 
 
 def group_subparsers(
