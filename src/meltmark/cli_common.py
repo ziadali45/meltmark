@@ -49,7 +49,7 @@ def list_action(key: str, lister: Callable[..., Any], *arg_names: str) -> Action
     return lambda s, c, a: ok({key: lister(s, *(getattr(a, name) for name in arg_names))})
 
 
-def status_action(setter: Callable[[Store, str, str, str], Any]) -> Action:
+def status_action(setter: Callable[[Store, str | None, str, str], Any]) -> Action:
     """The status-move action: actor, code and target status."""
     return lambda s, c, a: ok(setter(s, c.actor, a.code, a.status))
 
