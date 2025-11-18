@@ -929,4 +929,25 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON booth_filter_changes (booth_id, changed_on);
         """,
     ),
+    (
+        129,
+        """
+        CREATE TABLE import_runs (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            bundle_sha256 TEXT NOT NULL,
+            bundle_version INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'complete',
+            imported_rows INTEGER NOT NULL DEFAULT 0,
+            error_rows INTEGER NOT NULL DEFAULT 0,
+            section_count INTEGER NOT NULL DEFAULT 0,
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_import_runs_hash
+            ON import_runs (bundle_sha256, status);
+        CREATE INDEX idx_import_runs_created
+            ON import_runs (created_at, code);
+        """,
+    ),
 )
