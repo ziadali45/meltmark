@@ -145,6 +145,41 @@ and exiting 1 on a partial import; older bundle versions still import.
 Every mutation is audited with its actor in the same transaction, and
 `audit list` reads that trail back.
 
+## Validation and data quality
+
+Input is validated at the boundary and never silently corrected:
+fractional cents, sub-gram weights and finer-than-basis-point values
+are refused rather than rounded, codes are length-capped and may not
+contain whitespace, and timestamps must carry a timezone offset.
+Bundle import validates the envelope against a declared Cerberus
+schema (integer version, named sections, row objects) before any row
+is written, then checks each row's fields against the closed section
+specifications inside one transaction with a savepoint per row, so a
+bad row is reported by section and index while good rows land.
+`quality run` audits the recorded state itself — orphaned
+references, impossible balances, stale statuses — with severities
+and an explicit as-of date, so a run is reproducible.
+
+## Architecture in brief
+
+Declarations (closed vocabularies and transition tables) sit below
+the SQLite store, domain modules own the rules, and the CLI only
+parses and formats. Every mutation crosses one transaction boundary
+and writes its audit row in the same transaction; values are always
+bound parameters, identifiers come from closed allowlists, and
+balances are derived in SQL rather than stored as mutable state.
+`docs/architecture.md` describes the layering and the invariants
+each layer may rely on.
+
+## Operations
+
+`docs/runbook.md` covers backup and restore drills, partial-import
+recovery, schema upgrades and the health check; `docs/operator-guide.md`
+walks the daily shop-floor flows, and `docs/quality-system.md` maps
+the quality modules to the records an auditor asks for. The database
+is one file: back it up with `backup`, keep the copy `0600`, and
+test a restore before you need one.
+
 ## Configuration
 
 | Variable | Meaning | Default |
