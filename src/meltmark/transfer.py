@@ -7,7 +7,7 @@ bad rows are reported by position and reason, and the result is partial
 from collections.abc import Callable
 from typing import Any
 
-from meltmark import alloys, customers, furnaces, heats, orders, specs, tooling
+from meltmark import alloys, customers, furnaces, heats, orders, pipeline, specs, tooling
 from meltmark.bundle_rows import integer as _int
 from meltmark.bundle_rows import opt_int as _opt_int
 from meltmark.bundle_rows import opt_text as _opt_text
@@ -406,17 +406,30 @@ _SECTIONS: tuple[tuple[str, Callable[[Store, str, Any, int], None]], ...] = (
 
 def import_bundle(store: Store, actor: str | None, bundle: Any) -> dict[str, Any]:
     """Import a bundle in one transaction, savepoint per row. Returns counts
-    and per-row errors; the caller maps any error to the partial exit code."""
+    and per-row errors; the caller maps any error to the partial exit code.
+
+    The run is recorded by bundle digest: re-importing a bundle
+    that already completed is a no-op reporting the earlier run,
+    so pipeline steps are safe to retry. A partial run records
+    its error count and may be retried."""
     sections = validate_bundle_envelope(
         bundle, {name for name, _ in _SECTIONS}, SUPPORTED_BUNDLE_VERSIONS
     )
-    imported: dict[str, int] = {}
+    digest = pipeline.bundle_digest(bundle)
+    imported: dict[str, int] = {section: 0 for section, _ in _SECTIONS}
     errors: list[dict[str, Any]] = []
     with store.mutation(actor) as who:
+        earlier = pipeline.completed_run(store, digest)
+        if earlier is not None:
+            return {
+                "imported": imported,
+                "errors": [],
+                "partial": False,
+                "duplicate_bundle": True,
+                "import_run": earlier["code"],
+            }
         for section, handler in _SECTIONS:
-            rows = sections.get(section, [])
-            imported[section] = 0
-            for index, raw in enumerate(rows):
+            for index, raw in enumerate(sections.get(section, [])):
                 try:
                     with store.savepoint("import_row"):
                         handler(store, who, raw, index)
@@ -426,4 +439,19 @@ def import_bundle(store: Store, actor: str | None, bundle: Any) -> dict[str, Any
                     )
                 else:
                     imported[section] += 1
-    return {"imported": imported, "errors": errors, "partial": bool(errors)}
+        run = pipeline.record_run(
+            store,
+            who,
+            digest,
+            int(bundle["version"]),
+            sum(imported.values()),
+            len(errors),
+            len(sections),
+        )
+    return {
+        "imported": imported,
+        "errors": errors,
+        "partial": bool(errors),
+        "duplicate_bundle": False,
+        "import_run": run["code"],
+    }
