@@ -9,7 +9,7 @@ the delivery paperwork is wrong and both matter."""
 
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import entities, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
@@ -78,9 +78,7 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     return rows
 
 
-def get_tank(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code("SELECT * FROM gas_tanks WHERE code = ?", code, "gas tank", "tank code")
-    return _decorate(store, [row])[0]
+get_tank = entities.code_getter("gas_tanks", "gas tank", _decorate, "tank code")
 
 
 def list_tanks(
