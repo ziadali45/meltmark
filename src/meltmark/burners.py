@@ -12,7 +12,7 @@ report surfaces overdue tests and failed safeguards together."""
 from datetime import date, timedelta
 from typing import Any
 
-from meltmark import specs
+from meltmark import entities, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, require_positive
@@ -106,21 +106,23 @@ def _decorate(store: Store, rows: Rows) -> Rows:
         rows, "burner_safety_tests", "burner_id", "safety_tests", "tested_on, code"
     )
     for row in rows:
-        readings = row["flue_readings"]
-        latest = readings[-1] if readings else None
-        row["flue_reading_count"] = len(readings)
-        row["latest_verdict"] = latest["verdict"] if latest else None
-        row["latest_excess_air_bp"] = latest["excess_air_bp"] if latest else None
+        entities.summarise_children(
+            row,
+            "flue_readings",
+            count_as="flue_reading_count",
+            latest_fields={
+                "latest_verdict": "verdict",
+                "latest_excess_air_bp": "excess_air_bp",
+            },
+        )
         tests = row["safety_tests"]
-        row["safety_test_count"] = len(tests)
+        entities.summarise_children(row, "safety_tests", count_as="safety_test_count")
         row["failed_safety_tests"] = [t for t in tests if t["result"] == "fail"]
         row["next_safety_due_on"] = min(str(t["next_due_on"]) for t in tests) if tests else None
     return rows
 
 
-def get_burner(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code("SELECT * FROM burners WHERE code = ?", code, "burner", "burner code")
-    return _decorate(store, [row])[0]
+get_burner = entities.code_getter("burners", "burner", _decorate, "burner code")
 
 
 def list_burners(store: Store, kind: str | None = None, status: str | None = None) -> Rows:
