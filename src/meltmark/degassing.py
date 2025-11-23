@@ -9,7 +9,7 @@ a gassy melt into a ready one."""
 
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import entities, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
@@ -64,7 +64,12 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "degas_treatments", "degasser_id", "treatments", "treated_on, code")
     for row in rows:
         treatments = row["treatments"]
-        row["treatment_count"] = len(treatments)
+        entities.summarise_children(
+            row,
+            "treatments",
+            count_as="treatment_count",
+            latest_fields={"latest_verdict": "verdict"},
+        )
         row["ready_count"] = sum(1 for t in treatments if t["verdict"] == "ready")
         row["not_ready_count"] = sum(1 for t in treatments if t["verdict"] == "not_ready")
         row["mean_removed_milli"] = (
@@ -75,13 +80,10 @@ def _decorate(store: Store, rows: Rows) -> Rows:
             if treatments
             else None
         )
-        row["latest_verdict"] = treatments[-1]["verdict"] if treatments else None
     return rows
 
 
-def get_degasser(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code("SELECT * FROM degassers WHERE code = ?", code, "degasser", "degasser code")
-    return _decorate(store, [row])[0]
+get_degasser = entities.code_getter("degassers", "degasser", _decorate, "degasser code")
 
 
 def list_degassers(
