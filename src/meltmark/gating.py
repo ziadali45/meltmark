@@ -10,7 +10,7 @@ revision of the same part in the same transaction."""
 from functools import partial
 from typing import Any
 
-from meltmark import decisions, specs
+from meltmark import decisions, entities, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
@@ -81,16 +81,12 @@ def _decorate(store: Store, rows: Rows) -> Rows:
         sprue = int(row["sprue_area_mm2"])
         row["runner_ratio_milli"] = int(row["runner_area_mm2"]) * 1000 // sprue
         row["ingate_ratio_milli"] = int(row["ingate_area_mm2"]) * 1000 // sprue
-        row["trial_count"] = len(row["trials"])
+        entities.summarise_children(row, "trials", count_as="trial_count")
         row["passed_trials"] = sum(1 for t in row["trials"] if t["verdict"] == "pass")
     return rows
 
 
-def get_design(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM gating_designs WHERE code = ?", code, "gating design", "design code"
-    )
-    return _decorate(store, [row])[0]
+get_design = entities.code_getter("gating_designs", "gating design", _decorate, "design code")
 
 
 def list_designs(store: Store, part_number: str | None = None, status: str | None = None) -> Rows:
