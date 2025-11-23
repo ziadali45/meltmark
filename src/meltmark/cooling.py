@@ -11,7 +11,7 @@ spend together per system."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import entities, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import (
@@ -90,19 +90,18 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "water_treatments", "system_id", "treatments", "treated_on, code")
     decorate_interval_tests(rows, include_latest_on=True)
     for row in rows:
-        row["treatment_count"] = len(row["treatments"])
-        row["treatment_cost_cents"] = sum(int(t["cost_cents"]) for t in row["treatments"])
+        entities.summarise_children(
+            row,
+            "treatments",
+            count_as="treatment_count",
+            sum_fields={"treatment_cost_cents": "cost_cents"},
+        )
     return rows
 
 
-def get_system(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM cooling_systems WHERE code = ?",
-        code,
-        "cooling system",
-        "cooling system code",
-    )
-    return _decorate(store, [row])[0]
+get_system = entities.code_getter(
+    "cooling_systems", "cooling system", _decorate, "cooling system code"
+)
 
 
 def list_systems(store: Store, kind: str | None = None, status: str | None = None) -> Rows:

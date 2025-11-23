@@ -10,7 +10,7 @@ below the limit, watch to 120 percent, fail above it."""
 
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import entities, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
@@ -54,28 +54,28 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "shooter_shots", "shooter_id", "shots", "shot_on, code")
     store.attach_children(rows, "scrubber_readings", "shooter_id", "readings", "read_on, code")
     for row in rows:
-        shots = row["shots"]
-        good = sum(int(s["good_cores"]) for s in shots)
-        scrap = sum(int(s["scrap_cores"]) for s in shots)
-        amine = sum(int(s["amine_ml"]) for s in shots)
-        row["shots_count"] = len(shots)
-        row["good_cores"] = good
-        row["scrap_cores"] = scrap
+        entities.summarise_children(
+            row,
+            "shots",
+            count_as="shots_count",
+            sum_fields={
+                "good_cores": "good_cores",
+                "scrap_cores": "scrap_cores",
+                "amine_ml": "amine_ml",
+                "sand_kg": "sand_kg",
+            },
+        )
+        good = int(row["good_cores"])
+        scrap = int(row["scrap_cores"])
         row["yield_bp"] = good * 10000 // (good + scrap) if good + scrap else None
-        row["amine_ml"] = amine
-        row["amine_ml_per_good_core"] = amine // good if good else None
-        row["sand_kg"] = sum(int(s["sand_kg"]) for s in shots)
+        row["amine_ml_per_good_core"] = int(row["amine_ml"]) // good if good else None
         readings = row["readings"]
         row["latest_verdict"] = readings[-1]["verdict"] if readings else None
         row["latest_amine_milli_ppm"] = readings[-1]["amine_milli_ppm"] if readings else None
     return rows
 
 
-def get_shooter(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM core_shooters WHERE code = ?", code, "core shooter", "shooter code"
-    )
-    return _decorate(store, [row])[0]
+get_shooter = entities.code_getter("core_shooters", "core shooter", _decorate, "shooter code")
 
 
 def list_shooters(store: Store, kind: str | None = None, status: str | None = None) -> Rows:
