@@ -10,7 +10,7 @@ accepts or rejects with a recorded reason."""
 from functools import partial
 from typing import Any
 
-from meltmark import decisions, specs
+from meltmark import decisions, entities, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
@@ -56,24 +56,20 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     for row in rows:
         weight = int(row["part_weight_g"])
         substances = row["substances"]
-        declared_g = sum(int(s["mass_g"]) for s in substances)
+        entities.summarise_children(
+            row, "substances", count_as="substance_count", sum_fields={"declared_g": "mass_g"}
+        )
+        declared_g = int(row["declared_g"])
         prohibited_g = sum(int(s["mass_g"]) for s in substances if s["category"] == "prohibited")
-        row["declared_g"] = declared_g
         row["declared_bp"] = declared_g * 10_000 // weight
         row["prohibited_g"] = prohibited_g
         row["prohibited_bp"] = prohibited_g * 10_000 // weight
-        row["substance_count"] = len(substances)
     return rows
 
 
-def get_declaration(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM material_declarations WHERE code = ?",
-        code,
-        "material declaration",
-        "declaration code",
-    )
-    return _decorate(store, [row])[0]
+get_declaration = entities.code_getter(
+    "material_declarations", "material declaration", _decorate, "declaration code"
+)
 
 
 def list_declarations(
