@@ -9,7 +9,7 @@ as such, not assumed serviced."""
 
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import entities, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import (
@@ -68,21 +68,20 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     for row in rows:
         done = row["completions"]
         latest = done[-1] if done else None
-        row["completion_count"] = len(done)
-        row["last_done_on"] = latest["done_on"] if latest else None
-        row["latest_condition"] = latest["condition"] if latest else None
+        entities.summarise_children(
+            row,
+            "completions",
+            count_as="completion_count",
+            latest_fields={"last_done_on": "done_on", "latest_condition": "condition"},
+            sum_fields={"total_ml": "quantity_ml"},
+        )
         row["next_due_on"] = (
             due_after(str(latest["done_on"]), int(row["interval_days"])) if latest else None
         )
-        row["total_ml"] = sum(int(entry["quantity_ml"]) for entry in done)
     return rows
 
 
-def get_point(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM lube_points WHERE code = ?", code, "lube point", "lube point code"
-    )
-    return _decorate(store, [row])[0]
+get_point = entities.code_getter("lube_points", "lube point", _decorate, "lube point code")
 
 
 def list_points(

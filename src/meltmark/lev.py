@@ -10,7 +10,7 @@ visible per hood."""
 
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import entities, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import (
@@ -84,22 +84,25 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     for row in rows:
         readings = row["readings"]
         latest = readings[-1] if readings else None
-        row["reading_count"] = len(readings)
-        row["latest_verdict"] = latest["verdict"] if latest else None
-        row["latest_read_on"] = latest["read_on"] if latest else None
+        entities.summarise_children(
+            row,
+            "readings",
+            count_as="reading_count",
+            latest_fields={"latest_verdict": "verdict", "latest_read_on": "read_on"},
+        )
         row["next_reading_due_on"] = (
             due_after(str(latest["read_on"]), _READING_INTERVAL_DAYS) if latest else None
         )
-        row["filter_change_count"] = len(row["filter_changes"])
-        row["filter_cost_cents"] = sum(
-            int(change["cost_cents"]) for change in row["filter_changes"]
+        entities.summarise_children(
+            row,
+            "filter_changes",
+            count_as="filter_change_count",
+            sum_fields={"filter_cost_cents": "cost_cents"},
         )
     return rows
 
 
-def get_hood(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code("SELECT * FROM lev_hoods WHERE code = ?", code, "lev hood", "hood code")
-    return _decorate(store, [row])[0]
+get_hood = entities.code_getter("lev_hoods", "lev hood", _decorate, "hood code")
 
 
 def list_hoods(
