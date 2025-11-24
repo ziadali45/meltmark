@@ -8,7 +8,7 @@ normal. Exact integer comparisons only; viscosity is milli-cSt."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import entities, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
@@ -80,11 +80,7 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     return rows
 
 
-def get_sample(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM oil_samples WHERE code = ?", code, "oil sample", "sample code"
-    )
-    return _decorate(store, [row])[0]
+get_sample = entities.code_getter("oil_samples", "oil sample", _decorate, "sample code")
 
 
 def list_samples(store: Store, machine_code: str | None = None, status: str | None = None) -> Rows:
