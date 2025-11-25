@@ -15,19 +15,15 @@ def _shooter(store: Store) -> None:
     core_shooter.create_shooter(store, ACTOR, "CS-1", "Cold box 1", amine_limit_milli_ppm=5000)
 
 
+def _production_shot(store: Store) -> dict[str, object]:
+    return core_shooter.record_shot(
+        store, ACTOR, "SH-1", "CS-1", "BOX-9", 120, 190, amine_ml=3800, scrap_cores=10
+    )
+
+
 def test_shot_yield_and_amine(foundry: Store) -> None:
     _shooter(foundry)
-    machine = core_shooter.record_shot(
-        foundry,
-        ACTOR,
-        "SH-1",
-        "CS-1",
-        "BOX-9",
-        120,
-        190,
-        amine_ml=3800,
-        scrap_cores=10,
-    )
+    machine = _production_shot(foundry)
     assert machine["yield_bp"] == 9500
     assert machine["amine_ml_per_good_core"] == 20
     assert machine["sand_kg"] == 120
@@ -63,17 +59,7 @@ def test_low_yield_reported(foundry: Store) -> None:
 
 def test_core_shooter_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
     _shooter(foundry)
-    core_shooter.record_shot(
-        foundry,
-        ACTOR,
-        "SH-1",
-        "CS-1",
-        "BOX-9",
-        120,
-        190,
-        amine_ml=3800,
-        scrap_cores=10,
-    )
+    _production_shot(foundry)
     core_shooter.record_reading(foundry, ACTOR, "SR-1", "CS-1", 6500)
     with restored(foundry, tmp_path) as fresh:
         machine = core_shooter.get_shooter(fresh, "CS-1")

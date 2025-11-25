@@ -39,13 +39,7 @@ def test_status_lister_filters_and_validates(store: Store) -> None:
         list_rows(store, "broken")
 
 
-def test_summarise_children_latest_sums_and_last_date() -> None:
-    row = {
-        "changes": [
-            {"cost_cents": 100, "changed_on": "2026-01-01", "verdict": "pass"},
-            {"cost_cents": 250, "changed_on": "2026-02-01", "verdict": "watch"},
-        ]
-    }
+def _summarise_changes(row: dict[str, object]) -> None:
     entities.summarise_children(
         row,
         "changes",
@@ -54,6 +48,16 @@ def test_summarise_children_latest_sums_and_last_date() -> None:
         sum_fields={"total_cost_cents": "cost_cents"},
         last_on=("last_change_on", "changed_on"),
     )
+
+
+def test_summarise_children_latest_sums_and_last_date() -> None:
+    row: dict[str, object] = {
+        "changes": [
+            {"cost_cents": 100, "changed_on": "2026-01-01", "verdict": "pass"},
+            {"cost_cents": 250, "changed_on": "2026-02-01", "verdict": "watch"},
+        ]
+    }
+    _summarise_changes(row)
     assert row["changes_count"] == 2
     assert row["latest_verdict"] == "watch"
     assert row["total_cost_cents"] == 350
@@ -62,14 +66,7 @@ def test_summarise_children_latest_sums_and_last_date() -> None:
 
 def test_summarise_children_empty_is_zero_and_none() -> None:
     row: dict[str, object] = {"changes": []}
-    entities.summarise_children(
-        row,
-        "changes",
-        count_as="changes_count",
-        latest_fields={"latest_verdict": "verdict"},
-        sum_fields={"total_cost_cents": "cost_cents"},
-        last_on=("last_change_on", "changed_on"),
-    )
+    _summarise_changes(row)
     assert row["changes_count"] == 0
     assert row["latest_verdict"] is None
     assert row["total_cost_cents"] == 0
