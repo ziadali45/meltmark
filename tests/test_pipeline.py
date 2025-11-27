@@ -1,6 +1,11 @@
 """Bundle pipeline lineage: digest identity, idempotent
 re-import of a completed bundle, partial runs retryable."""
 
+from pathlib import Path
+
+import pytest
+
+from cliutil import run_json
 from meltmark import exporting, pipeline, transfer
 from meltmark.store import Store
 from seed import seed_foundry
@@ -82,3 +87,25 @@ def test_empty_report(store: Store) -> None:
     assert report["runs"] == 0
     assert report["latest"] is None
     assert report["retryable"] == []
+
+
+def test_pipeline_cli_reports_lineage(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, payload = run_json(db, capsys, "pipeline", "report")
+    assert code == 0
+    assert payload["runs"] == 0
+    store = Store(db)
+    try:
+        bundle = {
+            "version": 9,
+            "alloys": [{"code": "CLI1", "name": "Cli iron", "family": "iron", "chemistry": []}],
+        }
+        result = transfer.import_bundle(store, "sam", bundle)
+    finally:
+        store.close()
+    code, payload = run_json(db, capsys, "pipeline", "run-list", "--status", "complete")
+    assert code == 0
+    assert [run["code"] for run in payload["import_runs"]] == [result["import_run"]]
+    code, payload = run_json(db, capsys, "pipeline", "run-show", result["import_run"])
+    assert code == 0
+    assert payload["status"] == "complete"
+    assert payload["retryable"] is False
