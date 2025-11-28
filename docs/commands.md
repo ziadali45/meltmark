@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1106)
+## Commands (1109)
 
 | Command | Purpose |
 | --- | --- |
@@ -1126,6 +1126,9 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `booths reading-record --code --booth --velocity-milli --pressure-pa [--read-on] [--notes]` | Record a face-velocity and pressure reading |
 | `booths filter-change --code --booth [--filter-kind] [--cost-cents] [--changed-on] [--notes]` | Record a filter change with its cost |
 | `booths report` | Failing and watch booths, unmeasured booths, filter cost |
+| `pipeline run-list [--status]` | List recorded bundle import runs |
+| `pipeline run-show CODE` | Show one import run by its code |
+| `pipeline report` | Import run counts, rows landed, retryable partial runs |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
@@ -1182,7 +1185,7 @@ completion and summarised by `work overdue`.
 
 ## Bundles
 
-`export` writes a version 8 JSON bundle covering reference data, orders,
+`export` writes a version 9 JSON bundle covering reference data, orders,
 heats, production (molds, cores, ladles, pours, lots and route steps),
 treatment, inspection and nonconformances, charge-material inventory,
 energy, maintenance, rate cards, quotations, suppliers, purchase orders
@@ -1214,9 +1217,16 @@ quality agreements with clauses and reviews, calibration uncertainty
 budgets and components, moulding lines and stations, supplier PPAP
 submissions, and the audit trail — all by
 business code, never row ids. `import` also accepts version 1, 2, 3, 4,
-5, 6 and 7 bundles;
+5, 6, 7 and 8 bundles;
 sections they do not carry import as empty. Import runs in one
 transaction with a savepoint per row: good rows land, bad rows are
 reported by section and index, and any rejection makes the import partial
 (exit 1). Imported audit rows are appended; the existing trail is never
 wiped.
+
+Every import is recorded as a pipeline run keyed by the SHA-256 of the
+bundle's canonical JSON. Re-importing a bundle that already completed
+is a no-op reporting the earlier run, so a pipeline step can be retried
+safely after a crash or a duplicate delivery; a partial run records
+its error count and may be retried. `pipeline run-list`, `run-show`
+and `report` read that lineage back.
