@@ -11,9 +11,9 @@ until it is serviced back into use."""
 from typing import Any
 
 from meltmark import entities, specs, transitions
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today, due_after
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, due_after
 
 CHECK_INTERVAL_DAYS = 31
 ANNUAL_INTERVAL_DAYS = 365
@@ -124,3 +124,110 @@ set_extinguisher_status = transitions.status_setter(
     final_suffix="; status is final", action="extinguisher_status",
     allow_noop=True, detail_arrow=True,
 )  # fmt: skip
+
+
+def record_check(
+    store: Store,
+    actor: str | None,
+    code: str,
+    extinguisher_code: str,
+    weight_g: int,
+    pressure_ok: bool = True,
+    pin_sealed: bool = True,
+    checked_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record one monthly visual check with its verdict."""
+    if weight_g <= 0:
+        raise ValidationError("checked weight must be positive")
+    unit = get_extinguisher(store, extinguisher_code)
+    if unit["status"] == "retired":
+        raise ConflictError(f"extinguisher {unit['code']} is retired")
+    verdict = check_verdict(int(unit["nominal_weight_g"]), weight_g, pressure_ok, pin_sealed)
+    store.insert_audited(
+        actor,
+        "extinguisher_check",
+        clean_code(code, "check code"),
+        f"extinguisher={unit['code']} verdict={verdict}",
+        "extinguisher_checks",
+        {
+            "code": clean_code(code, "check code"),
+            "extinguisher_id": unit["id"],
+            "weight_g": weight_g,
+            "pressure_ok": int(pressure_ok),
+            "pin_sealed": int(pin_sealed),
+            "verdict": verdict,
+            "checked_on": date_or_today(checked_on, "checked date"),
+            "notes": notes.strip(),
+        },
+        "extinguisher check",
+    )
+    return get_extinguisher(store, str(unit["code"]))
+
+
+def record_service(
+    store: Store,
+    actor: str | None,
+    code: str,
+    extinguisher_code: str,
+    service_kind: str,
+    cost_cents: int = 0,
+    serviced_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record annual service, pressure test, refill or repair.
+    A refill returns a discharged unit to service."""
+    checked_kind = specs.check_member(service_kind, specs.EXTINGUISHER_SERVICES, "service kind")
+    if cost_cents < 0:
+        raise ValidationError("service cost must not be negative")
+    unit = get_extinguisher(store, extinguisher_code)
+    if unit["status"] == "retired":
+        raise ConflictError(f"extinguisher {unit['code']} is retired")
+    store.insert_audited(
+        actor,
+        "extinguisher_service",
+        clean_code(code, "service code"),
+        f"extinguisher={unit['code']} kind={checked_kind} cost_cents={cost_cents}",
+        "extinguisher_services",
+        {
+            "code": clean_code(code, "service code"),
+            "extinguisher_id": unit["id"],
+            "service_kind": checked_kind,
+            "cost_cents": cost_cents,
+            "serviced_on": date_or_today(serviced_on, "serviced date"),
+            "notes": notes.strip(),
+        },
+        "extinguisher service",
+    )
+    if checked_kind == "refill" and unit["status"] == "discharged":
+        set_extinguisher_status(store, actor, str(unit["code"]), "in_service")
+    return get_extinguisher(store, str(unit["code"]))
+
+
+def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Overdue clocks, failed checks and coverage by location."""
+    day = as_of_date(as_of)
+    units = [u for u in list_extinguishers(store) if u["status"] != "retired"]
+
+    def overdue(field: str) -> list[str]:
+        return [u["code"] for u in units if str(u[field]) < day.isoformat()]
+
+    locations: dict[str, int] = {}
+    for unit in units:
+        locations[str(unit["location"])] = locations.get(str(unit["location"]), 0) + 1
+    return {
+        "as_of": day.isoformat(),
+        "units": len(units),
+        "in_service": sum(1 for u in units if u["status"] == "in_service"),
+        "discharged": [u["code"] for u in units if u["status"] == "discharged"],
+        "failed_checks": [u["code"] for u in units if u["latest_verdict"] == "fail"],
+        "watch_checks": [u["code"] for u in units if u["latest_verdict"] == "watch"],
+        "never_checked": [u["code"] for u in units if u["last_checked_on"] is None],
+        "check_overdue": overdue("check_due_on"),
+        "annual_overdue": overdue("annual_due_on"),
+        "pressure_test_overdue": overdue("pressure_test_due_on"),
+        "service_cost_cents": sum(int(u["service_cost_cents"]) for u in units),
+        "by_location": [
+            {"location": name, "units": count} for name, count in sorted(locations.items())
+        ],
+    }
