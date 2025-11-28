@@ -950,4 +950,49 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON import_runs (created_at, code);
         """,
     ),
+    (
+        130,
+        """
+        CREATE TABLE extinguishers (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            location TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            nominal_weight_g INTEGER NOT NULL,
+            manufactured_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'in_service',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE extinguisher_checks (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            extinguisher_id INTEGER NOT NULL REFERENCES extinguishers (id),
+            weight_g INTEGER NOT NULL,
+            pressure_ok INTEGER NOT NULL,
+            pin_sealed INTEGER NOT NULL,
+            verdict TEXT NOT NULL,
+            checked_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE extinguisher_services (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            extinguisher_id INTEGER NOT NULL REFERENCES extinguishers (id),
+            service_kind TEXT NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            serviced_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_extinguisher_checks_unit
+            ON extinguisher_checks (extinguisher_id, checked_on);
+        CREATE INDEX idx_extinguisher_services_unit
+            ON extinguisher_services (extinguisher_id, serviced_on);
+        """,
+    ),
 )
