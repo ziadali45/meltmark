@@ -995,4 +995,46 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON extinguisher_services (extinguisher_id, serviced_on);
         """,
     ),
+    (
+        131,
+        """
+        CREATE TABLE steam_traps (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            location TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            orifice_mm INTEGER NOT NULL,
+            pressure_kpa INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'in_service',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE trap_surveys (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            trap_id INTEGER NOT NULL REFERENCES steam_traps (id),
+            condition TEXT NOT NULL,
+            steam_loss_milli_kg_h INTEGER NOT NULL DEFAULT 0,
+            surveyed_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE trap_repairs (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            trap_id INTEGER NOT NULL REFERENCES steam_traps (id),
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            repaired_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_trap_surveys_trap
+            ON trap_surveys (trap_id, surveyed_on);
+        CREATE INDEX idx_trap_repairs_trap
+            ON trap_repairs (trap_id, repaired_on);
+        """,
+    ),
 )
