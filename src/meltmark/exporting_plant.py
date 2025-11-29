@@ -329,6 +329,28 @@ def booth_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def extinguisher_sections(store: Store) -> dict[str, Any]:
+    return {
+        "extinguishers": store.rows(
+            "SELECT code, location, kind, nominal_weight_g, "
+            "manufactured_on, status, notes, actor, created_at "
+            "FROM extinguishers ORDER BY code"
+        ),
+        "extinguisher_checks": store.rows(
+            "SELECT c.code, e.code AS extinguisher_code, c.weight_g, "
+            "c.pressure_ok, c.pin_sealed, c.verdict, c.checked_on, "
+            "c.notes, c.actor, c.created_at FROM extinguisher_checks c "
+            "JOIN extinguishers e ON e.id = c.extinguisher_id ORDER BY c.code"
+        ),
+        "extinguisher_services": store.rows(
+            "SELECT s.code, e.code AS extinguisher_code, s.service_kind, "
+            "s.cost_cents, s.serviced_on, s.notes, s.actor, s.created_at "
+            "FROM extinguisher_services s "
+            "JOIN extinguishers e ON e.id = s.extinguisher_id ORDER BY s.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -347,6 +369,7 @@ _PLANT_EXPORTS = (
     climate_sections,
     brick_sections,
     booth_sections,
+    extinguisher_sections,
 )
 
 
