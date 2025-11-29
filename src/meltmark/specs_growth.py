@@ -495,3 +495,9 @@ EXTINGUISHER_KINDS = ("powder", "co2", "foam", "water", "wet_chemical")
 EXTINGUISHER_STATUSES = ("in_service", "discharged", "maintenance", "retired")
 EXTINGUISHER_VERDICTS = ("pass", "watch", "fail")
 EXTINGUISHER_SERVICES = ("annual", "pressure_test", "refill", "repair")
+
+# Steam traps: a trap failed open blows live steam to the
+# condensate line; failed closed waterlogs the heated plant.
+TRAP_KINDS = ("thermodynamic", "float", "thermostatic", "inverted_bucket")
+TRAP_STATUSES = ("in_service", "isolated", "retired")
+TRAP_CONDITIONS = ("ok", "failed_open", "failed_closed", "leaking")
