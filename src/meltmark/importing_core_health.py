@@ -406,3 +406,48 @@ BOOTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+EXTINGUISHER_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "extinguishers",
+        "extinguisher",
+        (
+            _CODE,
+            ("location", "text"),
+            ("kind", "member", specs.EXTINGUISHER_KINDS, None),
+            ("nominal_weight_g", "int"),
+            ("manufactured_on", "text"),
+            ("status", "member", specs.EXTINGUISHER_STATUSES, "in_service"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "extinguisher_checks",
+        "extinguisher_check",
+        (
+            _CODE,
+            ("extinguisher_id", "ref", "extinguisher", "extinguisher_code"),
+            ("weight_g", "int"),
+            ("pressure_ok", "int"),
+            ("pin_sealed", "int"),
+            ("verdict", "member", specs.EXTINGUISHER_VERDICTS, None),
+            ("checked_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "extinguisher_services",
+        "extinguisher_service",
+        (
+            _CODE,
+            ("extinguisher_id", "ref", "extinguisher", "extinguisher_code"),
+            ("service_kind", "member", specs.EXTINGUISHER_SERVICES, None),
+            ("cost_cents", "int0"),
+            ("serviced_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
