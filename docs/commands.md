@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1109)
+## Commands (1116)
 
 | Command | Purpose |
 | --- | --- |
@@ -1129,6 +1129,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `pipeline run-list [--status]` | List recorded bundle import runs |
 | `pipeline run-show CODE` | Show one import run by its code |
 | `pipeline report` | Import run counts, rows landed, retryable partial runs |
+| `extinguishers unit-create --code --location --kind --nominal-weight-g [--manufactured-on] [--notes]` | Register a fire extinguisher |
+| `extinguishers unit-list [--status]` | List extinguishers with verdict and due dates |
+| `extinguishers unit-show CODE` | Show one extinguisher with checks and services |
+| `extinguishers unit-status CODE --status` | Move an extinguisher to a new status |
+| `extinguishers check-record --code --extinguisher --weight-g [--pressure-failed] [--pin-broken] [--checked-on] [--notes]` | Record a monthly visual check |
+| `extinguishers service-record --code --extinguisher --service-kind [--cost-cents] [--serviced-on] [--notes]` | Record service, pressure test, refill or repair |
+| `extinguishers report` | Overdue checks and services, failed units, coverage |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
