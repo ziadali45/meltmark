@@ -10,9 +10,9 @@ is repair cost against the annual loss it stopped."""
 from typing import Any
 
 from meltmark import entities, specs, transitions
-from meltmark.errors import ValidationError
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text
+from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 # Steam valued at three cents a kilogram, plant running
 # eight thousand hours a year unless a survey says otherwise.
@@ -112,3 +112,122 @@ set_trap_status = transitions.status_setter(
     final_suffix="; status is final", action="steam_trap_status",
     allow_noop=True, detail_arrow=True,
 )  # fmt: skip
+
+
+def record_survey(
+    store: Store,
+    actor: str | None,
+    code: str,
+    trap_code: str,
+    condition: str,
+    surveyed_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Survey one trap; the steam loss is priced at recording
+    time from the trap's orifice and pressure, so later edits
+    to the register never rewrite history."""
+    checked = specs.check_member(condition, specs.TRAP_CONDITIONS, "trap condition")
+    trap = get_trap(store, trap_code)
+    if trap["status"] == "retired":
+        raise ConflictError(f"steam trap {trap['code']} is retired")
+    loss = steam_loss_milli_kg_h(int(trap["orifice_mm"]), int(trap["pressure_kpa"]), checked)
+    store.insert_audited(
+        actor,
+        "trap_survey",
+        clean_code(code, "survey code"),
+        f"trap={trap['code']} condition={checked} loss_milli_kg_h={loss}",
+        "trap_surveys",
+        {
+            "code": clean_code(code, "survey code"),
+            "trap_id": trap["id"],
+            "condition": checked,
+            "steam_loss_milli_kg_h": loss,
+            "surveyed_on": date_or_today(surveyed_on, "surveyed date"),
+            "notes": notes.strip(),
+        },
+        "trap survey",
+    )
+    return get_trap(store, str(trap["code"]))
+
+
+def record_repair(
+    store: Store,
+    actor: str | None,
+    code: str,
+    trap_code: str,
+    cost_cents: int = 0,
+    repaired_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Repair or replace a trap and report the payback: repair
+    cost against the annual loss the latest survey priced."""
+    if cost_cents < 0:
+        raise ValidationError("repair cost must not be negative")
+    trap = get_trap(store, trap_code)
+    if trap["status"] == "retired":
+        raise ConflictError(f"steam trap {trap['code']} is retired")
+    store.insert_audited(
+        actor,
+        "trap_repair",
+        clean_code(code, "repair code"),
+        f"trap={trap['code']} cost_cents={cost_cents}",
+        "trap_repairs",
+        {
+            "code": clean_code(code, "repair code"),
+            "trap_id": trap["id"],
+            "cost_cents": cost_cents,
+            "repaired_on": date_or_today(repaired_on, "repaired date"),
+            "notes": notes.strip(),
+        },
+        "trap repair",
+    )
+    repaired = get_trap(store, str(trap["code"]))
+    annual = int(trap["annual_loss_cents"])
+    repaired["payback_days"] = cost_cents * 365 // annual if annual > 0 else None
+    return repaired
+
+
+def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Failure census, priced losses and survey staleness."""
+    day = as_of_date(as_of)
+    traps = [t for t in list_traps(store) if t["status"] != "retired"]
+    surveyed = [t for t in traps if t["latest_condition"] is not None]
+    failed = [t for t in surveyed if t["failed"]]
+    by_kind: dict[str, dict[str, int]] = {}
+    for trap in surveyed:
+        bucket = by_kind.setdefault(str(trap["kind"]), {"surveyed": 0, "failed": 0})
+        bucket["surveyed"] += 1
+        bucket["failed"] += int(bool(trap["failed"]))
+    stale = [
+        t["code"]
+        for t in traps
+        if t["last_surveyed_on"] is None
+        or (day - parse_date(str(t["last_surveyed_on"]), "surveyed date")).days > 365
+    ]
+    worst = sorted(traps, key=lambda t: -int(t["annual_loss_cents"]))[:5]
+    return {
+        "as_of": day.isoformat(),
+        "traps": len(traps),
+        "surveyed": len(surveyed),
+        "failed": len(failed),
+        "failure_rate_bp": len(failed) * 10_000 // len(surveyed) if surveyed else None,
+        "failed_open": [t["code"] for t in failed if t["latest_condition"] == "failed_open"],
+        "failed_closed": [t["code"] for t in failed if t["latest_condition"] == "failed_closed"],
+        "annual_loss_cents": sum(int(t["annual_loss_cents"]) for t in traps),
+        "repair_cost_cents": sum(int(t["repair_cost_cents"]) for t in traps),
+        "survey_stale": stale,
+        "by_kind": [
+            {
+                "kind": kind,
+                "surveyed": counts["surveyed"],
+                "failed": counts["failed"],
+                "failure_rate_bp": counts["failed"] * 10_000 // counts["surveyed"],
+            }
+            for kind, counts in sorted(by_kind.items())
+        ],
+        "worst_losses": [
+            {"code": t["code"], "annual_loss_cents": t["annual_loss_cents"]}
+            for t in worst
+            if int(t["annual_loss_cents"]) > 0
+        ],
+    }
