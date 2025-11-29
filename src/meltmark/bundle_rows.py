@@ -353,6 +353,9 @@ TABLES = {
     "paint_booth": "paint_booths",
     "booth_reading": "booth_readings",
     "booth_filter_change": "booth_filter_changes",
+    "extinguisher": "extinguishers",
+    "extinguisher_check": "extinguisher_checks",
+    "extinguisher_service": "extinguisher_services",
 }
 
 
