@@ -356,6 +356,9 @@ TABLES = {
     "extinguisher": "extinguishers",
     "extinguisher_check": "extinguisher_checks",
     "extinguisher_service": "extinguisher_services",
+    "steam_trap": "steam_traps",
+    "trap_survey": "trap_surveys",
+    "trap_repair": "trap_repairs",
 }
 
 
