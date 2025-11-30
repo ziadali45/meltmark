@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1116)
+## Commands (1123)
 
 | Command | Purpose |
 | --- | --- |
@@ -1136,6 +1136,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `extinguishers check-record --code --extinguisher --weight-g [--pressure-failed] [--pin-broken] [--checked-on] [--notes]` | Record a monthly visual check |
 | `extinguishers service-record --code --extinguisher --service-kind [--cost-cents] [--serviced-on] [--notes]` | Record service, pressure test, refill or repair |
 | `extinguishers report` | Overdue checks and services, failed units, coverage |
+| `steam-traps trap-create --code --location --kind --orifice-mm --pressure-kpa [--notes]` | Register a steam trap |
+| `steam-traps trap-list [--status]` | List traps with condition and priced loss |
+| `steam-traps trap-show CODE` | Show one trap with surveys and repairs |
+| `steam-traps trap-status CODE --status` | Move a trap to a new status |
+| `steam-traps survey-record --code --trap --condition [--surveyed-on] [--notes]` | Survey a trap and price its loss |
+| `steam-traps repair-record --code --trap [--cost-cents] [--repaired-on] [--notes]` | Repair a trap, report payback |
+| `steam-traps report` | Failure census, priced losses, stale surveys |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
