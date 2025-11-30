@@ -501,3 +501,11 @@ EXTINGUISHER_SERVICES = ("annual", "pressure_test", "refill", "repair")
 TRAP_KINDS = ("thermodynamic", "float", "thermostatic", "inverted_bucket")
 TRAP_STATUSES = ("in_service", "isolated", "retired")
 TRAP_CONDITIONS = ("ok", "failed_open", "failed_closed", "leaking")
+
+# Pressure vessels: wall thickness readings give a corrosion
+# rate; remaining life is the margin above minimum thickness
+# divided by that rate, and examinations run on their clocks.
+VESSEL_KINDS = ("air_receiver", "boiler", "autoclave", "separator", "accumulator")
+VESSEL_STATUSES = ("in_service", "out_of_service", "retired")
+EXAMINATION_KINDS = ("visual", "hydrostatic", "ultrasonic", "internal")
+EXAMINATION_RESULTS = ("pass", "conditional", "fail")

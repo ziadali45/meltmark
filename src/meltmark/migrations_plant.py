@@ -1037,4 +1037,50 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON trap_repairs (trap_id, repaired_on);
         """,
     ),
+    (
+        132,
+        """
+        CREATE TABLE pressure_vessels (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            location TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            design_pressure_kpa INTEGER NOT NULL,
+            nominal_thickness_milli_mm INTEGER NOT NULL,
+            minimum_thickness_milli_mm INTEGER NOT NULL,
+            commissioned_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'in_service',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE vessel_readings (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            vessel_id INTEGER NOT NULL REFERENCES pressure_vessels (id),
+            point TEXT NOT NULL DEFAULT '',
+            thickness_milli_mm INTEGER NOT NULL,
+            measured_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE vessel_examinations (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            vessel_id INTEGER NOT NULL REFERENCES pressure_vessels (id),
+            examination_kind TEXT NOT NULL,
+            result TEXT NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            examined_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_vessel_readings_vessel
+            ON vessel_readings (vessel_id, measured_on);
+        CREATE INDEX idx_vessel_examinations_vessel
+            ON vessel_examinations (vessel_id, examined_on);
+        """,
+    ),
 )
