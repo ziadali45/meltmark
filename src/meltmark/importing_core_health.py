@@ -451,3 +451,45 @@ EXTINGUISHER_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+STEAM_TRAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "steam_traps",
+        "steam_trap",
+        (
+            _CODE,
+            ("location", "text"),
+            ("kind", "member", specs.TRAP_KINDS, None),
+            ("orifice_mm", "int"),
+            ("pressure_kpa", "int"),
+            ("status", "member", specs.TRAP_STATUSES, "in_service"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "trap_surveys",
+        "trap_survey",
+        (
+            _CODE,
+            ("trap_id", "ref", "steam_trap", "trap_code"),
+            ("condition", "member", specs.TRAP_CONDITIONS, None),
+            ("steam_loss_milli_kg_h", "int0"),
+            ("surveyed_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "trap_repairs",
+        "trap_repair",
+        (
+            _CODE,
+            ("trap_id", "ref", "steam_trap", "trap_code"),
+            ("cost_cents", "int0"),
+            ("repaired_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
