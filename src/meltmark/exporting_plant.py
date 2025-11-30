@@ -351,6 +351,27 @@ def extinguisher_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def steam_trap_sections(store: Store) -> dict[str, Any]:
+    return {
+        "steam_traps": store.rows(
+            "SELECT code, location, kind, orifice_mm, pressure_kpa, "
+            "status, notes, actor, created_at FROM steam_traps ORDER BY code"
+        ),
+        "trap_surveys": store.rows(
+            "SELECT s.code, t.code AS trap_code, s.condition, "
+            "s.steam_loss_milli_kg_h, s.surveyed_on, s.notes, s.actor, "
+            "s.created_at FROM trap_surveys s "
+            "JOIN steam_traps t ON t.id = s.trap_id ORDER BY s.code"
+        ),
+        "trap_repairs": store.rows(
+            "SELECT r.code, t.code AS trap_code, r.cost_cents, "
+            "r.repaired_on, r.notes, r.actor, r.created_at "
+            "FROM trap_repairs r JOIN steam_traps t ON t.id = r.trap_id "
+            "ORDER BY r.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -370,6 +391,7 @@ _PLANT_EXPORTS = (
     brick_sections,
     booth_sections,
     extinguisher_sections,
+    steam_trap_sections,
 )
 
 
