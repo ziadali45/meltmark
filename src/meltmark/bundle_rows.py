@@ -359,6 +359,9 @@ TABLES = {
     "steam_trap": "steam_traps",
     "trap_survey": "trap_surveys",
     "trap_repair": "trap_repairs",
+    "pressure_vessel": "pressure_vessels",
+    "vessel_reading": "vessel_readings",
+    "vessel_examination": "vessel_examinations",
 }
 
 

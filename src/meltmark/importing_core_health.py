@@ -493,3 +493,49 @@ STEAM_TRAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+VESSEL_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "pressure_vessels",
+        "pressure_vessel",
+        (
+            _CODE,
+            ("location", "text"),
+            ("kind", "member", specs.VESSEL_KINDS, None),
+            ("design_pressure_kpa", "int"),
+            ("nominal_thickness_milli_mm", "int"),
+            ("minimum_thickness_milli_mm", "int"),
+            ("commissioned_on", "text"),
+            ("status", "member", specs.VESSEL_STATUSES, "in_service"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "vessel_readings",
+        "vessel_reading",
+        (
+            _CODE,
+            ("vessel_id", "ref", "pressure_vessel", "vessel_code"),
+            ("point", "text0"),
+            ("thickness_milli_mm", "int"),
+            ("measured_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "vessel_examinations",
+        "vessel_examination",
+        (
+            _CODE,
+            ("vessel_id", "ref", "pressure_vessel", "vessel_code"),
+            ("examination_kind", "member", specs.EXAMINATION_KINDS, None),
+            ("result", "member", specs.EXAMINATION_RESULTS, None),
+            ("cost_cents", "int0"),
+            ("examined_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
