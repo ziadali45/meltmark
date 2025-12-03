@@ -372,6 +372,29 @@ def steam_trap_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def vessel_sections(store: Store) -> dict[str, Any]:
+    return {
+        "pressure_vessels": store.rows(
+            "SELECT code, location, kind, design_pressure_kpa, "
+            "nominal_thickness_milli_mm, minimum_thickness_milli_mm, "
+            "commissioned_on, status, notes, actor, created_at "
+            "FROM pressure_vessels ORDER BY code"
+        ),
+        "vessel_readings": store.rows(
+            "SELECT r.code, v.code AS vessel_code, r.point, "
+            "r.thickness_milli_mm, r.measured_on, r.notes, r.actor, "
+            "r.created_at FROM vessel_readings r "
+            "JOIN pressure_vessels v ON v.id = r.vessel_id ORDER BY r.code"
+        ),
+        "vessel_examinations": store.rows(
+            "SELECT e.code, v.code AS vessel_code, e.examination_kind, "
+            "e.result, e.cost_cents, e.examined_on, e.notes, e.actor, "
+            "e.created_at FROM vessel_examinations e "
+            "JOIN pressure_vessels v ON v.id = e.vessel_id ORDER BY e.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -392,6 +415,7 @@ _PLANT_EXPORTS = (
     booth_sections,
     extinguisher_sections,
     steam_trap_sections,
+    vessel_sections,
 )
 
 
