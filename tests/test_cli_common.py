@@ -5,8 +5,11 @@ import argparse
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from meltmark import cli_common
 from meltmark.config import Config
+from meltmark.errors import ValidationError
 from meltmark.store import Store
 
 
@@ -50,6 +53,26 @@ def test_report_action_exit_code_follows_bad_lists(store: Store) -> None:
     assert calm(store, _config(), _args())[1] == 0
     bad = cli_common.report_action(lambda s: {"failing": ["PB-1"]}, "failing")
     assert bad(store, _config(), _args())[1] == 1
+
+
+def test_group_collects_commands_and_dispatches(store: Store) -> None:
+    group = cli_common.Group("widgets", "widget commands")
+    group.showing("show", "show one widget", lambda s, code: {"code": code})
+    group.reporting("report", "widget report", lambda s: {"broken": []}, "broken")
+    parser = argparse.ArgumentParser()
+    handlers = group.register(parser.add_subparsers(dest="group", required=True))
+    args = parser.parse_args(["widgets", "show", "W-1"])
+    payload, code = handlers["widgets"](store, _config(), args)
+    assert (payload, code) == ({"code": "W-1"}, 0)
+    args = parser.parse_args(["widgets", "report"])
+    assert handlers["widgets"](store, _config(), args)[1] == 0
+
+
+def test_group_refuses_duplicate_command() -> None:
+    group = cli_common.Group("widgets", "widget commands")
+    group.showing("show", "show one widget", lambda s, code: {"code": code})
+    with pytest.raises(ValidationError, match="declared twice"):
+        group.showing("show", "show again", lambda s, code: {"code": code})
 
 
 def test_shared_argument_declarations() -> None:
