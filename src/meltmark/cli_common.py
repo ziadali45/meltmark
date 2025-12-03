@@ -120,6 +120,79 @@ def group_register(
     return register
 
 
+class Group:
+    """One declarative command group: leaf commands and their
+    actions are added together, so a cli module imports this
+    class and its argument shorthands instead of the whole
+    factory set. The standard register shapes (list, show,
+    status, report) are methods; anything else passes its
+    own action."""
+
+    def __init__(self, name: str, help_text: str) -> None:
+        self.name = name
+        self.help_text = help_text
+        self._commands: list[Command] = []
+        self._actions: dict[str, Action] = {}
+
+    def add(
+        self,
+        name: str,
+        help_text: str,
+        *arguments: str | tuple[str, dict[str, Any]],
+        action: Action,
+    ) -> None:
+        if name in self._actions:
+            raise ValidationError(f"command {name!r} declared twice in group {self.name!r}")
+        self._commands.append((name, help_text, *arguments))
+        self._actions[name] = action
+
+    def listing(
+        self,
+        name: str,
+        help_text: str,
+        key: str,
+        lister: Callable[..., Any],
+        *arguments: str | tuple[str, dict[str, Any]],
+        filters: tuple[str, ...] = (),
+    ) -> None:
+        self.add(name, help_text, *arguments, action=list_action(key, lister, *filters))
+
+    def showing(self, name: str, help_text: str, getter: Callable[[Store, str], Any]) -> None:
+        self.add(name, help_text, "code", action=show_action(getter))
+
+    def status(
+        self,
+        name: str,
+        help_text: str,
+        setter: Callable[[Store, str | None, str, str], Any],
+        statuses: tuple[str, ...],
+    ) -> None:
+        self.add(
+            name,
+            help_text,
+            "code",
+            ("--status", {"required": True, "choices": statuses}),
+            action=status_action(setter),
+        )
+
+    def reporting(
+        self,
+        name: str,
+        help_text: str,
+        report: Callable[[Store], dict[str, Any]],
+        *bad_keys: str,
+    ) -> None:
+        self.add(name, help_text, action=report_action(report, *bad_keys))
+
+    def register(
+        self, sub: argparse._SubParsersAction[argparse.ArgumentParser]
+    ) -> dict[str, Handler]:
+        dest = f"{self.name.replace('-', '_')}_command"
+        return group_register(
+            self.name, self.help_text, dest, tuple(self._commands), self._actions
+        )(sub)
+
+
 def group_builder(
     group: str,
     help_text: str,
