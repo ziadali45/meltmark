@@ -9,51 +9,21 @@ from typing import Any
 from meltmark import bricks, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import (
-    Actions,
-    Command,
-    group_register,
-    list_action,
-    ok,
-    report_action,
-    show_action,
-)
+from meltmark.cli_common import Group, ok
 
-_COMMANDS: tuple[Command, ...] = (
-    (
-        "receive",
-        "receive a batch of refractory bricks into store",
-        ("--code", _REQ),
-        ("--kind", {"required": True, "choices": specs.BRICK_KINDS}),
-        ("--quantity", {"required": True, "type": int}),
-        ("--shape", _EMPTY),
-        ("--reorder-level", {"type": int, "default": 0}),
-        ("--received-on", _EMPTY),
-        ("--notes", _EMPTY),
-    ),
-    (
-        "list",
-        "list batches with stock",
-        ("--kind", {"choices": specs.BRICK_KINDS}),
-    ),
-    ("show", "show one batch with its issues", "code"),
-    ("dry", "record drying so the batch may be issued", "code", ("--dried-on", _EMPTY)),
-    (
-        "issue",
-        "issue dried bricks to a lining job within stock",
-        ("--code", _REQ),
-        ("--batch", _REQ),
-        ("--quantity", {"required": True, "type": int}),
-        ("--job", _EMPTY),
-        ("--issued-on", _EMPTY),
-        ("--notes", _EMPTY),
-    ),
-    ("report", "stock by kind, undried batches and reorder alerts"),
-)
+group = Group("bricks", "refractory brick store")
 
-
-_ACTIONS: Actions = {
-    "receive": lambda s, c, a: ok(
+group.add(
+    "receive",
+    "receive a batch of refractory bricks into store",
+    ("--code", _REQ),
+    ("--kind", {"required": True, "choices": specs.BRICK_KINDS}),
+    ("--quantity", {"required": True, "type": int}),
+    ("--shape", _EMPTY),
+    ("--reorder-level", {"type": int, "default": 0}),
+    ("--received-on", _EMPTY),
+    ("--notes", _EMPTY),
+    action=lambda s, c, a: ok(
         bricks.receive_batch(
             s,
             c.actor,
@@ -66,10 +36,33 @@ _ACTIONS: Actions = {
             notes=a.notes,
         )
     ),
-    "list": list_action("batches", bricks.list_batches, "kind"),
-    "show": show_action(bricks.get_batch),
-    "dry": lambda s, c, a: ok(bricks.dry_batch(s, c.actor, a.code, dried_on=a.dried_on or None)),
-    "issue": lambda s, c, a: ok(
+)
+group.listing(
+    "list",
+    "list batches with stock",
+    "batches",
+    bricks.list_batches,
+    ("--kind", {"choices": specs.BRICK_KINDS}),
+    filters=("kind",),
+)
+group.showing("show", "show one batch with its issues", bricks.get_batch)
+group.add(
+    "dry",
+    "record drying so the batch may be issued",
+    "code",
+    ("--dried-on", _EMPTY),
+    action=lambda s, c, a: ok(bricks.dry_batch(s, c.actor, a.code, dried_on=a.dried_on or None)),
+)
+group.add(
+    "issue",
+    "issue dried bricks to a lining job within stock",
+    ("--code", _REQ),
+    ("--batch", _REQ),
+    ("--quantity", {"required": True, "type": int}),
+    ("--job", _EMPTY),
+    ("--issued-on", _EMPTY),
+    ("--notes", _EMPTY),
+    action=lambda s, c, a: ok(
         bricks.issue_bricks(
             s,
             c.actor,
@@ -81,12 +74,16 @@ _ACTIONS: Actions = {
             notes=a.notes,
         )
     ),
-    "report": report_action(bricks.report, "below_reorder", "undried"),
-}
+)
+group.reporting(
+    "report",
+    "stock by kind, undried batches and reorder alerts",
+    bricks.report,
+    "below_reorder",
+    "undried",
+)
 
 
 def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
     """Register the brick-store command group."""
-    return group_register(
-        "bricks", "refractory brick store", "bricks_command", _COMMANDS, _ACTIONS
-    )(sub)
+    return group.register(sub)
