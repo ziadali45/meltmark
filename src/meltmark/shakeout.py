@@ -61,6 +61,15 @@ def _with_runs(store: Store, rows: Rows) -> Rows:
 
 line = entities.code_getter("shakeout_lines", "shakeout line", _with_runs, "line code")
 
+_KIND = line_runs.LineKind(
+    line_entity="shakeout_line",
+    line_what="shakeout line",
+    run_entity="shakeout_run",
+    run_table="shakeout_runs",
+    run_what="shakeout run",
+    get_line=line,
+)
+
 
 def lines(store: Store, status: str | None = None) -> Rows:
     rows = store.filtered(
@@ -108,23 +117,17 @@ def record_run(
     if cooling_minutes < 0:
         raise ValidationError("cooling minutes must not be negative")
     verdict, flags = judge_run(line(store, line_code), temp_c, cooling_minutes)
-    return line_runs.record_judged_run(
+    return _KIND.record_run(
         store,
         actor,
-        run_entity="shakeout_run",
-        line_entity="shakeout_line",
-        line_what="shakeout line",
-        get_line=line,
-        line_code=line_code,
-        run_code=cleaned,
-        part_number=part_number,
-        quantity=quantity,
-        run_on=date_or_today(run_on, "run on"),
-        verdict=verdict,
-        flags=flags,
-        measured={"temp_c": temp_c, "cooling_minutes": cooling_minutes},
-        table="shakeout_runs",
-        what="shakeout run",
+        line_code,
+        cleaned,
+        part_number,
+        quantity,
+        date_or_today(run_on, "run on"),
+        verdict,
+        flags,
+        {"temp_c": temp_c, "cooling_minutes": cooling_minutes},
     )
 
 
@@ -140,14 +143,11 @@ def record_sand_return(
     """Record moulding sand returned from one shakeout line."""
     cleaned = clean_code(code, "sand return code")
     require_positive(kg, "returned sand kg")
-    return line_runs.record_line_child(
+    return _KIND.record_child(
         store,
         actor,
         child_entity="sand_return",
-        line_entity="shakeout_line",
-        line_what="shakeout line",
         closed_what="returns",
-        get_line=line,
         line_code=line_code,
         child_code=cleaned,
         detail=f"return={cleaned} kg={kg}",

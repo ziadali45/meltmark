@@ -73,6 +73,15 @@ def _with_runs(store: Store, rows: Rows) -> Rows:
 
 line = entities.code_getter("coating_lines", "coating line", _with_runs, "line code")
 
+_KIND = line_runs.LineKind(
+    line_entity="coating_line",
+    line_what="coating line",
+    run_entity="coating_run",
+    run_table="coating_runs",
+    run_what="coating run",
+    get_line=line,
+)
+
 
 def lines(store: Store, kind: str | None = None, status: str | None = None) -> Rows:
     rows = store.filtered(
@@ -126,23 +135,17 @@ def record_run(
     if cure_temp_c < 0:
         raise ValidationError("cure temperature must not be negative")
     verdict, flags = judge_run(line(store, line_code), film_micron, cure_temp_c)
-    return line_runs.record_judged_run(
+    return _KIND.record_run(
         store,
         actor,
-        run_entity="coating_run",
-        line_entity="coating_line",
-        line_what="coating line",
-        get_line=line,
-        line_code=line_code,
-        run_code=cleaned,
-        part_number=part_number,
-        quantity=quantity,
-        run_on=date_or_today(run_on, "run on"),
-        verdict=verdict,
-        flags=flags,
-        measured={"film_micron": film_micron, "cure_temp_c": cure_temp_c},
-        table="coating_runs",
-        what="coating run",
+        line_code,
+        cleaned,
+        part_number,
+        quantity,
+        date_or_today(run_on, "run on"),
+        verdict,
+        flags,
+        {"film_micron": film_micron, "cure_temp_c": cure_temp_c},
     )
 
 
@@ -161,14 +164,11 @@ def record_material(
     require_positive(kg, "material kg")
     if cost_cents < 0:
         raise ValidationError("material cost must not be negative")
-    return line_runs.record_line_child(
+    return _KIND.record_child(
         store,
         actor,
         child_entity="coating_material",
-        line_entity="coating_line",
-        line_what="coating line",
         closed_what="material",
-        get_line=line,
         line_code=line_code,
         child_code=cleaned,
         detail=f"material={cleaned} kg={kg} cost_cents={cost_cents}",
