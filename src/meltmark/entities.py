@@ -99,7 +99,7 @@ def summarise_children(
     row: dict[str, Any],
     key: str,
     *,
-    count_as: str,
+    count_as: str | None = None,
     latest_fields: dict[str, str] | None = None,
     sum_fields: dict[str, str] | None = None,
     last_on: tuple[str, str] | None = None,
@@ -107,10 +107,12 @@ def summarise_children(
     """Derived child state on one decorated row: how many
     children, fields copied from the latest child, sums over
     child amounts, and the last child's date. Field names are
-    the module's own; the arithmetic is shared."""
+    the module's own; the arithmetic is shared. The count is
+    only written when the module names it."""
     children = row[key]
     latest = children[-1] if children else None
-    row[count_as] = len(children)
+    if count_as is not None:
+        row[count_as] = len(children)
     for derived, field in (latest_fields or {}).items():
         row[derived] = latest[field] if latest else None
     for derived, field in (sum_fields or {}).items():
