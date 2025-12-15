@@ -2,9 +2,11 @@
 lines both judge each run against recorded windows, refuse
 runs on retired lines, and price material per unit. The
 judgement itself stays with each line type; the recording,
-refusal and summarising live here once."""
+refusal and summarising live here once, parameterised by a
+LineKind describing the line's tables and audit names."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from meltmark.errors import ConflictError
@@ -31,78 +33,91 @@ def per_unit_milli(total: int, quantity: int) -> int | None:
     return total * 1000 // quantity if quantity else None
 
 
-def record_judged_run(
-    store: Store,
-    actor: str | None,
-    *,
-    run_entity: str,
-    line_entity: str,
-    line_what: str,
-    get_line: Getter,
-    line_code: str,
-    run_code: str,
-    part_number: str,
-    quantity: int,
-    run_on: str,
-    verdict: str,
-    flags: list[str],
-    measured: dict[str, Any],
-    table: str,
-    what: str,
-) -> dict[str, Any]:
-    """Insert one judged run under audit, refusing retired
-    lines, and return the line with the recorded run named."""
-    with store.audited(actor, run_entity, line_entity, line_code) as entry:
-        row = get_line(store, line_code)
-        entry.code = row["code"]
-        if row["status"] == "retired":
-            raise ConflictError(f"{line_what} {row['code']} is retired; runs closed")
-        entry.detail = f"run={run_code} quantity={quantity} verdict={verdict}"
-        store.insert_audited_row(
-            entry,
-            table,
-            {
-                "code": run_code,
-                "line_id": row["id"],
-                "part_number": clean_text(part_number, "part number"),
-                "quantity": quantity,
-                "run_on": run_on,
-                **measured,
-                "verdict": verdict,
-            },
-            what,
-            run_code,
-        )
-    result = get_line(store, line_code)
-    result["recorded_run"] = {"code": run_code, "verdict": verdict, "flags": flags}
-    return result
+@dataclass(frozen=True)
+class LineKind:
+    """Identity of one production-line type: audit entity
+    names, run table and the getter that decorates a line."""
 
+    line_entity: str
+    line_what: str
+    run_entity: str
+    run_table: str
+    run_what: str
+    get_line: Getter
 
-def record_line_child(
-    store: Store,
-    actor: str | None,
-    *,
-    child_entity: str,
-    line_entity: str,
-    line_what: str,
-    closed_what: str,
-    get_line: Getter,
-    line_code: str,
-    child_code: str,
-    detail: str,
-    fields: dict[str, Any],
-    table: str,
-    what: str,
-) -> dict[str, Any]:
-    """Insert one material or return record against a line,
-    refusing retired lines, and return the line."""
-    with store.audited(actor, child_entity, line_entity, line_code) as entry:
-        row = get_line(store, line_code)
-        entry.code = row["code"]
-        if row["status"] == "retired":
-            raise ConflictError(f"{line_what} {row['code']} is retired; {closed_what} closed")
-        entry.detail = detail
-        store.insert_audited_row(
-            entry, table, {"code": child_code, "line_id": row["id"], **fields}, what, child_code
-        )
-    return get_line(store, line_code)
+    def _open_line(self, store: Store, actor: str | None, entity: str, line_code: str) -> Any:
+        entry = store.audited(actor, entity, self.line_entity, line_code)
+        return entry
+
+    def record_run(
+        self,
+        store: Store,
+        actor: str | None,
+        line_code: str,
+        run_code: str,
+        part_number: str,
+        quantity: int,
+        run_on: str,
+        verdict: str,
+        flags: list[str],
+        measured: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Insert one judged run under audit, refusing retired
+        lines, and return the line with the recorded run named."""
+        with self._open_line(store, actor, self.run_entity, line_code) as entry:
+            row = self.get_line(store, line_code)
+            entry.code = row["code"]
+            if row["status"] == "retired":
+                raise ConflictError(f"{self.line_what} {row['code']} is retired; runs closed")
+            entry.detail = f"run={run_code} quantity={quantity} verdict={verdict}"
+            store.insert_audited_row(
+                entry,
+                self.run_table,
+                {
+                    "code": run_code,
+                    "line_id": row["id"],
+                    "part_number": clean_text(part_number, "part number"),
+                    "quantity": quantity,
+                    "run_on": run_on,
+                    **measured,
+                    "verdict": verdict,
+                },
+                self.run_what,
+                run_code,
+            )
+        result = self.get_line(store, line_code)
+        result["recorded_run"] = {"code": run_code, "verdict": verdict, "flags": flags}
+        return result
+
+    def record_child(
+        self,
+        store: Store,
+        actor: str | None,
+        *,
+        child_entity: str,
+        closed_what: str,
+        line_code: str,
+        child_code: str,
+        detail: str,
+        fields: dict[str, Any],
+        table: str,
+        what: str,
+    ) -> dict[str, Any]:
+        """Insert one material or return record against a line,
+        refusing retired lines, and return the line."""
+        with self._open_line(store, actor, child_entity, line_code) as entry:
+            row = self.get_line(store, line_code)
+            entry.code = row["code"]
+            if row["status"] == "retired":
+                raise ConflictError(
+                    f"{self.line_what} {row['code']} is retired; {closed_what} closed"
+                )
+            entry.detail = detail
+            store.insert_audited_row(
+                entry,
+                table,
+                {"code": child_code, "line_id": row["id"], **fields},
+                what,
+                child_code,
+            )
+        return self.get_line(store, line_code)
