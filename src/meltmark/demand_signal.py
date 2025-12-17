@@ -23,9 +23,14 @@ def _month_name(index: int) -> str:
     return f"{index // 12:04d}-{index % 12 + 1:02d}"
 
 
-def monthly_series(store: Store, part_number: str | None = None) -> list[dict[str, Any]]:
+def monthly_series(
+    store: Store,
+    part_number: str | None = None,
+    window: tuple[str, str] | None = None,
+) -> list[dict[str, Any]]:
     """Ordered quantity per calendar month, zero-filled
-    between the first and last intake month."""
+    between the first and last intake month, or over an
+    explicit window so parts share one calendar."""
     clause = "WHERE status != 'cancelled'"
     params: tuple[Any, ...] = ()
     if part_number is not None:
@@ -36,11 +41,14 @@ def monthly_series(store: Store, part_number: str | None = None) -> list[dict[st
         f"COUNT(*) AS orders FROM orders {clause} GROUP BY month ORDER BY month",
         params,
     )
-    if not rows:
+    if not rows and window is None:
         return []
     by_month = {str(row["month"]): row for row in rows}
-    first = _month_index(str(rows[0]["month"]))
-    last = _month_index(str(rows[-1]["month"]))
+    if window is not None:
+        first, last = _month_index(window[0]), _month_index(window[1])
+    else:
+        first = _month_index(str(rows[0]["month"]))
+        last = _month_index(str(rows[-1]["month"]))
     series = []
     for index in range(first, last + 1):
         month = _month_name(index)
@@ -114,3 +122,106 @@ def backtest(series: list[int], alpha_bp: int = 3000) -> dict[str, Any]:
     smoothing = error_metrics(actual, levels[:-1])
     naive = error_metrics(actual, [value * 1000 for value in series[:-1]])
     return {"months": len(series), "alpha_bp": alpha_bp, "smoothing": smoothing, "naive": naive}
+
+
+def seasonality(series: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Index per calendar month: average intake in that month
+    against the overall monthly average, in basis points.
+    Months never observed report a null index, not zero."""
+    if not series:
+        return []
+    overall = sum(int(row["quantity"]) for row in series) * 1000 // len(series)
+    buckets: dict[int, list[int]] = {}
+    for row in series:
+        buckets.setdefault(int(str(row["month"])[5:7]), []).append(int(row["quantity"]))
+    result = []
+    for month in range(1, 13):
+        values = buckets.get(month, [])
+        average = sum(values) * 1000 // len(values) if values else None
+        result.append(
+            {
+                "month": month,
+                "average_milli": average,
+                "index_bp": average * 10_000 // overall
+                if average is not None and overall
+                else None,
+                "years_observed": len(values),
+            }
+        )
+    return result
+
+
+def variability_bp(series: list[int]) -> int | None:
+    """Coefficient of variation in basis points, integer
+    arithmetic throughout; None for an empty or all-zero
+    series where the ratio is meaningless."""
+    if not series:
+        return None
+    mean_milli = sum(series) * 1000 // len(series)
+    if mean_milli == 0:
+        return None
+    variance = sum((value * 1000 - mean_milli) ** 2 for value in series) // len(series)
+    deviation_milli = int(variance**0.5)
+    return deviation_milli * 10_000 // mean_milli
+
+
+def xyz_class(series: list[int]) -> str:
+    """XYZ demand class: X steady, Y variable, Z erratic or
+    intermittent. Zero months push a part toward Z because
+    planning cannot smooth what arrives in lumps."""
+    variation = variability_bp(series)
+    if variation is None:
+        return "Z"
+    zero_share_bp = series.count(0) * 10_000 // len(series) if series else 10_000
+    if variation <= 3000 and zero_share_bp <= 1000:
+        return "X"
+    if variation <= 7000 and zero_share_bp <= 4000:
+        return "Y"
+    return "Z"
+
+
+def part_profiles(store: Store) -> list[dict[str, Any]]:
+    """Every ordered part with its monthly pattern class,
+    total intake and next-month smoothed forecast."""
+    parts = store.rows(
+        "SELECT part_number, SUM(quantity) AS quantity FROM orders "
+        "WHERE status != 'cancelled' GROUP BY part_number ORDER BY quantity DESC"
+    )
+    overall = monthly_series(store)
+    window = (str(overall[0]["month"]), str(overall[-1]["month"])) if overall else None
+    profiles = []
+    for part in parts:
+        series = monthly_series(store, str(part["part_number"]), window)
+        quantities = [int(row["quantity"]) for row in series]
+        profiles.append(
+            {
+                "part_number": part["part_number"],
+                "total_quantity": int(part["quantity"]),
+                "months": len(quantities),
+                "xyz_class": xyz_class(quantities),
+                "variability_bp": variability_bp(quantities),
+                "forecast_next_milli": forecast_next(quantities),
+            }
+        )
+    return profiles
+
+
+def report(store: Store, alpha_bp: int = 3000) -> dict[str, Any]:
+    """Intake series, forecast backtest, seasonality and the
+    part pattern census for planning."""
+    series = monthly_series(store)
+    quantities = [int(row["quantity"]) for row in series]
+    profiles = part_profiles(store)
+    census = {letter: 0 for letter in "XYZ"}
+    for profile in profiles:
+        census[str(profile["xyz_class"])] += 1
+    return {
+        "months": len(series),
+        "total_quantity": sum(quantities),
+        "series": series,
+        "forecast_next_milli": forecast_next(quantities, alpha_bp),
+        "backtest": backtest(quantities, alpha_bp),
+        "seasonality": seasonality(series),
+        "xyz_census": census,
+        "erratic_parts": [p["part_number"] for p in profiles if p["xyz_class"] == "Z"],
+    }
