@@ -103,3 +103,79 @@ def failure_mode(beta_milli: int | None) -> str:
     if beta_milli <= 1200:
         return "random"
     return "wear_out"
+
+
+def repeat_failures(failures: list[dict[str, Any]], window_days: int = 90) -> int:
+    """Largest number of failures inside any rolling window;
+    three or more marks a repeat-failure asset."""
+    days = sorted(_day(str(failure["completed_at"])) for failure in failures)
+    worst = 0
+    for start in days:
+        count = sum(1 for day in days if 0 <= (day - start).days < window_days)
+        worst = max(worst, count)
+    return worst
+
+
+def asset_profiles(store: Store) -> list[dict[str, Any]]:
+    """One reliability profile per asset with breakdowns,
+    worst availability first."""
+    profiles = []
+    for asset_code, failures in failure_history(store).items():
+        beta = weibull_beta_milli(failures)
+        profiles.append(
+            {
+                "asset_code": asset_code,
+                "asset_kind": failures[0]["asset_kind"],
+                "failures": len(failures),
+                "mtbf_milli_days": mtbf_milli_days(failures),
+                "mttr_milli_minutes": mttr_milli_minutes(failures),
+                "availability_bp": availability_bp(failures),
+                "weibull_beta_milli": beta,
+                "failure_mode": failure_mode(beta),
+                "repeat_failures_90d": repeat_failures(failures),
+                "downtime_minutes": sum(int(f["downtime_minutes"] or 0) for f in failures),
+            }
+        )
+    return sorted(
+        profiles,
+        key=lambda p: (p["availability_bp"] is None, p["availability_bp"] or 0),
+    )
+
+
+def downtime_pareto(store: Store) -> list[dict[str, Any]]:
+    """Downtime minutes by event category with cumulative
+    share, so the vital few categories are named."""
+    rows = store.rows(
+        "SELECT category, COUNT(*) AS events, SUM(minutes) AS minutes "
+        "FROM downtime_events GROUP BY category ORDER BY minutes DESC, category"
+    )
+    total = sum(int(row["minutes"]) for row in rows)
+    pareto = []
+    cumulative = 0
+    for row in rows:
+        cumulative += int(row["minutes"])
+        pareto.append(
+            {
+                "category": row["category"],
+                "events": int(row["events"]),
+                "minutes": int(row["minutes"]),
+                "share_bp": int(row["minutes"]) * 10_000 // total if total else None,
+                "cumulative_bp": cumulative * 10_000 // total if total else None,
+            }
+        )
+    return pareto
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Fleet reliability: asset profiles, repeat offenders,
+    wear-out assets and the downtime Pareto."""
+    profiles = asset_profiles(store)
+    return {
+        "assets": len(profiles),
+        "failures": sum(int(p["failures"]) for p in profiles),
+        "downtime_minutes": sum(int(p["downtime_minutes"]) for p in profiles),
+        "repeat_offenders": [p["asset_code"] for p in profiles if p["repeat_failures_90d"] >= 3],
+        "wear_out_assets": [p["asset_code"] for p in profiles if p["failure_mode"] == "wear_out"],
+        "profiles": profiles,
+        "downtime_pareto": downtime_pareto(store),
+    }
