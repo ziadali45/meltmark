@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1130)
+## Commands (1133)
 
 | Command | Purpose |
 | --- | --- |
@@ -1150,6 +1150,9 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `pressure-vessels reading-record --code --vessel --thickness-milli-mm [--point] [--measured-on] [--notes]` | Record a thickness reading |
 | `pressure-vessels examination-record --code --vessel --examination-kind --result [--cost-cents] [--examined-on] [--notes]` | Record a statutory examination |
 | `pressure-vessels report` | Condemned vessels, short life, overdue examinations |
+| `demand report [--alpha-bp]` | Intake series, forecast backtest, seasonality, XYZ census |
+| `demand series [--part]` | Monthly ordered quantity, zero-filled |
+| `demand parts` | Part pattern classes with next-month forecasts |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
