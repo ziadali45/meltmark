@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1133)
+## Commands (1136)
 
 | Command | Purpose |
 | --- | --- |
@@ -1153,6 +1153,9 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `demand report [--alpha-bp]` | Intake series, forecast backtest, seasonality, XYZ census |
 | `demand series [--part]` | Monthly ordered quantity, zero-filled |
 | `demand parts` | Part pattern classes with next-month forecasts |
+| `reliability report` | Asset profiles, repeat offenders, wear-out assets |
+| `reliability assets` | One reliability profile per asset with breakdowns |
+| `reliability pareto` | Downtime minutes by category with cumulative share |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
