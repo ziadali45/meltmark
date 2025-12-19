@@ -1,0 +1,105 @@
+"""Reliability analytics: how often plant breaks, how long
+it stays down, and whether failures are wearing out or
+arriving at random.
+
+Breakdown work orders are the failure record. Per asset the
+module derives mean time between failures from completion
+gaps, mean time to repair from recorded downtime, and
+availability over the observed window. A Weibull shape
+estimate separates infant mortality (beta below one) from
+wear-out (beta above one); it is the one place floating
+point is used, reported back in milli-units."""
+
+import math
+from datetime import date
+from itertools import pairwise
+from typing import Any
+
+from meltmark.store import Store
+from meltmark.units import parse_date
+
+
+def _day(text: str) -> date:
+    return parse_date(text[:10], "timestamp date")
+
+
+def failure_history(store: Store) -> dict[str, list[dict[str, Any]]]:
+    """Completed breakdowns grouped by asset, oldest first."""
+    rows = store.rows(
+        "SELECT asset_kind, asset_code, completed_at, downtime_minutes "
+        "FROM work_orders WHERE kind = 'breakdown' AND status = 'completed' "
+        "AND completed_at IS NOT NULL ORDER BY asset_code, completed_at, code"
+    )
+    history: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        history.setdefault(str(row["asset_code"]), []).append(row)
+    return history
+
+
+def gaps_days(failures: list[dict[str, Any]]) -> list[int]:
+    """Whole days between successive failure completions."""
+    days = [_day(str(failure["completed_at"])) for failure in failures]
+    return [(later - earlier).days for earlier, later in pairwise(days)]
+
+
+def mtbf_milli_days(failures: list[dict[str, Any]]) -> int | None:
+    """Mean time between failures; None below two failures,
+    where no gap has been observed yet."""
+    gaps = gaps_days(failures)
+    return sum(gaps) * 1000 // len(gaps) if gaps else None
+
+
+def mttr_milli_minutes(failures: list[dict[str, Any]]) -> int | None:
+    """Mean recorded downtime per breakdown."""
+    recorded = [
+        int(failure["downtime_minutes"])
+        for failure in failures
+        if failure["downtime_minutes"] is not None
+    ]
+    return sum(recorded) * 1000 // len(recorded) if recorded else None
+
+
+def availability_bp(failures: list[dict[str, Any]]) -> int | None:
+    """Uptime share of the observed window: window minutes
+    minus downtime, over window minutes. None when the
+    window is a single instant or downtime is unrecorded."""
+    if len(failures) < 2:
+        return None
+    first = _day(str(failures[0]["completed_at"]))
+    last = _day(str(failures[-1]["completed_at"]))
+    window_minutes = (last - first).days * 24 * 60
+    if window_minutes <= 0:
+        return None
+    downtime = sum(int(f["downtime_minutes"] or 0) for f in failures)
+    return max(0, (window_minutes - downtime) * 10_000 // window_minutes)
+
+
+def weibull_beta_milli(failures: list[dict[str, Any]]) -> int | None:
+    """Weibull shape from failure gaps by median-rank
+    regression on log-log axes. Below three positive gaps
+    the estimate is noise and reports None."""
+    gaps = sorted(gap for gap in gaps_days(failures) if gap > 0)
+    if len(gaps) < 3:
+        return None
+    points = []
+    for rank, gap in enumerate(gaps, start=1):
+        fraction = (rank - 0.3) / (len(gaps) + 0.4)
+        points.append((math.log(gap), math.log(-math.log(1.0 - fraction))))
+    mean_x = sum(point[0] for point in points) / len(points)
+    mean_y = sum(point[1] for point in points) / len(points)
+    numerator = sum((x - mean_x) * (y - mean_y) for x, y in points)
+    denominator = sum((x - mean_x) ** 2 for x, _ in points)
+    if denominator == 0:
+        return None
+    return int(numerator / denominator * 1000)
+
+
+def failure_mode(beta_milli: int | None) -> str:
+    """Plain-language reading of the Weibull shape."""
+    if beta_milli is None:
+        return "insufficient_history"
+    if beta_milli < 800:
+        return "infant_mortality"
+    if beta_milli <= 1200:
+        return "random"
+    return "wear_out"
