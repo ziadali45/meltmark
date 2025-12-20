@@ -116,3 +116,69 @@ def demand_charge_cents(peak_milli_kw: int, cents_per_kw: int) -> int:
     """Monthly demand charge exposure of a peak, priced per
     kilowatt of maximum demand."""
     return peak_milli_kw * cents_per_kw // 1000
+
+
+def asset_profiles(store: Store) -> list[dict[str, Any]]:
+    """One load profile per metered asset, peak demand first."""
+    profiles = []
+    for asset_code, readings in meter_series(store).items():
+        spans, backwards = intervals(readings)
+        peak = peak_demand(spans)
+        profiles.append(
+            {
+                "asset_code": asset_code,
+                "asset_kind": readings[0]["asset_kind"],
+                "readings": len(readings),
+                "intervals": len(spans),
+                "backwards_readings": backwards,
+                "total_milli_kwh": sum(int(span["milli_kwh"]) for span in spans),
+                "peak": peak,
+                "load_factor_bp": load_factor_bp(spans),
+                "window_shares": window_shares(spans),
+            }
+        )
+    return sorted(
+        profiles,
+        key=lambda p: -int(p["peak"]["demand_milli_kw"]) if p["peak"] else 0,
+    )
+
+
+def coincident_peak(store: Store) -> dict[str, Any] | None:
+    """Site demand at its worst moment: at each interval start,
+    sum the demand of every asset interval covering it. This
+    is what the supply point sees, and it is usually kinder
+    than the sum of individual peaks."""
+    spans: list[dict[str, Any]] = []
+    for readings in meter_series(store).values():
+        asset_spans, _ = intervals(readings)
+        spans.extend(asset_spans)
+    if not spans:
+        return None
+    best: dict[str, Any] | None = None
+    for span in spans:
+        moment = span["start"]
+        total = sum(
+            int(other["demand_milli_kw"])
+            for other in spans
+            if other["start"] <= moment < other["end"]
+        )
+        if best is None or total > int(best["demand_milli_kw"]):
+            best = {"demand_milli_kw": total, "at": moment.isoformat()}
+    return best
+
+
+def report(store: Store, demand_cents_per_kw: int = 1200) -> dict[str, Any]:
+    """Metered assets, site coincident peak and its demand
+    charge exposure at the given tariff."""
+    profiles = asset_profiles(store)
+    peak = coincident_peak(store)
+    return {
+        "assets": len(profiles),
+        "total_milli_kwh": sum(int(p["total_milli_kwh"]) for p in profiles),
+        "backwards_readings": sum(int(p["backwards_readings"]) for p in profiles),
+        "coincident_peak": peak,
+        "demand_charge_cents": (
+            demand_charge_cents(int(peak["demand_milli_kw"]), demand_cents_per_kw) if peak else None
+        ),
+        "profiles": profiles,
+    }
