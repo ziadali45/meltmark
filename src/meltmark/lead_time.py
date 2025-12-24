@@ -85,3 +85,59 @@ def safety_stock_g(daily_demand_g: int, deviation_milli_days: int, z_milli: int 
     service factor (z 1.645 is roughly 95 percent): daily
     demand times z times lead deviation, all integer."""
     return daily_demand_g * z_milli * deviation_milli_days // 1_000_000
+
+
+def supplier_profiles(store: Store, daily_demand_g: int = 0) -> list[dict[str, Any]]:
+    """One lead-time profile per supplier, slowest mean first,
+    with on-time share and the safety stock its variability
+    implies at the given daily demand."""
+    by_supplier: dict[str, list[dict[str, Any]]] = {}
+    for outcome in order_outcomes(store):
+        by_supplier.setdefault(str(outcome["supplier_code"]), []).append(outcome)
+    profiles = []
+    for supplier_code, outcomes in by_supplier.items():
+        completed = [o for o in outcomes if o["complete"]]
+        judged = [o for o in completed if o["on_time"] is not None]
+        stats = lead_statistics([int(o["lead_days"]) for o in completed])
+        profiles.append(
+            {
+                "supplier_code": supplier_code,
+                "orders": len(outcomes),
+                "completed": len(completed),
+                "open": len(outcomes) - len(completed),
+                "on_time_bp": (
+                    sum(1 for o in judged if o["on_time"]) * 10_000 // len(judged)
+                    if judged
+                    else None
+                ),
+                "lead": stats,
+                "safety_stock_g": (
+                    safety_stock_g(daily_demand_g, int(stats["deviation_milli_days"]))
+                    if daily_demand_g and stats["orders"]
+                    else None
+                ),
+            }
+        )
+    return sorted(
+        profiles,
+        key=lambda p: -int(p["lead"]["mean_milli_days"] or 0),
+    )
+
+
+def report(store: Store, daily_demand_g: int = 0) -> dict[str, Any]:
+    """Supplier lead-time census with the late and incomplete
+    orders named."""
+    outcomes = order_outcomes(store)
+    completed = [o for o in outcomes if o["complete"]]
+    judged = [o for o in completed if o["on_time"] is not None]
+    return {
+        "orders": len(outcomes),
+        "completed": len(completed),
+        "on_time_bp": (
+            sum(1 for o in judged if o["on_time"]) * 10_000 // len(judged) if judged else None
+        ),
+        "late_orders": [o["code"] for o in judged if not o["on_time"]],
+        "incomplete_orders": [o["code"] for o in outcomes if not o["complete"]],
+        "lead": lead_statistics([int(o["lead_days"]) for o in completed]),
+        "suppliers": supplier_profiles(store, daily_demand_g),
+    }
