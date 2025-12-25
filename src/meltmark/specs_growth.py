@@ -509,3 +509,9 @@ VESSEL_KINDS = ("air_receiver", "boiler", "autoclave", "separator", "accumulator
 VESSEL_STATUSES = ("in_service", "out_of_service", "retired")
 EXAMINATION_KINDS = ("visual", "hydrostatic", "ultrasonic", "internal")
 EXAMINATION_RESULTS = ("pass", "conditional", "fail")
+
+# Thermography: infrared surveys of electrical panels and
+# rotating plant; delta-T over a reference point grades the
+# hotspot from monitor to immediate repair.
+THERMOGRAPHY_ASSETS = ("panel", "motor", "bearing", "busbar", "transformer")
+HOTSPOT_SEVERITIES = ("monitor", "plan", "urgent", "immediate")
