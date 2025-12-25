@@ -1083,4 +1083,38 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON vessel_examinations (vessel_id, examined_on);
         """,
     ),
+    (
+        133,
+        """
+        CREATE TABLE thermography_surveys (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            asset_code TEXT NOT NULL,
+            asset_kind TEXT NOT NULL,
+            ambient_tenth_c INTEGER NOT NULL,
+            surveyed_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE thermography_hotspots (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            survey_id INTEGER NOT NULL REFERENCES thermography_surveys (id),
+            point TEXT NOT NULL,
+            temperature_tenth_c INTEGER NOT NULL,
+            reference_tenth_c INTEGER NOT NULL,
+            load_bp INTEGER NOT NULL DEFAULT 10000,
+            severity TEXT NOT NULL,
+            resolved_on TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_thermography_surveys_asset
+            ON thermography_surveys (asset_code, surveyed_on);
+        CREATE INDEX idx_thermography_hotspots_survey
+            ON thermography_hotspots (survey_id, severity);
+        """,
+    ),
 )
