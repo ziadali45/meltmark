@@ -128,6 +128,7 @@ from meltmark import (
     cli_switching,
     cli_system,
     cli_thermal,
+    cli_thermography,
     cli_tool_crib,
     cli_training,
     cli_treatment,
@@ -283,6 +284,7 @@ _GROUPS = (
     cli_reliability,
     cli_load,
     cli_lead_time,
+    cli_thermography,
 )
 _HANDLERS: dict[str, Handler] = {}
 
