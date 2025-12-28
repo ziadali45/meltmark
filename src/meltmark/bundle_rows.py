@@ -362,6 +362,8 @@ TABLES = {
     "pressure_vessel": "pressure_vessels",
     "vessel_reading": "vessel_readings",
     "vessel_examination": "vessel_examinations",
+    "thermography_survey": "thermography_surveys",
+    "thermography_hotspot": "thermography_hotspots",
 }
 
 
