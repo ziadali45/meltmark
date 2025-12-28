@@ -539,3 +539,35 @@ VESSEL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+THERMOGRAPHY_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "thermography_surveys",
+        "thermography_survey",
+        (
+            _CODE,
+            ("asset_code", "text"),
+            ("asset_kind", "member", specs.THERMOGRAPHY_ASSETS, None),
+            ("ambient_tenth_c", "int"),
+            ("surveyed_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "thermography_hotspots",
+        "thermography_hotspot",
+        (
+            _CODE,
+            ("survey_id", "ref", "thermography_survey", "survey_code"),
+            ("point", "text"),
+            ("temperature_tenth_c", "int"),
+            ("reference_tenth_c", "int"),
+            ("load_bp", "int"),
+            ("severity", "member", specs.HOTSPOT_SEVERITIES, None),
+            ("resolved_on", "opt_text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
