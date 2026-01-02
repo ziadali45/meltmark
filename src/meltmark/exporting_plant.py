@@ -395,6 +395,23 @@ def vessel_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def thermography_sections(store: Store) -> dict[str, Any]:
+    return {
+        "thermography_surveys": store.rows(
+            "SELECT code, asset_code, asset_kind, ambient_tenth_c, "
+            "surveyed_on, notes, actor, created_at "
+            "FROM thermography_surveys ORDER BY code"
+        ),
+        "thermography_hotspots": store.rows(
+            "SELECT h.code, s.code AS survey_code, h.point, "
+            "h.temperature_tenth_c, h.reference_tenth_c, h.load_bp, "
+            "h.severity, h.resolved_on, h.notes, h.actor, h.created_at "
+            "FROM thermography_hotspots h "
+            "JOIN thermography_surveys s ON s.id = h.survey_id ORDER BY h.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -416,6 +433,7 @@ _PLANT_EXPORTS = (
     extinguisher_sections,
     steam_trap_sections,
     vessel_sections,
+    thermography_sections,
 )
 
 
