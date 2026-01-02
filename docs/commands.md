@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1140)
+## Commands (1146)
 
 | Command | Purpose |
 | --- | --- |
@@ -1160,6 +1160,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `load assets` | One load profile per metered asset, peak first |
 | `lead-time report [--daily-demand-g]` | Lead-time census, late orders named |
 | `lead-time suppliers [--daily-demand-g]` | Supplier lead-time profiles, slowest first |
+| `thermography survey-create --code --asset --asset-kind --ambient-tenth-c [--surveyed-on] [--notes]` | Open a thermography survey |
+| `thermography survey-list` | List surveys with open hotspot counts |
+| `thermography survey-show CODE` | Show one survey with its hotspots |
+| `thermography hotspot-record --code --survey --point --temperature-tenth-c --reference-tenth-c [--load-bp] [--notes]` | Record a graded hotspot |
+| `thermography hotspot-resolve CODE [--resolved-on]` | Mark a hotspot repaired |
+| `thermography report` | Open hotspots by severity, worst rises |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
