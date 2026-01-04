@@ -515,3 +515,10 @@ EXAMINATION_RESULTS = ("pass", "conditional", "fail")
 # hotspot from monitor to immediate repair.
 THERMOGRAPHY_ASSETS = ("panel", "motor", "bearing", "busbar", "transformer")
 HOTSPOT_SEVERITIES = ("monitor", "plan", "urgent", "immediate")
+
+# Cut-off saw blades: a blade earns its cost back cut by
+# cut; sharpening restores the edge until the blade is
+# scrapped, and cost per cut prices the whole life.
+BLADE_KINDS = ("band", "circular", "abrasive")
+BLADE_STATUSES = ("in_use", "sharpening", "spare", "scrapped")
+BLADE_EVENTS = ("sharpen", "repair", "inspect")
