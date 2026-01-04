@@ -1117,4 +1117,47 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             ON thermography_hotspots (survey_id, severity);
         """,
     ),
+    (
+        134,
+        """
+        CREATE TABLE saw_blades (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            diameter_mm INTEGER NOT NULL,
+            teeth INTEGER NOT NULL DEFAULT 0,
+            rated_cuts INTEGER NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'spare',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE blade_cuts (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            blade_id INTEGER NOT NULL REFERENCES saw_blades (id),
+            part_code TEXT NOT NULL,
+            cuts INTEGER NOT NULL,
+            material TEXT NOT NULL DEFAULT '',
+            cut_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE blade_events (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            blade_id INTEGER NOT NULL REFERENCES saw_blades (id),
+            event TEXT NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            event_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_blade_cuts_blade ON blade_cuts (blade_id, cut_on);
+        CREATE INDEX idx_blade_events_blade ON blade_events (blade_id, event_on);
+        """,
+    ),
 )
