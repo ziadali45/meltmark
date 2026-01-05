@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1146)
+## Commands (1153)
 
 | Command | Purpose |
 | --- | --- |
@@ -1166,6 +1166,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `thermography hotspot-record --code --survey --point --temperature-tenth-c --reference-tenth-c [--load-bp] [--notes]` | Record a graded hotspot |
 | `thermography hotspot-resolve CODE [--resolved-on]` | Mark a hotspot repaired |
 | `thermography report` | Open hotspots by severity, worst rises |
+| `blades create --code --kind --diameter-mm --rated-cuts [--teeth] [--cost-cents] [--notes]` | Register a saw blade |
+| `blades list [--status]` | List blades, optionally by status |
+| `blades show CODE` | Show one blade with cuts and events |
+| `blades status CODE STATUS` | Move a blade between statuses |
+| `blades cuts-record --code --blade --part --cuts [--material] [--cut-on] [--notes]` | Log cuts against a blade |
+| `blades event-record --code --blade --event [--cost-cents] [--event-on] [--notes]` | Record sharpening, repair or inspection |
+| `blades report` | Fleet census, cost per cut, life flags |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
