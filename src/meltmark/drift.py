@@ -104,3 +104,79 @@ def recommended_interval_days(points: list[dict[str, Any]]) -> int | None:
         return min(current * 2, current + 180)
     scaled = current * tolerance * 7 // (worst_step * 10)
     return max(7, min(scaled, current * 2))
+
+
+def days_to_tolerance(points: list[dict[str, Any]]) -> int | None:
+    """Projected days from the latest calibration until the
+    drifting error reaches tolerance, at the mean drift
+    rate. None when drift is unobserved or not heading
+    toward the limit."""
+    if not points:
+        return None
+    rate = drift_rate_milli_per_30d(points)
+    if not rate:
+        return None
+    tolerance = int(points[0]["tolerance_milli"])
+    latest = int(points[-1]["as_left_error_milli"])
+    headroom = tolerance - latest if rate > 0 else tolerance + latest
+    if headroom <= 0:
+        return 0
+    return headroom * 30 // abs(rate)
+
+
+def instrument_profiles(store: Store) -> list[dict[str, Any]]:
+    """One drift profile per calibrated instrument, worst
+    tolerance use first."""
+    profiles = []
+    for code, points in calibration_points(store).items():
+        errors = [abs(int(point["as_found_error_milli"])) for point in points]
+        profiles.append(
+            {
+                "instrument_code": code,
+                "kind": points[0]["kind"],
+                "status": points[0]["status"],
+                "calibrations": len(points),
+                "tolerance_milli": points[0]["tolerance_milli"],
+                "interval_days": points[0]["interval_days"],
+                "mean_abs_error_milli": sum(errors) // len(errors),
+                "worst_abs_error_milli": max(errors),
+                "tolerance_use_bp": tolerance_use_bp(points),
+                "out_of_tolerance": out_of_tolerance(points),
+                "drift_rate_milli_per_30d": drift_rate_milli_per_30d(points),
+                "recommended_interval_days": recommended_interval_days(points),
+                "days_to_tolerance": days_to_tolerance(points),
+                "latest_calibrated_on": points[-1]["calibrated_on"],
+            }
+        )
+    profiles.sort(key=lambda p: (-(p["tolerance_use_bp"] or 0), p["instrument_code"]))
+    return profiles
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Fleet drift picture: instruments found out of
+    tolerance, intervals that should shorten or may lengthen,
+    and the fastest drifters."""
+    profiles = instrument_profiles(store)
+    shorten = [
+        p["instrument_code"]
+        for p in profiles
+        if p["recommended_interval_days"] is not None
+        and int(p["recommended_interval_days"]) < int(p["interval_days"])
+    ]
+    lengthen = [
+        p["instrument_code"]
+        for p in profiles
+        if p["recommended_interval_days"] is not None
+        and int(p["recommended_interval_days"]) > int(p["interval_days"])
+    ]
+    return {
+        "instruments": len(profiles),
+        "calibrations": sum(int(p["calibrations"]) for p in profiles),
+        "out_of_tolerance_visits": sum(int(p["out_of_tolerance"]) for p in profiles),
+        "instruments_over_tolerance": [
+            p["instrument_code"] for p in profiles if int(p["out_of_tolerance"]) > 0
+        ],
+        "shorten_interval": shorten,
+        "may_lengthen_interval": lengthen,
+        "worst_tolerance_use": profiles[:5],
+    }
