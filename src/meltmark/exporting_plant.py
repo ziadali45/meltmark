@@ -412,6 +412,28 @@ def thermography_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def blade_sections(store: Store) -> dict[str, Any]:
+    return {
+        "saw_blades": store.rows(
+            "SELECT code, kind, diameter_mm, teeth, rated_cuts, "
+            "cost_cents, status, notes, actor, created_at "
+            "FROM saw_blades ORDER BY code"
+        ),
+        "blade_cuts": store.rows(
+            "SELECT c.code, b.code AS blade_code, c.part_code, c.cuts, "
+            "c.material, c.cut_on, c.notes, c.actor, c.created_at "
+            "FROM blade_cuts c JOIN saw_blades b ON b.id = c.blade_id "
+            "ORDER BY c.code"
+        ),
+        "blade_events": store.rows(
+            "SELECT e.code, b.code AS blade_code, e.event, e.cost_cents, "
+            "e.event_on, e.notes, e.actor, e.created_at "
+            "FROM blade_events e JOIN saw_blades b ON b.id = e.blade_id "
+            "ORDER BY e.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -434,6 +456,7 @@ _PLANT_EXPORTS = (
     steam_trap_sections,
     vessel_sections,
     thermography_sections,
+    blade_sections,
 )
 
 
