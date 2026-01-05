@@ -364,6 +364,9 @@ TABLES = {
     "vessel_examination": "vessel_examinations",
     "thermography_survey": "thermography_surveys",
     "thermography_hotspot": "thermography_hotspots",
+    "saw_blade": "saw_blades",
+    "blade_cuts": "blade_cuts",
+    "blade_event": "blade_events",
 }
 
 

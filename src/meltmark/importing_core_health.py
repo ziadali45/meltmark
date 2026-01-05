@@ -571,3 +571,48 @@ THERMOGRAPHY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+BLADE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "saw_blades",
+        "saw_blade",
+        (
+            _CODE,
+            ("kind", "member", specs.BLADE_KINDS, None),
+            ("diameter_mm", "int"),
+            ("teeth", "int0"),
+            ("rated_cuts", "int"),
+            ("cost_cents", "int0"),
+            ("status", "member", specs.BLADE_STATUSES, "spare"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "blade_cuts",
+        "blade_cuts",
+        (
+            _CODE,
+            ("blade_id", "ref", "saw_blade", "blade_code"),
+            ("part_code", "text"),
+            ("cuts", "int"),
+            ("material", "text0"),
+            ("cut_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "blade_events",
+        "blade_event",
+        (
+            _CODE,
+            ("blade_id", "ref", "saw_blade", "blade_code"),
+            ("event", "member", specs.BLADE_EVENTS, None),
+            ("cost_cents", "int0"),
+            ("event_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
