@@ -122,3 +122,80 @@ def record_cuts(
         "blade cut log",
     )
     return get_blade(store, str(blade["code"]))
+
+
+def record_event(
+    store: Store,
+    actor: str | None,
+    code: str,
+    blade_code: str,
+    event: str,
+    cost_cents: int = 0,
+    event_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record sharpening, repair or inspection. Sharpening a
+    scrapped blade is refused; a sharpened blade returns to
+    spare ready for the saw."""
+    cleaned = clean_code(code, "blade event code")
+    checked = specs.check_member(event, specs.BLADE_EVENTS, "blade event")
+    blade = get_blade(store, blade_code)
+    if blade["status"] == "scrapped":
+        raise ValidationError(f"blade {blade['code']} is scrapped")
+    store.insert_audited(
+        actor,
+        "blade_event",
+        cleaned,
+        f"blade={blade['code']} event={checked}",
+        "blade_events",
+        {
+            "code": cleaned,
+            "blade_id": blade["id"],
+            "event": checked,
+            "cost_cents": cost_cents,
+            "event_on": date_or_today(event_on, "event date"),
+            "notes": notes.strip(),
+        },
+        "blade event",
+    )
+    if checked == "sharpen" and blade["status"] == "sharpening":
+        with store.audited(actor, "blade_status", "saw_blade", str(blade["code"])) as entry:
+            entry.detail = "sharpening->spare"
+            store.conn.execute(
+                "UPDATE saw_blades SET status = 'spare' WHERE id = ?", (blade["id"],)
+            )
+    return get_blade(store, str(blade["code"]))
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Blade fleet: status census, cuts and cost per cut by
+    kind, blades past rated life and nearing it."""
+    blades = list_blades(store)
+    by_status = {
+        status: sum(1 for blade in blades if blade["status"] == status)
+        for status in specs.BLADE_STATUSES
+    }
+    by_kind: dict[str, dict[str, Any]] = {}
+    for kind in specs.BLADE_KINDS:
+        group = [blade for blade in blades if blade["kind"] == kind]
+        cuts = sum(int(blade["cuts_done"]) for blade in group)
+        spent = sum(int(blade["cost_cents"]) + int(blade["upkeep_cents"]) for blade in group)
+        by_kind[kind] = {
+            "blades": len(group),
+            "cuts_done": cuts,
+            "cost_per_cut_milli_cents": spent * 1000 // cuts if cuts else None,
+        }
+    return {
+        "blades": len(blades),
+        "by_status": by_status,
+        "by_kind": by_kind,
+        "total_cuts": sum(int(blade["cuts_done"]) for blade in blades),
+        "over_rated_life": [blade["code"] for blade in blades if blade["over_rated_life"]],
+        "nearing_rated_life": [
+            blade["code"]
+            for blade in blades
+            if not blade["over_rated_life"]
+            and int(blade["life_used_bp"]) >= 8000
+            and blade["status"] != "scrapped"
+        ],
+    }
