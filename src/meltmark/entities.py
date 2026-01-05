@@ -120,3 +120,16 @@ def summarise_children(
     if last_on is not None:
         derived, field = last_on
         row[derived] = children[-1][field] if children else None
+
+
+def readings_summary(row: dict[str, Any]) -> None:
+    """The common judged-readings summary: how many readings
+    a register row carries and the latest verdict and date.
+    Registers whose readings are judged pass/fail/watch all
+    expose the same three derived fields."""
+    summarise_children(
+        row,
+        "readings",
+        count_as="readings_count",
+        latest_fields={"latest_verdict": "verdict", "latest_on": "read_on"},
+    )

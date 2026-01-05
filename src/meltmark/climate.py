@@ -63,12 +63,7 @@ def create_zone(
 def _decorate(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "climate_readings", "zone_id", "readings", "read_on, code")
     for row in rows:
-        entities.summarise_children(
-            row,
-            "readings",
-            count_as="readings_count",
-            latest_fields={"latest_verdict": "verdict", "latest_on": "read_on"},
-        )
+        entities.readings_summary(row)
         row["excursions"] = sum(1 for r in row["readings"] if r["verdict"] == "excursion")
     return rows
 

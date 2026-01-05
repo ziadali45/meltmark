@@ -52,12 +52,7 @@ def _decorate(store: Store, rows: Rows) -> Rows:
         rows, "booth_filter_changes", "booth_id", "filter_changes", "changed_on, code"
     )
     for row in rows:
-        entities.summarise_children(
-            row,
-            "readings",
-            count_as="readings_count",
-            latest_fields={"latest_verdict": "verdict", "latest_on": "read_on"},
-        )
+        entities.readings_summary(row)
         entities.summarise_children(
             row,
             "filter_changes",
