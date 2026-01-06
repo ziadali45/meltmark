@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1153)
+## Commands (1155)
 
 | Command | Purpose |
 | --- | --- |
@@ -1173,6 +1173,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `blades cuts-record --code --blade --part --cuts [--material] [--cut-on] [--notes]` | Log cuts against a blade |
 | `blades event-record --code --blade --event [--cost-cents] [--event-on] [--notes]` | Record sharpening, repair or inspection |
 | `blades report` | Fleet census, cost per cut, life flags |
+| `drift instruments` | Drift profile per instrument, worst tolerance use first |
+| `drift report` | Out-of-tolerance visits and interval recommendations |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
