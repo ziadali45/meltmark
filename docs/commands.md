@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1158)
+## Commands (1160)
 
 | Command | Purpose |
 | --- | --- |
@@ -1178,6 +1178,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `transit carriers` | Transit profile per carrier |
 | `transit customers` | Transit profile per customer |
 | `transit report [--as-of]` | Transit volumes, percentiles and overdue loads |
+| `win-loss customers` | Win/loss profile per customer |
+| `win-loss report` | Win rates by lead-time and value band |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
