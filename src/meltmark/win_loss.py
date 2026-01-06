@@ -109,3 +109,67 @@ def band_profiles(
             }
         )
     return profiles
+
+
+LEAD_TIME_BANDS = ("up_to_2_weeks", "3_to_6_weeks", "7_to_12_weeks", "over_12_weeks")
+VALUE_BANDS = ("under_1k", "1k_to_10k", "10k_to_100k", "over_100k")
+
+
+def customer_profiles(store: Store) -> list[dict[str, Any]]:
+    """Per-customer win/loss profile, most decided value
+    first; customers who never decide are still listed."""
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for row in quote_rows(store):
+        grouped.setdefault(str(row["customer_code"]), []).append(row)
+    profiles: list[dict[str, Any]] = []
+    for customer, rows in grouped.items():
+        evidence = decided(rows)
+        lags = [int(r["decision_days"]) for r in evidence if r["decision_days"] is not None]
+        profiles.append(
+            {
+                "customer_code": customer,
+                "quotes": len(rows),
+                "decided": len(evidence),
+                "win_rate_bp": win_rate_bp(rows),
+                "value_win_rate_bp": value_win_rate_bp(rows),
+                "decided_value_cents": sum(int(r["value_cents"]) for r in evidence),
+                "mean_decision_days": sum(lags) // len(lags) if lags else None,
+                "open_quotes": sum(1 for r in rows if r["status"] in ("draft", "sent")),
+            }
+        )
+    profiles.sort(key=lambda p: (-int(p["decided_value_cents"]), str(p["customer_code"])))
+    return profiles
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Win/loss picture: overall rates, lead-time and value
+    bands, decision speed and the pipeline still open."""
+    rows = quote_rows(store)
+    evidence = decided(rows)
+    lags = [int(r["decision_days"]) for r in evidence if r["decision_days"] is not None]
+    by_status = {
+        status: sum(1 for row in rows if row["status"] == status)
+        for status in ("draft", "sent", "accepted", "rejected", "expired", "cancelled")
+    }
+    return {
+        "quotes": len(rows),
+        "by_status": by_status,
+        "decided": len(evidence),
+        "win_rate_bp": win_rate_bp(rows),
+        "value_win_rate_bp": value_win_rate_bp(rows),
+        "mean_decision_days": sum(lags) // len(lags) if lags else None,
+        "open_pipeline_value_cents": sum(
+            int(r["value_cents"]) for r in rows if r["status"] in ("draft", "sent")
+        ),
+        "lead_time_bands": band_profiles(
+            rows, lambda r: lead_time_band(int(r["lead_time_days"])), LEAD_TIME_BANDS
+        ),
+        "value_bands": band_profiles(
+            rows, lambda r: value_band(int(r["value_cents"])), VALUE_BANDS
+        ),
+        "never_won_customers": [
+            p["customer_code"]
+            for p in customer_profiles(store)
+            if int(p["decided"]) >= 3 and p["win_rate_bp"] == 0
+        ],
+    }
