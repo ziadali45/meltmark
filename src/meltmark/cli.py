@@ -143,6 +143,7 @@ from meltmark import (
     cli_warranty,
     cli_wax_room,
     cli_weld,
+    cli_win_loss,
 )
 from meltmark.cli_common import Handler
 from meltmark.config import Config
@@ -291,6 +292,7 @@ _GROUPS = (
     cli_blades,
     cli_drift,
     cli_transit,
+    cli_win_loss,
 )
 _HANDLERS: dict[str, Handler] = {}
 
