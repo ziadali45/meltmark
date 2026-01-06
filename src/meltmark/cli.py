@@ -47,6 +47,7 @@ from meltmark import (
     cli_die_casting,
     cli_dispatch,
     cli_documents,
+    cli_drift,
     cli_dust,
     cli_eight_d,
     cli_energy,
@@ -287,6 +288,7 @@ _GROUPS = (
     cli_lead_time,
     cli_thermography,
     cli_blades,
+    cli_drift,
 )
 _HANDLERS: dict[str, Handler] = {}
 
