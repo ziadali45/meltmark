@@ -11,7 +11,7 @@ history rather than a single plant-wide allowance."""
 from typing import Any
 
 from meltmark.store import Store
-from meltmark.units import parse_date
+from meltmark.units import as_of_date, parse_date
 
 
 def _day(text: str) -> Any:
@@ -96,3 +96,61 @@ def customer_profiles(store: Store) -> list[dict[str, Any]]:
         )
     profiles.sort(key=lambda p: (-int(p["shipments"]), str(p["customer_code"])))
     return profiles
+
+
+def overdue_shipments(
+    store: Store, as_of: str | None = None, grace_days: int = 2
+) -> list[dict[str, Any]]:
+    """Dispatched loads still out beyond their carrier's p90
+    transit plus a grace allowance; carriers without a
+    delivered history fall back to a fourteen-day allowance."""
+    day = as_of_date(as_of)
+    allowances = {
+        str(profile["carrier"]): (
+            int(profile["p90_transit_days"]) + grace_days
+            if profile["p90_transit_days"] is not None
+            else 14
+        )
+        for profile in carrier_profiles(store)
+    }
+    overdue = []
+    for row in shipment_rows(store):
+        if row["delivered_at"]:
+            continue
+        age = (day - _day(str(row["dispatched_at"]))).days
+        allowance = allowances.get(str(row["carrier"]), 14)
+        if age > allowance:
+            overdue.append(
+                {
+                    "code": row["code"],
+                    "carrier": row["carrier"],
+                    "customer_code": row["customer_code"],
+                    "dispatched_at": row["dispatched_at"],
+                    "age_days": age,
+                    "allowance_days": allowance,
+                    "days_over": age - allowance,
+                }
+            )
+    overdue.sort(key=lambda entry: (-int(entry["days_over"]), str(entry["code"])))
+    return overdue
+
+
+def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Transit picture: volumes, overall median and p90,
+    slowest carrier by p90 and overdue loads."""
+    rows = shipment_rows(store)
+    delivered = [int(r["transit_days"]) for r in rows if r["transit_days"] is not None]
+    carriers = carrier_profiles(store)
+    ranked = [p for p in carriers if p["p90_transit_days"] is not None]
+    slowest = max(ranked, key=lambda p: int(p["p90_transit_days"]), default=None)
+    overdue = overdue_shipments(store, as_of=as_of)
+    return {
+        "shipments": len(rows),
+        "delivered": len(delivered),
+        "in_transit": len(rows) - len(delivered),
+        "median_transit_days": percentile_days(delivered, 50),
+        "p90_transit_days": percentile_days(delivered, 90),
+        "slowest_carrier": slowest["carrier"] if slowest else None,
+        "overdue": overdue,
+        "overdue_codes": [entry["code"] for entry in overdue],
+    }
