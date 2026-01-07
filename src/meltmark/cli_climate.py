@@ -9,54 +9,22 @@ from typing import Any
 from meltmark import climate
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import (
-    Actions,
-    Command,
-    Config,
-    Store,
-    group_register,
-    list_action,
-    ok,
-    show_action,
-)
+from meltmark.cli_common import Group, ok
 
-_COMMANDS: tuple[Command, ...] = (
-    (
-        "zone-create",
-        "register a climate-controlled storage zone",
-        ("--code", _REQ),
-        ("--name", _REQ),
-        ("--humidity-min-bp", {"type": int, "default": 4000}),
-        ("--humidity-max-bp", {"type": int, "default": 6000}),
-        ("--temp-min-c", {"type": int, "default": 10}),
-        ("--temp-max-c", {"type": int, "default": 25}),
-        ("--reading-interval-days", {"type": int, "default": 7}),
-        ("--notes", _EMPTY),
-    ),
-    ("zone-list", "list zones with latest verdict"),
-    ("zone-show", "show one zone with its readings", "code"),
-    (
-        "reading-record",
-        "record a humidity and temperature reading",
-        ("--code", _REQ),
-        ("--zone", _REQ),
-        ("--humidity-bp", {"required": True, "type": int}),
-        ("--temp-c", {"required": True, "type": int}),
-        ("--read-on", _EMPTY),
-        ("--notes", _EMPTY),
-    ),
-    ("report", "excursions, watch zones and overdue readings", ("--as-of", _EMPTY)),
-)
+group = Group("climate", "pattern-store climate")
 
-
-def _report(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
-    report = climate.report(s, as_of=a.as_of or None)
-    bad = report["excursions"] or report["overdue"] or report["never_read"]
-    return report, 1 if bad else 0
-
-
-_ACTIONS: Actions = {
-    "zone-create": lambda s, c, a: ok(
+group.add(
+    "zone-create",
+    "register a climate-controlled storage zone",
+    ("--code", _REQ),
+    ("--name", _REQ),
+    ("--humidity-min-bp", {"type": int, "default": 4000}),
+    ("--humidity-max-bp", {"type": int, "default": 6000}),
+    ("--temp-min-c", {"type": int, "default": 10}),
+    ("--temp-max-c", {"type": int, "default": 25}),
+    ("--reading-interval-days", {"type": int, "default": 7}),
+    ("--notes", _EMPTY),
+    action=lambda s, c, a: ok(
         climate.create_zone(
             s,
             c.actor,
@@ -70,9 +38,23 @@ _ACTIONS: Actions = {
             notes=a.notes,
         )
     ),
-    "zone-list": list_action("zones", climate.list_zones),
-    "zone-show": show_action(climate.get_zone),
-    "reading-record": lambda s, c, a: ok(
+)
+group.add(
+    "zone-list",
+    "list zones with latest verdict",
+    action=lambda s, c, a: ok({"zones": climate.list_zones(s)}),
+)
+group.showing("zone-show", "show one zone with its readings", climate.get_zone)
+group.add(
+    "reading-record",
+    "record a humidity and temperature reading",
+    ("--code", _REQ),
+    ("--zone", _REQ),
+    ("--humidity-bp", {"required": True, "type": int}),
+    ("--temp-c", {"required": True, "type": int}),
+    ("--read-on", _EMPTY),
+    ("--notes", _EMPTY),
+    action=lambda s, c, a: ok(
         climate.record_reading(
             s,
             c.actor,
@@ -84,12 +66,23 @@ _ACTIONS: Actions = {
             notes=a.notes,
         )
     ),
-    "report": _report,
-}
+)
+
+
+def _report(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
+    report = climate.report(s, as_of=a.as_of or None)
+    bad = report["excursions"] or report["overdue"] or report["never_read"]
+    return report, 1 if bad else 0
+
+
+group.add(
+    "report",
+    "excursions, watch zones and overdue readings",
+    ("--as-of", _EMPTY),
+    action=_report,
+)
 
 
 def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
     """Register the climate command group."""
-    return group_register(
-        "climate", "pattern-store climate", "climate_command", _COMMANDS, _ACTIONS
-    )(sub)
+    return group.register(sub)
