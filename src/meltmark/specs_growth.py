@@ -522,3 +522,10 @@ HOTSPOT_SEVERITIES = ("monitor", "plan", "urgent", "immediate")
 BLADE_KINDS = ("band", "circular", "abrasive")
 BLADE_STATUSES = ("in_use", "sharpening", "spare", "scrapped")
 BLADE_EVENTS = ("sharpen", "repair", "inspect")
+
+# Moulding flasks: cope and drag boxes cycle through the
+# moulding line; uses, repairs and inspections price each
+# flask over its life and flag boxes due a check.
+FLASK_MATERIALS = ("steel", "aluminium", "wood", "composite")
+FLASK_STATUSES = ("in_use", "spare", "repair", "retired")
+FLASK_EVENTS = ("inspect", "weld", "straighten", "replace_pins")
