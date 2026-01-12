@@ -58,6 +58,7 @@ from meltmark import (
     cli_fettling,
     cli_first_article,
     cli_five_s,
+    cli_flasks,
     cli_fmea,
     cli_forklift,
     cli_fulfilment,
@@ -293,6 +294,7 @@ _GROUPS = (
     cli_drift,
     cli_transit,
     cli_win_loss,
+    cli_flasks,
 )
 _HANDLERS: dict[str, Handler] = {}
 
