@@ -367,6 +367,9 @@ TABLES = {
     "saw_blade": "saw_blades",
     "blade_cuts": "blade_cuts",
     "blade_event": "blade_events",
+    "moulding_flask": "moulding_flasks",
+    "flask_uses": "flask_uses",
+    "flask_event": "flask_events",
 }
 
 
