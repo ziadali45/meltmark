@@ -616,3 +616,48 @@ BLADE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+FLASK_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "moulding_flasks",
+        "moulding_flask",
+        (
+            _CODE,
+            ("material", "member", specs.FLASK_MATERIALS, None),
+            ("length_mm", "int"),
+            ("width_mm", "int"),
+            ("depth_mm", "int"),
+            ("rated_uses", "int"),
+            ("cost_cents", "int0"),
+            ("status", "member", specs.FLASK_STATUSES, "spare"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "flask_uses",
+        "flask_uses",
+        (
+            _CODE,
+            ("flask_id", "ref", "moulding_flask", "flask_code"),
+            ("mould_code", "text"),
+            ("uses", "int"),
+            ("used_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "flask_events",
+        "flask_event",
+        (
+            _CODE,
+            ("flask_id", "ref", "moulding_flask", "flask_code"),
+            ("event", "member", specs.FLASK_EVENTS, None),
+            ("cost_cents", "int0"),
+            ("event_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
