@@ -98,3 +98,66 @@ def kind_profiles(store: Store, as_of: str | None = None) -> list[dict[str, Any]
             }
         )
     return profiles
+
+
+def asset_profiles(store: Store, as_of: str | None = None) -> list[dict[str, Any]]:
+    """Open backlog per asset, most overdue work first."""
+    day = as_of_date(as_of)
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for entry in open_orders(work_order_rows(store), day):
+        grouped.setdefault(str(entry["asset_code"]), []).append(entry)
+    profiles: list[dict[str, Any]] = []
+    for asset, entries in grouped.items():
+        profiles.append(
+            {
+                "asset_code": asset,
+                "asset_kind": entries[0]["asset_kind"],
+                "open": len(entries),
+                "overdue": sum(1 for e in entries if int(e["overdue_days"]) > 0),
+                "oldest_open_days": max(int(e["age_days"]) for e in entries),
+                "kinds": sorted({str(e["kind"]) for e in entries}),
+            }
+        )
+    profiles.sort(key=lambda p: (-int(p["overdue"]), -int(p["open"]), str(p["asset_code"])))
+    return profiles
+
+
+def throughput(store: Store, as_of: str | None = None, window_days: int = 90) -> dict[str, Any]:
+    """Work arriving versus work completed over the trailing
+    window; a ratio under 10000bp means the backlog grows."""
+    day = as_of_date(as_of)
+    rows = work_order_rows(store)
+    arrived = sum(1 for row in rows if 0 <= (day - row["created_day"]).days < window_days)
+    completed = sum(
+        1
+        for row in rows
+        if row["completed_day"] is not None and 0 <= (day - row["completed_day"]).days < window_days
+    )
+    return {
+        "window_days": window_days,
+        "arrived": arrived,
+        "completed": completed,
+        "completion_ratio_bp": completed * 10_000 // arrived if arrived else None,
+        "net_change": arrived - completed,
+    }
+
+
+def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Backlog picture: open and overdue counts, ageing
+    bands, oldest work and trailing throughput."""
+    day = as_of_date(as_of)
+    rows = work_order_rows(store)
+    open_rows = open_orders(rows, day)
+    overdue = [entry for entry in open_rows if int(entry["overdue_days"]) > 0]
+    return {
+        "orders": len(rows),
+        "open": len(open_rows),
+        "overdue": len(overdue),
+        "overdue_codes": [entry["code"] for entry in overdue],
+        "age_bands": {
+            band: sum(1 for e in open_rows if e["age_band"] == band) for band in AGE_BANDS
+        },
+        "oldest_open": open_rows[:5],
+        "kinds": kind_profiles(store, as_of=as_of),
+        "throughput": throughput(store, as_of=as_of),
+    }
