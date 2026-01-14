@@ -434,6 +434,28 @@ def blade_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def flask_sections(store: Store) -> dict[str, Any]:
+    return {
+        "moulding_flasks": store.rows(
+            "SELECT code, material, length_mm, width_mm, depth_mm, "
+            "rated_uses, cost_cents, status, notes, actor, created_at "
+            "FROM moulding_flasks ORDER BY code"
+        ),
+        "flask_uses": store.rows(
+            "SELECT u.code, f.code AS flask_code, u.mould_code, u.uses, "
+            "u.used_on, u.notes, u.actor, u.created_at "
+            "FROM flask_uses u JOIN moulding_flasks f ON f.id = u.flask_id "
+            "ORDER BY u.code"
+        ),
+        "flask_events": store.rows(
+            "SELECT e.code, f.code AS flask_code, e.event, e.cost_cents, "
+            "e.event_on, e.notes, e.actor, e.created_at "
+            "FROM flask_events e JOIN moulding_flasks f ON f.id = e.flask_id "
+            "ORDER BY e.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -457,6 +479,7 @@ _PLANT_EXPORTS = (
     vessel_sections,
     thermography_sections,
     blade_sections,
+    flask_sections,
 )
 
 
