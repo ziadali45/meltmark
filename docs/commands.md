@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1160)
+## Commands (1167)
 
 | Command | Purpose |
 | --- | --- |
@@ -1180,6 +1180,13 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `transit report [--as-of]` | Transit volumes, percentiles and overdue loads |
 | `win-loss customers` | Win/loss profile per customer |
 | `win-loss report` | Win rates by lead-time and value band |
+| `flasks create --code --material --length-mm --width-mm --depth-mm --rated-uses [--cost-cents] [--notes]` | Register a moulding flask |
+| `flasks list [--status]` | List flasks, optionally by status |
+| `flasks show CODE` | Show one flask with uses and events |
+| `flasks status CODE STATUS` | Move a flask between statuses |
+| `flasks uses-record --code --flask --mould --uses [--used-on] [--notes]` | Log moulding cycles |
+| `flasks event-record --code --flask --event [--cost-cents] [--event-on] [--notes]` | Record inspection or repair |
+| `flasks report` | Fleet census, cost per use, inspection flags |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
