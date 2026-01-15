@@ -113,3 +113,36 @@ def kind_profiles(store: Store) -> list[dict[str, Any]]:
             }
         )
     return profiles
+
+
+def top_supplier_share_bp(profiles: list[dict[str, Any]], count: int) -> int | None:
+    """Combined spend share of the largest suppliers."""
+    shares = [int(p["share_bp"]) for p in profiles[:count] if p["share_bp"] is not None]
+    return sum(shares) if shares else None
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Spend picture: totals, concentration, top-supplier
+    dependence and orders still largely unreceived."""
+    rows = order_rows(store)
+    profiles = supplier_profiles(store)
+    index = herfindahl_bp(profiles)
+    ordered = sum(int(row["ordered_cents"]) for row in rows)
+    received = sum(int(row["received_cents"]) for row in rows)
+    unfilled = [
+        row["code"] for row in rows if row["fill_bp"] is not None and int(row["fill_bp"]) < 5000
+    ]
+    return {
+        "orders": len(rows),
+        "suppliers": len(profiles),
+        "ordered_cents": ordered,
+        "received_cents": received,
+        "value_fill_bp": received * 10_000 // ordered if ordered else None,
+        "herfindahl_bp": index,
+        "concentration": concentration_band(index),
+        "top_supplier_share_bp": top_supplier_share_bp(profiles, 1),
+        "top_three_share_bp": top_supplier_share_bp(profiles, 3),
+        "single_source": len(profiles) == 1 and ordered > 0,
+        "largely_unfilled_orders": unfilled,
+        "kinds": kind_profiles(store),
+    }
