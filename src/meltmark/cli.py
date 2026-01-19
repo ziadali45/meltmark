@@ -124,6 +124,7 @@ from meltmark import (
     cli_shooter,
     cli_silica,
     cli_simulation,
+    cli_skills_gap,
     cli_spc,
     cli_spend,
     cli_steam_traps,
@@ -299,6 +300,7 @@ _GROUPS = (
     cli_flasks,
     cli_backlog,
     cli_spend,
+    cli_skills_gap,
 )
 _HANDLERS: dict[str, Handler] = {}
 
