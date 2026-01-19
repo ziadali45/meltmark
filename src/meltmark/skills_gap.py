@@ -92,3 +92,24 @@ def employee_profiles(store: Store, as_of: str | None = None) -> list[dict[str, 
         )
     profiles.sort(key=lambda p: (-int(p["skill_count"]), str(p["employee_code"])))
     return profiles
+
+
+def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Skills picture: gaps, single points of failure,
+    certifications expiring inside the horizon and the
+    deepest bench."""
+    profiles = skill_profiles(store, as_of=as_of)
+    employees = employee_profiles(store, as_of=as_of)
+    return {
+        "skills": len(profiles),
+        "employees_with_skills": len(employees),
+        "gaps": [p["skill"] for p in profiles if p["coverage"] == "gap"],
+        "single_points": [p["skill"] for p in profiles if p["coverage"] == "single_point"],
+        "expiring_soon": [
+            {"skill": p["skill"], "employees": p["expiring_soon"]}
+            for p in profiles
+            if p["expiring_soon"]
+        ],
+        "thinnest": profiles[:3],
+        "most_versatile": employees[:3],
+    }
