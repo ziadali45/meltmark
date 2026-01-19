@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1169)
+## Commands (1172)
 
 | Command | Purpose |
 | --- | --- |
@@ -1189,6 +1189,9 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `flasks report` | Fleet census, cost per use, inspection flags |
 | `backlog assets [--as-of]` | Open backlog per asset |
 | `backlog report [--as-of]` | Open and overdue work, ageing bands, throughput |
+| `spend suppliers` | Spend profile per supplier |
+| `spend kinds` | Ordered spend per material kind |
+| `spend report` | Spend totals, concentration and unfilled orders |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
