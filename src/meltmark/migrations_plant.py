@@ -1203,4 +1203,36 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_flask_events_flask ON flask_events (flask_id, event_on);
         """,
     ),
+    (
+        136,
+        """
+        CREATE TABLE ceramic_filters (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            material TEXT NOT NULL,
+            pore_ppi INTEGER NOT NULL,
+            size_mm INTEGER NOT NULL,
+            batch TEXT NOT NULL DEFAULT '',
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'in_stock',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE filter_uses (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            filter_id INTEGER NOT NULL REFERENCES ceramic_filters (id),
+            heat_code TEXT NOT NULL,
+            metal_kg INTEGER NOT NULL,
+            verdict TEXT NOT NULL,
+            used_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_filter_uses_filter ON filter_uses (filter_id, used_on);
+        CREATE INDEX idx_ceramic_filters_status ON ceramic_filters (status, material);
+        """,
+    ),
 )
