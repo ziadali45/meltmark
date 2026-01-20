@@ -529,3 +529,10 @@ BLADE_EVENTS = ("sharpen", "repair", "inspect")
 FLASK_MATERIALS = ("steel", "aluminium", "wood", "composite")
 FLASK_STATUSES = ("in_use", "spare", "repair", "retired")
 FLASK_EVENTS = ("inspect", "weld", "straighten", "replace_pins")
+
+# Ceramic foam filters: single-use filters seated in the
+# gating system trap inclusions; pore density and priming
+# decide whether metal passes clean or the filter chokes.
+FILTER_MATERIALS = ("silicon_carbide", "alumina", "zirconia", "carbon_bonded")
+FILTER_STATUSES = ("in_stock", "issued", "used", "scrapped")
+FILTER_VERDICTS = ("clean", "loaded", "choked", "cracked")
