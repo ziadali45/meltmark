@@ -130,3 +130,47 @@ def record_use(
             "UPDATE ceramic_filters SET status = 'used' WHERE id = ?", (ceramic["id"],)
         )
     return get_filter(store, str(ceramic["code"]))
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Filter stock and performance: census by status and
+    material, verdict mix, metal filtered and problem
+    batches with choked or cracked filters."""
+    filters = list_filters(store)
+    by_status = {
+        status: sum(1 for item in filters if item["status"] == status)
+        for status in specs.FILTER_STATUSES
+    }
+    by_material: dict[str, dict[str, Any]] = {}
+    for material in specs.FILTER_MATERIALS:
+        group = [item for item in filters if item["material"] == material]
+        used = [item for item in group if item["uses_count"]]
+        problem = sum(1 for item in used if item["latest_verdict"] in ("choked", "cracked"))
+        by_material[material] = {
+            "filters": len(group),
+            "in_stock": sum(1 for item in group if item["status"] == "in_stock"),
+            "used": len(used),
+            "problem_bp": problem * 10_000 // len(used) if used else None,
+        }
+    verdicts = {
+        verdict: sum(1 for item in filters if item["latest_verdict"] == verdict)
+        for verdict in specs.FILTER_VERDICTS
+    }
+    problem_batches = sorted(
+        {
+            str(item["batch"])
+            for item in filters
+            if item["batch"] and item["latest_verdict"] in ("choked", "cracked")
+        }
+    )
+    return {
+        "filters": len(filters),
+        "by_status": by_status,
+        "by_material": by_material,
+        "verdicts": verdicts,
+        "metal_kg_total": sum(int(item["metal_kg_total"]) for item in filters),
+        "stock_value_cents": sum(
+            int(item["cost_cents"]) for item in filters if item["status"] == "in_stock"
+        ),
+        "problem_batches": problem_batches,
+    }
