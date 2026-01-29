@@ -370,6 +370,8 @@ TABLES = {
     "moulding_flask": "moulding_flasks",
     "flask_uses": "flask_uses",
     "flask_event": "flask_events",
+    "ceramic_filter": "ceramic_filters",
+    "filter_use": "filter_uses",
 }
 
 
