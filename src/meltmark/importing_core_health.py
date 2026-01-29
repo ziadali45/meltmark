@@ -661,3 +661,35 @@ FLASK_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+FILTER_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "ceramic_filters",
+        "ceramic_filter",
+        (
+            _CODE,
+            ("material", "member", specs.FILTER_MATERIALS, None),
+            ("pore_ppi", "int"),
+            ("size_mm", "int"),
+            ("batch", "text0"),
+            ("cost_cents", "int0"),
+            ("status", "member", specs.FILTER_STATUSES, "in_stock"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "filter_uses",
+        "filter_use",
+        (
+            _CODE,
+            ("filter_id", "ref", "ceramic_filter", "filter_code"),
+            ("heat_code", "text"),
+            ("metal_kg", "int"),
+            ("verdict", "member", specs.FILTER_VERDICTS, None),
+            ("used_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
