@@ -456,6 +456,22 @@ def flask_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def filter_sections(store: Store) -> dict[str, Any]:
+    return {
+        "ceramic_filters": store.rows(
+            "SELECT code, material, pore_ppi, size_mm, batch, "
+            "cost_cents, status, notes, actor, created_at "
+            "FROM ceramic_filters ORDER BY code"
+        ),
+        "filter_uses": store.rows(
+            "SELECT u.code, f.code AS filter_code, u.heat_code, "
+            "u.metal_kg, u.verdict, u.used_on, u.notes, u.actor, "
+            "u.created_at FROM filter_uses u "
+            "JOIN ceramic_filters f ON f.id = u.filter_id ORDER BY u.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -480,6 +496,7 @@ _PLANT_EXPORTS = (
     thermography_sections,
     blade_sections,
     flask_sections,
+    filter_sections,
 )
 
 
