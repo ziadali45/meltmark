@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1174)
+## Commands (1180)
 
 | Command | Purpose |
 | --- | --- |
@@ -1194,6 +1194,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `spend report` | Spend totals, concentration and unfilled orders |
 | `skills profiles [--as-of]` | Coverage profile per skill |
 | `skills report [--as-of]` | Gaps, single points and expiring certifications |
+| `filters create --code --material --pore-ppi --size-mm [--batch] [--cost-cents] [--notes]` | Register a ceramic filter |
+| `filters list [--status]` | List filters, optionally by status |
+| `filters show CODE` | Show one filter with its pour |
+| `filters status CODE STATUS` | Move a filter between statuses |
+| `filters use-record --code --filter --heat --metal-kg --verdict [--used-on] [--notes]` | Record a single pour |
+| `filters report` | Stock census, verdict mix, problem batches |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
