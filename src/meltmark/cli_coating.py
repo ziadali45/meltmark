@@ -9,61 +9,23 @@ from typing import Any
 from meltmark import coating, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
+from meltmark.cli_common import REQUIRED_INT as _REQ_INT
+from meltmark.cli_common import Group, ok
 
-_COATING_COMMANDS: tuple[Command, ...] = (
-    (
-        "line-create",
-        "register a coating line with film and cure windows",
-        ("--code", _REQ),
-        ("--name", _REQ),
-        ("--kind", {"required": True, "choices": specs.COATING_KINDS}),
-        ("--film-min-micron", {"required": True, "type": int}),
-        ("--film-max-micron", {"required": True, "type": int}),
-        ("--cure-min-c", {"type": int, "default": 0}),
-        ("--cure-max-c", {"type": int, "default": 0}),
-        ("--notes", _EMPTY),
-    ),
-    (
-        "line-list",
-        "list coating lines",
-        ("--kind", {"choices": specs.COATING_KINDS}),
-        ("--status", {"choices": specs.COATING_LINE_STATUSES}),
-    ),
-    ("line-show", "show a line with runs and materials", "code"),
-    (
-        "line-status",
-        "move a line to a new status",
-        "code",
-        ("--status", {"required": True, "choices": specs.COATING_LINE_STATUSES}),
-    ),
-    (
-        "run-record",
-        "record a coating run",
-        ("--code", _REQ),
-        ("--line", _REQ),
-        ("--part", _REQ),
-        ("--quantity", {"required": True, "type": int}),
-        ("--film-micron", {"required": True, "type": int}),
-        ("--cure-temp-c", {"type": int, "default": 0}),
-        ("--run-on", _EMPTY),
-    ),
-    (
-        "material-record",
-        "record coating material used",
-        ("--code", _REQ),
-        ("--line", _REQ),
-        ("--kg", {"required": True, "type": int}),
-        ("--used-on", _EMPTY),
-        ("--cost-cents", {"type": int, "default": 0}),
-        ("--notes", _EMPTY),
-    ),
-    ("report", "coating report"),
-)
+group = Group("coating", "coating lines")
 
-
-def _line_create(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
-    return ok(
+group.add(
+    "line-create",
+    "register a coating line with film and cure windows",
+    ("--code", _REQ),
+    ("--name", _REQ),
+    ("--kind", {"required": True, "choices": specs.COATING_KINDS}),
+    ("--film-min-micron", _REQ_INT),
+    ("--film-max-micron", _REQ_INT),
+    ("--cure-min-c", {"type": int, "default": 0}),
+    ("--cure-max-c", {"type": int, "default": 0}),
+    ("--notes", _EMPTY),
+    action=lambda s, c, a: ok(
         coating.register_line(
             s,
             c.actor,
@@ -76,10 +38,27 @@ def _line_create(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
             cure_max_c=a.cure_max_c,
             notes=a.notes,
         )
-    )
+    ),
+)
+group.listing(
+    "line-list",
+    "list coating lines",
+    "lines",
+    coating.lines,
+    ("--kind", {"choices": specs.COATING_KINDS}),
+    ("--status", {"choices": specs.COATING_LINE_STATUSES}),
+    filters=("kind", "status"),
+)
+group.showing("line-show", "show a line with runs and materials", coating.line)
+group.status(
+    "line-status",
+    "move a line to a new status",
+    coating.set_line_status,
+    specs.COATING_LINE_STATUSES,
+)
 
 
-def _run_record(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _run_record(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
     result = coating.record_run(
         s,
         c.actor,
@@ -94,8 +73,28 @@ def _run_record(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 1 if result["recorded_run"]["verdict"] == "action_required" else 0
 
 
-def _material_record(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
-    return ok(
+group.add(
+    "run-record",
+    "record a coating run",
+    ("--code", _REQ),
+    ("--line", _REQ),
+    ("--part", _REQ),
+    ("--quantity", _REQ_INT),
+    ("--film-micron", _REQ_INT),
+    ("--cure-temp-c", {"type": int, "default": 0}),
+    ("--run-on", _EMPTY),
+    action=_run_record,
+)
+group.add(
+    "material-record",
+    "record coating material used",
+    ("--code", _REQ),
+    ("--line", _REQ),
+    ("--kg", _REQ_INT),
+    ("--used-on", _EMPTY),
+    ("--cost-cents", {"type": int, "default": 0}),
+    ("--notes", _EMPTY),
+    action=lambda s, c, a: ok(
         coating.record_material(
             s,
             c.actor,
@@ -106,19 +105,15 @@ def _material_record(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, i
             cost_cents=a.cost_cents,
             notes=a.notes,
         )
-    )
-
-
-_COATING_ACTIONS: Actions = {
-    "line-create": _line_create,
-    "line-list": lambda s, c, a: ok({"lines": coating.lines(s, a.kind, a.status)}),
-    "line-show": lambda s, c, a: ok(coating.line(s, a.code)),
-    "line-status": lambda s, c, a: ok(coating.set_line_status(s, c.actor, a.code, a.status)),
-    "run-record": _run_record,
-    "material-record": _material_record,
-    "report": lambda s, c, a: ok(coating.coating_report(s)),
-}
-
-register = group_register(
-    "coating", "coating lines", "coating_command", _COATING_COMMANDS, _COATING_ACTIONS
+    ),
 )
+group.add(
+    "report",
+    "coating report",
+    action=lambda s, c, a: ok(coating.coating_report(s)),
+)
+
+
+def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
+    """Register the coating command group."""
+    return group.register(sub)
