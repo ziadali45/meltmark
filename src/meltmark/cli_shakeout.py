@@ -9,56 +9,20 @@ from typing import Any
 from meltmark import shakeout, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
+from meltmark.cli_common import REQUIRED_INT as _REQ_INT
+from meltmark.cli_common import Group, ok
 
-_SHAKEOUT_COMMANDS: tuple[Command, ...] = (
-    (
-        "line-create",
-        "register a shakeout line with temperature and cooling limits",
-        ("--code", _REQ),
-        ("--name", _REQ),
-        ("--temp-max-c", {"required": True, "type": int}),
-        ("--cooling-min-minutes", {"type": int, "default": 0}),
-        ("--notes", _EMPTY),
-    ),
-    (
-        "line-list",
-        "list shakeout lines",
-        ("--status", {"choices": specs.SHAKEOUT_LINE_STATUSES}),
-    ),
-    ("line-show", "show a line with runs and sand returns", "code"),
-    (
-        "line-status",
-        "move a line to a new status",
-        "code",
-        ("--status", {"required": True, "choices": specs.SHAKEOUT_LINE_STATUSES}),
-    ),
-    (
-        "run-record",
-        "record a shakeout run",
-        ("--code", _REQ),
-        ("--line", _REQ),
-        ("--part", _REQ),
-        ("--quantity", {"required": True, "type": int}),
-        ("--temp-c", {"required": True, "type": int}),
-        ("--cooling-minutes", {"type": int, "default": 0}),
-        ("--run-on", _EMPTY),
-    ),
-    (
-        "sand-return",
-        "record moulding sand returned",
-        ("--code", _REQ),
-        ("--line", _REQ),
-        ("--kg", {"required": True, "type": int}),
-        ("--returned-on", _EMPTY),
-        ("--notes", _EMPTY),
-    ),
-    ("report", "shakeout report"),
-)
+group = Group("shakeout", "shakeout lines")
 
-
-def _line_create(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
-    return ok(
+group.add(
+    "line-create",
+    "register a shakeout line with temperature and cooling limits",
+    ("--code", _REQ),
+    ("--name", _REQ),
+    ("--temp-max-c", _REQ_INT),
+    ("--cooling-min-minutes", {"type": int, "default": 0}),
+    ("--notes", _EMPTY),
+    action=lambda s, c, a: ok(
         shakeout.register_line(
             s,
             c.actor,
@@ -68,10 +32,26 @@ def _line_create(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
             cooling_min_minutes=a.cooling_min_minutes,
             notes=a.notes,
         )
-    )
+    ),
+)
+group.listing(
+    "line-list",
+    "list shakeout lines",
+    "lines",
+    shakeout.lines,
+    ("--status", {"choices": specs.SHAKEOUT_LINE_STATUSES}),
+    filters=("status",),
+)
+group.showing("line-show", "show a line with runs and sand returns", shakeout.line)
+group.status(
+    "line-status",
+    "move a line to a new status",
+    shakeout.set_line_status,
+    specs.SHAKEOUT_LINE_STATUSES,
+)
 
 
-def _run_record(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _run_record(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
     result = shakeout.record_run(
         s,
         c.actor,
@@ -86,8 +66,27 @@ def _run_record(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 1 if result["recorded_run"]["verdict"] == "action_required" else 0
 
 
-def _sand_return(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
-    return ok(
+group.add(
+    "run-record",
+    "record a shakeout run",
+    ("--code", _REQ),
+    ("--line", _REQ),
+    ("--part", _REQ),
+    ("--quantity", _REQ_INT),
+    ("--temp-c", _REQ_INT),
+    ("--cooling-minutes", {"type": int, "default": 0}),
+    ("--run-on", _EMPTY),
+    action=_run_record,
+)
+group.add(
+    "sand-return",
+    "record moulding sand returned",
+    ("--code", _REQ),
+    ("--line", _REQ),
+    ("--kg", _REQ_INT),
+    ("--returned-on", _EMPTY),
+    ("--notes", _EMPTY),
+    action=lambda s, c, a: ok(
         shakeout.record_sand_return(
             s,
             c.actor,
@@ -97,19 +96,15 @@ def _sand_return(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
             returned_on=a.returned_on or None,
             notes=a.notes,
         )
-    )
-
-
-_SHAKEOUT_ACTIONS: Actions = {
-    "line-create": _line_create,
-    "line-list": lambda s, c, a: ok({"lines": shakeout.lines(s, a.status)}),
-    "line-show": lambda s, c, a: ok(shakeout.line(s, a.code)),
-    "line-status": lambda s, c, a: ok(shakeout.set_line_status(s, c.actor, a.code, a.status)),
-    "run-record": _run_record,
-    "sand-return": _sand_return,
-    "report": lambda s, c, a: ok(shakeout.shakeout_report(s)),
-}
-
-register = group_register(
-    "shakeout", "shakeout lines", "shakeout_command", _SHAKEOUT_COMMANDS, _SHAKEOUT_ACTIONS
+    ),
 )
+group.add(
+    "report",
+    "shakeout report",
+    action=lambda s, c, a: ok(shakeout.shakeout_report(s)),
+)
+
+
+def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
+    """Register the shakeout command group."""
+    return group.register(sub)
