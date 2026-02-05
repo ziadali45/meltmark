@@ -536,3 +536,10 @@ FLASK_EVENTS = ("inspect", "weld", "straighten", "replace_pins")
 FILTER_MATERIALS = ("silicon_carbide", "alumina", "zirconia", "carbon_bonded")
 FILTER_STATUSES = ("in_stock", "issued", "used", "scrapped")
 FILTER_VERDICTS = ("clean", "loaded", "choked", "cracked")
+
+# Personal protective equipment: issued kit is tracked per
+# person so replacement falls due by age and condition, not
+# when the apron finally falls apart at the furnace.
+PPE_KINDS = ("helmet", "gloves", "apron", "boots", "eye_protection", "hearing_protection")
+PPE_STATUSES = ("in_stock", "issued", "retired")
+PPE_CONDITIONS = ("good", "worn", "damaged", "lost")
