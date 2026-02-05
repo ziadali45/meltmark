@@ -1235,4 +1235,35 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_ceramic_filters_status ON ceramic_filters (status, material);
         """,
     ),
+    (
+        137,
+        """
+        CREATE TABLE ppe_items (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            size TEXT NOT NULL DEFAULT '',
+            replacement_days INTEGER NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'in_stock',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE ppe_issues (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            item_id INTEGER NOT NULL REFERENCES ppe_items (id),
+            employee_code TEXT NOT NULL,
+            issued_on TEXT NOT NULL,
+            returned_on TEXT,
+            condition TEXT NOT NULL DEFAULT 'good',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_ppe_issues_item ON ppe_issues (item_id, issued_on);
+        CREATE INDEX idx_ppe_items_status ON ppe_items (status, kind);
+        """,
+    ),
 )
