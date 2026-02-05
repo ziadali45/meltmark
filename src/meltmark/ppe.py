@@ -134,3 +134,36 @@ def return_item(
         )
         store.conn.execute("UPDATE ppe_items SET status = ? WHERE id = ?", (target, item["id"]))
     return get_item(store, cleaned)
+
+
+def report(store: Store) -> dict[str, Any]:
+    """PPE picture: census by status and kind, stock gaps by
+    kind, replacement-due kit and who holds it."""
+    items = list_items(store)
+    by_status = {
+        status: sum(1 for item in items if item["status"] == status)
+        for status in specs.PPE_STATUSES
+    }
+    by_kind: dict[str, dict[str, Any]] = {}
+    for kind in specs.PPE_KINDS:
+        group = [item for item in items if item["kind"] == kind]
+        by_kind[kind] = {
+            "items": len(group),
+            "in_stock": sum(1 for item in group if item["status"] == "in_stock"),
+            "issued": sum(1 for item in group if item["status"] == "issued"),
+        }
+    due = [item for item in items if item["replacement_due"]]
+    return {
+        "items": len(items),
+        "by_status": by_status,
+        "by_kind": by_kind,
+        "kinds_out_of_stock": [
+            kind for kind, profile in by_kind.items() if profile["in_stock"] == 0
+        ],
+        "replacement_due": [
+            {"code": item["code"], "kind": item["kind"], "holder": item["holder"]} for item in due
+        ],
+        "stock_value_cents": sum(
+            int(item["cost_cents"]) for item in items if item["status"] == "in_stock"
+        ),
+    }
