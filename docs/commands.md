@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1180)
+## Commands (1186)
 
 | Command | Purpose |
 | --- | --- |
@@ -1200,6 +1200,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `filters status CODE STATUS` | Move a filter between statuses |
 | `filters use-record --code --filter --heat --metal-kg --verdict [--used-on] [--notes]` | Record a single pour |
 | `filters report` | Stock census, verdict mix, problem batches |
+| `ppe create --code --kind --replacement-days [--size] [--cost-cents] [--notes]` | Register a PPE item |
+| `ppe list [--status]` | List PPE items, optionally by status |
+| `ppe show CODE` | Show one item with its issues |
+| `ppe issue --code --item --employee [--issued-on] [--notes]` | Issue kit to a person |
+| `ppe return CODE [--condition] [--returned-on]` | Return issued kit |
+| `ppe report` | Stock census, gaps, replacement-due kit |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
