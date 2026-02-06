@@ -693,3 +693,34 @@ FILTER_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+PPE_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "ppe_items",
+        "ppe_item",
+        (
+            _CODE,
+            ("kind", "member", specs.PPE_KINDS, None),
+            ("size", "text0"),
+            ("replacement_days", "int"),
+            ("cost_cents", "int0"),
+            ("status", "member", specs.PPE_STATUSES, "in_stock"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "ppe_issues",
+        "ppe_issue",
+        (
+            _CODE,
+            ("item_id", "ref", "ppe_item", "item_code"),
+            ("employee_code", "text"),
+            ("issued_on", "text"),
+            ("returned_on", "opt_text"),
+            ("condition", "member", specs.PPE_CONDITIONS, "good"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)

@@ -372,6 +372,8 @@ TABLES = {
     "flask_event": "flask_events",
     "ceramic_filter": "ceramic_filters",
     "filter_use": "filter_uses",
+    "ppe_item": "ppe_items",
+    "ppe_issue": "ppe_issues",
 }
 
 
