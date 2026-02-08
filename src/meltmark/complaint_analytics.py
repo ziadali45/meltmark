@@ -90,3 +90,49 @@ def source_profiles(store: Store) -> list[dict[str, Any]]:
         )
     profiles.sort(key=lambda p: (-int(p["complaints"]), str(p["source"])))
     return profiles
+
+
+def customer_profiles(store: Store, as_of: str | None = None) -> list[dict[str, Any]]:
+    """Complaint profile per customer, most open first."""
+    day = as_of_date(as_of)
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for row in complaint_rows(store):
+        grouped.setdefault(str(row["customer_code"]), []).append(row)
+    profiles: list[dict[str, Any]] = []
+    for customer, rows in grouped.items():
+        open_rows = [row for row in rows if row["status"] in OPEN_STATUSES]
+        profiles.append(
+            {
+                "customer_code": customer,
+                "complaints": len(rows),
+                "open": len(open_rows),
+                "critical_open": sum(1 for row in open_rows if row["severity"] == "critical"),
+                "overdue": sum(
+                    1 for row in open_rows if row["due_day"] is not None and row["due_day"] < day
+                ),
+                "parts": sorted({str(row["part_number"]) for row in rows if row["part_number"]}),
+            }
+        )
+    profiles.sort(key=lambda p: (-int(p["open"]), str(p["customer_code"])))
+    return profiles
+
+
+def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Complaint response picture: open and overdue counts,
+    closure speed and repeat customers."""
+    day = as_of_date(as_of)
+    rows = complaint_rows(store)
+    open_rows = [row for row in rows if row["status"] in OPEN_STATUSES]
+    overdue = [row for row in open_rows if row["due_day"] is not None and row["due_day"] < day]
+    closed = closure_days(rows)
+    customers = customer_profiles(store, as_of=as_of)
+    return {
+        "complaints": len(rows),
+        "open": len(open_rows),
+        "overdue": len(overdue),
+        "overdue_codes": [row["code"] for row in overdue],
+        "critical_open": sum(1 for row in open_rows if row["severity"] == "critical"),
+        "mean_closure_days": sum(closed) // len(closed) if closed else None,
+        "repeat_customers": [p["customer_code"] for p in customers if int(p["complaints"]) >= 3],
+        "severities": severity_profiles(store, as_of=as_of),
+    }
