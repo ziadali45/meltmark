@@ -543,3 +543,10 @@ FILTER_VERDICTS = ("clean", "loaded", "choked", "cracked")
 PPE_KINDS = ("helmet", "gloves", "apron", "boots", "eye_protection", "hearing_protection")
 PPE_STATUSES = ("in_stock", "issued", "retired")
 PPE_CONDITIONS = ("good", "worn", "damaged", "lost")
+
+# Lifting slings: rated capacity derates with sling angle,
+# and thorough examination falls due by calendar, so a lift
+# is planned against both numbers, not the tag alone.
+SLING_KINDS = ("chain", "wire_rope", "webbing", "round_sling")
+SLING_STATUSES = ("in_service", "quarantined", "retired")
+SLING_RESULTS = ("pass", "advisory", "fail")
