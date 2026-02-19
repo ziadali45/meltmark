@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1188)
+## Commands (1190)
 
 | Command | Purpose |
 | --- | --- |
@@ -1208,6 +1208,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `ppe report` | Stock census, gaps, replacement-due kit |
 | `complaint-response customers [--as-of]` | Complaint profile per customer |
 | `complaint-response report [--as-of]` | Open and overdue complaints, closure speed |
+| `return-analytics reasons` | Return volume by reason code |
+| `return-analytics report [--as-of]` | Short receipts and pending dispositions |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
