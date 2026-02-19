@@ -1266,4 +1266,34 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_ppe_items_status ON ppe_items (status, kind);
         """,
     ),
+    (
+        138,
+        """
+        CREATE TABLE lifting_slings (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            rated_kg INTEGER NOT NULL,
+            legs INTEGER NOT NULL DEFAULT 1,
+            exam_interval_days INTEGER NOT NULL DEFAULT 180,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'in_service',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE sling_exams (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            sling_id INTEGER NOT NULL REFERENCES lifting_slings (id),
+            result TEXT NOT NULL,
+            examined_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_sling_exams_sling ON sling_exams (sling_id, examined_on);
+        CREATE INDEX idx_lifting_slings_status ON lifting_slings (status, kind);
+        """,
+    ),
 )
