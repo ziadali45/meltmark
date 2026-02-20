@@ -129,6 +129,7 @@ from meltmark import (
     cli_silica,
     cli_simulation,
     cli_skills_gap,
+    cli_slings,
     cli_spc,
     cli_spend,
     cli_steam_traps,
@@ -309,6 +310,7 @@ _GROUPS = (
     cli_ppe,
     cli_complaint_analytics,
     cli_return_analytics,
+    cli_slings,
 )
 _HANDLERS: dict[str, Handler] = {}
 
