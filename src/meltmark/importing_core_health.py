@@ -724,3 +724,33 @@ PPE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+SLING_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "lifting_slings",
+        "lifting_sling",
+        (
+            _CODE,
+            ("kind", "member", specs.SLING_KINDS, None),
+            ("rated_kg", "int"),
+            ("legs", "int"),
+            ("exam_interval_days", "int"),
+            ("cost_cents", "int0"),
+            ("status", "member", specs.SLING_STATUSES, "in_service"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "sling_exams",
+        "sling_exam",
+        (
+            _CODE,
+            ("sling_id", "ref", "lifting_sling", "sling_code"),
+            ("result", "member", specs.SLING_RESULTS, None),
+            ("examined_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
