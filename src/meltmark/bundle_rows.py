@@ -374,6 +374,8 @@ TABLES = {
     "filter_use": "filter_uses",
     "ppe_item": "ppe_items",
     "ppe_issue": "ppe_issues",
+    "lifting_sling": "lifting_slings",
+    "sling_exam": "sling_exams",
 }
 
 
