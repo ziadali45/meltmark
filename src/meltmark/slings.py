@@ -7,7 +7,7 @@ from typing import Any
 from meltmark import entities, specs
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import as_of_date, clean_code, parse_date, require_positive
+from meltmark.units import as_of_date, clean_code, date_or_today, parse_date, require_positive
 
 # Included-angle derating in basis points of rated capacity:
 # vertical, 60 degrees, 90 degrees, 120 degrees.
@@ -99,4 +99,63 @@ def plan_lift(store: Store, code: str, load_kg: int, angle_degrees: int = 60) ->
         "utilisation_bp": load_kg * 10_000 // capacity if capacity else 0,
         "approved": not reasons,
         "reasons": reasons,
+    }
+
+
+def record_exam(
+    store: Store,
+    actor: str | None,
+    code: str,
+    sling_code: str,
+    result: str,
+    examined_on: str | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Record a thorough examination; a fail quarantines
+    the sling, a pass returns a quarantined one."""
+    cleaned = clean_code(code, "sling exam code")
+    checked = specs.check_member(result, specs.SLING_RESULTS, "sling result")
+    sling = get_sling(store, sling_code)
+    if sling["status"] == "retired":
+        raise ValidationError(f"sling {sling['code']} is retired")
+    store.insert_audited(
+        actor,
+        "sling_exam",
+        cleaned,
+        f"sling={sling['code']} result={checked}",
+        "sling_exams",
+        {
+            "code": cleaned,
+            "sling_id": sling["id"],
+            "result": checked,
+            "examined_on": date_or_today(examined_on, "examined date"),
+            "notes": notes.strip(),
+        },
+        "sling exam",
+    )
+    target = "quarantined" if checked == "fail" else "in_service"
+    if sling["status"] != target:
+        with store.audited(actor, "sling_status", "lifting_sling", str(sling["code"])) as entry:
+            entry.detail = f"{sling['status']}->{target}"
+            store.conn.execute(
+                "UPDATE lifting_slings SET status = ? WHERE id = ?", (target, sling["id"])
+            )
+    return get_sling(store, str(sling["code"]))
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Sling picture: census, examination-due and
+    quarantined slings."""
+    slings = list_slings(store)
+    return {
+        "slings": len(slings),
+        "by_status": {
+            status: sum(1 for sling in slings if sling["status"] == status)
+            for status in specs.SLING_STATUSES
+        },
+        "exam_due": [sling["code"] for sling in slings if sling["exam_due"]],
+        "quarantined": [sling["code"] for sling in slings if sling["status"] == "quarantined"],
+        "total_rated_kg": sum(
+            int(sling["rated_kg"]) for sling in slings if sling["status"] == "in_service"
+        ),
     }
