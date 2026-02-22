@@ -487,6 +487,22 @@ def ppe_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def sling_sections(store: Store) -> dict[str, Any]:
+    return {
+        "lifting_slings": store.rows(
+            "SELECT code, kind, rated_kg, legs, exam_interval_days, "
+            "cost_cents, status, notes, actor, created_at "
+            "FROM lifting_slings ORDER BY code"
+        ),
+        "sling_exams": store.rows(
+            "SELECT e.code, s.code AS sling_code, e.result, "
+            "e.examined_on, e.notes, e.actor, e.created_at "
+            "FROM sling_exams e JOIN lifting_slings s "
+            "ON s.id = e.sling_id ORDER BY e.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -513,6 +529,7 @@ _PLANT_EXPORTS = (
     flask_sections,
     filter_sections,
     ppe_sections,
+    sling_sections,
 )
 
 
