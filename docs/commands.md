@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1190)
+## Commands (1196)
 
 | Command | Purpose |
 | --- | --- |
@@ -1210,6 +1210,12 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `complaint-response report [--as-of]` | Open and overdue complaints, closure speed |
 | `return-analytics reasons` | Return volume by reason code |
 | `return-analytics report [--as-of]` | Short receipts and pending dispositions |
+| `slings create --code --kind --rated-kg [--legs] [--exam-interval-days] [--cost-cents] [--notes]` | Register a lifting sling |
+| `slings list [--status]` | List slings, optionally by status |
+| `slings show CODE` | Show one sling with examinations |
+| `slings plan CODE --load-kg [--angle-degrees]` | Judge a planned lift |
+| `slings exam --code --sling --result [--examined-on] [--notes]` | Record an examination |
+| `slings report` | Census, exam-due and quarantined slings |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
