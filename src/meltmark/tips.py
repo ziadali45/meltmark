@@ -92,3 +92,30 @@ def record_reading(
             "UPDATE thermocouple_tips SET status = 'used' WHERE id = ?", (tip["id"],)
         )
     return get_tip(store, str(tip["code"]))
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Tip picture: stock census, verdict mix and batches
+    whose failure share makes them suspect."""
+    tips = list_tips(store)
+    used = [tip for tip in tips if tip["reading"]]
+    verdicts = {
+        verdict: sum(1 for tip in used if tip["reading"]["verdict"] == verdict)
+        for verdict in specs.TIP_VERDICTS
+    }
+    batches: dict[str, list[dict[str, Any]]] = {}
+    for tip in used:
+        batches.setdefault(str(tip["batch"]), []).append(tip)
+    suspect = []
+    for batch, group in batches.items():
+        failures = sum(1 for tip in group if tip["reading"]["verdict"] != "good")
+        if len(group) >= 3 and failures * 2 >= len(group):
+            suspect.append(batch)
+    return {
+        "tips": len(tips),
+        "in_stock": sum(1 for tip in tips if tip["status"] == "in_stock"),
+        "used": len(used),
+        "verdicts": verdicts,
+        "failure_bp": ((len(used) - verdicts["good"]) * 10_000 // len(used) if used else 0),
+        "suspect_batches": sorted(suspect),
+    }
