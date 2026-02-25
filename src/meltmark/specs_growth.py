@@ -550,3 +550,10 @@ PPE_CONDITIONS = ("good", "worn", "damaged", "lost")
 SLING_KINDS = ("chain", "wire_rope", "webbing", "round_sling")
 SLING_STATUSES = ("in_service", "quarantined", "retired")
 SLING_RESULTS = ("pass", "advisory", "fail")
+
+# Disposable thermocouple tips: each immersion tip reads one
+# heat, and a batch whose tips fail open or read wild is
+# quarantined before it misleads a pour decision.
+TIP_TYPES = ("type_k", "type_s", "type_r", "type_b")
+TIP_STATUSES = ("in_stock", "used", "scrapped")
+TIP_VERDICTS = ("good", "open_circuit", "wild", "slow")

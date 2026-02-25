@@ -1296,4 +1296,35 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE INDEX idx_lifting_slings_status ON lifting_slings (status, kind);
         """,
     ),
+    (
+        139,
+        """
+        CREATE TABLE thermocouple_tips (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            tip_type TEXT NOT NULL,
+            batch TEXT NOT NULL DEFAULT '',
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'in_stock',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE tip_readings (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            tip_id INTEGER NOT NULL REFERENCES thermocouple_tips (id),
+            heat_code TEXT NOT NULL,
+            reading_c INTEGER NOT NULL,
+            verdict TEXT NOT NULL,
+            read_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_tip_readings_tip ON tip_readings (tip_id, read_on);
+        CREATE INDEX idx_thermocouple_tips_status
+            ON thermocouple_tips (status, tip_type);
+        """,
+    ),
 )
