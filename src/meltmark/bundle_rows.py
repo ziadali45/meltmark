@@ -376,6 +376,8 @@ TABLES = {
     "ppe_issue": "ppe_issues",
     "lifting_sling": "lifting_slings",
     "sling_exam": "sling_exams",
+    "thermocouple_tip": "thermocouple_tips",
+    "tip_reading": "tip_readings",
 }
 
 
