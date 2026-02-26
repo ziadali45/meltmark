@@ -503,6 +503,21 @@ def sling_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def tip_sections(store: Store) -> dict[str, Any]:
+    return {
+        "thermocouple_tips": store.rows(
+            "SELECT code, tip_type, batch, cost_cents, status, "
+            "notes, actor, created_at FROM thermocouple_tips ORDER BY code"
+        ),
+        "tip_readings": store.rows(
+            "SELECT r.code, t.code AS tip_code, r.heat_code, "
+            "r.reading_c, r.verdict, r.read_on, r.notes, r.actor, "
+            "r.created_at FROM tip_readings r "
+            "JOIN thermocouple_tips t ON t.id = r.tip_id ORDER BY r.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -530,6 +545,7 @@ _PLANT_EXPORTS = (
     filter_sections,
     ppe_sections,
     sling_sections,
+    tip_sections,
 )
 
 
