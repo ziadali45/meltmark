@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1196)
+## Commands (1201)
 
 | Command | Purpose |
 | --- | --- |
@@ -1216,6 +1216,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `slings plan CODE --load-kg [--angle-degrees]` | Judge a planned lift |
 | `slings exam --code --sling --result [--examined-on] [--notes]` | Record an examination |
 | `slings report` | Census, exam-due and quarantined slings |
+| `tips create --code --tip-type [--batch] [--cost-cents] [--notes]` | Register a thermocouple tip |
+| `tips list [--status]` | List tips, optionally by status |
+| `tips show CODE` | Show one tip with its reading |
+| `tips reading --code --tip --heat --reading-c --verdict [--read-on] [--notes]` | Consume a tip |
+| `tips report` | Verdict mix and suspect batches |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
