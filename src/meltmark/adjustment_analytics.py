@@ -60,3 +60,20 @@ def item_profiles(store: Store) -> list[dict[str, Any]]:
         )
     profiles.sort(key=lambda p: (-int(p["gross_qty"]), str(p["item_code"])))
     return profiles
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Adjustment picture: net shrinkage, gross churn and
+    items adjusted repeatedly."""
+    rows = adjustment_rows(store)
+    items = item_profiles(store)
+    return {
+        "adjustments": len(rows),
+        "net_qty": sum(int(row["delta_qty"]) for row in rows),
+        "gross_qty": sum(abs(int(row["delta_qty"])) for row in rows),
+        "shrinkage_qty": -sum(int(row["delta_qty"]) for row in rows if int(row["delta_qty"]) < 0),
+        "repeat_items": [
+            profile["item_code"] for profile in items if int(profile["adjustments"]) >= 3
+        ],
+        "reasons": reason_profiles(store),
+    }
