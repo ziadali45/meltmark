@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1201)
+## Commands (1203)
 
 | Command | Purpose |
 | --- | --- |
@@ -1221,6 +1221,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `tips show CODE` | Show one tip with its reading |
 | `tips reading --code --tip --heat --reading-c --verdict [--read-on] [--notes]` | Consume a tip |
 | `tips report` | Verdict mix and suspect batches |
+| `adjustments items` | Adjustment profile per item |
+| `adjustments report` | Net shrinkage, gross churn, repeat items |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
