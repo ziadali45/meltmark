@@ -152,6 +152,7 @@ from meltmark import (
     cli_vibration,
     cli_warehouse,
     cli_warranty,
+    cli_warranty_analytics,
     cli_wax_room,
     cli_weld,
     cli_win_loss,
@@ -315,6 +316,7 @@ _GROUPS = (
     cli_slings,
     cli_tips,
     cli_adjustment_analytics,
+    cli_warranty_analytics,
 )
 _HANDLERS: dict[str, Handler] = {}
 
