@@ -557,3 +557,10 @@ SLING_RESULTS = ("pass", "advisory", "fail")
 TIP_TYPES = ("type_k", "type_s", "type_r", "type_b")
 TIP_STATUSES = ("in_stock", "used", "scrapped")
 TIP_VERDICTS = ("good", "open_circuit", "wild", "slow")
+
+# Ladle stopper rods: the refractory rod and plug control
+# metal flow from the ladle; heats per rod and plug wear
+# decide replacement before a run-out.
+ROD_MATERIALS = ("graphite", "alumina_graphite", "zirconia", "fused_silica")
+ROD_STATUSES = ("in_stock", "installed", "retired")
+ROD_VERDICTS = ("sound", "worn", "cracked", "failed")
