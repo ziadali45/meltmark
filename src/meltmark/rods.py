@@ -99,3 +99,24 @@ def record_heat(
                 "UPDATE stopper_rods SET status = ? WHERE id = ?", (target, rod["id"])
             )
     return get_rod(store, str(rod["code"]))
+
+
+def report(store: Store) -> dict[str, Any]:
+    """Rod picture: census, replacement-due rods and mean
+    heats served by retired rods."""
+    rods = list_rods(store)
+    retired = [rod for rod in rods if rod["status"] == "retired"]
+    return {
+        "rods": len(rods),
+        "by_status": {
+            status: sum(1 for rod in rods if rod["status"] == status)
+            for status in specs.ROD_STATUSES
+        },
+        "replacement_due": [rod["code"] for rod in rods if rod["replacement_due"]],
+        "mean_heats_retired": (
+            sum(int(rod["heats_served"]) for rod in retired) // len(retired) if retired else None
+        ),
+        "stock_value_cents": sum(
+            int(rod["cost_cents"]) for rod in rods if rod["status"] == "in_stock"
+        ),
+    }
