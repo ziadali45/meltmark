@@ -784,3 +784,32 @@ TIP_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+ROD_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "stopper_rods",
+        "stopper_rod",
+        (
+            _CODE,
+            ("material", "member", specs.ROD_MATERIALS, None),
+            ("rated_heats", "int"),
+            ("cost_cents", "int0"),
+            ("status", "member", specs.ROD_STATUSES, "in_stock"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "rod_heats",
+        "rod_heat",
+        (
+            _CODE,
+            ("rod_id", "ref", "stopper_rod", "rod_code"),
+            ("heat_code", "text"),
+            ("verdict", "member", specs.ROD_VERDICTS, None),
+            ("used_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
