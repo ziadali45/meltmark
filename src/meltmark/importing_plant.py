@@ -21,6 +21,7 @@ from meltmark.importing_core_health import (
     GRINDING_SECTIONS,
     PASS_SECTIONS,
     PPE_SECTIONS,
+    ROD_SECTIONS,
     SLING_SECTIONS,
     STEAM_TRAP_SECTIONS,
     SURVEILLANCE_SECTIONS,
@@ -518,4 +519,5 @@ PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *PPE_SECTIONS,
     *SLING_SECTIONS,
     *TIP_SECTIONS,
+    *ROD_SECTIONS,
 )
