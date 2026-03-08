@@ -378,6 +378,8 @@ TABLES = {
     "sling_exam": "sling_exams",
     "thermocouple_tip": "thermocouple_tips",
     "tip_reading": "tip_readings",
+    "stopper_rod": "stopper_rods",
+    "rod_heat": "rod_heats",
 }
 
 
