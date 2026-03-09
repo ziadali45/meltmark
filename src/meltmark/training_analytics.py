@@ -74,3 +74,19 @@ def expiring(store: Store, as_of: str | None = None, within_days: int = 90) -> l
             )
     entries.sort(key=lambda e: (int(e["days_remaining"]), str(e["code"])))
     return entries
+
+
+def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
+    """Training picture: pass rate, expired certifications
+    and the next ninety days of expiries."""
+    rows = record_rows(store)
+    passed = [row for row in rows if row["result"] == "pass"]
+    soon = expiring(store, as_of=as_of)
+    return {
+        "records": len(rows),
+        "passed": len(passed),
+        "pass_bp": len(passed) * 10_000 // len(rows) if rows else 0,
+        "expired": sum(1 for entry in soon if int(entry["days_remaining"]) < 0),
+        "expiring_90d": soon,
+        "courses": course_profiles(store, as_of=as_of),
+    }
