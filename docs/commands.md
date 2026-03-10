@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1210)
+## Commands (1212)
 
 | Command | Purpose |
 | --- | --- |
@@ -1230,6 +1230,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `rods show CODE` | Show one rod with heats served |
 | `rods heat --code --rod --heat --verdict [--used-on] [--notes]` | Record a heat served |
 | `rods report` | Census and replacement-due rods |
+| `training-analytics courses [--as-of]` | Pass rate and expiries per course |
+| `training-analytics report [--as-of]` | Expired and expiring certifications |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
