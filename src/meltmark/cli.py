@@ -145,6 +145,7 @@ from meltmark import (
     cli_tips,
     cli_tool_crib,
     cli_training,
+    cli_training_analytics,
     cli_transit,
     cli_treatment,
     cli_trials,
@@ -319,6 +320,7 @@ _GROUPS = (
     cli_adjustment_analytics,
     cli_warranty_analytics,
     cli_rods,
+    cli_training_analytics,
 )
 _HANDLERS: dict[str, Handler] = {}
 
