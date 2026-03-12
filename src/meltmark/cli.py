@@ -112,6 +112,7 @@ from meltmark import (
     cli_quality_costs,
     cli_quench,
     cli_recall,
+    cli_receipt_analytics,
     cli_reclaim,
     cli_reference,
     cli_refractory,
@@ -321,6 +322,7 @@ _GROUPS = (
     cli_warranty_analytics,
     cli_rods,
     cli_training_analytics,
+    cli_receipt_analytics,
 )
 _HANDLERS: dict[str, Handler] = {}
 
