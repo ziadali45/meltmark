@@ -100,6 +100,7 @@ from meltmark import (
     cli_passes,
     cli_pattern,
     cli_pattern_racks,
+    cli_payment_analytics,
     cli_pipeline,
     cli_planning,
     cli_plant,
@@ -323,6 +324,7 @@ _GROUPS = (
     cli_rods,
     cli_training_analytics,
     cli_receipt_analytics,
+    cli_payment_analytics,
 )
 _HANDLERS: dict[str, Handler] = {}
 
