@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1214)
+## Commands (1216)
 
 | Command | Purpose |
 | --- | --- |
@@ -1234,6 +1234,8 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `training-analytics report [--as-of]` | Expired and expiring certifications |
 | `receipt-analytics suppliers` | Receipt mass and coverage per supplier |
 | `receipt-analytics report` | Uncertified receipts named with mass |
+| `payment-analytics methods` | Payment value per method |
+| `payment-analytics report` | Unallocated cash named per payment |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
