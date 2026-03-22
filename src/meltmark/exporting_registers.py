@@ -66,3 +66,41 @@ def sling_sections(store: Store) -> dict[str, Any]:
             "ON s.id = e.sling_id ORDER BY e.code"
         ),
     }
+
+
+def flask_sections(store: Store) -> dict[str, Any]:
+    return {
+        "moulding_flasks": store.rows(
+            "SELECT code, material, length_mm, width_mm, depth_mm, "
+            "rated_uses, cost_cents, status, notes, actor, created_at "
+            "FROM moulding_flasks ORDER BY code"
+        ),
+        "flask_uses": store.rows(
+            "SELECT u.code, f.code AS flask_code, u.mould_code, u.uses, "
+            "u.used_on, u.notes, u.actor, u.created_at "
+            "FROM flask_uses u JOIN moulding_flasks f ON f.id = u.flask_id "
+            "ORDER BY u.code"
+        ),
+        "flask_events": store.rows(
+            "SELECT e.code, f.code AS flask_code, e.event, e.cost_cents, "
+            "e.event_on, e.notes, e.actor, e.created_at "
+            "FROM flask_events e JOIN moulding_flasks f ON f.id = e.flask_id "
+            "ORDER BY e.code"
+        ),
+    }
+
+
+def filter_sections(store: Store) -> dict[str, Any]:
+    return {
+        "ceramic_filters": store.rows(
+            "SELECT code, material, pore_ppi, size_mm, batch, "
+            "cost_cents, status, notes, actor, created_at "
+            "FROM ceramic_filters ORDER BY code"
+        ),
+        "filter_uses": store.rows(
+            "SELECT u.code, f.code AS filter_code, u.heat_code, "
+            "u.metal_kg, u.verdict, u.used_on, u.notes, u.actor, "
+            "u.created_at FROM filter_uses u "
+            "JOIN ceramic_filters f ON f.id = u.filter_id ORDER BY u.code"
+        ),
+    }
