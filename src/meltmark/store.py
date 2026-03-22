@@ -24,10 +24,11 @@ _ORDER_TERM = r"[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( DESC| ASC| IS NULL)?"
 _ORDERING = re.compile(rf"^{_ORDER_TERM}(, {_ORDER_TERM})*$")
 
 
-def _require_identifier(value: str, label: str) -> str:
+def require_identifier(value: str, label: str) -> str:
     """Refuse any interpolated SQL name that is not a plain
     internal identifier, so caller constants are enforced, not
-    merely trusted."""
+    merely trusted. Shared by every module that must
+    interpolate a table or column name."""
     if not _IDENTIFIER.match(value):
         raise StoreError(f"unsafe {label} identifier: {value!r}")
     return value
@@ -204,8 +205,8 @@ class Store:
         already opened, stamping actor and timestamp from the entry.
         Table and column names are enforced plain identifiers."""
         stamped = {**values, "actor": entry.actor, "created_at": utc_now()}
-        _require_identifier(table, "table")
-        columns = ", ".join(_require_identifier(name, "column") for name in stamped)
+        require_identifier(table, "table")
+        columns = ", ".join(require_identifier(name, "column") for name in stamped)
         marks = ", ".join("?" for _ in stamped)
         return self.insert_unique(
             f"INSERT INTO {table} ({columns}) VALUES ({marks})",
@@ -294,7 +295,7 @@ class Store:
     def resolve_code(self, table: str, code: str, what: str) -> int:
         """Row id for a business code in an internal table, or the typed
         not-found error every reference lookup reports."""
-        safe_table = _require_identifier(table, "table")
+        safe_table = require_identifier(table, "table")
         found = self.one(f"SELECT id FROM {safe_table} WHERE code = ?", (code.strip(),))
         if found is None:
             raise NotFoundError(f"{what} not found: {code}")
@@ -316,8 +317,8 @@ class Store:
             row[key] = []
         if not rows:
             return rows
-        safe_table = _require_identifier(table, "table")
-        safe_key = _require_identifier(foreign_key, "foreign key")
+        safe_table = require_identifier(table, "table")
+        safe_key = require_identifier(foreign_key, "foreign key")
         ordering = _require_ordering(order_by)
         children = self.in_rows(
             f"SELECT * FROM {safe_table} WHERE {safe_key} IN "

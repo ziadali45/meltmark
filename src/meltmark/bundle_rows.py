@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError, NotFoundError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Store, require_identifier, utc_now
 
 # One bundle section handler: restore one row, raising a typed error the
 # importer reports against that row's section and index.
@@ -562,8 +562,9 @@ def insert_recorded(
     store: Store, what: str, values: dict[str, Any], code: str | None = None
 ) -> int:
     """Insert one recorded row. Column names are fixed by the caller in
-    code; only values come from the bundle and they stay bound."""
-    columns = ", ".join(values)
+    code and enforced as plain identifiers; only values come from
+    the bundle and they stay bound."""
+    columns = ", ".join(require_identifier(name, "column") for name in values)
     marks = ", ".join("?" for _ in values)
     try:
         cursor = store.conn.execute(
