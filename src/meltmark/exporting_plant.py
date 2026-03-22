@@ -4,7 +4,12 @@ so a bundle can move between databases."""
 
 from typing import Any
 
-from meltmark.exporting_registers import rod_sections, tip_sections
+from meltmark.exporting_registers import (
+    ppe_sections,
+    rod_sections,
+    sling_sections,
+    tip_sections,
+)
 from meltmark.store import Store
 
 
@@ -469,37 +474,6 @@ def filter_sections(store: Store) -> dict[str, Any]:
             "u.metal_kg, u.verdict, u.used_on, u.notes, u.actor, "
             "u.created_at FROM filter_uses u "
             "JOIN ceramic_filters f ON f.id = u.filter_id ORDER BY u.code"
-        ),
-    }
-
-
-def ppe_sections(store: Store) -> dict[str, Any]:
-    return {
-        "ppe_items": store.rows(
-            "SELECT code, kind, size, replacement_days, cost_cents, "
-            "status, notes, actor, created_at FROM ppe_items ORDER BY code"
-        ),
-        "ppe_issues": store.rows(
-            "SELECT i.code, p.code AS item_code, i.employee_code, "
-            "i.issued_on, i.returned_on, i.condition, i.notes, "
-            "i.actor, i.created_at FROM ppe_issues i "
-            "JOIN ppe_items p ON p.id = i.item_id ORDER BY i.code"
-        ),
-    }
-
-
-def sling_sections(store: Store) -> dict[str, Any]:
-    return {
-        "lifting_slings": store.rows(
-            "SELECT code, kind, rated_kg, legs, exam_interval_days, "
-            "cost_cents, status, notes, actor, created_at "
-            "FROM lifting_slings ORDER BY code"
-        ),
-        "sling_exams": store.rows(
-            "SELECT e.code, s.code AS sling_code, e.result, "
-            "e.examined_on, e.notes, e.actor, e.created_at "
-            "FROM sling_exams e JOIN lifting_slings s "
-            "ON s.id = e.sling_id ORDER BY e.code"
         ),
     }
 
