@@ -13,7 +13,7 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.errors import ConflictError
-from meltmark.store import Store
+from meltmark.store import Store, require_identifier
 
 # One catalogue status setter: (store, actor, code, status) -> fresh row.
 StatusSetter = Callable[[Store, str | None, str, str], dict[str, Any]]
@@ -53,7 +53,8 @@ def change_status(
             raise ConflictError(f"{label} {row['code']} is already {status}")
         if row["status"] in final and status != row["status"]:
             raise ConflictError(f"{label} {row['code']} is {row['status']}{final_suffix}")
-        store.conn.execute(f"UPDATE {table} SET status = ? WHERE id = ?", (status, row["id"]))
+        safe_table = require_identifier(table, "table")
+        store.conn.execute(f"UPDATE {safe_table} SET status = ? WHERE id = ?", (status, row["id"]))
     return getter(store, code)
 
 
