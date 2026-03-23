@@ -432,65 +432,6 @@ FETTLING_SECTIONS: tuple[tuple[str, Handler], ...] = (
     ),
 )
 
-# Pattern racks: racks, condition inspections, repairs and
-# loans, consolidated here from their own module.
-PATTERN_RACK_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
-        "pattern_racks",
-        "pattern_rack",
-        (
-            _CODE,
-            ("name", "text"),
-            ("status", "member", specs.RACK_STATUSES, "open"),
-            ("capacity", "int"),
-            _NOTES,
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "pattern_inspections",
-        "pattern_inspection",
-        (
-            _CODE,
-            ("rack_id", "ref", "pattern_rack", "rack_code"),
-            ("pattern_code", "text"),
-            ("inspected_on", "text"),
-            ("condition", "member", specs.PATTERN_CONDITIONS, None),
-            _NOTES,
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "pattern_repairs",
-        "pattern_repair",
-        (
-            _CODE,
-            ("rack_id", "ref", "pattern_rack", "rack_code"),
-            ("pattern_code", "text"),
-            ("opened_on", "text"),
-            ("status", "member", specs.PATTERN_REPAIR_STATUSES, "open"),
-            ("cost_cents", "int0"),
-            _NOTES,
-            _ACTOR,
-        ),
-    ),
-    recorded_section(
-        "pattern_loans",
-        "pattern_loan",
-        (
-            _CODE,
-            ("rack_id", "ref", "pattern_rack", "rack_code"),
-            ("pattern_code", "text"),
-            ("borrower", "text"),
-            ("loaned_on", "text"),
-            ("due_on", "text"),
-            ("returned_on", "text"),
-            ("status", "member", specs.PATTERN_LOAN_STATUSES, "out"),
-            _ACTOR,
-        ),
-    ),
-)
-
 PLANT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     *SIMULATION_SECTIONS,
     *LEV_SECTIONS,
