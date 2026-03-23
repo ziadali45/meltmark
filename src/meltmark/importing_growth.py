@@ -30,9 +30,9 @@ from meltmark.importing_plant import (
     BLAST_SECTIONS,
     COATING_SECTIONS,
     FETTLING_SECTIONS,
-    PATTERN_RACK_SECTIONS,
 )
 from meltmark.importing_production import CHARGE_SECTIONS, SEQUENCE_SECTIONS
+from meltmark.importing_registers import PATTERN_RACK_SECTIONS
 
 DECLARATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
