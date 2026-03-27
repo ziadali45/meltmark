@@ -515,24 +515,3 @@ EXAMINATION_RESULTS = ("pass", "conditional", "fail")
 # hotspot from monitor to immediate repair.
 THERMOGRAPHY_ASSETS = ("panel", "motor", "bearing", "busbar", "transformer")
 HOTSPOT_SEVERITIES = ("monitor", "plan", "urgent", "immediate")
-
-# Cut-off saw blades: a blade earns its cost back cut by
-# cut; sharpening restores the edge until the blade is
-# scrapped, and cost per cut prices the whole life.
-BLADE_KINDS = ("band", "circular", "abrasive")
-BLADE_STATUSES = ("in_use", "sharpening", "spare", "scrapped")
-BLADE_EVENTS = ("sharpen", "repair", "inspect")
-
-# Moulding flasks: cope and drag boxes cycle through the
-# moulding line; uses, repairs and inspections price each
-# flask over its life and flag boxes due a check.
-FLASK_MATERIALS = ("steel", "aluminium", "wood", "composite")
-FLASK_STATUSES = ("in_use", "spare", "repair", "retired")
-FLASK_EVENTS = ("inspect", "weld", "straighten", "replace_pins")
-
-# Ceramic foam filters: single-use filters seated in the
-# gating system trap inclusions; pore density and priming
-# decide whether metal passes clean or the filter chokes.
-FILTER_MATERIALS = ("silicon_carbide", "alumina", "zirconia", "carbon_bonded")
-FILTER_STATUSES = ("in_stock", "issued", "used", "scrapped")
-FILTER_VERDICTS = ("clean", "loaded", "choked", "cracked")
