@@ -48,3 +48,23 @@ FLASK_EVENTS = ("inspect", "weld", "straighten", "replace_pins")
 FILTER_MATERIALS = ("silicon_carbide", "alumina", "zirconia", "carbon_bonded")
 FILTER_STATUSES = ("in_stock", "issued", "used", "scrapped")
 FILTER_VERDICTS = ("clean", "loaded", "choked", "cracked")
+
+# Pressure vessels: wall thickness readings give a corrosion
+# rate; remaining life is the margin above minimum thickness
+# divided by that rate, and examinations run on their clocks.
+VESSEL_KINDS = ("air_receiver", "boiler", "autoclave", "separator", "accumulator")
+VESSEL_STATUSES = ("in_service", "out_of_service", "retired")
+EXAMINATION_KINDS = ("visual", "hydrostatic", "ultrasonic", "internal")
+EXAMINATION_RESULTS = ("pass", "conditional", "fail")
+
+# Thermography: infrared surveys of electrical panels and
+# rotating plant; delta-T over a reference point grades the
+# hotspot from monitor to immediate repair.
+THERMOGRAPHY_ASSETS = ("panel", "motor", "bearing", "busbar", "transformer")
+HOTSPOT_SEVERITIES = ("monitor", "plan", "urgent", "immediate")
+
+# Steam traps: a trap failed open blows live steam to the
+# condensate line; failed closed waterlogs the heated plant.
+TRAP_KINDS = ("thermodynamic", "float", "thermostatic", "inverted_bucket")
+TRAP_STATUSES = ("in_service", "isolated", "retired")
+TRAP_CONDITIONS = ("ok", "failed_open", "failed_closed", "leaking")
