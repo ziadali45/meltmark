@@ -21,15 +21,14 @@ from meltmark.importing_core_health import (
     GRINDING_SECTIONS,
     PASS_SECTIONS,
     PPE_SECTIONS,
-    ROD_SECTIONS,
     SLING_SECTIONS,
     STEAM_TRAP_SECTIONS,
     SURVEILLANCE_SECTIONS,
     THERMOGRAPHY_SECTIONS,
-    TIP_SECTIONS,
     VESSEL_SECTIONS,
     WAX_ROOM_SECTIONS,
 )
+from meltmark.importing_registers import ROD_SECTIONS, TIP_SECTIONS
 
 SIMULATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
