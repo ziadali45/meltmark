@@ -8,7 +8,6 @@ from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Handler, recorded_section
 from meltmark.importing_core_health import (
-    BLADE_SECTIONS,
     BOOTH_SECTIONS,
     BRICK_SECTIONS,
     CLIMATE_SECTIONS,
@@ -20,16 +19,17 @@ from meltmark.importing_core_health import (
     PASS_SECTIONS,
     STEAM_TRAP_SECTIONS,
     SURVEILLANCE_SECTIONS,
-    THERMOGRAPHY_SECTIONS,
     VESSEL_SECTIONS,
     WAX_ROOM_SECTIONS,
 )
 from meltmark.importing_registers import (
+    BLADE_SECTIONS,
     FILTER_SECTIONS,
     FLASK_SECTIONS,
     PPE_SECTIONS,
     ROD_SECTIONS,
     SLING_SECTIONS,
+    THERMOGRAPHY_SECTIONS,
     TIP_SECTIONS,
 )
 
