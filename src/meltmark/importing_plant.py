@@ -19,7 +19,6 @@ from meltmark.importing_core_health import (
     PASS_SECTIONS,
     STEAM_TRAP_SECTIONS,
     SURVEILLANCE_SECTIONS,
-    VESSEL_SECTIONS,
     WAX_ROOM_SECTIONS,
 )
 from meltmark.importing_registers import (
@@ -31,6 +30,7 @@ from meltmark.importing_registers import (
     SLING_SECTIONS,
     THERMOGRAPHY_SECTIONS,
     TIP_SECTIONS,
+    VESSEL_SECTIONS,
 )
 
 SIMULATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
