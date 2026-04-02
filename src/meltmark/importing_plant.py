@@ -16,8 +16,6 @@ from meltmark.importing_core_health import (
     CRIB_SECTIONS,
     DIE_CASTING_SECTIONS,
     EXTINGUISHER_SECTIONS,
-    FILTER_SECTIONS,
-    FLASK_SECTIONS,
     GRINDING_SECTIONS,
     PASS_SECTIONS,
     STEAM_TRAP_SECTIONS,
@@ -27,6 +25,8 @@ from meltmark.importing_core_health import (
     WAX_ROOM_SECTIONS,
 )
 from meltmark.importing_registers import (
+    FILTER_SECTIONS,
+    FLASK_SECTIONS,
     PPE_SECTIONS,
     ROD_SECTIONS,
     SLING_SECTIONS,

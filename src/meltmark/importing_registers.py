@@ -183,3 +183,80 @@ SLING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         ),
     ),
 )
+
+FLASK_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "moulding_flasks",
+        "moulding_flask",
+        (
+            _CODE,
+            ("material", "member", specs.FLASK_MATERIALS, None),
+            ("length_mm", "int"),
+            ("width_mm", "int"),
+            ("depth_mm", "int"),
+            ("rated_uses", "int"),
+            ("cost_cents", "int0"),
+            ("status", "member", specs.FLASK_STATUSES, "spare"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "flask_uses",
+        "flask_uses",
+        (
+            _CODE,
+            ("flask_id", "ref", "moulding_flask", "flask_code"),
+            ("mould_code", "text"),
+            ("uses", "int"),
+            ("used_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "flask_events",
+        "flask_event",
+        (
+            _CODE,
+            ("flask_id", "ref", "moulding_flask", "flask_code"),
+            ("event", "member", specs.FLASK_EVENTS, None),
+            ("cost_cents", "int0"),
+            ("event_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
+
+FILTER_SECTIONS: tuple[tuple[str, Handler], ...] = (
+    recorded_section(
+        "ceramic_filters",
+        "ceramic_filter",
+        (
+            _CODE,
+            ("material", "member", specs.FILTER_MATERIALS, None),
+            ("pore_ppi", "int"),
+            ("size_mm", "int"),
+            ("batch", "text0"),
+            ("cost_cents", "int0"),
+            ("status", "member", specs.FILTER_STATUSES, "in_stock"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+    recorded_section(
+        "filter_uses",
+        "filter_use",
+        (
+            _CODE,
+            ("filter_id", "ref", "ceramic_filter", "filter_code"),
+            ("heat_code", "text"),
+            ("metal_kg", "int"),
+            ("verdict", "member", specs.FILTER_VERDICTS, None),
+            ("used_on", "text"),
+            _NOTES,
+            _ACTOR,
+        ),
+    ),
+)
