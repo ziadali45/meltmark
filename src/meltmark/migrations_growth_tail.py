@@ -4,8 +4,74 @@ sequence. Never edit a shipped migration."""
 _ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
 _ACTOR = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
 _NOTES_COL = "notes TEXT NOT NULL DEFAULT '',"
+_STATUS_OPEN_COL = "status TEXT NOT NULL DEFAULT 'open',"
 
 GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (
+        93,
+        f"""
+        CREATE TABLE forklift_inspections (
+            {_ID_CODE}
+            truck TEXT NOT NULL,
+            operator TEXT NOT NULL,
+            inspected_on TEXT NOT NULL,
+            shift TEXT NOT NULL DEFAULT '',
+            hour_meter INTEGER,
+            {_STATUS_OPEN_COL}
+            verdict TEXT,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE forklift_findings (
+            {_ID_CODE}
+            inspection_id INTEGER NOT NULL REFERENCES forklift_inspections(id),
+            component TEXT NOT NULL,
+            condition TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            {_ACTOR},
+            UNIQUE (inspection_id, component));
+        CREATE INDEX idx_forklift_inspections_truck
+            ON forklift_inspections (truck, inspected_on);
+        CREATE INDEX idx_forklift_findings_inspection
+            ON forklift_findings (inspection_id, component);
+        """,
+    ),
+    (
+        94,
+        f"""
+        CREATE TABLE sequence_plans (
+            {_ID_CODE}
+            furnace_code TEXT NOT NULL,
+            planned_on TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            start_minute INTEGER NOT NULL DEFAULT 360,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE sequence_steps (
+            {_ID_CODE}
+            plan_id INTEGER NOT NULL REFERENCES sequence_plans(id),
+            position INTEGER NOT NULL,
+            heat_code TEXT NOT NULL,
+            alloy_family TEXT NOT NULL,
+            charge_kg INTEGER NOT NULL,
+            melt_minutes INTEGER NOT NULL,
+            due_minute INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'planned',
+            {_ACTOR},
+            UNIQUE (plan_id, position));
+        CREATE TABLE changeover_rules (
+            {_ID_CODE}
+            from_family TEXT NOT NULL,
+            to_family TEXT NOT NULL,
+            minutes INTEGER NOT NULL,
+            flush_kg INTEGER NOT NULL DEFAULT 0,
+            {_ACTOR},
+            UNIQUE (from_family, to_family));
+        CREATE INDEX idx_sequence_plans_furnace
+            ON sequence_plans (furnace_code, planned_on);
+        CREATE INDEX idx_sequence_steps_plan
+            ON sequence_steps (plan_id, position);
+        """,
+    ),
     (
         95,
         f"""
