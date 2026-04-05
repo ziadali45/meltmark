@@ -3,6 +3,99 @@ sequence. Never edit a shipped migration."""
 
 PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
+        136,
+        """
+        CREATE TABLE ceramic_filters (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            material TEXT NOT NULL,
+            pore_ppi INTEGER NOT NULL,
+            size_mm INTEGER NOT NULL,
+            batch TEXT NOT NULL DEFAULT '',
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'in_stock',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE filter_uses (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            filter_id INTEGER NOT NULL REFERENCES ceramic_filters (id),
+            heat_code TEXT NOT NULL,
+            metal_kg INTEGER NOT NULL,
+            verdict TEXT NOT NULL,
+            used_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_filter_uses_filter ON filter_uses (filter_id, used_on);
+        CREATE INDEX idx_ceramic_filters_status ON ceramic_filters (status, material);
+        """,
+    ),
+    (
+        137,
+        """
+        CREATE TABLE ppe_items (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            size TEXT NOT NULL DEFAULT '',
+            replacement_days INTEGER NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'in_stock',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE ppe_issues (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            item_id INTEGER NOT NULL REFERENCES ppe_items (id),
+            employee_code TEXT NOT NULL,
+            issued_on TEXT NOT NULL,
+            returned_on TEXT,
+            condition TEXT NOT NULL DEFAULT 'good',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_ppe_issues_item ON ppe_issues (item_id, issued_on);
+        CREATE INDEX idx_ppe_items_status ON ppe_items (status, kind);
+        """,
+    ),
+    (
+        138,
+        """
+        CREATE TABLE lifting_slings (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            rated_kg INTEGER NOT NULL,
+            legs INTEGER NOT NULL DEFAULT 1,
+            exam_interval_days INTEGER NOT NULL DEFAULT 180,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'in_service',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE sling_exams (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            sling_id INTEGER NOT NULL REFERENCES lifting_slings (id),
+            result TEXT NOT NULL,
+            examined_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_sling_exams_sling ON sling_exams (sling_id, examined_on);
+        CREATE INDEX idx_lifting_slings_status ON lifting_slings (status, kind);
+        """,
+    ),
+    (
         139,
         """
         CREATE TABLE thermocouple_tips (
