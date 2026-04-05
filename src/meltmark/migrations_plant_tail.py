@@ -3,6 +3,92 @@ sequence. Never edit a shipped migration."""
 
 PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
+        134,
+        """
+        CREATE TABLE saw_blades (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            kind TEXT NOT NULL,
+            diameter_mm INTEGER NOT NULL,
+            teeth INTEGER NOT NULL DEFAULT 0,
+            rated_cuts INTEGER NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'spare',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE blade_cuts (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            blade_id INTEGER NOT NULL REFERENCES saw_blades (id),
+            part_code TEXT NOT NULL,
+            cuts INTEGER NOT NULL,
+            material TEXT NOT NULL DEFAULT '',
+            cut_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE blade_events (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            blade_id INTEGER NOT NULL REFERENCES saw_blades (id),
+            event TEXT NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            event_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_blade_cuts_blade ON blade_cuts (blade_id, cut_on);
+        CREATE INDEX idx_blade_events_blade ON blade_events (blade_id, event_on);
+        """,
+    ),
+    (
+        135,
+        """
+        CREATE TABLE moulding_flasks (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            material TEXT NOT NULL,
+            length_mm INTEGER NOT NULL,
+            width_mm INTEGER NOT NULL,
+            depth_mm INTEGER NOT NULL,
+            rated_uses INTEGER NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'spare',
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE flask_uses (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            flask_id INTEGER NOT NULL REFERENCES moulding_flasks (id),
+            mould_code TEXT NOT NULL,
+            uses INTEGER NOT NULL,
+            used_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE flask_events (
+            id INTEGER PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            flask_id INTEGER NOT NULL REFERENCES moulding_flasks (id),
+            event TEXT NOT NULL,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            event_on TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            actor TEXT,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_flask_uses_flask ON flask_uses (flask_id, used_on);
+        CREATE INDEX idx_flask_events_flask ON flask_events (flask_id, event_on);
+        """,
+    ),
+    (
         136,
         """
         CREATE TABLE ceramic_filters (
