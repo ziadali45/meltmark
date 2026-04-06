@@ -21,6 +21,7 @@ from meltmark.migrations_launch import LAUNCH_MIGRATIONS
 from meltmark.migrations_launch_tail import LAUNCH_TAIL_MIGRATIONS
 from meltmark.migrations_ops import OPS_MIGRATIONS
 from meltmark.migrations_plant import PLANT_MIGRATIONS
+from meltmark.migrations_plant_mid import PLANT_MID_MIGRATIONS
 from meltmark.migrations_plant_tail import PLANT_TAIL_MIGRATIONS
 from meltmark.migrations_shop import SHOP_MIGRATIONS
 
@@ -439,5 +440,6 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     *GROWTH_MIGRATIONS,
     *GROWTH_TAIL_MIGRATIONS,
     *PLANT_MIGRATIONS,
+    *PLANT_MID_MIGRATIONS,
     *PLANT_TAIL_MIGRATIONS,
 )
