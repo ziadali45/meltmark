@@ -184,6 +184,27 @@ class Group:
     ) -> None:
         self.add(name, help_text, action=report_action(report, *bad_keys))
 
+    def calling(
+        self,
+        name: str,
+        help_text: str,
+        fn: Callable[..., Any],
+        *arguments: str | tuple[str, dict[str, Any]],
+        fields: tuple[str, ...] = (),
+        kwargs: tuple[str, ...] = (),
+        optional: tuple[str, ...] = (),
+    ) -> None:
+        """A leaf command calling one domain function with the
+        store, actor and the named namespace fields in order;
+        kwargs pass by name, optional ones as None when empty."""
+
+        def action(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+            named = {key: getattr(a, key) for key in kwargs}
+            named.update({key: getattr(a, key) or None for key in optional})
+            return ok(fn(s, c.actor, *(getattr(a, key) for key in fields), **named))
+
+        self.add(name, help_text, *arguments, action=action)
+
     def register(
         self, sub: argparse._SubParsersAction[argparse.ArgumentParser]
     ) -> dict[str, Handler]:
