@@ -10,13 +10,14 @@ from meltmark import blades, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("blades", "cut-off saw blades")
 
-group.add(
+group.calling(
     "create",
     "register a saw blade with its rated cut life",
+    blades.create_blade,
     ("--code", _REQ),
     ("--kind", {"required": True, "choices": specs.BLADE_KINDS}),
     ("--diameter-mm", _REQ_INT),
@@ -24,19 +25,8 @@ group.add(
     ("--teeth", {"type": int, "default": 0}),
     ("--cost-cents", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        blades.create_blade(
-            s,
-            c.actor,
-            a.code,
-            a.kind,
-            a.diameter_mm,
-            a.rated_cuts,
-            teeth=a.teeth,
-            cost_cents=a.cost_cents,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "kind", "diameter_mm", "rated_cuts"),
+    kwargs=("teeth", "cost_cents", "notes"),
 )
 group.listing(
     "list",
@@ -50,9 +40,10 @@ group.showing("show", "show one blade with cuts and events", blades.get_blade)
 group.status(
     "status", "move a blade between statuses", blades.set_blade_status, specs.BLADE_STATUSES
 )
-group.add(
+group.calling(
     "cuts-record",
     "log a batch of cuts against a blade",
+    blades.record_cuts,
     ("--code", _REQ),
     ("--blade", _REQ),
     ("--part", _REQ),
@@ -60,41 +51,23 @@ group.add(
     ("--material", _EMPTY),
     ("--cut-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        blades.record_cuts(
-            s,
-            c.actor,
-            a.code,
-            a.blade,
-            a.part,
-            a.cuts,
-            material=a.material,
-            cut_on=a.cut_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "blade", "part", "cuts"),
+    kwargs=("material", "notes"),
+    optional=("cut_on",),
 )
-group.add(
+group.calling(
     "event-record",
     "record sharpening, repair or inspection",
+    blades.record_event,
     ("--code", _REQ),
     ("--blade", _REQ),
     ("--event", {"required": True, "choices": specs.BLADE_EVENTS}),
     ("--cost-cents", {"type": int, "default": 0}),
     ("--event-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        blades.record_event(
-            s,
-            c.actor,
-            a.code,
-            a.blade,
-            a.event,
-            cost_cents=a.cost_cents,
-            event_on=a.event_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "blade", "event"),
+    kwargs=("cost_cents", "notes"),
+    optional=("event_on",),
 )
 group.reporting(
     "report",
