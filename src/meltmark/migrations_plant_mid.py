@@ -7,6 +7,46 @@ _NOTES_COL = "notes TEXT NOT NULL DEFAULT '',"
 
 PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
+        118,
+        f"""
+        CREATE TABLE core_shooters (
+            {_ID_CODE}
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'cold_box',
+            amine_limit_milli_ppm INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'available',
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE shooter_shots (
+            {_ID_CODE}
+            shooter_id INTEGER NOT NULL REFERENCES core_shooters(id),
+            core_box TEXT NOT NULL,
+            part_number TEXT NOT NULL DEFAULT '',
+            sand_kg INTEGER NOT NULL,
+            amine_ml INTEGER NOT NULL DEFAULT 0,
+            cure_seconds INTEGER NOT NULL DEFAULT 0,
+            good_cores INTEGER NOT NULL,
+            scrap_cores INTEGER NOT NULL DEFAULT 0,
+            shot_on TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE TABLE scrubber_readings (
+            {_ID_CODE}
+            shooter_id INTEGER NOT NULL REFERENCES core_shooters(id),
+            read_on TEXT NOT NULL,
+            amine_milli_ppm INTEGER NOT NULL,
+            verdict TEXT NOT NULL,
+            {_NOTES_COL}
+            {_ACTOR});
+        CREATE INDEX idx_core_shooters_status
+            ON core_shooters (status, kind);
+        CREATE INDEX idx_shooter_shots_shooter
+            ON shooter_shots (shooter_id, shot_on);
+        CREATE INDEX idx_scrubber_readings_shooter
+            ON scrubber_readings (shooter_id, read_on);
+        """,
+    ),
+    (
         119,
         f"""
         CREATE TABLE surveillance_programmes (
