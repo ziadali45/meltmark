@@ -10,13 +10,14 @@ from meltmark import filters, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("filters", "ceramic foam filters")
 
-group.add(
+group.calling(
     "create",
     "register a ceramic filter into stock",
+    filters.create_filter,
     ("--code", _REQ),
     ("--material", {"required": True, "choices": specs.FILTER_MATERIALS}),
     ("--pore-ppi", _REQ_INT),
@@ -24,19 +25,8 @@ group.add(
     ("--batch", _EMPTY),
     ("--cost-cents", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        filters.create_filter(
-            s,
-            c.actor,
-            a.code,
-            a.material,
-            a.pore_ppi,
-            a.size_mm,
-            batch=a.batch,
-            cost_cents=a.cost_cents,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "material", "pore_ppi", "size_mm"),
+    kwargs=("batch", "cost_cents", "notes"),
 )
 group.listing(
     "list",
@@ -50,9 +40,10 @@ group.showing("show", "show one filter with its pour", filters.get_filter)
 group.status(
     "status", "move a filter between statuses", filters.set_filter_status, specs.FILTER_STATUSES
 )
-group.add(
+group.calling(
     "use-record",
     "record a filter's single pour",
+    filters.record_use,
     ("--code", _REQ),
     ("--filter", _REQ),
     ("--heat", _REQ),
@@ -60,19 +51,9 @@ group.add(
     ("--verdict", {"required": True, "choices": specs.FILTER_VERDICTS}),
     ("--used-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        filters.record_use(
-            s,
-            c.actor,
-            a.code,
-            a.filter,
-            a.heat,
-            a.metal_kg,
-            a.verdict,
-            used_on=a.used_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "filter", "heat", "metal_kg", "verdict"),
+    kwargs=("notes",),
+    optional=("used_on",),
 )
 group.reporting(
     "report",
