@@ -193,15 +193,20 @@ class Group:
         fields: tuple[str, ...] = (),
         kwargs: tuple[str, ...] = (),
         optional: tuple[str, ...] = (),
+        bad_field: str = "",
+        bad_values: tuple[str, ...] = (),
     ) -> None:
         """A leaf command calling one domain function with the
         store, actor and the named namespace fields in order;
-        kwargs pass by name, optional ones as None when empty."""
+        kwargs pass by name, optional ones as None when empty.
+        Exit 1 when bad_field holds one of bad_values."""
 
         def action(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
             named = {key: getattr(a, key) for key in kwargs}
             named.update({key: getattr(a, key) or None for key in optional})
-            return ok(fn(s, c.actor, *(getattr(a, key) for key in fields), **named))
+            payload = fn(s, c.actor, *(getattr(a, key) for key in fields), **named)
+            bad = bool(bad_field) and getattr(a, bad_field) in bad_values
+            return payload, 1 if bad else 0
 
         self.add(name, help_text, *arguments, action=action)
 
