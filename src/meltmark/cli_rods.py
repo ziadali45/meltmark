@@ -10,29 +10,21 @@ from meltmark import rods, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("rods", "ladle stopper rods")
 
-group.add(
+group.calling(
     "create",
     "register a stopper rod",
+    rods.create_rod,
     ("--code", _REQ),
     ("--material", {"required": True, "choices": specs.ROD_MATERIALS}),
     ("--rated-heats", _REQ_INT),
     ("--cost-cents", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        rods.create_rod(
-            s,
-            c.actor,
-            a.code,
-            a.material,
-            a.rated_heats,
-            cost_cents=a.cost_cents,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "material", "rated_heats"),
+    kwargs=("cost_cents", "notes"),
 )
 group.listing(
     "list",
@@ -43,32 +35,21 @@ group.listing(
     filters=("status",),
 )
 group.showing("show", "show one rod with heats served", rods.get_rod)
-
-
-def _heat(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
-    payload = rods.record_heat(
-        s,
-        c.actor,
-        a.code,
-        a.rod,
-        a.heat,
-        a.verdict,
-        used_on=a.used_on or None,
-        notes=a.notes,
-    )
-    return payload, 1 if a.verdict in ("cracked", "failed") else 0
-
-
-group.add(
+group.calling(
     "heat",
     "record one heat served by a rod",
+    rods.record_heat,
     ("--code", _REQ),
     ("--rod", _REQ),
     ("--heat", _REQ),
     ("--verdict", {"required": True, "choices": specs.ROD_VERDICTS}),
     ("--used-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=_heat,
+    fields=("code", "rod", "heat", "verdict"),
+    kwargs=("notes",),
+    optional=("used_on",),
+    bad_field="verdict",
+    bad_values=("cracked", "failed"),
 )
 group.reporting("report", "census and replacement-due rods", rods.report, "replacement_due")
 
