@@ -10,29 +10,21 @@ from meltmark import specs, tips
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("tips", "thermocouple tips")
 
-group.add(
+group.calling(
     "create",
     "register a thermocouple tip",
+    tips.create_tip,
     ("--code", _REQ),
     ("--tip-type", {"required": True, "choices": specs.TIP_TYPES}),
     ("--batch", _EMPTY),
     ("--cost-cents", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        tips.create_tip(
-            s,
-            c.actor,
-            a.code,
-            a.tip_type,
-            batch=a.batch,
-            cost_cents=a.cost_cents,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "tip_type"),
+    kwargs=("batch", "cost_cents", "notes"),
 )
 group.listing(
     "list",
@@ -43,26 +35,10 @@ group.listing(
     filters=("status",),
 )
 group.showing("show", "show one tip with its reading", tips.get_tip)
-
-
-def _reading(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
-    payload = tips.record_reading(
-        s,
-        c.actor,
-        a.code,
-        a.tip,
-        a.heat,
-        a.reading_c,
-        a.verdict,
-        read_on=a.read_on or None,
-        notes=a.notes,
-    )
-    return payload, 1 if a.verdict != "good" else 0
-
-
-group.add(
+group.calling(
     "reading",
     "consume a tip on a heat reading",
+    tips.record_reading,
     ("--code", _REQ),
     ("--tip", _REQ),
     ("--heat", _REQ),
@@ -70,7 +46,11 @@ group.add(
     ("--verdict", {"required": True, "choices": specs.TIP_VERDICTS}),
     ("--read-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=_reading,
+    fields=("code", "tip", "heat", "reading_c", "verdict"),
+    kwargs=("notes",),
+    optional=("read_on",),
+    bad_field="verdict",
+    bad_values=("open_circuit", "wild", "slow"),
 )
 group.reporting("report", "verdict mix and suspect batches", tips.report, "suspect_batches")
 
