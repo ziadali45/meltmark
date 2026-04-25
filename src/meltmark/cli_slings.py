@@ -10,13 +10,14 @@ from meltmark import slings, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("slings", "lifting slings")
 
-group.add(
+group.calling(
     "create",
     "register a lifting sling",
+    slings.create_sling,
     ("--code", _REQ),
     ("--kind", {"required": True, "choices": specs.SLING_KINDS}),
     ("--rated-kg", _REQ_INT),
@@ -24,19 +25,8 @@ group.add(
     ("--exam-interval-days", {"type": int, "default": 180}),
     ("--cost-cents", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        slings.create_sling(
-            s,
-            c.actor,
-            a.code,
-            a.kind,
-            a.rated_kg,
-            legs=a.legs,
-            exam_interval_days=a.exam_interval_days,
-            cost_cents=a.cost_cents,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "kind", "rated_kg"),
+    kwargs=("legs", "exam_interval_days", "cost_cents", "notes"),
 )
 group.listing(
     "list",
@@ -62,30 +52,20 @@ group.add(
     ("--angle-degrees", {"type": int, "default": 60}),
     action=_plan,
 )
-
-
-def _exam(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
-    payload = slings.record_exam(
-        s,
-        c.actor,
-        a.code,
-        a.sling,
-        a.result,
-        examined_on=a.examined_on or None,
-        notes=a.notes,
-    )
-    return payload, 1 if a.result == "fail" else 0
-
-
-group.add(
+group.calling(
     "exam",
     "record a thorough examination",
+    slings.record_exam,
     ("--code", _REQ),
     ("--sling", _REQ),
     ("--result", {"required": True, "choices": specs.SLING_RESULTS}),
     ("--examined-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=_exam,
+    fields=("code", "sling", "result"),
+    kwargs=("notes",),
+    optional=("examined_on",),
+    bad_field="result",
+    bad_values=("fail",),
 )
 group.reporting("report", "census, exam-due and quarantined slings", slings.report, "exam_due")
 
