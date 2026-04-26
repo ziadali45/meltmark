@@ -196,6 +196,7 @@ class Group:
         bad_field: str = "",
         bad_values: tuple[str, ...] = (),
         renames: dict[str, str] | None = None,
+        negated: dict[str, str] | None = None,
     ) -> None:
         """A leaf command calling one domain function with the
         store, actor and the named namespace fields in order;
@@ -207,6 +208,7 @@ class Group:
             named = {key: getattr(a, key) for key in kwargs}
             named.update({key: getattr(a, key) or None for key in optional})
             named.update({param: getattr(a, key) for key, param in (renames or {}).items()})
+            named.update({param: not getattr(a, key) for key, param in (negated or {}).items()})
             payload = fn(s, c.actor, *(getattr(a, key) for key in fields), **named)
             bad = bool(bad_field) and getattr(a, bad_field) in bad_values
             return payload, 1 if bad else 0
