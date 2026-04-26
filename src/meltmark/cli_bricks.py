@@ -9,13 +9,14 @@ from typing import Any
 from meltmark import bricks, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("bricks", "refractory brick store")
 
-group.add(
+group.calling(
     "receive",
     "receive a batch of refractory bricks into store",
+    bricks.receive_batch,
     ("--code", _REQ),
     ("--kind", {"required": True, "choices": specs.BRICK_KINDS}),
     ("--quantity", {"required": True, "type": int}),
@@ -23,19 +24,9 @@ group.add(
     ("--reorder-level", {"type": int, "default": 0}),
     ("--received-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        bricks.receive_batch(
-            s,
-            c.actor,
-            a.code,
-            a.kind,
-            a.quantity,
-            shape=a.shape,
-            reorder_level=a.reorder_level,
-            received_on=a.received_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "kind", "quantity"),
+    kwargs=("shape", "reorder_level", "notes"),
+    optional=("received_on",),
 )
 group.listing(
     "list",
@@ -46,34 +37,29 @@ group.listing(
     filters=("kind",),
 )
 group.showing("show", "show one batch with its issues", bricks.get_batch)
-group.add(
+group.calling(
     "dry",
     "record drying so the batch may be issued",
+    bricks.dry_batch,
     "code",
     ("--dried-on", _EMPTY),
-    action=lambda s, c, a: ok(bricks.dry_batch(s, c.actor, a.code, dried_on=a.dried_on or None)),
+    fields=("code",),
+    optional=("dried_on",),
 )
-group.add(
+group.calling(
     "issue",
     "issue dried bricks to a lining job within stock",
+    bricks.issue_bricks,
     ("--code", _REQ),
     ("--batch", _REQ),
     ("--quantity", {"required": True, "type": int}),
     ("--job", _EMPTY),
     ("--issued-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        bricks.issue_bricks(
-            s,
-            c.actor,
-            a.code,
-            a.batch,
-            a.quantity,
-            job_code=a.job,
-            issued_on=a.issued_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "batch", "quantity"),
+    kwargs=("notes",),
+    optional=("issued_on",),
+    renames={"job": "job_code"},
 )
 group.reporting(
     "report",
