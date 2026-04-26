@@ -481,6 +481,17 @@ def recorded_section(
     return section, recorded_handler(section, what, fields, **options)
 
 
+def coded_section(
+    section: str, what: str, fields: tuple[Field, ...], **options: Any
+) -> tuple[str, Handler]:
+    """A recorded section for a coded register row: code first,
+    notes and actor last, declared once here instead of in
+    every section's field tuple."""
+    return recorded_section(
+        section, what, (CODE_FIELD, *fields, NOTES_FIELD, ACTOR_FIELD), **options
+    )
+
+
 def insert_recorded(
     store: Store, what: str, values: dict[str, Any], code: str | None = None
 ) -> int:
