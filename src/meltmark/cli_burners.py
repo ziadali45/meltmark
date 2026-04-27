@@ -14,9 +14,10 @@ from meltmark.cli_common import Group, ok
 
 group = Group("burner", "burners and gas trains")
 
-group.add(
+group.calling(
     "create",
     "register a burner with its combustion window",
+    burners.create_burner,
     ("--code", _REQ),
     ("--name", _REQ),
     ("--kind", {"required": True, "choices": specs.BURNER_KINDS}),
@@ -27,22 +28,15 @@ group.add(
     ("--co-max-ppm", {"type": int, "default": 100}),
     ("--safety-test-interval-days", {"type": int, "default": 90}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        burners.create_burner(
-            s,
-            c.actor,
-            a.code,
-            a.name,
-            a.kind,
-            a.rated_kw_milli,
-            furnace_code=a.furnace,
-            oxygen_min_bp=a.oxygen_min_bp,
-            oxygen_max_bp=a.oxygen_max_bp,
-            co_max_ppm=a.co_max_ppm,
-            safety_test_interval_days=a.safety_test_interval_days,
-            notes=a.notes,
-        )
+    fields=("code", "name", "kind", "rated_kw_milli"),
+    kwargs=(
+        "oxygen_min_bp",
+        "oxygen_max_bp",
+        "co_max_ppm",
+        "safety_test_interval_days",
+        "notes",
     ),
+    renames={"furnace": "furnace_code"},
 )
 group.listing(
     "list",
@@ -74,20 +68,6 @@ def _flue_record(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 1 if verdict in ("unsafe", "inefficient") else 0
 
 
-def _safety_test(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
-    result = burners.record_safety_test(
-        s,
-        c.actor,
-        a.code,
-        a.burner,
-        a.kind,
-        a.result,
-        tested_on=a.tested_on or None,
-        notes=a.notes,
-    )
-    return result, 1 if a.result == "fail" else 0
-
-
 group.add(
     "flue-record",
     "record a flue-gas reading; verdict derived",
@@ -99,16 +79,21 @@ group.add(
     ("--read-on", _EMPTY),
     action=_flue_record,
 )
-group.add(
+group.calling(
     "safety-test",
     "record a flame-safeguard safety test",
+    burners.record_safety_test,
     ("--code", _REQ),
     ("--burner", _REQ),
     ("--kind", {"required": True, "choices": specs.SAFETY_TEST_KINDS}),
     ("--result", {"required": True, "choices": specs.SAFETY_TEST_RESULTS}),
     ("--tested-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=_safety_test,
+    fields=("code", "burner", "kind", "result"),
+    kwargs=("notes",),
+    optional=("tested_on",),
+    bad_field="result",
+    bad_values=("fail",),
 )
 group.add(
     "report",
