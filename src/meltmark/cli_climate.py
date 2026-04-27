@@ -9,13 +9,14 @@ from typing import Any
 from meltmark import climate
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("climate", "pattern-store climate")
 
-group.add(
+group.calling(
     "zone-create",
     "register a climate-controlled storage zone",
+    climate.create_zone,
     ("--code", _REQ),
     ("--name", _REQ),
     ("--humidity-min-bp", {"type": int, "default": 4000}),
@@ -24,48 +25,31 @@ group.add(
     ("--temp-max-c", {"type": int, "default": 25}),
     ("--reading-interval-days", {"type": int, "default": 7}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        climate.create_zone(
-            s,
-            c.actor,
-            a.code,
-            a.name,
-            humidity_min_bp=a.humidity_min_bp,
-            humidity_max_bp=a.humidity_max_bp,
-            temp_min_c=a.temp_min_c,
-            temp_max_c=a.temp_max_c,
-            reading_interval_days=a.reading_interval_days,
-            notes=a.notes,
-        )
+    fields=("code", "name"),
+    kwargs=(
+        "humidity_min_bp",
+        "humidity_max_bp",
+        "temp_min_c",
+        "temp_max_c",
+        "reading_interval_days",
+        "notes",
     ),
 )
-group.add(
-    "zone-list",
-    "list zones with latest verdict",
-    action=lambda s, c, a: ok({"zones": climate.list_zones(s)}),
-)
+group.listing("zone-list", "list zones with latest verdict", "zones", climate.list_zones)
 group.showing("zone-show", "show one zone with its readings", climate.get_zone)
-group.add(
+group.calling(
     "reading-record",
     "record a humidity and temperature reading",
+    climate.record_reading,
     ("--code", _REQ),
     ("--zone", _REQ),
     ("--humidity-bp", {"required": True, "type": int}),
     ("--temp-c", {"required": True, "type": int}),
     ("--read-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        climate.record_reading(
-            s,
-            c.actor,
-            a.code,
-            a.zone,
-            a.humidity_bp,
-            a.temp_c,
-            read_on=a.read_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "zone", "humidity_bp", "temp_c"),
+    kwargs=("notes",),
+    optional=("read_on",),
 )
 
 
