@@ -10,13 +10,14 @@ from meltmark import pressure_vessels, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("pressure-vessels", "pressure vessels")
 
-group.add(
+group.calling(
     "vessel-create",
     "register a pressure vessel with its wall limits",
+    pressure_vessels.create_vessel,
     ("--code", _REQ),
     ("--location", _REQ),
     ("--kind", {"required": True, "choices": specs.VESSEL_KINDS}),
@@ -25,20 +26,16 @@ group.add(
     ("--minimum-thickness-milli-mm", _REQ_INT),
     ("--commissioned-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        pressure_vessels.create_vessel(
-            s,
-            c.actor,
-            a.code,
-            a.location,
-            a.kind,
-            a.design_pressure_kpa,
-            a.nominal_thickness_milli_mm,
-            a.minimum_thickness_milli_mm,
-            commissioned_on=a.commissioned_on or None,
-            notes=a.notes,
-        )
+    fields=(
+        "code",
+        "location",
+        "kind",
+        "design_pressure_kpa",
+        "nominal_thickness_milli_mm",
+        "minimum_thickness_milli_mm",
     ),
+    kwargs=("notes",),
+    optional=("commissioned_on",),
 )
 group.listing(
     "vessel-list",
@@ -59,31 +56,24 @@ group.status(
     pressure_vessels.set_vessel_status,
     specs.VESSEL_STATUSES,
 )
-group.add(
+group.calling(
     "reading-record",
     "record an ultrasonic thickness reading",
+    pressure_vessels.record_reading,
     ("--code", _REQ),
     ("--vessel", _REQ),
     ("--thickness-milli-mm", _REQ_INT),
     ("--point", _EMPTY),
     ("--measured-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        pressure_vessels.record_reading(
-            s,
-            c.actor,
-            a.code,
-            a.vessel,
-            a.thickness_milli_mm,
-            point=a.point,
-            measured_on=a.measured_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "vessel", "thickness_milli_mm"),
+    kwargs=("point", "notes"),
+    optional=("measured_on",),
 )
-group.add(
+group.calling(
     "examination-record",
     "record a statutory examination",
+    pressure_vessels.record_examination,
     ("--code", _REQ),
     ("--vessel", _REQ),
     ("--examination-kind", {"required": True, "choices": specs.EXAMINATION_KINDS}),
@@ -91,19 +81,9 @@ group.add(
     ("--cost-cents", {"type": int, "default": 0}),
     ("--examined-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        pressure_vessels.record_examination(
-            s,
-            c.actor,
-            a.code,
-            a.vessel,
-            a.examination_kind,
-            a.result,
-            cost_cents=a.cost_cents,
-            examined_on=a.examined_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "vessel", "examination_kind", "result"),
+    kwargs=("cost_cents", "notes"),
+    optional=("examined_on",),
 )
 group.reporting(
     "report",
