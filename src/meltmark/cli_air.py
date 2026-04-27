@@ -14,9 +14,10 @@ from meltmark.cli_common import Group, ok
 
 group = Group("air", "compressed air system")
 
-group.add(
+group.calling(
     "compressor-create",
     "register a compressor with its rated duty",
+    air.create_compressor,
     ("--code", _REQ),
     ("--name", _REQ),
     ("--kind", {"required": True, "choices": specs.COMPRESSOR_KINDS}),
@@ -26,21 +27,16 @@ group.add(
     ("--specific-power-milli", _REQ_INT),
     ("--energy-cents-per-kwh", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        air.create_compressor(
-            s,
-            c.actor,
-            a.code,
-            a.name,
-            a.kind,
-            a.rated_kw_milli,
-            a.rated_flow_litres_min,
-            a.header_pressure_deci_kpa,
-            a.specific_power_milli,
-            energy_cents_per_kwh=a.energy_cents_per_kwh,
-            notes=a.notes,
-        )
+    fields=(
+        "code",
+        "name",
+        "kind",
+        "rated_kw_milli",
+        "rated_flow_litres_min",
+        "header_pressure_deci_kpa",
+        "specific_power_milli",
     ),
+    kwargs=("energy_cents_per_kwh", "notes"),
 )
 group.listing(
     "compressor-list",
@@ -58,9 +54,10 @@ group.status(
     air.set_compressor_status,
     specs.COMPRESSOR_STATUSES,
 )
-group.add(
+group.calling(
     "reading-record",
     "record a header pressure and dew-point reading",
+    air.record_reading,
     ("--code", _REQ),
     ("--compressor", _REQ),
     ("--pressure-deci-kpa", _REQ_INT),
@@ -68,19 +65,9 @@ group.add(
     ("--read-on", _EMPTY),
     ("--flow-litres-min", {"type": int, "default": 0}),
     ("--energy-kwh-milli", {"type": int, "default": 0}),
-    action=lambda s, c, a: ok(
-        air.record_reading(
-            s,
-            c.actor,
-            a.code,
-            a.compressor,
-            a.pressure_deci_kpa,
-            a.dew_point_milli_c,
-            read_on=a.read_on or None,
-            flow_litres_min=a.flow_litres_min,
-            energy_kwh_milli=a.energy_kwh_milli,
-        )
-    ),
+    fields=("code", "compressor", "pressure_deci_kpa", "dew_point_milli_c"),
+    kwargs=("flow_litres_min", "energy_kwh_milli"),
+    optional=("read_on",),
 )
 
 
