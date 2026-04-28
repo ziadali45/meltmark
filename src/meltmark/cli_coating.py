@@ -14,9 +14,10 @@ from meltmark.cli_common import Group, ok
 
 group = Group("coating", "coating lines")
 
-group.add(
+group.calling(
     "line-create",
     "register a coating line with film and cure windows",
+    coating.register_line,
     ("--code", _REQ),
     ("--name", _REQ),
     ("--kind", {"required": True, "choices": specs.COATING_KINDS}),
@@ -25,20 +26,8 @@ group.add(
     ("--cure-min-c", {"type": int, "default": 0}),
     ("--cure-max-c", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        coating.register_line(
-            s,
-            c.actor,
-            a.code,
-            a.name,
-            a.kind,
-            a.film_min_micron,
-            a.film_max_micron,
-            cure_min_c=a.cure_min_c,
-            cure_max_c=a.cure_max_c,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "name", "kind", "film_min_micron", "film_max_micron"),
+    kwargs=("cure_min_c", "cure_max_c", "notes"),
 )
 group.listing(
     "line-list",
@@ -85,27 +74,19 @@ group.add(
     ("--run-on", _EMPTY),
     action=_run_record,
 )
-group.add(
+group.calling(
     "material-record",
     "record coating material used",
+    coating.record_material,
     ("--code", _REQ),
     ("--line", _REQ),
     ("--kg", _REQ_INT),
     ("--used-on", _EMPTY),
     ("--cost-cents", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        coating.record_material(
-            s,
-            c.actor,
-            a.code,
-            a.line,
-            a.kg,
-            used_on=a.used_on or None,
-            cost_cents=a.cost_cents,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "line", "kg"),
+    kwargs=("cost_cents", "notes"),
+    optional=("used_on",),
 )
 group.add(
     "report",
