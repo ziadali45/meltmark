@@ -14,25 +14,17 @@ from meltmark.cli_common import Group, ok
 
 group = Group("shakeout", "shakeout lines")
 
-group.add(
+group.calling(
     "line-create",
     "register a shakeout line with temperature and cooling limits",
+    shakeout.register_line,
     ("--code", _REQ),
     ("--name", _REQ),
     ("--temp-max-c", _REQ_INT),
     ("--cooling-min-minutes", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        shakeout.register_line(
-            s,
-            c.actor,
-            a.code,
-            a.name,
-            a.temp_max_c,
-            cooling_min_minutes=a.cooling_min_minutes,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "name", "temp_max_c"),
+    kwargs=("cooling_min_minutes", "notes"),
 )
 group.listing(
     "line-list",
@@ -78,25 +70,18 @@ group.add(
     ("--run-on", _EMPTY),
     action=_run_record,
 )
-group.add(
+group.calling(
     "sand-return",
     "record moulding sand returned",
+    shakeout.record_sand_return,
     ("--code", _REQ),
     ("--line", _REQ),
     ("--kg", _REQ_INT),
     ("--returned-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        shakeout.record_sand_return(
-            s,
-            c.actor,
-            a.code,
-            a.line,
-            a.kg,
-            returned_on=a.returned_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "line", "kg"),
+    kwargs=("notes",),
+    optional=("returned_on",),
 )
 group.add(
     "report",
