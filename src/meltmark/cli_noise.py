@@ -14,9 +14,10 @@ from meltmark.cli_common import Group, ok
 
 group = Group("noise", "noise dosimetry surveys")
 
-group.add(
+group.calling(
     "create",
     "open a noise dosimetry survey",
+    noise.create_survey,
     ("--code", _REQ),
     ("--area", _REQ),
     ("--task", {"required": True, "choices": specs.NOISE_TASKS}),
@@ -26,21 +27,9 @@ group.add(
     ("--criterion-db", {"type": int, "default": 85}),
     ("--exchange-db", {"type": int, "default": 3}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        noise.create_survey(
-            s,
-            c.actor,
-            a.code,
-            a.area,
-            a.task,
-            a.worker,
-            surveyed_on=a.surveyed_on or None,
-            shift_minutes=a.shift_minutes,
-            criterion_db=a.criterion_db,
-            exchange_db=a.exchange_db,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "area", "task", "worker"),
+    kwargs=("shift_minutes", "criterion_db", "exchange_db", "notes"),
+    optional=("surveyed_on",),
 )
 group.add(
     "list",
@@ -51,17 +40,16 @@ group.add(
     action=lambda s, c, a: ok({"surveys": noise.list_surveys(s, a.area or None, a.task, a.status)}),
 )
 group.showing("show", "show a survey with its readings", noise.get_survey)
-group.add(
+group.calling(
     "reading",
     "record a timed sound-level reading",
+    noise.record_reading,
     ("--code", _REQ),
     ("--survey", _REQ),
     ("--period-minutes", _REQ_INT),
     ("--level-db", _REQ_INT),
     ("--location", _EMPTY),
-    action=lambda s, c, a: ok(
-        noise.record_reading(s, c.actor, a.code, a.survey, a.period_minutes, a.level_db, a.location)
-    ),
+    fields=("code", "survey", "period_minutes", "level_db", "location"),
 )
 
 
