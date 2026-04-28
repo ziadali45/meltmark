@@ -10,22 +10,20 @@ from meltmark import die_casting, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("die-casting", "die-casting cells and dies")
 
-group.add(
+group.calling(
     "cell-create",
     "register a die-casting cell by clamp force",
+    die_casting.create_cell,
     ("--code", _REQ),
     ("--name", _REQ),
     ("--clamp-tonnes", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        die_casting.create_cell(
-            s, c.actor, a.code, a.name, clamp_tonnes=a.clamp_tonnes, notes=a.notes
-        )
-    ),
+    fields=("code", "name"),
+    kwargs=("clamp_tonnes", "notes"),
 )
 group.listing(
     "cell-list",
@@ -42,25 +40,18 @@ group.status(
     die_casting.set_cell_status,
     specs.DIE_CELL_STATUSES,
 )
-group.add(
+group.calling(
     "die-create",
     "register a casting die with its service interval",
+    die_casting.create_die,
     ("--code", _REQ),
     ("--part", _EMPTY),
     ("--cavities", {"type": int, "default": 1}),
     ("--service-interval-shots", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        die_casting.create_die(
-            s,
-            c.actor,
-            a.code,
-            part_number=a.part,
-            cavities=a.cavities,
-            service_interval_shots=a.service_interval_shots,
-            notes=a.notes,
-        )
-    ),
+    fields=("code",),
+    kwargs=("cavities", "service_interval_shots", "notes"),
+    renames={"part": "part_number"},
 )
 group.listing(
     "die-list",
@@ -74,15 +65,17 @@ group.showing("die-show", "show one die with its runs", die_casting.get_die)
 group.status(
     "die-status", "move a die to a new status", die_casting.set_die_status, specs.DIE_STATUSES
 )
-group.add(
+group.calling(
     "die-service",
     "reset the shot counter after die service",
+    die_casting.service_die,
     "code",
-    action=lambda s, c, a: ok(die_casting.service_die(s, c.actor, a.code)),
+    fields=("code",),
 )
-group.add(
+group.calling(
     "run-record",
     "record one production run; shots advance the die counter",
+    die_casting.record_run,
     ("--code", _REQ),
     ("--cell", _REQ),
     ("--die", _REQ),
@@ -94,23 +87,10 @@ group.add(
     ("--die-temp-c", {"type": int, "default": 0}),
     ("--run-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        die_casting.record_run(
-            s,
-            c.actor,
-            a.code,
-            a.cell,
-            a.die,
-            a.shots,
-            a.good_castings,
-            alloy_code=a.alloy,
-            scrap_castings=a.scrap_castings,
-            cycle_seconds=a.cycle_seconds,
-            die_temp_c=a.die_temp_c,
-            run_on=a.run_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "cell", "die", "shots", "good_castings"),
+    kwargs=("scrap_castings", "cycle_seconds", "die_temp_c", "notes"),
+    optional=("run_on",),
+    renames={"alloy": "alloy_code"},
 )
 group.reporting(
     "report",
