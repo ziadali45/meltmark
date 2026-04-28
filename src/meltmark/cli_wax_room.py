@@ -10,29 +10,21 @@ from meltmark import specs, wax_room
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("wax-room", "wax injectors and batches")
 
-group.add(
+group.calling(
     "injector-create",
     "register a wax injector with its temperature window",
+    wax_room.create_injector,
     ("--code", _REQ),
     ("--name", _REQ),
     ("--temp-min-c", {"type": int, "default": 0}),
     ("--temp-max-c", {"type": int, "default": 0}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        wax_room.create_injector(
-            s,
-            c.actor,
-            a.code,
-            a.name,
-            temp_min_c=a.temp_min_c,
-            temp_max_c=a.temp_max_c,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "name"),
+    kwargs=("temp_min_c", "temp_max_c", "notes"),
 )
 group.listing(
     "injector-list",
@@ -49,27 +41,19 @@ group.status(
     wax_room.set_injector_status,
     specs.INJECTOR_STATUSES,
 )
-group.add(
+group.calling(
     "batch-create",
     "receive one wax batch with its ash content",
+    wax_room.create_batch,
     ("--code", _REQ),
     ("--kg", _REQ_INT),
     ("--kind", {"choices": specs.WAX_KINDS, "default": "virgin"}),
     ("--ash-bp", {"type": int, "default": 0}),
     ("--received-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        wax_room.create_batch(
-            s,
-            c.actor,
-            a.code,
-            a.kg,
-            kind=a.kind,
-            ash_bp=a.ash_bp,
-            received_on=a.received_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "kg"),
+    kwargs=("kind", "ash_bp", "notes"),
+    optional=("received_on",),
 )
 group.listing(
     "batch-list",
@@ -86,9 +70,10 @@ group.status(
     wax_room.set_batch_status,
     specs.WAX_BATCH_STATUSES,
 )
-group.add(
+group.calling(
     "injection-record",
     "record one injection run inside the temperature window",
+    wax_room.record_injection,
     ("--code", _REQ),
     ("--injector", _REQ),
     ("--batch", _REQ),
@@ -99,22 +84,10 @@ group.add(
     ("--wax-kg", {"type": int, "default": 0}),
     ("--injected-on", _EMPTY),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        wax_room.record_injection(
-            s,
-            c.actor,
-            a.code,
-            a.injector,
-            a.batch,
-            a.temp_c,
-            a.good_patterns,
-            part_number=a.part,
-            scrap_patterns=a.scrap_patterns,
-            wax_kg=a.wax_kg,
-            injected_on=a.injected_on or None,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "injector", "batch", "temp_c", "good_patterns"),
+    kwargs=("scrap_patterns", "wax_kg", "notes"),
+    optional=("injected_on",),
+    renames={"part": "part_number"},
 )
 
 
