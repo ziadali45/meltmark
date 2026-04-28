@@ -14,9 +14,10 @@ from meltmark.cli_common import Group, ok
 
 group = Group("silica", "respirable silica exposure")
 
-group.add(
+group.calling(
     "create",
     "open a silica exposure sample",
+    silica.create_sample,
     ("--code", _REQ),
     ("--area", _REQ),
     ("--task", {"required": True, "choices": specs.SILICA_TASKS}),
@@ -25,20 +26,9 @@ group.add(
     ("--shift-minutes", {"type": int, "default": 480}),
     ("--limit-ug-m3", {"type": int, "default": 50}),
     ("--notes", _EMPTY),
-    action=lambda s, c, a: ok(
-        silica.create_sample(
-            s,
-            c.actor,
-            a.code,
-            a.area,
-            a.task,
-            a.worker,
-            sampled_on=a.sampled_on or None,
-            shift_minutes=a.shift_minutes,
-            limit_ug_m3=a.limit_ug_m3,
-            notes=a.notes,
-        )
-    ),
+    fields=("code", "area", "task", "worker"),
+    kwargs=("shift_minutes", "limit_ug_m3", "notes"),
+    optional=("sampled_on",),
 )
 group.add(
     "list",
@@ -51,25 +41,16 @@ group.add(
     ),
 )
 group.showing("show", "show a sample with its readings", silica.get_sample)
-group.add(
+group.calling(
     "reading",
     "record a timed concentration reading",
+    silica.record_reading,
     ("--code", _REQ),
     ("--sample", _REQ),
     ("--period-minutes", _REQ_INT),
     ("--concentration-ug-m3", _REQ_INT),
     ("--location", _EMPTY),
-    action=lambda s, c, a: ok(
-        silica.record_reading(
-            s,
-            c.actor,
-            a.code,
-            a.sample,
-            a.period_minutes,
-            a.concentration_ug_m3,
-            a.location,
-        )
-    ),
+    fields=("code", "sample", "period_minutes", "concentration_ug_m3", "location"),
 )
 
 
