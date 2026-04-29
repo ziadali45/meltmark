@@ -7,15 +7,11 @@ import argparse
 from typing import Any
 
 from meltmark import win_loss
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("win-loss", "quote win/loss analytics")
 
-group.add(
-    "customers",
-    "win/loss profile per customer",
-    action=lambda s, c, a: ok({"customers": win_loss.customer_profiles(s)}),
-)
+group.listing("customers", "win/loss profile per customer", "customers", win_loss.customer_profiles)
 group.reporting(
     "report",
     "win rates by lead-time and value band",
