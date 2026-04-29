@@ -5,15 +5,13 @@ is restored by business code without re-applying effects."""
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
-from meltmark.bundle_rows import NOTES_FIELD as _NOTES
-from meltmark.bundle_rows import Handler, recorded_section
+from meltmark.bundle_rows import Handler, coded_section, recorded_section
 
 NDT_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    coded_section(
         "ndt_examinations",
         "ndt_examination",
         (
-            _CODE,
             ("lot_id", "opt_ref", "lot", "lot_code"),
             ("part_number", "text"),
             ("method", "member", specs.NDT_METHODS, None),
@@ -24,8 +22,6 @@ NDT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("status", "member", specs.NDT_STATUSES, "open"),
             ("result", "opt_member", specs.NDT_RESULTS),
             ("completed_on", "opt_text"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
     recorded_section(
@@ -45,11 +41,10 @@ NDT_SECTIONS: tuple[tuple[str, Handler], ...] = (
 
 
 MECHANICAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    coded_section(
         "mech_test_batches",
         "mech_test_batch",
         (
-            _CODE,
             ("heat_id", "opt_ref", "heat", "heat_code"),
             ("part_number", "text0"),
             ("alloy_code", "text0"),
@@ -59,8 +54,6 @@ MECHANICAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("status", "member", specs.MECH_BATCH_STATUSES, "open"),
             ("result", "opt_member", specs.MECH_RESULTS),
             ("completed_on", "opt_text"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
     recorded_section(
@@ -87,11 +80,10 @@ MECHANICAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
 
 
 MICROSTRUCTURE_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    coded_section(
         "micro_samples",
         "micro_sample",
         (
-            _CODE,
             ("heat_id", "opt_ref", "heat", "heat_code"),
             ("part_number", "text0"),
             ("alloy_code", "text0"),
@@ -104,8 +96,6 @@ MICROSTRUCTURE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("status", "member", specs.MICRO_SAMPLE_STATUSES, "open"),
             ("verdict", "opt_member", specs.MICRO_VERDICTS),
             ("rated_on", "opt_text"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
     recorded_section(
@@ -127,11 +117,10 @@ MICROSTRUCTURE_SECTIONS: tuple[tuple[str, Handler], ...] = (
 
 
 GATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    coded_section(
         "gating_designs",
         "gating_design",
         (
-            _CODE,
             ("part_number", "text"),
             ("revision", "text"),
             ("system", "member", specs.GATING_SYSTEMS, None),
@@ -144,8 +133,6 @@ GATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("status", "member", specs.GATING_DESIGN_STATUSES, "draft"),
             ("approved_by", "text0"),
             ("approved_on", "opt_text"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
     recorded_section(
@@ -167,11 +154,10 @@ GATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
 
 
 THERMAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    coded_section(
         "curve_samples",
         "curve_sample",
         (
-            _CODE,
             ("heat_id", "opt_ref", "heat", "heat_code"),
             ("alloy_code", "text0"),
             ("cup_kind", "member", specs.CUP_KINDS, "plain"),
@@ -181,8 +167,6 @@ THERMAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("status", "member", specs.CURVE_SAMPLE_STATUSES, "recording"),
             ("verdict", "opt_member", specs.CURVE_VERDICTS),
             ("liquidus_c", "opt_int"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
     recorded_section(
