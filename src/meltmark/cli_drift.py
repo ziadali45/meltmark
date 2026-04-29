@@ -7,14 +7,15 @@ import argparse
 from typing import Any
 
 from meltmark import drift
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("drift", "calibration drift analytics")
 
-group.add(
+group.listing(
     "instruments",
     "drift profile per instrument, worst tolerance use first",
-    action=lambda s, c, a: ok({"instruments": drift.instrument_profiles(s)}),
+    "instruments",
+    drift.instrument_profiles,
 )
 group.reporting(
     "report",

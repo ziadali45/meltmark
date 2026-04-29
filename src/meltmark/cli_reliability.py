@@ -7,7 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import reliability
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("reliability", "reliability analytics")
 
@@ -18,15 +18,17 @@ group.reporting(
     "repeat_offenders",
     "wear_out_assets",
 )
-group.add(
+group.listing(
     "assets",
     "one reliability profile per asset with breakdowns",
-    action=lambda s, c, a: ok({"assets": reliability.asset_profiles(s)}),
+    "assets",
+    reliability.asset_profiles,
 )
-group.add(
+group.listing(
     "pareto",
     "downtime minutes by category with cumulative share",
-    action=lambda s, c, a: ok({"downtime_pareto": reliability.downtime_pareto(s)}),
+    "downtime_pareto",
+    reliability.downtime_pareto,
 )
 
 
