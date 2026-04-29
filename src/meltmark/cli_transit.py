@@ -8,20 +8,12 @@ from typing import Any
 
 from meltmark import transit
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("transit", "shipment transit analytics")
 
-group.add(
-    "carriers",
-    "transit profile per carrier",
-    action=lambda s, c, a: ok({"carriers": transit.carrier_profiles(s)}),
-)
-group.add(
-    "customers",
-    "transit profile per customer",
-    action=lambda s, c, a: ok({"customers": transit.customer_profiles(s)}),
-)
+group.listing("carriers", "transit profile per carrier", "carriers", transit.carrier_profiles)
+group.listing("customers", "transit profile per customer", "customers", transit.customer_profiles)
 
 
 def _report(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
