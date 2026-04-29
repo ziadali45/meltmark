@@ -7,7 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import load_profile
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("load", "electricity load profile")
 
@@ -23,10 +23,11 @@ group.add(
     ("--demand-cents-per-kw", {"type": int, "default": 1200}),
     action=_report,
 )
-group.add(
+group.listing(
     "assets",
     "one load profile per metered asset, peak first",
-    action=lambda s, c, a: ok({"assets": load_profile.asset_profiles(s)}),
+    "assets",
+    load_profile.asset_profiles,
 )
 
 
