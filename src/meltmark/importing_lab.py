@@ -3,9 +3,7 @@ mechanical test batches and microstructure samples. Recorded state
 is restored by business code without re-applying effects."""
 
 from meltmark import specs
-from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
-from meltmark.bundle_rows import CODE_FIELD as _CODE
-from meltmark.bundle_rows import Handler, coded_section, recorded_section
+from meltmark.bundle_rows import Handler, coded_section, event_section
 
 NDT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     coded_section(
@@ -24,17 +22,15 @@ NDT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("completed_on", "opt_text"),
         ),
     ),
-    recorded_section(
+    event_section(
         "ndt_indications",
         "ndt_indication",
         (
-            _CODE,
             ("examination_id", "ref", "ndt_examination", "examination_code"),
             ("kind", "member", specs.INDICATION_KINDS, None),
             ("size_milli_mm", "int0"),
             ("location", "text0"),
             ("disposition", "member", specs.INDICATION_DISPOSITIONS, None),
-            _ACTOR,
         ),
     ),
 )
@@ -56,11 +52,10 @@ MECHANICAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("completed_on", "opt_text"),
         ),
     ),
-    recorded_section(
+    event_section(
         "mech_specimens",
         "mech_specimen",
         (
-            _CODE,
             ("batch_id", "ref", "mech_test_batch", "batch_code"),
             ("kind", "member", specs.MECH_TEST_KINDS, None),
             ("source", "member", specs.SPECIMEN_SOURCES, None),
@@ -73,7 +68,6 @@ MECHANICAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("min_yield_mpa", "int0"),
             ("min_elongation_bp", "int0"),
             ("verdict", "member", specs.SPECIMEN_VERDICTS, None),
-            _ACTOR,
         ),
     ),
 )
@@ -98,11 +92,10 @@ MICROSTRUCTURE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("rated_on", "opt_text"),
         ),
     ),
-    recorded_section(
+    event_section(
         "micro_fields",
         "micro_field",
         (
-            _CODE,
             ("sample_id", "ref", "micro_sample", "sample_code"),
             ("magnification", "int"),
             ("graphite_form", "member", specs.GRAPHITE_FORMS, None),
@@ -110,7 +103,6 @@ MICROSTRUCTURE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("nodularity_bp", "int"),
             ("ferrite_bp", "int"),
             ("pearlite_bp", "int"),
-            _ACTOR,
         ),
     ),
 )
@@ -135,11 +127,10 @@ GATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("approved_on", "opt_text"),
         ),
     ),
-    recorded_section(
+    event_section(
         "gating_trials",
         "gating_trial",
         (
-            _CODE,
             ("design_id", "ref", "gating_design", "design_code"),
             ("heat_id", "opt_ref", "heat", "heat_code"),
             ("poured_on", "text"),
@@ -147,7 +138,6 @@ GATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("molds_good", "int"),
             ("misruns", "int0"),
             ("verdict", "member", specs.GATING_TRIAL_VERDICTS, None),
-            _ACTOR,
         ),
     ),
 )
@@ -169,15 +159,13 @@ THERMAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("liquidus_c", "opt_int"),
         ),
     ),
-    recorded_section(
+    event_section(
         "curve_points",
         "curve_point",
         (
-            _CODE,
             ("sample_id", "ref", "curve_sample", "sample_code"),
             ("elapsed_s", "int"),
             ("temp_c", "int"),
-            _ACTOR,
         ),
     ),
 )
