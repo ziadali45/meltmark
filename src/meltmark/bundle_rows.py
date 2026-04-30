@@ -492,6 +492,14 @@ def coded_section(
     )
 
 
+def event_section(
+    section: str, what: str, fields: tuple[Field, ...], **options: Any
+) -> tuple[str, Handler]:
+    """A recorded section for a coded child event row: code
+    first and actor last, with no notes column of its own."""
+    return recorded_section(section, what, (CODE_FIELD, *fields, ACTOR_FIELD), **options)
+
+
 def insert_recorded(
     store: Store, what: str, values: dict[str, Any], code: str | None = None
 ) -> int:
