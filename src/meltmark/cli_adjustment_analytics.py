@@ -24,7 +24,4 @@ def _report(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
 group.add("items", "adjustment profile per item", action=_items)
 group.add("report", "net shrinkage, gross churn, repeat items", action=_report)
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the adjustments command group."""
-    return group.register(sub)
+register = group.register
