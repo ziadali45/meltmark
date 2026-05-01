@@ -3,9 +3,6 @@ report."""
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from meltmark import spend
 from meltmark.cli_common import Group
 
@@ -20,7 +17,4 @@ group.reporting(
     "largely_unfilled_orders",
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the spend command group."""
-    return group.register(sub)
+register = group.register

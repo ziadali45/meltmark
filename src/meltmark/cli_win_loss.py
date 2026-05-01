@@ -3,9 +3,6 @@ quote report."""
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from meltmark import win_loss
 from meltmark.cli_common import Group
 
@@ -19,7 +16,4 @@ group.reporting(
     "never_won_customers",
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the win-loss command group."""
-    return group.register(sub)
+register = group.register
