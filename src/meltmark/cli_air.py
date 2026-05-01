@@ -125,7 +125,4 @@ group.add(
     action=lambda s, c, a: ok(air.air_report(s, a.year_hours)),
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the air command group."""
-    return group.register(sub)
+register = group.register
