@@ -3,9 +3,6 @@ changes and the failing-booth report."""
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from meltmark import booths, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
@@ -73,7 +70,4 @@ group.reporting(
     "never_measured",
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the paint-booth command group."""
-    return group.register(sub)
+register = group.register
