@@ -94,7 +94,4 @@ group.add(
     action=lambda s, c, a: ok(coating.coating_report(s)),
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the coating command group."""
-    return group.register(sub)
+register = group.register
