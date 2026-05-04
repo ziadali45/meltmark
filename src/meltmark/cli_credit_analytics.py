@@ -24,7 +24,4 @@ def _report(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
 group.add("reasons", "credit value per reason", action=_reasons)
 group.add("report", "unreferenced credit notes named", action=_report)
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the credit-analytics command group."""
-    return group.register(sub)
+register = group.register
