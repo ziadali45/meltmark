@@ -102,7 +102,4 @@ group.add(
     action=lambda s, c, a: ok(burners.burner_report(s, a.as_of or None)),
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the burner command group."""
-    return group.register(sub)
+register = group.register
