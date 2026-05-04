@@ -36,7 +36,4 @@ group.add(
     action=lambda s, c, a: ok({"parts": demand_signal.part_profiles(s)}),
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the demand command group."""
-    return group.register(sub)
+register = group.register
