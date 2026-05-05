@@ -30,7 +30,4 @@ group.add(
     action=lambda s, c, a: ok({"suppliers": lead_time.supplier_profiles(s, a.daily_demand_g)}),
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the lead-time command group."""
-    return group.register(sub)
+register = group.register
