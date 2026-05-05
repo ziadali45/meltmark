@@ -24,7 +24,4 @@ def _report(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
 group.add("suppliers", "receipt mass and coverage per supplier", action=_suppliers)
 group.add("report", "uncertified receipts named with mass", action=_report)
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the receipt-analytics command group."""
-    return group.register(sub)
+register = group.register
