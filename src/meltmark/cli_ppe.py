@@ -3,9 +3,6 @@ report."""
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from meltmark import ppe, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
@@ -67,7 +64,4 @@ group.reporting(
     "replacement_due",
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the PPE command group."""
-    return group.register(sub)
+register = group.register
