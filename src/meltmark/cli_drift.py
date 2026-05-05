@@ -3,9 +3,6 @@ and the interval-fit report."""
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from meltmark import drift
 from meltmark.cli_common import Group
 
@@ -24,7 +21,4 @@ group.reporting(
     "instruments_over_tolerance",
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the drift command group."""
-    return group.register(sub)
+register = group.register
