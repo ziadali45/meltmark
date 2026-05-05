@@ -3,9 +3,6 @@ services and the overdue report."""
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from meltmark import extinguishers, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
@@ -86,7 +83,4 @@ group.reporting(
     "annual_overdue",
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the extinguisher command group."""
-    return group.register(sub)
+register = group.register
