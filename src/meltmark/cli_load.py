@@ -30,7 +30,4 @@ group.listing(
     load_profile.asset_profiles,
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the load-profile command group."""
-    return group.register(sub)
+register = group.register

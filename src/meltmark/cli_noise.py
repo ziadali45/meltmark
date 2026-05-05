@@ -70,7 +70,4 @@ group.add(
     action=lambda s, c, a: ok(noise.noise_report(s)),
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the noise command group."""
-    return group.register(sub)
+register = group.register
