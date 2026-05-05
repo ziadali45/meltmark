@@ -24,7 +24,4 @@ def _report(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
 group.add("methods", "payment value per method", action=_methods)
 group.add("report", "unallocated cash named per payment", action=_report)
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the payment-analytics command group."""
-    return group.register(sub)
+register = group.register
