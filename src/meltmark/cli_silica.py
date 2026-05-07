@@ -71,7 +71,4 @@ group.add(
     action=lambda s, c, a: ok(silica.silica_report(s)),
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the silica command group."""
-    return group.register(sub)
+register = group.register

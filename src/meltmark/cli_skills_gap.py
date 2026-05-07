@@ -30,7 +30,4 @@ group.add(
     action=_report,
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the skills command group."""
-    return group.register(sub)
+register = group.register

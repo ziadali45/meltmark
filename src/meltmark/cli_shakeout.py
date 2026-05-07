@@ -89,7 +89,4 @@ group.add(
     action=lambda s, c, a: ok(shakeout.shakeout_report(s)),
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the shakeout command group."""
-    return group.register(sub)
+register = group.register
