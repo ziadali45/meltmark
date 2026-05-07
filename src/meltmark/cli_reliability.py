@@ -3,9 +3,6 @@ downtime Pareto."""
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from meltmark import reliability
 from meltmark.cli_common import Group
 
@@ -31,7 +28,4 @@ group.listing(
     reliability.downtime_pareto,
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the reliability command group."""
-    return group.register(sub)
+register = group.register
