@@ -69,7 +69,4 @@ group.calling(
 )
 group.reporting("report", "census, exam-due and quarantined slings", slings.report, "exam_due")
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the slings command group."""
-    return group.register(sub)
+register = group.register
