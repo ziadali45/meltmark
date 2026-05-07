@@ -3,9 +3,6 @@ suspect-batch report."""
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from meltmark import specs, tips
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
@@ -54,7 +51,4 @@ group.calling(
 )
 group.reporting("report", "verdict mix and suspect batches", tips.report, "suspect_batches")
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the tips command group."""
-    return group.register(sub)
+register = group.register
