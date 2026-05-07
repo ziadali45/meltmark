@@ -3,9 +3,6 @@ load-corrected rise, resolution and the severity report."""
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from meltmark import specs, thermography
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
@@ -65,7 +62,4 @@ group.reporting(
     "assets_with_open",
 )
 
-
-def register(sub: argparse._SubParsersAction) -> dict[str, Any]:  # type: ignore[type-arg]
-    """Register the thermography command group."""
-    return group.register(sub)
+register = group.register
