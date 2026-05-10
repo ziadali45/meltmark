@@ -8,6 +8,7 @@ challenged before the next one is issued."""
 from typing import Any
 
 from meltmark.store import Store
+from meltmark.units import grouped_rows, sorted_unique, total_int
 
 
 def credit_rows(store: Store) -> list[dict[str, Any]]:
@@ -22,17 +23,14 @@ def credit_rows(store: Store) -> list[dict[str, Any]]:
 
 def reason_profiles(store: Store) -> list[dict[str, Any]]:
     """Credit value and count per reason."""
-    grouped: dict[str, list[dict[str, Any]]] = {}
-    for row in credit_rows(store):
-        grouped.setdefault(str(row["reason"]), []).append(row)
     profiles: list[dict[str, Any]] = []
-    for reason, rows in grouped.items():
+    for reason, rows in grouped_rows(credit_rows(store), "reason").items():
         profiles.append(
             {
                 "reason": reason,
                 "notes": len(rows),
-                "amount_cents": sum(int(row["amount_cents"]) for row in rows),
-                "customers": sorted({str(row["customer_code"]) for row in rows}),
+                "amount_cents": total_int(rows, "amount_cents"),
+                "customers": sorted_unique(rows, "customer_code"),
             }
         )
     profiles.sort(key=lambda p: (-int(p["amount_cents"]), str(p["reason"])))

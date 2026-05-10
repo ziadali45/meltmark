@@ -9,6 +9,7 @@ unreliable, so gross movement is reported beside net."""
 from typing import Any
 
 from meltmark.store import Store
+from meltmark.units import grouped_rows, sorted_unique, total_int
 
 
 def adjustment_rows(store: Store) -> list[dict[str, Any]]:
@@ -22,18 +23,15 @@ def adjustment_rows(store: Store) -> list[dict[str, Any]]:
 
 def reason_profiles(store: Store) -> list[dict[str, Any]]:
     """Net and gross adjustment quantity per reason."""
-    grouped: dict[str, list[dict[str, Any]]] = {}
-    for row in adjustment_rows(store):
-        grouped.setdefault(str(row["reason"]), []).append(row)
     profiles: list[dict[str, Any]] = []
-    for reason, rows in grouped.items():
+    for reason, rows in grouped_rows(adjustment_rows(store), "reason").items():
         profiles.append(
             {
                 "reason": reason,
                 "adjustments": len(rows),
-                "net_qty": sum(int(row["delta_qty"]) for row in rows),
+                "net_qty": total_int(rows, "delta_qty"),
                 "gross_qty": sum(abs(int(row["delta_qty"])) for row in rows),
-                "items": sorted({str(row["item_code"]) for row in rows}),
+                "items": sorted_unique(rows, "item_code"),
             }
         )
     profiles.sort(key=lambda p: (-int(p["gross_qty"]), str(p["reason"])))
