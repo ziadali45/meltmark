@@ -8,17 +8,9 @@ an unmeasured store is not a controlled one."""
 
 from typing import Any
 
-from meltmark import entities
+from meltmark import entities, units
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import (
-    as_of_date,
-    clean_code,
-    clean_text,
-    date_or_today,
-    due_after,
-    overdue_entry,
-)
 
 
 def create_zone(
@@ -34,7 +26,7 @@ def create_zone(
     notes: str = "",
 ) -> dict[str, Any]:
     """Register one climate-controlled storage zone."""
-    cleaned = clean_code(code, "zone code")
+    cleaned = units.clean_code(code, "zone code")
     if not 0 <= humidity_min_bp < humidity_max_bp <= 10000:
         raise ValidationError("humidity band must be a rising range within 0-10000 bp")
     if temp_min_c >= temp_max_c or reading_interval_days <= 0:
@@ -47,7 +39,7 @@ def create_zone(
         "climate_zones",
         {
             "code": cleaned,
-            "name": clean_text(name, "zone name"),
+            "name": units.clean_text(name, "zone name"),
             "humidity_min_bp": humidity_min_bp,
             "humidity_max_bp": humidity_max_bp,
             "temp_min_c": temp_min_c,
@@ -104,16 +96,16 @@ def record_reading(
     store.insert_audited(
         actor,
         "climate_reading",
-        clean_code(code, "reading code"),
+        units.clean_code(code, "reading code"),
         f"zone={zone['code']} humidity_bp={humidity_bp} verdict={verdict}",
         "climate_readings",
         {
-            "code": clean_code(code, "reading code"),
+            "code": units.clean_code(code, "reading code"),
             "zone_id": zone["id"],
             "humidity_bp": humidity_bp,
             "temp_c": temp_c,
             "verdict": verdict,
-            "read_on": date_or_today(read_on, "reading date"),
+            "read_on": units.date_or_today(read_on, "reading date"),
             "notes": notes.strip(),
         },
         "climate reading",
@@ -123,15 +115,15 @@ def record_reading(
 
 def report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """Excursions, watch zones and overdue readings."""
-    today = as_of_date(as_of)
+    today = units.as_of_date(as_of)
     zones = list_zones(store)
     overdue = []
     for zone in zones:
         if zone["latest_on"] is None:
             continue
-        due = due_after(str(zone["latest_on"]), int(zone["reading_interval_days"]))
+        due = units.due_after(str(zone["latest_on"]), int(zone["reading_interval_days"]))
         if due < today.isoformat():
-            overdue.append(overdue_entry(str(zone["code"]), due, today))
+            overdue.append(units.overdue_entry(str(zone["code"]), due, today))
     return {
         "zones": len(zones),
         "excursions": [
