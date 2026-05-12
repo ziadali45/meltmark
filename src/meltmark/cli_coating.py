@@ -3,14 +3,11 @@ cure, material use and the coating report."""
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from meltmark import coating, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("coating", "coating lines")
 
@@ -45,26 +42,10 @@ group.status(
     coating.set_line_status,
     specs.COATING_LINE_STATUSES,
 )
-
-
-def _run_record(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
-    result = coating.record_run(
-        s,
-        c.actor,
-        a.code,
-        a.line,
-        a.part,
-        a.quantity,
-        a.film_micron,
-        cure_temp_c=a.cure_temp_c,
-        run_on=a.run_on or None,
-    )
-    return result, 1 if result["recorded_run"]["verdict"] == "action_required" else 0
-
-
-group.add(
+group.calling(
     "run-record",
     "record a coating run",
+    coating.record_run,
     ("--code", _REQ),
     ("--line", _REQ),
     ("--part", _REQ),
@@ -72,7 +53,11 @@ group.add(
     ("--film-micron", _REQ_INT),
     ("--cure-temp-c", {"type": int, "default": 0}),
     ("--run-on", _EMPTY),
-    action=_run_record,
+    fields=("code", "line", "part", "quantity", "film_micron"),
+    kwargs=("cure_temp_c",),
+    optional=("run_on",),
+    bad_result=("recorded_run", "verdict"),
+    bad_values=("action_required",),
 )
 group.calling(
     "material-record",
@@ -88,10 +73,6 @@ group.calling(
     kwargs=("cost_cents", "notes"),
     optional=("used_on",),
 )
-group.add(
-    "report",
-    "coating report",
-    action=lambda s, c, a: ok(coating.coating_report(s)),
-)
+group.reporting("report", "coating report", coating.coating_report)
 
 register = group.register

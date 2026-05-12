@@ -3,14 +3,11 @@ temperature and cooling, sand returns and the report."""
 
 from __future__ import annotations
 
-import argparse
-from typing import Any
-
 from meltmark import shakeout, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
-from meltmark.cli_common import Group, ok
+from meltmark.cli_common import Group
 
 group = Group("shakeout", "shakeout lines")
 
@@ -41,26 +38,10 @@ group.status(
     shakeout.set_line_status,
     specs.SHAKEOUT_LINE_STATUSES,
 )
-
-
-def _run_record(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
-    result = shakeout.record_run(
-        s,
-        c.actor,
-        a.code,
-        a.line,
-        a.part,
-        a.quantity,
-        a.temp_c,
-        cooling_minutes=a.cooling_minutes,
-        run_on=a.run_on or None,
-    )
-    return result, 1 if result["recorded_run"]["verdict"] == "action_required" else 0
-
-
-group.add(
+group.calling(
     "run-record",
     "record a shakeout run",
+    shakeout.record_run,
     ("--code", _REQ),
     ("--line", _REQ),
     ("--part", _REQ),
@@ -68,7 +49,11 @@ group.add(
     ("--temp-c", _REQ_INT),
     ("--cooling-minutes", {"type": int, "default": 0}),
     ("--run-on", _EMPTY),
-    action=_run_record,
+    fields=("code", "line", "part", "quantity", "temp_c"),
+    kwargs=("cooling_minutes",),
+    optional=("run_on",),
+    bad_result=("recorded_run", "verdict"),
+    bad_values=("action_required",),
 )
 group.calling(
     "sand-return",
@@ -83,10 +68,6 @@ group.calling(
     kwargs=("notes",),
     optional=("returned_on",),
 )
-group.add(
-    "report",
-    "shakeout report",
-    action=lambda s, c, a: ok(shakeout.shakeout_report(s)),
-)
+group.reporting("report", "shakeout report", shakeout.shakeout_report)
 
 register = group.register
