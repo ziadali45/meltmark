@@ -55,20 +55,16 @@ def register_line(
     return line(store, cleaned)
 
 
-def _with_runs(store: Store, rows: Rows) -> Rows:
-    store.attach_children(rows, "coating_runs", "line_id", "runs", "run_on, code")
-    store.attach_children(rows, "coating_materials", "line_id", "materials", "used_on, code")
-    for row in rows:
-        coated = line_runs.summarise_runs(row, "coated_quantity")
-        entities.summarise_children(
-            row,
-            "materials",
-            sum_fields={"material_kg": "kg", "material_cost_cents": "cost_cents"},
-        )
-        row["material_cents_per_unit_milli"] = line_runs.per_unit_milli(
-            int(row["material_cost_cents"]), coated
-        )
-    return rows
+_with_runs = line_runs.line_decorator(
+    "coating_runs",
+    "coating_materials",
+    "materials",
+    "used_on, code",
+    "coated_quantity",
+    {"material_kg": "kg", "material_cost_cents": "cost_cents"},
+    "material_cents_per_unit_milli",
+    "material_cost_cents",
+)
 
 
 line = entities.code_getter("coating_lines", "coating line", _with_runs, "line code")
@@ -195,21 +191,15 @@ set_line_status = transitions.status_setter(
 def coating_report(store: Store) -> dict[str, Any]:
     """Coated quantity, action runs and material cost per unit
     by line."""
-    rows = lines(store)
-    return {
-        "lines": len(rows),
-        "coated_quantity": sum(int(row["coated_quantity"]) for row in rows),
-        "action_runs": sum(int(row["action_runs"]) for row in rows),
-        "material_kg": sum(int(row["material_kg"]) for row in rows),
-        "material_cost_cents": sum(int(row["material_cost_cents"]) for row in rows),
-        "per_line": [
-            {
-                "code": row["code"],
-                "kind": row["kind"],
-                "coated_quantity": row["coated_quantity"],
-                "action_runs": row["action_runs"],
-                "material_cents_per_unit_milli": row["material_cents_per_unit_milli"],
-            }
-            for row in rows
-        ],
-    }
+    return line_runs.line_report(
+        lines(store),
+        "coated_quantity",
+        ("material_kg", "material_cost_cents"),
+        (
+            "code",
+            "kind",
+            "coated_quantity",
+            "action_runs",
+            "material_cents_per_unit_milli",
+        ),
+    )

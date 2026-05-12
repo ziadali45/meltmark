@@ -10,8 +10,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from meltmark.errors import ConflictError
-from meltmark.store import Store
-from meltmark.units import clean_text
+from meltmark.store import Rows, Store
+from meltmark.units import clean_text, total_int
 
 Getter = Callable[[Store, str], dict[str, Any]]
 
@@ -31,6 +31,53 @@ def per_unit_milli(total: int, quantity: int) -> int | None:
     """A total spread over produced units, in milli-units;
     None before anything has been produced."""
     return total * 1000 // quantity if quantity else None
+
+
+def line_decorator(
+    run_table: str,
+    child_table: str,
+    child_key: str,
+    child_order: str,
+    quantity_as: str,
+    sum_fields: dict[str, str],
+    per_unit_as: str,
+    per_unit_field: str,
+) -> Callable[[Store, Rows], Rows]:
+    """Decorator for one line type: attach runs and the child
+    material/return rows, summarise both, and price the child
+    total per produced unit."""
+
+    def decorate(store: Store, rows: Rows) -> Rows:
+        store.attach_children(rows, run_table, "line_id", "runs", "run_on, code")
+        store.attach_children(rows, child_table, "line_id", child_key, child_order)
+        for row in rows:
+            quantity = summarise_runs(row, quantity_as)
+            for derived, field in sum_fields.items():
+                row[derived] = total_int(row[child_key], field)
+            row[per_unit_as] = per_unit_milli(int(row[per_unit_field]), quantity)
+        return rows
+
+    return decorate
+
+
+def line_report(
+    rows: Rows,
+    quantity_as: str,
+    total_fields: tuple[str, ...],
+    per_line_fields: tuple[str, ...],
+) -> dict[str, Any]:
+    """Fleet report for one line type: line count, produced
+    quantity, action runs, named child totals, and the same
+    figures per line."""
+    report: dict[str, Any] = {
+        "lines": len(rows),
+        quantity_as: total_int(rows, quantity_as),
+        "action_runs": total_int(rows, "action_runs"),
+    }
+    for field in total_fields:
+        report[field] = total_int(rows, field)
+    report["per_line"] = [{field: row[field] for field in per_line_fields} for row in rows]
+    return report
 
 
 @dataclass(frozen=True)
