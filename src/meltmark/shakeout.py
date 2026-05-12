@@ -47,16 +47,16 @@ def register_line(
     return line(store, cleaned)
 
 
-def _with_runs(store: Store, rows: Rows) -> Rows:
-    store.attach_children(rows, "shakeout_runs", "line_id", "runs", "run_on, code")
-    store.attach_children(rows, "sand_returns", "line_id", "returns", "returned_on, code")
-    for row in rows:
-        shaken = line_runs.summarise_runs(row, "shaken_quantity")
-        entities.summarise_children(row, "returns", sum_fields={"sand_returned_kg": "kg"})
-        row["sand_kg_per_unit_milli"] = line_runs.per_unit_milli(
-            int(row["sand_returned_kg"]), shaken
-        )
-    return rows
+_with_runs = line_runs.line_decorator(
+    "shakeout_runs",
+    "sand_returns",
+    "returns",
+    "returned_on, code",
+    "shaken_quantity",
+    {"sand_returned_kg": "kg"},
+    "sand_kg_per_unit_milli",
+    "sand_returned_kg",
+)
 
 
 line = entities.code_getter("shakeout_lines", "shakeout line", _with_runs, "line code")
@@ -172,19 +172,9 @@ set_line_status = transitions.status_setter(
 
 def shakeout_report(store: Store) -> dict[str, Any]:
     """Shaken quantity, action runs and returned sand by line."""
-    rows = lines(store)
-    return {
-        "lines": len(rows),
-        "shaken_quantity": sum(int(row["shaken_quantity"]) for row in rows),
-        "action_runs": sum(int(row["action_runs"]) for row in rows),
-        "sand_returned_kg": sum(int(row["sand_returned_kg"]) for row in rows),
-        "per_line": [
-            {
-                "code": row["code"],
-                "shaken_quantity": row["shaken_quantity"],
-                "action_runs": row["action_runs"],
-                "sand_kg_per_unit_milli": row["sand_kg_per_unit_milli"],
-            }
-            for row in rows
-        ],
-    }
+    return line_runs.line_report(
+        lines(store),
+        "shaken_quantity",
+        ("sand_returned_kg",),
+        ("code", "shaken_quantity", "action_runs", "sand_kg_per_unit_milli"),
+    )
