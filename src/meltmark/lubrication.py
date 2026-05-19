@@ -9,18 +9,9 @@ as such, not assumed serviced."""
 
 from typing import Any
 
-from meltmark import entities, specs, transitions
+from meltmark import entities, specs, transitions, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import (
-    as_of_date,
-    clean_code,
-    clean_text,
-    date_or_today,
-    due_after,
-    overdue_entry,
-    require_positive,
-)
 
 
 def create_point(
@@ -36,9 +27,9 @@ def create_point(
     notes: str = "",
 ) -> dict[str, Any]:
     """Register one lubrication point with its interval and dose."""
-    cleaned = clean_code(code, "lube point code")
+    cleaned = units.clean_code(code, "lube point code")
     chosen = specs.check_member(kind, specs.LUBE_KINDS, "lubricant kind")
-    require_positive(interval_days, "interval days")
+    units.require_positive(interval_days, "interval days")
     if dose_ml < 0:
         raise ValidationError("dose must not be negative")
     store.insert_audited(
@@ -49,9 +40,9 @@ def create_point(
         "lube_points",
         {
             "code": cleaned,
-            "name": clean_text(name, "point name"),
+            "name": units.clean_text(name, "point name"),
             "asset_code": asset_code.strip(),
-            "lubricant": clean_text(lubricant, "lubricant"),
+            "lubricant": units.clean_text(lubricant, "lubricant"),
             "kind": chosen,
             "interval_days": interval_days,
             "dose_ml": dose_ml,
@@ -76,7 +67,7 @@ def _decorate(store: Store, rows: Rows) -> Rows:
             sum_fields={"total_ml": "quantity_ml"},
         )
         row["next_due_on"] = (
-            due_after(str(latest["done_on"]), int(row["interval_days"])) if latest else None
+            units.due_after(str(latest["done_on"]), int(row["interval_days"])) if latest else None
         )
     return rows
 
@@ -120,7 +111,7 @@ def complete_point(
     notes: str = "",
 ) -> dict[str, Any]:
     """Record one visit; quantity defaults to the point's dose."""
-    cleaned = clean_code(code, "completion code")
+    cleaned = units.clean_code(code, "completion code")
     point = get_point(store, point_code)
     if point["status"] == "retired":
         raise ConflictError(f"lube point {point['code']} is retired; visits closed")
@@ -137,7 +128,7 @@ def complete_point(
         {
             "code": cleaned,
             "point_id": point["id"],
-            "done_on": date_or_today(done_on, "done on"),
+            "done_on": units.date_or_today(done_on, "done on"),
             "quantity_ml": used,
             "condition": chosen,
             "notes": notes.strip(),
@@ -150,10 +141,10 @@ def complete_point(
 def lubrication_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """Overdue and never-visited points, abnormal findings at the
     last visit, and consumption by lubricant."""
-    day = as_of_date(as_of)
+    day = units.as_of_date(as_of)
     points = [p for p in list_points(store) if p["status"] == "active"]
     overdue = [
-        overdue_entry(str(p["code"]), str(p["next_due_on"]), day)
+        units.overdue_entry(str(p["code"]), str(p["next_due_on"]), day)
         for p in points
         if p["next_due_on"] is not None and str(p["next_due_on"]) < day.isoformat()
     ]
