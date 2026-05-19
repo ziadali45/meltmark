@@ -4,17 +4,9 @@ by age since issue and condition on return."""
 
 from typing import Any
 
-from meltmark import entities, specs
+from meltmark import entities, specs, units
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import (
-    as_of_date,
-    clean_code,
-    clean_text,
-    date_or_today,
-    parse_date,
-    require_positive,
-)
 
 
 def create_item(
@@ -28,7 +20,7 @@ def create_item(
     notes: str = "",
 ) -> dict[str, Any]:
     """Register one PPE item into stock."""
-    cleaned = clean_code(code, "ppe code")
+    cleaned = units.clean_code(code, "ppe code")
     checked = specs.check_member(kind, specs.PPE_KINDS, "ppe kind")
     store.insert_audited(
         actor,
@@ -40,7 +32,7 @@ def create_item(
             "code": cleaned,
             "kind": checked,
             "size": size.strip(),
-            "replacement_days": require_positive(replacement_days, "replacement days"),
+            "replacement_days": units.require_positive(replacement_days, "replacement days"),
             "cost_cents": cost_cents,
             "status": "in_stock",
             "notes": notes.strip(),
@@ -52,14 +44,14 @@ def create_item(
 
 def _decorate(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "ppe_issues", "item_id", "issues", "issued_on, code")
-    day = as_of_date(None)
+    day = units.as_of_date(None)
     for row in rows:
         open_issues = [issue for issue in row["issues"] if not issue["returned_on"]]
         row["issues_count"] = len(row["issues"])
         row["open_issue"] = open_issues[-1] if open_issues else None
         row["holder"] = open_issues[-1]["employee_code"] if open_issues else None
         if open_issues:
-            issued = parse_date(str(open_issues[-1]["issued_on"]), "issued date")
+            issued = units.parse_date(str(open_issues[-1]["issued_on"]), "issued date")
             row["days_issued"] = (day - issued).days
             row["replacement_due"] = row["days_issued"] >= int(row["replacement_days"])
         else:
@@ -82,7 +74,7 @@ def issue_item(
     notes: str = "",
 ) -> dict[str, Any]:
     """Issue a stocked item to a person."""
-    cleaned = clean_code(code, "ppe issue code")
+    cleaned = units.clean_code(code, "ppe issue code")
     item = get_item(store, item_code)
     if item["status"] != "in_stock":
         raise ValidationError(f"ppe item {item['code']} is {item['status']}, not in stock")
@@ -95,8 +87,8 @@ def issue_item(
         {
             "code": cleaned,
             "item_id": item["id"],
-            "employee_code": clean_text(employee_code, "employee code"),
-            "issued_on": date_or_today(issued_on, "issued date"),
+            "employee_code": units.clean_text(employee_code, "employee code"),
+            "issued_on": units.date_or_today(issued_on, "issued date"),
             "returned_on": None,
             "condition": "good",
             "notes": notes.strip(),
@@ -118,12 +110,12 @@ def return_item(
 ) -> dict[str, Any]:
     """Return an issued item; damaged or lost kit retires
     instead of returning to stock."""
-    cleaned = clean_code(code, "ppe code")
+    cleaned = units.clean_code(code, "ppe code")
     checked = specs.check_member(condition, specs.PPE_CONDITIONS, "ppe condition")
     item = get_item(store, cleaned)
     if item["status"] != "issued" or not item["open_issue"]:
         raise ValidationError(f"ppe item {item['code']} is not issued")
-    day = date_or_today(returned_on, "returned date")
+    day = units.date_or_today(returned_on, "returned date")
     target = "retired" if checked in ("damaged", "lost") else "in_stock"
     with store.audited(actor, "ppe_return", "ppe_item", cleaned) as entry:
         entry.code = item["code"]
