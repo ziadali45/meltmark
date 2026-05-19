@@ -10,18 +10,9 @@ visible per hood."""
 
 from typing import Any
 
-from meltmark import entities, specs, transitions
+from meltmark import entities, specs, transitions, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import (
-    as_of_date,
-    clean_code,
-    clean_text,
-    date_or_today,
-    due_after,
-    overdue_entry,
-    require_positive,
-)
 
 # A reading is due at least every 90 days per hood; older than
 # that the capture claim is stale.
@@ -50,9 +41,9 @@ def create_hood(
     notes: str = "",
 ) -> dict[str, Any]:
     """Register one extraction hood with its design face velocity."""
-    cleaned = clean_code(code, "hood code")
+    cleaned = units.clean_code(code, "hood code")
     chosen = specs.check_member(kind, specs.LEV_HOOD_KINDS, "hood kind")
-    require_positive(design_velocity_milli_ms, "design velocity")
+    units.require_positive(design_velocity_milli_ms, "design velocity")
     if duct_diameter_mm < 0:
         raise ValidationError("duct diameter must not be negative")
     store.insert_audited(
@@ -63,7 +54,7 @@ def create_hood(
         "lev_hoods",
         {
             "code": cleaned,
-            "name": clean_text(name, "hood name"),
+            "name": units.clean_text(name, "hood name"),
             "area": area.strip(),
             "kind": chosen,
             "design_velocity_milli_ms": design_velocity_milli_ms,
@@ -91,7 +82,7 @@ def _decorate(store: Store, rows: Rows) -> Rows:
             latest_fields={"latest_verdict": "verdict", "latest_read_on": "read_on"},
         )
         row["next_reading_due_on"] = (
-            due_after(str(latest["read_on"]), _READING_INTERVAL_DAYS) if latest else None
+            units.due_after(str(latest["read_on"]), _READING_INTERVAL_DAYS) if latest else None
         )
         entities.summarise_children(
             row,
@@ -141,11 +132,11 @@ def record_reading(
     notes: str = "",
 ) -> dict[str, Any]:
     """Measure one hood; the verdict is judged against design."""
-    cleaned = clean_code(code, "reading code")
+    cleaned = units.clean_code(code, "reading code")
     hood = get_hood(store, hood_code)
     if hood["status"] == "retired":
         raise ConflictError(f"lev hood {hood['code']} is retired; readings closed")
-    require_positive(face_velocity_milli_ms, "face velocity")
+    units.require_positive(face_velocity_milli_ms, "face velocity")
     if duct_pressure_pa < 0:
         raise ValidationError("duct pressure must not be negative")
     verdict = capture_verdict(int(hood["design_velocity_milli_ms"]), face_velocity_milli_ms)
@@ -158,7 +149,7 @@ def record_reading(
         {
             "code": cleaned,
             "hood_id": hood["id"],
-            "read_on": date_or_today(read_on, "read on"),
+            "read_on": units.date_or_today(read_on, "read on"),
             "face_velocity_milli_ms": face_velocity_milli_ms,
             "duct_pressure_pa": duct_pressure_pa,
             "verdict": verdict,
@@ -181,7 +172,7 @@ def record_filter_change(
     notes: str = "",
 ) -> dict[str, Any]:
     """Record one filter change with its cost and pressure drop."""
-    cleaned = clean_code(code, "filter change code")
+    cleaned = units.clean_code(code, "filter change code")
     hood = get_hood(store, hood_code)
     chosen = specs.check_member(kind, specs.LEV_FILTER_KINDS, "filter kind")
     if pressure_drop_pa < 0 or cost_cents < 0:
@@ -196,7 +187,7 @@ def record_filter_change(
             "code": cleaned,
             "hood_id": hood["id"],
             "kind": chosen,
-            "changed_on": date_or_today(changed_on, "changed on"),
+            "changed_on": units.date_or_today(changed_on, "changed on"),
             "pressure_drop_pa": pressure_drop_pa,
             "cost_cents": cost_cents,
             "notes": notes.strip(),
@@ -209,7 +200,7 @@ def record_filter_change(
 def lev_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """Capture health: failing and watch hoods, stale readings,
     filter spend. Exit-1 facts are the fail and overdue lists."""
-    day = as_of_date(as_of)
+    day = units.as_of_date(as_of)
     hoods = [hood for hood in list_hoods(store) if hood["status"] != "retired"]
     failing = [
         {"code": h["code"], "area": h["area"], "latest_read_on": h["latest_read_on"]}
@@ -218,7 +209,7 @@ def lev_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     ]
     watching = [h["code"] for h in hoods if h["latest_verdict"] == "watch"]
     overdue = [
-        overdue_entry(str(h["code"]), str(h["next_reading_due_on"]), day)
+        units.overdue_entry(str(h["code"]), str(h["next_reading_due_on"]), day)
         for h in hoods
         if h["next_reading_due_on"] is not None and str(h["next_reading_due_on"]) < day.isoformat()
     ]
