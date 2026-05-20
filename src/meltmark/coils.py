@@ -8,18 +8,9 @@ derived so a falling trend warns before a ground fault."""
 
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import specs, transitions, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import (
-    as_of_date,
-    clean_code,
-    clean_text,
-    date_or_today,
-    decorate_interval_tests,
-    overdue_entry,
-    require_positive,
-)
 
 
 def register_coil(
@@ -35,12 +26,12 @@ def register_coil(
     notes: str = "",
 ) -> dict[str, Any]:
     """Register one induction coil with its health limits."""
-    cleaned = clean_code(code, "coil code")
-    require_positive(turns, "coil turns")
-    require_positive(rated_kw_milli, "rated kW milli")
-    require_positive(insulation_min_megaohm_milli, "insulation floor")
-    require_positive(outlet_temp_max_c, "outlet temperature ceiling")
-    require_positive(test_interval_days, "test interval days")
+    cleaned = units.clean_code(code, "coil code")
+    units.require_positive(turns, "coil turns")
+    units.require_positive(rated_kw_milli, "rated kW milli")
+    units.require_positive(insulation_min_megaohm_milli, "insulation floor")
+    units.require_positive(outlet_temp_max_c, "outlet temperature ceiling")
+    units.require_positive(test_interval_days, "test interval days")
     store.insert_audited(
         actor,
         "induction_coil",
@@ -49,7 +40,7 @@ def register_coil(
         "induction_coils",
         {
             "code": cleaned,
-            "furnace_code": clean_code(furnace_code, "furnace code"),
+            "furnace_code": units.clean_code(furnace_code, "furnace code"),
             "turns": turns,
             "rated_kw_milli": rated_kw_milli,
             "status": "in_service",
@@ -66,7 +57,7 @@ def register_coil(
 def _with_tests(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "coil_tests", "coil_id", "tests", "tested_on, code")
     store.attach_children(rows, "coil_repairs", "coil_id", "repairs", "repaired_on, code")
-    decorate_interval_tests(rows)
+    units.decorate_interval_tests(rows)
     for row in rows:
         tests = row["tests"]
         if len(tests) >= 2:
@@ -130,12 +121,12 @@ def record_test(
 ) -> dict[str, Any]:
     """Record one insulation and cooling test; verdict derives
     from the coil's recorded limits."""
-    cleaned = clean_code(code, "coil test code")
+    cleaned = units.clean_code(code, "coil test code")
     if insulation_megaohm_milli < 0 or outlet_temp_c < 0 or inlet_temp_c < 0:
         raise ValidationError("coil measurements must not be negative")
     if inlet_temp_c and outlet_temp_c and outlet_temp_c < inlet_temp_c:
         raise ValidationError("outlet temperature is below inlet temperature")
-    day = date_or_today(tested_on, "tested on")
+    day = units.date_or_today(tested_on, "tested on")
     with store.audited(actor, "coil_test", "induction_coil", coil_code) as entry:
         row = coil(store, coil_code)
         entry.code = row["code"]
@@ -174,10 +165,10 @@ def record_repair(
     downtime_minutes: int = 0,
 ) -> dict[str, Any]:
     """Record one coil repair with cost and downtime."""
-    cleaned = clean_code(code, "coil repair code")
+    cleaned = units.clean_code(code, "coil repair code")
     if cost_cents < 0 or downtime_minutes < 0:
         raise ValidationError("repair cost and downtime must not be negative")
-    day = date_or_today(repaired_on, "repaired on")
+    day = units.date_or_today(repaired_on, "repaired on")
     with store.audited(actor, "coil_repair", "induction_coil", coil_code) as entry:
         row = coil(store, coil_code)
         entry.code = row["code"]
@@ -191,7 +182,7 @@ def record_repair(
                 "code": cleaned,
                 "coil_id": row["id"],
                 "repaired_on": day,
-                "description": clean_text(description, "repair description"),
+                "description": units.clean_text(description, "repair description"),
                 "cost_cents": cost_cents,
                 "downtime_minutes": downtime_minutes,
             },
@@ -213,7 +204,7 @@ set_coil_status = transitions.status_setter(
 def coil_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """Coils by status, action verdicts, overdue tests, falling
     insulation trends and repair totals."""
-    day = as_of_date(as_of)
+    day = units.as_of_date(as_of)
     rows = coils(store)
     action = [
         {"code": row["code"], "furnace_code": row["furnace_code"]}
@@ -221,7 +212,7 @@ def coil_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
         if row["latest_verdict"] == "action_required" and row["status"] != "retired"
     ]
     overdue = [
-        overdue_entry(str(row["code"]), row["next_test_due_on"], day)
+        units.overdue_entry(str(row["code"]), row["next_test_due_on"], day)
         for row in rows
         if row["status"] == "in_service"
         and (row["next_test_due_on"] is None or str(row["next_test_due_on"]) < day.isoformat())
