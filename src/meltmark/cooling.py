@@ -11,18 +11,9 @@ spend together per system."""
 
 from typing import Any
 
-from meltmark import entities, specs
+from meltmark import entities, specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import (
-    as_of_date,
-    clean_code,
-    clean_text,
-    date_or_today,
-    decorate_interval_tests,
-    overdue_entry,
-    require_positive,
-)
 
 
 def create_system(
@@ -43,9 +34,9 @@ def create_system(
     notes: str = "",
 ) -> dict[str, Any]:
     """Register one cooling system with its chemistry limits."""
-    cleaned = clean_code(code, "cooling system code")
+    cleaned = units.clean_code(code, "cooling system code")
     chosen = specs.check_member(kind, specs.COOLING_SYSTEM_KINDS, "cooling system kind")
-    require_positive(volume_litres, "volume litres")
+    units.require_positive(volume_litres, "volume litres")
     if flow_litres_min < 0:
         raise ValidationError(f"flow must not be negative, got {flow_litres_min}")
     if not 0 < ph_min_milli < ph_max_milli <= 14_000:
@@ -53,11 +44,11 @@ def create_system(
             f"pH window must satisfy 0 < min < max <= 14000 milli, "
             f"got {ph_min_milli}..{ph_max_milli}"
         )
-    require_positive(conductivity_max_us, "conductivity limit")
-    require_positive(hardness_max_mg_l, "hardness limit")
+    units.require_positive(conductivity_max_us, "conductivity limit")
+    units.require_positive(hardness_max_mg_l, "hardness limit")
     if cycles_max_milli < 1000:
         raise ValidationError(f"cycles limit must be at least 1000 milli, got {cycles_max_milli}")
-    require_positive(test_interval_days, "test interval days")
+    units.require_positive(test_interval_days, "test interval days")
     store.insert_audited(
         actor,
         "cooling_system",
@@ -66,7 +57,7 @@ def create_system(
         "cooling_systems",
         {
             "code": cleaned,
-            "name": clean_text(name, "system name"),
+            "name": units.clean_text(name, "system name"),
             "kind": chosen,
             "serves": serves.strip(),
             "volume_litres": volume_litres,
@@ -88,7 +79,7 @@ def create_system(
 def _decorate(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "water_tests", "system_id", "tests", "tested_on, code")
     store.attach_children(rows, "water_treatments", "system_id", "treatments", "treated_on, code")
-    decorate_interval_tests(rows, include_latest_on=True)
+    units.decorate_interval_tests(rows, include_latest_on=True)
     for row in rows:
         entities.summarise_children(
             row,
@@ -163,14 +154,14 @@ def record_test(
 ) -> dict[str, Any]:
     """Record one chemistry test; cycles and verdict are derived
     from the measured values and the system's recorded limits."""
-    cleaned = clean_code(code, "water test code")
+    cleaned = units.clean_code(code, "water test code")
     if not 0 <= ph_milli <= 14_000:
         raise ValidationError(f"pH must be 0..14000 milli, got {ph_milli}")
-    require_positive(conductivity_us, "conductivity")
-    require_positive(makeup_conductivity_us, "makeup conductivity")
+    units.require_positive(conductivity_us, "conductivity")
+    units.require_positive(makeup_conductivity_us, "makeup conductivity")
     if hardness_mg_l < 0 or chlorine_milli_mg_l < 0:
         raise ValidationError("hardness and chlorine must not be negative")
-    day = date_or_today(tested_on, "tested on")
+    day = units.date_or_today(tested_on, "tested on")
     with store.audited(actor, "water_test", "cooling_system", system_code) as entry:
         system = get_system(store, system_code)
         entry.code = system["code"]
@@ -232,11 +223,11 @@ def record_treatment(
     notes: str = "",
 ) -> dict[str, Any]:
     """Record one treatment dose or blowdown with quantity and cost."""
-    cleaned = clean_code(code, "water treatment code")
+    cleaned = units.clean_code(code, "water treatment code")
     chosen = specs.check_member(kind, specs.WATER_TREATMENT_KINDS, "treatment kind")
     if quantity_milli < 0 or cost_cents < 0:
         raise ValidationError("treatment quantity and cost must not be negative")
-    day = date_or_today(treated_on, "treated on")
+    day = units.date_or_today(treated_on, "treated on")
     with store.audited(actor, "water_treatment", "cooling_system", system_code) as entry:
         system = get_system(store, system_code)
         entry.code = system["code"]
@@ -267,10 +258,10 @@ def record_treatment(
 def cooling_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """Systems by status, overdue chemistry tests, action verdicts
     still latest on their system, and treatment spend by kind."""
-    day = as_of_date(as_of)
+    day = units.as_of_date(as_of)
     systems = list_systems(store)
     overdue = [
-        overdue_entry(str(row["code"]), row["next_test_due_on"], day)
+        units.overdue_entry(str(row["code"]), row["next_test_due_on"], day)
         for row in systems
         if row["status"] == "active"
         and (row["next_test_due_on"] is None or str(row["next_test_due_on"]) < day.isoformat())
