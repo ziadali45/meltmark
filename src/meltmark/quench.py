@@ -9,18 +9,9 @@ cannot hold severity is visible before hardness results drift."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import (
-    as_of_date,
-    clean_code,
-    clean_text,
-    date_or_today,
-    decorate_interval_tests,
-    overdue_entry,
-    require_positive,
-)
 
 
 def create_tank(
@@ -39,9 +30,9 @@ def create_tank(
     notes: str = "",
 ) -> dict[str, Any]:
     """Register one quench tank with its bath limits."""
-    cleaned = clean_code(code, "quench tank code")
+    cleaned = units.clean_code(code, "quench tank code")
     chosen = specs.check_member(medium, specs.QUENCH_MEDIA, "quench medium")
-    require_positive(volume_litres, "volume litres")
+    units.require_positive(volume_litres, "volume litres")
     if not 0 <= temp_min_c < temp_max_c <= 300:
         raise ValidationError(
             f"temperature window must satisfy 0 <= min < max <= 300 C, "
@@ -54,7 +45,7 @@ def create_tank(
         )
     if agitation_min_litres_min < 0:
         raise ValidationError("agitation minimum must not be negative")
-    require_positive(test_interval_days, "test interval days")
+    units.require_positive(test_interval_days, "test interval days")
     store.insert_audited(
         actor,
         "quench_tank",
@@ -63,7 +54,7 @@ def create_tank(
         "quench_tanks",
         {
             "code": cleaned,
-            "name": clean_text(name, "tank name"),
+            "name": units.clean_text(name, "tank name"),
             "medium": chosen,
             "volume_litres": volume_litres,
             "status": "in_service",
@@ -83,7 +74,7 @@ def create_tank(
 def _decorate(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "quench_tests", "tank_id", "tests", "tested_on, code")
     store.attach_children(rows, "quench_loads", "tank_id", "loads", "loaded_on, code")
-    decorate_interval_tests(rows)
+    units.decorate_interval_tests(rows)
     for row in rows:
         row["load_count"] = len(row["loads"])
         row["loaded_mass_kg"] = sum(int(load["mass_kg"]) for load in row["loads"])
@@ -144,10 +135,10 @@ def record_test(
 ) -> dict[str, Any]:
     """Record one bath test; the verdict derives from the tank's
     recorded limits."""
-    cleaned = clean_code(code, "quench test code")
+    cleaned = units.clean_code(code, "quench test code")
     if temp_c < 0 or concentration_bp < 0 or agitation_litres_min < 0:
         raise ValidationError("bath measurements must not be negative")
-    day = date_or_today(tested_on, "tested on")
+    day = units.date_or_today(tested_on, "tested on")
     with store.audited(actor, "quench_test", "quench_tank", tank_code) as entry:
         tank = get_tank(store, tank_code)
         entry.code = tank["code"]
@@ -189,10 +180,10 @@ def record_load(
 ) -> dict[str, Any]:
     """Record one quench load. Load density over bath volume is
     derived on the result so an overloaded bath is named."""
-    cleaned = clean_code(code, "quench load code")
-    require_positive(mass_kg, "load mass kg")
-    require_positive(entry_temp_c, "entry temperature")
-    day = date_or_today(loaded_on, "loaded on")
+    cleaned = units.clean_code(code, "quench load code")
+    units.require_positive(mass_kg, "load mass kg")
+    units.require_positive(entry_temp_c, "entry temperature")
+    day = units.date_or_today(loaded_on, "loaded on")
     with store.audited(actor, "quench_load", "quench_tank", tank_code) as entry:
         tank = get_tank(store, tank_code)
         entry.code = tank["code"]
@@ -207,7 +198,7 @@ def record_load(
             {
                 "code": cleaned,
                 "tank_id": tank["id"],
-                "part_number": clean_text(part_number, "part number"),
+                "part_number": units.clean_text(part_number, "part number"),
                 "mass_kg": mass_kg,
                 "entry_temp_c": entry_temp_c,
                 "loaded_on": day,
@@ -244,7 +235,7 @@ def set_tank_status(store: Store, actor: str | None, code: str, status: str) -> 
 def quench_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """Tanks by status, action verdicts still latest, overdue
     bath tests and loaded mass by medium."""
-    day = as_of_date(as_of)
+    day = units.as_of_date(as_of)
     tanks = list_tanks(store)
     action = [
         {"code": row["code"], "medium": row["medium"]}
@@ -252,7 +243,7 @@ def quench_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
         if row["latest_verdict"] == "action_required" and row["status"] != "retired"
     ]
     overdue = [
-        overdue_entry(str(row["code"]), row["next_test_due_on"], day)
+        units.overdue_entry(str(row["code"]), row["next_test_due_on"], day)
         for row in tanks
         if row["status"] == "in_service"
         and (row["next_test_due_on"] is None or str(row["next_test_due_on"]) < day.isoformat())
