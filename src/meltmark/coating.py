@@ -7,10 +7,9 @@ is visible per part."""
 
 from typing import Any
 
-from meltmark import entities, line_runs, specs, transitions
+from meltmark import entities, line_runs, specs, transitions, units
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def register_line(
@@ -26,9 +25,9 @@ def register_line(
     notes: str = "",
 ) -> dict[str, Any]:
     """Register one coating line with its film and cure windows."""
-    cleaned = clean_code(code, "coating line code")
+    cleaned = units.clean_code(code, "coating line code")
     chosen = specs.check_member(kind, specs.COATING_KINDS, "kind")
-    require_positive(film_min_micron, "film minimum micron")
+    units.require_positive(film_min_micron, "film minimum micron")
     if film_max_micron < film_min_micron:
         raise ValidationError("film window is inverted")
     if cure_max_c and cure_max_c < cure_min_c:
@@ -41,7 +40,7 @@ def register_line(
         "coating_lines",
         {
             "code": cleaned,
-            "name": clean_text(name, "line name"),
+            "name": units.clean_text(name, "line name"),
             "kind": chosen,
             "status": "standby",
             "film_min_micron": film_min_micron,
@@ -125,22 +124,18 @@ def record_run(
 ) -> dict[str, Any]:
     """Record one coating run; film and cure are judged against
     the line's recorded windows."""
-    cleaned = clean_code(code, "coating run code")
-    require_positive(quantity, "quantity")
-    require_positive(film_micron, "film micron")
+    units.require_positive(film_micron, "film micron")
     if cure_temp_c < 0:
         raise ValidationError("cure temperature must not be negative")
-    verdict, flags = judge_run(line(store, line_code), film_micron, cure_temp_c)
-    return _KIND.record_run(
+    return _KIND.judged_run(
         store,
         actor,
+        code,
         line_code,
-        cleaned,
         part_number,
         quantity,
-        date_or_today(run_on, "run on"),
-        verdict,
-        flags,
+        run_on,
+        lambda row: judge_run(row, film_micron, cure_temp_c),
         {"film_micron": film_micron, "cure_temp_c": cure_temp_c},
     )
 
@@ -156,8 +151,8 @@ def record_material(
     notes: str = "",
 ) -> dict[str, Any]:
     """Record coating material used on one line."""
-    cleaned = clean_code(code, "coating material code")
-    require_positive(kg, "material kg")
+    cleaned = units.clean_code(code, "coating material code")
+    units.require_positive(kg, "material kg")
     if cost_cents < 0:
         raise ValidationError("material cost must not be negative")
     return _KIND.record_child(
@@ -169,7 +164,7 @@ def record_material(
         child_code=cleaned,
         detail=f"material={cleaned} kg={kg} cost_cents={cost_cents}",
         fields={
-            "used_on": date_or_today(used_on, "used on"),
+            "used_on": units.date_or_today(used_on, "used on"),
             "kg": kg,
             "cost_cents": cost_cents,
             "notes": notes.strip(),
