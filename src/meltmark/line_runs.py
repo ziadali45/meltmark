@@ -11,7 +11,7 @@ from typing import Any
 
 from meltmark.errors import ConflictError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_text, total_int
+from meltmark.units import clean_code, clean_text, date_or_today, require_positive, total_int
 
 Getter = Callable[[Store, str], dict[str, Any]]
 
@@ -135,6 +135,38 @@ class LineKind:
         result = self.get_line(store, line_code)
         result["recorded_run"] = {"code": run_code, "verdict": verdict, "flags": flags}
         return result
+
+    def judged_run(
+        self,
+        store: Store,
+        actor: str | None,
+        code: str,
+        line_code: str,
+        part_number: str,
+        quantity: int,
+        run_on: str | None,
+        judge: Callable[[dict[str, Any]], tuple[str, list[str]]],
+        measured: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Clean and judge one run against its line's recorded
+        windows, then record it: the wrapper both line types
+        share, with only the judgement and measured fields
+        their own."""
+        cleaned = clean_code(code, f"{self.run_what} code")
+        require_positive(quantity, "quantity")
+        verdict, flags = judge(self.get_line(store, line_code))
+        return self.record_run(
+            store,
+            actor,
+            line_code,
+            cleaned,
+            part_number,
+            quantity,
+            date_or_today(run_on, "run on"),
+            verdict,
+            flags,
+            measured,
+        )
 
     def record_child(
         self,

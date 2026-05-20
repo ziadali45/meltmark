@@ -7,10 +7,9 @@ burn-on risk; returned sand is tracked per line."""
 
 from typing import Any
 
-from meltmark import entities, line_runs, specs, transitions
+from meltmark import entities, line_runs, specs, transitions, units
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def register_line(
@@ -24,8 +23,8 @@ def register_line(
 ) -> dict[str, Any]:
     """Register one shakeout line with temperature and cooling
     limits."""
-    cleaned = clean_code(code, "shakeout line code")
-    require_positive(temp_max_c, "shakeout temperature ceiling C")
+    cleaned = units.clean_code(code, "shakeout line code")
+    units.require_positive(temp_max_c, "shakeout temperature ceiling C")
     if cooling_min_minutes < 0:
         raise ValidationError("cooling minimum must not be negative")
     store.insert_audited(
@@ -36,7 +35,7 @@ def register_line(
         "shakeout_lines",
         {
             "code": cleaned,
-            "name": clean_text(name, "line name"),
+            "name": units.clean_text(name, "line name"),
             "status": "standby",
             "temp_max_c": temp_max_c,
             "cooling_min_minutes": cooling_min_minutes,
@@ -111,22 +110,18 @@ def record_run(
 ) -> dict[str, Any]:
     """Record one shakeout run; temperature and cooling are
     judged against the line's recorded limits."""
-    cleaned = clean_code(code, "shakeout run code")
-    require_positive(quantity, "quantity")
-    require_positive(temp_c, "shakeout temperature C")
+    units.require_positive(temp_c, "shakeout temperature C")
     if cooling_minutes < 0:
         raise ValidationError("cooling minutes must not be negative")
-    verdict, flags = judge_run(line(store, line_code), temp_c, cooling_minutes)
-    return _KIND.record_run(
+    return _KIND.judged_run(
         store,
         actor,
+        code,
         line_code,
-        cleaned,
         part_number,
         quantity,
-        date_or_today(run_on, "run on"),
-        verdict,
-        flags,
+        run_on,
+        lambda row: judge_run(row, temp_c, cooling_minutes),
         {"temp_c": temp_c, "cooling_minutes": cooling_minutes},
     )
 
@@ -141,8 +136,8 @@ def record_sand_return(
     notes: str = "",
 ) -> dict[str, Any]:
     """Record moulding sand returned from one shakeout line."""
-    cleaned = clean_code(code, "sand return code")
-    require_positive(kg, "returned sand kg")
+    cleaned = units.clean_code(code, "sand return code")
+    units.require_positive(kg, "returned sand kg")
     return _KIND.record_child(
         store,
         actor,
@@ -152,7 +147,7 @@ def record_sand_return(
         child_code=cleaned,
         detail=f"return={cleaned} kg={kg}",
         fields={
-            "returned_on": date_or_today(returned_on, "returned on"),
+            "returned_on": units.date_or_today(returned_on, "returned on"),
             "kg": kg,
             "notes": notes.strip(),
         },
