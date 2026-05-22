@@ -20,7 +20,7 @@ Row = dict[str, Any]
 Rows = list[Row]
 
 _IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$")
-_ORDER_TERM = r"[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( DESC| ASC| IS NULL)?"
+_ORDER_TERM = r"[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( IS (NOT )?NULL)?( DESC| ASC)?"
 _ORDERING = re.compile(rf"^{_ORDER_TERM}(, {_ORDER_TERM})*$")
 
 
