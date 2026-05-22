@@ -13,3 +13,4 @@ STATUS_OPEN_COL = "status TEXT NOT NULL DEFAULT 'open',"
 NOTES_ACTOR_CREATED = (
     "notes TEXT NOT NULL DEFAULT '',\n            actor TEXT,\n            created_at TEXT NOT NULL"
 )
+ACTOR_CREATED = "actor TEXT,\n            created_at TEXT NOT NULL"
