@@ -2,7 +2,9 @@
 sequence. Never edit a shipped migration."""
 
 from meltmark.migrations_columns import ACTOR as _ACTOR
+from meltmark.migrations_columns import ACTOR_CREATED as _ACTOR_CREATED
 from meltmark.migrations_columns import ID_CODE as _ID_CODE
+from meltmark.migrations_columns import NOTES_ACTOR_CREATED as _TAIL
 from meltmark.migrations_columns import NOTES_COL as _NOTES_COL
 
 PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
@@ -251,31 +253,25 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         123,
-        """
+        f"""
         CREATE TABLE grind_wheels (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             kind TEXT NOT NULL,
             diameter_mm INTEGER NOT NULL DEFAULT 0,
             discard_mm INTEGER NOT NULL DEFAULT 0,
             max_rpm INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'in_stock',
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE TABLE grind_events (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             wheel_id INTEGER NOT NULL REFERENCES grind_wheels (id),
             event_kind TEXT NOT NULL,
             diameter_mm INTEGER NOT NULL DEFAULT 0,
             verdict TEXT NOT NULL DEFAULT '',
             machine_code TEXT NOT NULL DEFAULT '',
             event_on TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE INDEX idx_grind_wheels_status
             ON grind_wheels (status);
@@ -285,28 +281,22 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         124,
-        """
+        f"""
         CREATE TABLE returnable_types (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             kind TEXT NOT NULL,
             deposit_cents INTEGER NOT NULL DEFAULT 0,
             owned INTEGER NOT NULL DEFAULT 0,
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE TABLE returnable_movements (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             type_id INTEGER NOT NULL REFERENCES returnable_types (id),
             movement TEXT NOT NULL,
             quantity INTEGER NOT NULL,
             customer_code TEXT NOT NULL DEFAULT '',
             moved_on TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE INDEX idx_returnable_movements_type
             ON returnable_movements (type_id, moved_on);
@@ -314,10 +304,9 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         125,
-        """
+        f"""
         CREATE TABLE site_passes (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             kind TEXT NOT NULL,
             person_name TEXT NOT NULL,
             company TEXT NOT NULL DEFAULT '',
@@ -325,19 +314,14 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             induction_on TEXT,
             expires_on TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'issued',
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE TABLE pass_events (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             pass_id INTEGER NOT NULL REFERENCES site_passes (id),
             event_kind TEXT NOT NULL,
             event_on TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE INDEX idx_site_passes_status
             ON site_passes (status, expires_on);
@@ -347,31 +331,25 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         126,
-        """
+        f"""
         CREATE TABLE climate_zones (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL,
             humidity_min_bp INTEGER NOT NULL DEFAULT 4000,
             humidity_max_bp INTEGER NOT NULL DEFAULT 6000,
             temp_min_c INTEGER NOT NULL DEFAULT 10,
             temp_max_c INTEGER NOT NULL DEFAULT 25,
             reading_interval_days INTEGER NOT NULL DEFAULT 7,
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE TABLE climate_readings (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             zone_id INTEGER NOT NULL REFERENCES climate_zones (id),
             humidity_bp INTEGER NOT NULL,
             temp_c INTEGER NOT NULL,
             verdict TEXT NOT NULL,
             read_on TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE INDEX idx_climate_readings_zone
             ON climate_readings (zone_id, read_on);
@@ -379,30 +357,24 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         127,
-        """
+        f"""
         CREATE TABLE brick_batches (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             kind TEXT NOT NULL,
             shape TEXT NOT NULL DEFAULT '',
             quantity INTEGER NOT NULL DEFAULT 0,
             reorder_level INTEGER NOT NULL DEFAULT 0,
             received_on TEXT NOT NULL,
             dried_on TEXT,
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE TABLE brick_issues (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             batch_id INTEGER NOT NULL REFERENCES brick_batches (id),
             quantity INTEGER NOT NULL,
             job_code TEXT NOT NULL DEFAULT '',
             issued_on TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE INDEX idx_brick_issues_batch
             ON brick_issues (batch_id, issued_on);
@@ -410,40 +382,31 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         128,
-        """
+        f"""
         CREATE TABLE paint_booths (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             name TEXT NOT NULL,
             design_velocity_milli INTEGER NOT NULL DEFAULT 500,
             max_pressure_pa INTEGER NOT NULL DEFAULT 250,
             status TEXT NOT NULL DEFAULT 'running',
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE TABLE booth_readings (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             booth_id INTEGER NOT NULL REFERENCES paint_booths (id),
             velocity_milli INTEGER NOT NULL,
             pressure_pa INTEGER NOT NULL,
             verdict TEXT NOT NULL,
             read_on TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE TABLE booth_filter_changes (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             booth_id INTEGER NOT NULL REFERENCES paint_booths (id),
             filter_kind TEXT NOT NULL DEFAULT '',
             cost_cents INTEGER NOT NULL DEFAULT 0,
             changed_on TEXT NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_TAIL}
         );
         CREATE INDEX idx_booth_readings_booth
             ON booth_readings (booth_id, read_on);
@@ -453,18 +416,16 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
     ),
     (
         129,
-        """
+        f"""
         CREATE TABLE import_runs (
-            id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE,
+            {_ID_CODE}
             bundle_sha256 TEXT NOT NULL,
             bundle_version INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'complete',
             imported_rows INTEGER NOT NULL DEFAULT 0,
             error_rows INTEGER NOT NULL DEFAULT 0,
             section_count INTEGER NOT NULL DEFAULT 0,
-            actor TEXT,
-            created_at TEXT NOT NULL
+            {_ACTOR_CREATED}
         );
         CREATE INDEX idx_import_runs_hash
             ON import_runs (bundle_sha256, status);
