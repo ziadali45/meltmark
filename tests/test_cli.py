@@ -198,10 +198,11 @@ def test_export_import_backup_restore_cli(
     code, payload = run_json(fresh, capsys, "--actor", "sam", "import", str(bundle_path))
     assert code == 0
     assert payload["imported"]["alloys"] == 1
-    # Importing again is partial: the alloy already exists.
+    # Importing the same bundle again is an idempotent no-op.
     code, payload = run_json(fresh, capsys, "--actor", "sam", "import", str(bundle_path))
-    assert code == 1
-    assert payload["partial"] is True
+    assert code == 0
+    assert payload["duplicate_bundle"] is True
+    assert payload["partial"] is False
     backup_path = tmp_path / "backup.db"
     assert run(db, "backup", str(backup_path)) == 0
     capsys.readouterr()
