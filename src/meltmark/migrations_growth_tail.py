@@ -1,10 +1,10 @@
 """Append-only schema migrations continuing the growth
 sequence. Never edit a shipped migration."""
 
-_ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
-_ACTOR = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
-_NOTES_COL = "notes TEXT NOT NULL DEFAULT '',"
-_STATUS_OPEN_COL = "status TEXT NOT NULL DEFAULT 'open',"
+from meltmark.migrations_columns import ACTOR as _ACTOR
+from meltmark.migrations_columns import ID_CODE as _ID_CODE
+from meltmark.migrations_columns import NOTES_COL as _NOTES_COL
+from meltmark.migrations_columns import STATUS_OPEN_COL as _STATUS_OPEN_COL
 
 GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
