@@ -10,3 +10,6 @@ ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
 ACTOR = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
 NOTES_COL = "notes TEXT NOT NULL DEFAULT '',"
 STATUS_OPEN_COL = "status TEXT NOT NULL DEFAULT 'open',"
+NOTES_ACTOR_CREATED = (
+    "notes TEXT NOT NULL DEFAULT '',\n            actor TEXT,\n            created_at TEXT NOT NULL"
+)
