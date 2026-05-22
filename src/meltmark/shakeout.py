@@ -23,27 +23,18 @@ def register_line(
 ) -> dict[str, Any]:
     """Register one shakeout line with temperature and cooling
     limits."""
-    cleaned = units.clean_code(code, "shakeout line code")
     units.require_positive(temp_max_c, "shakeout temperature ceiling C")
     if cooling_min_minutes < 0:
         raise ValidationError("cooling minimum must not be negative")
-    store.insert_audited(
+    return _KIND.create_line(
+        store,
         actor,
-        "shakeout_line",
-        cleaned,
+        code,
+        name,
         f"temp_max_c={temp_max_c} cooling_min_minutes={cooling_min_minutes}",
-        "shakeout_lines",
-        {
-            "code": cleaned,
-            "name": units.clean_text(name, "line name"),
-            "status": "standby",
-            "temp_max_c": temp_max_c,
-            "cooling_min_minutes": cooling_min_minutes,
-            "notes": notes.strip(),
-        },
-        "shakeout line",
+        {"temp_max_c": temp_max_c, "cooling_min_minutes": cooling_min_minutes},
+        notes,
     )
-    return line(store, cleaned)
 
 
 _with_runs = line_runs.line_decorator(
