@@ -25,33 +25,27 @@ def register_line(
     notes: str = "",
 ) -> dict[str, Any]:
     """Register one coating line with its film and cure windows."""
-    cleaned = units.clean_code(code, "coating line code")
     chosen = specs.check_member(kind, specs.COATING_KINDS, "kind")
     units.require_positive(film_min_micron, "film minimum micron")
     if film_max_micron < film_min_micron:
         raise ValidationError("film window is inverted")
     if cure_max_c and cure_max_c < cure_min_c:
         raise ValidationError("cure window is inverted")
-    store.insert_audited(
+    return _KIND.create_line(
+        store,
         actor,
-        "coating_line",
-        cleaned,
+        code,
+        name,
         f"kind={chosen} film={film_min_micron}-{film_max_micron}um",
-        "coating_lines",
         {
-            "code": cleaned,
-            "name": units.clean_text(name, "line name"),
             "kind": chosen,
-            "status": "standby",
             "film_min_micron": film_min_micron,
             "film_max_micron": film_max_micron,
             "cure_min_c": cure_min_c,
             "cure_max_c": cure_max_c,
-            "notes": notes.strip(),
         },
-        "coating line",
+        notes,
     )
-    return line(store, cleaned)
 
 
 _with_runs = line_runs.line_decorator(

@@ -92,6 +92,36 @@ class LineKind:
     run_what: str
     get_line: Getter
 
+    def create_line(
+        self,
+        store: Store,
+        actor: str | None,
+        code: str,
+        name: str,
+        detail: str,
+        fields: dict[str, Any],
+        notes: str,
+    ) -> dict[str, Any]:
+        """Register one line in standby under audit, with its
+        type-specific recorded windows as fields."""
+        cleaned = clean_code(code, f"{self.line_what} code")
+        store.insert_audited(
+            actor,
+            self.line_entity,
+            cleaned,
+            detail,
+            f"{self.line_entity}s",
+            {
+                "code": cleaned,
+                "name": clean_text(name, "line name"),
+                "status": "standby",
+                **fields,
+                "notes": notes.strip(),
+            },
+            self.line_what,
+        )
+        return self.get_line(store, cleaned)
+
     def _open_line(self, store: Store, actor: str | None, entity: str, line_code: str) -> Any:
         entry = store.audited(actor, entity, self.line_entity, line_code)
         return entry
