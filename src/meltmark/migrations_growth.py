@@ -23,7 +23,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             status TEXT NOT NULL DEFAULT 'open',
             result TEXT,
             completed_on TEXT,
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE ndt_indications (
             {_ID_CODE}
@@ -53,7 +53,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             status TEXT NOT NULL DEFAULT 'open',
             result TEXT,
             completed_on TEXT,
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE mech_specimens (
             {_ID_CODE}
@@ -93,7 +93,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             status TEXT NOT NULL DEFAULT 'open',
             verdict TEXT,
             rated_on TEXT,
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE micro_fields (
             {_ID_CODE}
@@ -128,7 +128,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             status TEXT NOT NULL DEFAULT 'draft',
             approved_by TEXT NOT NULL DEFAULT '',
             approved_on TEXT,
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR},
             UNIQUE (part_number, revision));
         CREATE TABLE gating_trials (
@@ -161,7 +161,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             status TEXT NOT NULL DEFAULT 'recording',
             verdict TEXT,
             liquidus_c INTEGER,
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE curve_points (
             {_ID_CODE}
@@ -188,7 +188,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             submitted_on TEXT,
             decided_on TEXT,
             decision_reason TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE declared_substances (
             {_ID_CODE}
@@ -216,7 +216,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             interval_days INTEGER NOT NULL DEFAULT 180,
             status TEXT NOT NULL DEFAULT 'in_service',
             next_due_on TEXT,
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE lifting_inspections (
             {_ID_CODE}
@@ -244,7 +244,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             zone_d_milli INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'open',
             worst_zone TEXT,
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE vibration_readings (
             {_ID_CODE}
@@ -275,7 +275,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             metal_limit_ppm INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'open',
             verdict TEXT,
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE oil_metals (
             {_ID_CODE}
@@ -305,7 +305,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             decided_on TEXT,
             decision_reason TEXT NOT NULL DEFAULT '',
             implemented_on TEXT,
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE kaizen_actions (
             {_ID_CODE}
@@ -332,7 +332,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             target_bp INTEGER NOT NULL DEFAULT 8000,
             status TEXT NOT NULL DEFAULT 'open',
             total_score INTEGER,
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE five_s_scores (
             {_ID_CODE}
