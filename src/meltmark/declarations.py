@@ -10,10 +10,9 @@ accepts or rejects with a recorded reason."""
 from functools import partial
 from typing import Any
 
-from meltmark import decisions, entities, specs
+from meltmark import decisions, entities, specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def create_declaration(
@@ -26,9 +25,9 @@ def create_declaration(
     notes: str = "",
 ) -> dict[str, Any]:
     """Draft a material declaration for one part."""
-    cleaned = clean_code(code, "declaration code")
-    part = clean_text(part_number, "part number")
-    require_positive(part_weight_g, "part weight")
+    cleaned = units.clean_code(code, "declaration code")
+    part = units.clean_text(part_number, "part number")
+    units.require_positive(part_weight_g, "part weight")
     with store.audited(actor, "create", "material_declaration", cleaned) as entry:
         entry.detail = f"part={part} weight_g={part_weight_g}"
         store.insert_unique(
@@ -97,10 +96,10 @@ def add_substance(
     cas_number: str = "",
 ) -> dict[str, Any]:
     """Declare one substance on a draft declaration."""
-    cleaned = clean_code(code, "substance code")
-    substance = clean_text(name, "substance name")
+    cleaned = units.clean_code(code, "substance code")
+    substance = units.clean_text(name, "substance name")
     chosen = specs.check_member(category, specs.SUBSTANCE_CATEGORIES, "category")
-    require_positive(mass_g, "substance mass")
+    units.require_positive(mass_g, "substance mass")
     with store.audited(actor, "add_substance", "material_declaration", declaration_code) as e:
         declaration = get_declaration(store, declaration_code)
         e.code = declaration["code"]
@@ -134,7 +133,7 @@ def submit_declaration(
 ) -> dict[str, Any]:
     """Submit a draft whose substances fit the part weight with no
     prohibited substance declared."""
-    day = date_or_today(submitted_on, "submitted on")
+    day = units.date_or_today(submitted_on, "submitted on")
     with store.audited(actor, "submit", "material_declaration", code) as entry:
         declaration = get_declaration(store, code)
         entry.code = declaration["code"]
