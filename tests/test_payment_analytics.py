@@ -2,14 +2,11 @@
 
 from meltmark import payment_analytics
 from meltmark.store import Store
+from seed import raw_customer
 
 
 def _seed(store: Store) -> None:
-    store.conn.execute("PRAGMA foreign_keys = OFF")
-    store.conn.execute(
-        "INSERT INTO customers (code, name, created_at) "
-        "VALUES ('CUST-1', 'Acme', '2026-01-01T00:00:00+00:00')"
-    )
+    raw_customer(store)
     store.conn.execute(
         "INSERT INTO payments (code, customer_id, amount_cents, method, "
         "reference, received_at, created_at) VALUES "

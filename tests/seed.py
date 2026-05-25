@@ -28,6 +28,16 @@ from meltmark.store import Store
 ACTOR = "sam"
 
 
+def raw_customer(store: Store) -> None:
+    """One bare customer row (id 1, CUST-1) with foreign keys
+    off, for analytics tests seeding recorded rows directly."""
+    store.conn.execute("PRAGMA foreign_keys = OFF")
+    store.conn.execute(
+        "INSERT INTO customers (code, name, created_at) "
+        "VALUES ('CUST-1', 'Acme', '2026-01-01T00:00:00+00:00')"
+    )
+
+
 def seed_foundry(store: Store, *, melt_heat: bool = False) -> None:
     alloys.create_alloy(store, ACTOR, "GJL250", "Grey iron 250", "iron", 1200, 1400)
     alloys.set_chemistry(store, ACTOR, "GJL250", "C", 320, 360, 340)
