@@ -9,11 +9,39 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from meltmark import transitions
 from meltmark.errors import ConflictError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive, total_int
 
 Getter = Callable[[Store, str], dict[str, Any]]
+
+REQUIRED = object()
+Spec = tuple[tuple[str, Any], ...]
+
+
+def _bind(spec: Spec, values: tuple[Any, ...], kwargs: dict[str, Any], what: str) -> dict[str, Any]:
+    """Bind positional and keyword arguments to a declared
+    parameter spec, refusing unknown, duplicated or missing
+    names the way a plain function signature would."""
+    names = [name for name, _ in spec]
+    if len(values) > len(names):
+        raise TypeError(f"{what} takes at most {len(names)} measured arguments")
+    bound: dict[str, Any] = {}
+    for name, value in zip(names, values, strict=False):
+        bound[name] = value
+    for name, value in kwargs.items():
+        if name not in names:
+            raise TypeError(f"{what} got an unexpected argument {name!r}")
+        if name in bound:
+            raise TypeError(f"{what} got multiple values for {name!r}")
+        bound[name] = value
+    for name, default in spec:
+        if name not in bound:
+            if default is REQUIRED:
+                raise TypeError(f"{what} missing required argument {name!r}")
+            bound[name] = default
+    return bound
 
 
 def summarise_runs(row: dict[str, Any], quantity_as: str) -> int:
@@ -121,6 +149,85 @@ class LineKind:
             self.line_what,
         )
         return self.get_line(store, cleaned)
+
+    def registrar(
+        self,
+        spec: Spec,
+        prepare: Callable[[dict[str, Any]], tuple[str, dict[str, Any]]],
+    ) -> Callable[..., dict[str, Any]]:
+        """The register_line function for this line type: bind
+        its recorded-window arguments, let the type validate
+        them into a detail and fields, then create the line."""
+
+        def register_line(
+            store: Store,
+            actor: str | None,
+            code: str,
+            name: str,
+            *values: Any,
+            notes: str = "",
+            **kwargs: Any,
+        ) -> dict[str, Any]:
+            detail, fields = prepare(_bind(spec, values, kwargs, "register_line"))
+            return self.create_line(store, actor, code, name, detail, fields, notes)
+
+        register_line.__doc__ = f"Register one {self.line_what} with its recorded windows."
+        return register_line
+
+    def run_recorder(
+        self,
+        spec: Spec,
+        validate: Callable[[dict[str, Any]], None],
+        judge: Callable[[dict[str, Any], dict[str, Any]], tuple[str, list[str]]],
+    ) -> Callable[..., dict[str, Any]]:
+        """The record_run function for this line type: bind its
+        measured arguments, validate them, then judge and
+        record the run against the line's windows."""
+
+        def record_run(
+            store: Store,
+            actor: str | None,
+            code: str,
+            line_code: str,
+            part_number: str,
+            quantity: int,
+            *values: Any,
+            run_on: str | None = None,
+            **kwargs: Any,
+        ) -> dict[str, Any]:
+            measured = _bind(spec, values, kwargs, "record_run")
+            validate(measured)
+            return self.judged_run(
+                store,
+                actor,
+                code,
+                line_code,
+                part_number,
+                quantity,
+                run_on,
+                lambda row: judge(row, measured),
+                measured,
+            )
+
+        record_run.__doc__ = f"Record one {self.run_what}, judged against the line's windows."
+        return record_run
+
+    def status_setter(self, statuses: tuple[str, ...]) -> Callable[..., dict[str, Any]]:
+        """Running, standby, maintenance, retired; retired is
+        terminal for every production line type."""
+        setter: Callable[..., dict[str, Any]] = transitions.status_setter(
+            self.line_entity,
+            f"{self.line_entity}s",
+            self.line_what,
+            self.get_line,
+            statuses,
+            final=("retired",),
+            final_suffix="; status is final",
+            action=f"{self.line_entity}_status",
+            allow_noop=True,
+            detail_arrow=True,
+        )
+        return setter
 
     def _open_line(self, store: Store, actor: str | None, entity: str, line_code: str) -> Any:
         entry = store.audited(actor, entity, self.line_entity, line_code)
