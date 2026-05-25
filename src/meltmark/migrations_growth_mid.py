@@ -1,5 +1,6 @@
-"""Append-only schema migrations continuing the growth
-sequence. Never edit a shipped migration."""
+"""Growth-sequence migration 90: lockout/tagout procedures
+and their steps. Append-only; never edit a shipped
+migration."""
 
 from meltmark.migrations_columns import ACTOR as _ACTOR
 from meltmark.migrations_columns import ID_CODE as _ID_CODE
