@@ -3,14 +3,11 @@ returns awaiting receipt or disposition."""
 
 from meltmark import return_analytics
 from meltmark.store import Store
+from seed import raw_customer
 
 
 def _seed(store: Store) -> None:
-    store.conn.execute("PRAGMA foreign_keys = OFF")
-    store.conn.execute(
-        "INSERT INTO customers (code, name, created_at) "
-        "VALUES ('CUST-1', 'Acme', '2026-01-01T00:00:00+00:00')"
-    )
+    raw_customer(store)
     store.conn.execute(
         "INSERT INTO shipments (code, customer_id, status, created_at) "
         "VALUES ('SHP-1', 1, 'delivered', '2026-01-01T00:00:00+00:00')"
