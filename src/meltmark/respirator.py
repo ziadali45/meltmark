@@ -10,10 +10,9 @@ record pass or fail. The required factor follows the facepiece:
 from datetime import timedelta
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 _REQUIRED_FACTORS = {"half_mask": 100, "full_face": 500, "powered": 500}
 
@@ -37,12 +36,12 @@ def create_fit_test(
     notes: str = "",
 ) -> dict[str, Any]:
     """Open a fit test for one worker and facepiece."""
-    cleaned = clean_code(code, "fit test code")
-    person = clean_text(worker, "worker")
-    model = clean_text(mask_model, "mask model")
+    cleaned = units.clean_code(code, "fit test code")
+    person = units.clean_text(worker, "worker")
+    model = units.clean_text(mask_model, "mask model")
     chosen_kind = specs.check_member(kind, specs.RESPIRATOR_KINDS, "kind")
     chosen_method = specs.check_member(method, specs.FIT_METHODS, "method")
-    day = date_or_today(tested_on, "tested on")
+    day = units.date_or_today(tested_on, "tested on")
     store.insert_audited(
         actor,
         "respirator_fit_test",
@@ -119,7 +118,7 @@ def record_exercise(
     """Record one protocol exercise on an open fit test. A
     quantitative test needs a factor per exercise; a qualitative
     test needs a pass or fail instead, never both shapes mixed."""
-    cleaned = clean_code(code, "exercise code")
+    cleaned = units.clean_code(code, "exercise code")
     chosen = specs.check_member(exercise, specs.FIT_EXERCISES, "exercise")
     with store.audited(actor, "record_exercise", "respirator_fit_test", test_code) as entry:
         test = get_fit_test(store, test_code)
@@ -175,7 +174,9 @@ def report_fit_test(store: Store, actor: str | None, code: str) -> dict[str, Any
             verdict = "fail" if test["failed_exercises"] else "pass"
         due = None
         if verdict == "pass":
-            due = (parse_date(test["tested_on"], "tested on") + timedelta(days=365)).isoformat()
+            due = (
+                units.parse_date(test["tested_on"], "tested on") + timedelta(days=365)
+            ).isoformat()
         entry.detail = f"overall={overall} verdict={verdict} next_due={due}"
         store.conn.execute(
             "UPDATE respirator_fit_tests SET status = 'reported', "
@@ -188,7 +189,7 @@ def report_fit_test(store: Store, actor: str | None, code: str) -> dict[str, Any
 def respirator_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """Reported fit tests by mask model with pass counts, plus the
     workers whose annual retest is overdue at the as-of date."""
-    day = as_of_date(as_of)
+    day = units.as_of_date(as_of)
     totals = store.aggregate(
         "SELECT COUNT(*) AS tests, SUM(status = 'reported') AS reported, "
         "SUM(verdict = 'pass') AS passed, SUM(verdict = 'fail') AS failed "
