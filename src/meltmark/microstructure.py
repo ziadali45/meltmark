@@ -10,11 +10,10 @@ cannot be rated."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.sample_book import SampleBook
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, date_or_today
 
 
 def _bp(value: int, label: str) -> int:
@@ -39,7 +38,7 @@ def create_sample(
     notes: str = "",
 ) -> dict[str, Any]:
     """Prepare a sample with the targets its rating will be judged by."""
-    cleaned = clean_code(code, "sample code")
+    cleaned = units.clean_code(code, "sample code")
     if not heat_code and not part_number.strip():
         raise ValidationError("a microstructure sample needs a heat or a part number")
     chosen_etchant = specs.check_member(etchant, specs.ETCHANTS, "etchant")
@@ -48,7 +47,7 @@ def create_sample(
     _bp(ferrite_max_bp, "ferrite maximum")
     if ferrite_min_bp > ferrite_max_bp:
         raise ValidationError("ferrite minimum is above the ferrite maximum")
-    day = date_or_today(prepared_on, "prepared on")
+    day = units.date_or_today(prepared_on, "prepared on")
     with store.audited(actor, "create", "micro_sample", cleaned) as entry:
         heat_id = store.resolve_code("heats", heat_code, "heat") if heat_code else None
         entry.detail = f"heat={heat_code or '-'} part={part_number.strip() or '-'}"
@@ -122,7 +121,7 @@ def record_field(
 ) -> dict[str, Any]:
     """Rate one microscope field on an open sample. Matrix fractions
     must not claim more than the whole field between them."""
-    cleaned = clean_code(code, "field code")
+    cleaned = units.clean_code(code, "field code")
     form = specs.check_member(graphite_form, specs.GRAPHITE_FORMS, "graphite form")
     if magnification < 1:
         raise ValidationError(f"magnification must be at least 1, got {magnification}")
@@ -171,7 +170,7 @@ def rate_sample(
 ) -> dict[str, Any]:
     """Close an open sample, deriving the verdict from field averages
     against the recorded targets."""
-    day = date_or_today(rated_on, "rated on")
+    day = units.date_or_today(rated_on, "rated on")
     with store.audited(actor, "rate", "micro_sample", code) as entry:
         sample = get_sample(store, code)
         entry.code = sample["code"]
