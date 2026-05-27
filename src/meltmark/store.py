@@ -61,6 +61,10 @@ class Store:
     def __init__(self, path: Path) -> None:
         self.path = path
         self._depth = 0
+        # Mode the file carried before this open tightened it,
+        # so the health check can still report loose permissions
+        # it found rather than the 0600 applied below.
+        self.mode_before_open = path.stat().st_mode & 0o777 if path.exists() else None
         try:
             if path.parent != Path(""):
                 path.parent.mkdir(parents=True, exist_ok=True)
