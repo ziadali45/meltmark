@@ -7,35 +7,9 @@ burn-on risk; returned sand is tracked per line."""
 
 from typing import Any
 
-from meltmark import entities, line_runs, specs, transitions, units
+from meltmark import entities, line_runs, specs, units
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-
-
-def register_line(
-    store: Store,
-    actor: str | None,
-    code: str,
-    name: str,
-    temp_max_c: int,
-    cooling_min_minutes: int = 0,
-    notes: str = "",
-) -> dict[str, Any]:
-    """Register one shakeout line with temperature and cooling
-    limits."""
-    units.require_positive(temp_max_c, "shakeout temperature ceiling C")
-    if cooling_min_minutes < 0:
-        raise ValidationError("cooling minimum must not be negative")
-    return _KIND.create_line(
-        store,
-        actor,
-        code,
-        name,
-        f"temp_max_c={temp_max_c} cooling_min_minutes={cooling_min_minutes}",
-        {"temp_max_c": temp_max_c, "cooling_min_minutes": cooling_min_minutes},
-        notes,
-    )
-
 
 _with_runs = line_runs.line_decorator(
     "shakeout_runs",
@@ -58,6 +32,24 @@ _KIND = line_runs.LineKind(
     run_table="shakeout_runs",
     run_what="shakeout run",
     get_line=line,
+)
+
+
+def _prepare_line(values: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Validate a shakeout line's temperature ceiling and
+    cooling minimum into the audit detail and fields."""
+    units.require_positive(values["temp_max_c"], "shakeout temperature ceiling C")
+    if values["cooling_min_minutes"] < 0:
+        raise ValidationError("cooling minimum must not be negative")
+    detail = (
+        f"temp_max_c={values['temp_max_c']} cooling_min_minutes={values['cooling_min_minutes']}"
+    )
+    return detail, values
+
+
+register_line = _KIND.registrar(
+    (("temp_max_c", line_runs.REQUIRED), ("cooling_min_minutes", 0)),
+    _prepare_line,
 )
 
 
@@ -88,33 +80,17 @@ def judge_run(row: dict[str, Any], temp_c: int, cooling_minutes: int) -> tuple[s
     return "within", flags
 
 
-def record_run(
-    store: Store,
-    actor: str | None,
-    code: str,
-    line_code: str,
-    part_number: str,
-    quantity: int,
-    temp_c: int,
-    cooling_minutes: int = 0,
-    run_on: str | None = None,
-) -> dict[str, Any]:
-    """Record one shakeout run; temperature and cooling are
-    judged against the line's recorded limits."""
-    units.require_positive(temp_c, "shakeout temperature C")
-    if cooling_minutes < 0:
+def _validate_run(measured: dict[str, Any]) -> None:
+    units.require_positive(measured["temp_c"], "shakeout temperature C")
+    if measured["cooling_minutes"] < 0:
         raise ValidationError("cooling minutes must not be negative")
-    return _KIND.judged_run(
-        store,
-        actor,
-        code,
-        line_code,
-        part_number,
-        quantity,
-        run_on,
-        lambda row: judge_run(row, temp_c, cooling_minutes),
-        {"temp_c": temp_c, "cooling_minutes": cooling_minutes},
-    )
+
+
+record_run = _KIND.run_recorder(
+    (("temp_c", line_runs.REQUIRED), ("cooling_minutes", 0)),
+    _validate_run,
+    lambda row, m: judge_run(row, m["temp_c"], m["cooling_minutes"]),
+)
 
 
 def record_sand_return(
@@ -147,13 +123,7 @@ def record_sand_return(
     )
 
 
-# Running, standby, maintenance, retired; retired is terminal.
-set_line_status = transitions.status_setter(
-    "shakeout_line", "shakeout_lines", "shakeout line", line,
-    specs.SHAKEOUT_LINE_STATUSES, final=("retired",),
-    final_suffix="; status is final", action="shakeout_line_status",
-    allow_noop=True, detail_arrow=True,
-)  # fmt: skip
+set_line_status = _KIND.status_setter(specs.SHAKEOUT_LINE_STATUSES)
 
 
 def shakeout_report(store: Store) -> dict[str, Any]:

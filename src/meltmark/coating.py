@@ -7,46 +7,9 @@ is visible per part."""
 
 from typing import Any
 
-from meltmark import entities, line_runs, specs, transitions, units
+from meltmark import entities, line_runs, specs, units
 from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-
-
-def register_line(
-    store: Store,
-    actor: str | None,
-    code: str,
-    name: str,
-    kind: str,
-    film_min_micron: int,
-    film_max_micron: int,
-    cure_min_c: int = 0,
-    cure_max_c: int = 0,
-    notes: str = "",
-) -> dict[str, Any]:
-    """Register one coating line with its film and cure windows."""
-    chosen = specs.check_member(kind, specs.COATING_KINDS, "kind")
-    units.require_positive(film_min_micron, "film minimum micron")
-    if film_max_micron < film_min_micron:
-        raise ValidationError("film window is inverted")
-    if cure_max_c and cure_max_c < cure_min_c:
-        raise ValidationError("cure window is inverted")
-    return _KIND.create_line(
-        store,
-        actor,
-        code,
-        name,
-        f"kind={chosen} film={film_min_micron}-{film_max_micron}um",
-        {
-            "kind": chosen,
-            "film_min_micron": film_min_micron,
-            "film_max_micron": film_max_micron,
-            "cure_min_c": cure_min_c,
-            "cure_max_c": cure_max_c,
-        },
-        notes,
-    )
-
 
 _with_runs = line_runs.line_decorator(
     "coating_runs",
@@ -69,6 +32,31 @@ _KIND = line_runs.LineKind(
     run_table="coating_runs",
     run_what="coating run",
     get_line=line,
+)
+
+
+def _prepare_line(values: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Validate a coating line's film and cure windows into
+    the audit detail and recorded fields."""
+    chosen = specs.check_member(values["kind"], specs.COATING_KINDS, "kind")
+    units.require_positive(values["film_min_micron"], "film minimum micron")
+    if values["film_max_micron"] < values["film_min_micron"]:
+        raise ValidationError("film window is inverted")
+    if values["cure_max_c"] and values["cure_max_c"] < values["cure_min_c"]:
+        raise ValidationError("cure window is inverted")
+    detail = f"kind={chosen} film={values['film_min_micron']}-{values['film_max_micron']}um"
+    return detail, {**values, "kind": chosen}
+
+
+register_line = _KIND.registrar(
+    (
+        ("kind", line_runs.REQUIRED),
+        ("film_min_micron", line_runs.REQUIRED),
+        ("film_max_micron", line_runs.REQUIRED),
+        ("cure_min_c", 0),
+        ("cure_max_c", 0),
+    ),
+    _prepare_line,
 )
 
 
@@ -105,33 +93,17 @@ def judge_run(row: dict[str, Any], film_micron: int, cure_temp_c: int) -> tuple[
     return "within", flags
 
 
-def record_run(
-    store: Store,
-    actor: str | None,
-    code: str,
-    line_code: str,
-    part_number: str,
-    quantity: int,
-    film_micron: int,
-    cure_temp_c: int = 0,
-    run_on: str | None = None,
-) -> dict[str, Any]:
-    """Record one coating run; film and cure are judged against
-    the line's recorded windows."""
-    units.require_positive(film_micron, "film micron")
-    if cure_temp_c < 0:
+def _validate_run(measured: dict[str, Any]) -> None:
+    units.require_positive(measured["film_micron"], "film micron")
+    if measured["cure_temp_c"] < 0:
         raise ValidationError("cure temperature must not be negative")
-    return _KIND.judged_run(
-        store,
-        actor,
-        code,
-        line_code,
-        part_number,
-        quantity,
-        run_on,
-        lambda row: judge_run(row, film_micron, cure_temp_c),
-        {"film_micron": film_micron, "cure_temp_c": cure_temp_c},
-    )
+
+
+record_run = _KIND.run_recorder(
+    (("film_micron", line_runs.REQUIRED), ("cure_temp_c", 0)),
+    _validate_run,
+    lambda row, m: judge_run(row, m["film_micron"], m["cure_temp_c"]),
+)
 
 
 def record_material(
@@ -168,13 +140,7 @@ def record_material(
     )
 
 
-# Running, standby, maintenance, retired; retired is terminal.
-set_line_status = transitions.status_setter(
-    "coating_line", "coating_lines", "coating line", line,
-    specs.COATING_LINE_STATUSES, final=("retired",),
-    final_suffix="; status is final", action="coating_line_status",
-    allow_noop=True, detail_arrow=True,
-)  # fmt: skip
+set_line_status = _KIND.status_setter(specs.COATING_LINE_STATUSES)
 
 
 def coating_report(store: Store) -> dict[str, Any]:
