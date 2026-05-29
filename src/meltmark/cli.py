@@ -129,6 +129,7 @@ from meltmark import (
     cli_sand,
     cli_scheduling,
     cli_scorecards,
+    cli_scrap_analytics,
     cli_sequence,
     cli_shakeout,
     cli_shooter,
@@ -329,6 +330,7 @@ _GROUPS = (
     cli_payment_analytics,
     cli_credit_analytics,
     cli_audit_analytics,
+    cli_scrap_analytics,
 )
 _HANDLERS: dict[str, Handler] = {}
 
