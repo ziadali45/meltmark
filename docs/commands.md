@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1223)
+## Commands (1227)
 
 | Command | Purpose |
 | --- | --- |
@@ -1243,6 +1243,10 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `audit-analytics actions` | Audit entries per action |
 | `audit-analytics daily` | Audit entries per day |
 | `audit-analytics report` | Audit concentration report |
+| `scrap-analytics reasons` | Scrap quantity per reason code |
+| `scrap-analytics steps` | Scrap quantity per step |
+| `scrap-analytics lots [--limit]` | Lots carrying the most scrap |
+| `scrap-analytics report` | Scrap concentration report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
