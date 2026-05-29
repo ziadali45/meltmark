@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1218)
+## Commands (1223)
 
 | Command | Purpose |
 | --- | --- |
@@ -1238,6 +1238,11 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `payment-analytics report` | Unallocated cash named per payment |
 | `credit-analytics reasons` | Credit value per reason |
 | `credit-analytics report` | Unreferenced credit notes named |
+| `audit-analytics actors` | Audit entries per actor |
+| `audit-analytics entities` | Audit entries per entity kind |
+| `audit-analytics actions` | Audit entries per action |
+| `audit-analytics daily` | Audit entries per day |
+| `audit-analytics report` | Audit concentration report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
