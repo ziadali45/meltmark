@@ -77,6 +77,7 @@ from meltmark import (
     cli_hot_work,
     cli_inspection,
     cli_internal_audit,
+    cli_invoice_analytics,
     cli_kaizen,
     cli_lab,
     cli_lead_time,
@@ -333,6 +334,7 @@ _GROUPS = (
     cli_audit_analytics,
     cli_scrap_analytics,
     cli_charge_analytics,
+    cli_invoice_analytics,
 )
 _HANDLERS: dict[str, Handler] = {}
 
