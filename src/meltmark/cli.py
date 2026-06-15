@@ -134,6 +134,7 @@ from meltmark import (
     cli_scrap_analytics,
     cli_sequence,
     cli_shakeout,
+    cli_shipment_analytics,
     cli_shooter,
     cli_silica,
     cli_simulation,
@@ -335,6 +336,7 @@ _GROUPS = (
     cli_scrap_analytics,
     cli_charge_analytics,
     cli_invoice_analytics,
+    cli_shipment_analytics,
 )
 _HANDLERS: dict[str, Handler] = {}
 
