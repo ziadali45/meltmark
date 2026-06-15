@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1234)
+## Commands (1238)
 
 | Command | Purpose |
 | --- | --- |
@@ -1254,6 +1254,10 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `invoice-analytics statuses` | Billed value per invoice status |
 | `invoice-analytics overdue [--as-of]` | Invoices past due with money outstanding |
 | `invoice-analytics report [--as-of]` | Billing and collection report |
+| `shipment-analytics customers` | Packing share per customer |
+| `shipment-analytics carriers` | Gross weight per carrier |
+| `shipment-analytics transit [--as-of]` | Dispatched but undelivered shipments |
+| `shipment-analytics report [--as-of]` | Dispatch and packing report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
