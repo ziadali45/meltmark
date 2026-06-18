@@ -1,6 +1,11 @@
 """Audit analytics: concentration, churn and daily activity
 over the recorded trail."""
 
+from pathlib import Path
+
+import pytest
+
+from cliutil import run_json
 from meltmark import audit_analytics
 from meltmark.store import Store
 
@@ -50,3 +55,15 @@ def test_empty_trail(store: Store) -> None:
     assert report["entries"] == 0
     assert report["busiest_actor"] is None
     assert report["concentrated_actors"] == []
+
+
+def test_audit_analytics_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, payload = run_json(db, capsys, "audit-analytics", "report")
+    assert code == 0
+    assert payload["entries"] == 0
+    code, payload = run_json(db, capsys, "audit-analytics", "actors")
+    assert code == 0
+    assert payload["actors"] == []
+    code, payload = run_json(db, capsys, "audit-analytics", "daily")
+    assert code == 0
+    assert payload["daily"] == []
