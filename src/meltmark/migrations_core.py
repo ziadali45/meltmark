@@ -2,6 +2,8 @@
 heats and the audit trail. Append-only; SQL text is byte-identical
 to the shipped migrations it was split from."""
 
+from meltmark import migrations_columns as columns
+
 CODE = "code TEXT NOT NULL UNIQUE,"
 CREATED = "created_at TEXT NOT NULL"
 ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
@@ -16,13 +18,13 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             name TEXT NOT NULL,
             family TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             melt_temp_c INTEGER,
             pour_temp_c INTEGER,
             {CREATED}
         );
         CREATE TABLE chemistry (
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            {columns.ALLOY_ID_NN}
             element TEXT NOT NULL,
             min_bp INTEGER NOT NULL,
             max_bp INTEGER NOT NULL,
@@ -41,10 +43,10 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             kind TEXT NOT NULL,
             name TEXT NOT NULL,
-            alloy_id INTEGER REFERENCES alloys(id),
+            {columns.ALLOY_ID}
             cavities INTEGER NOT NULL DEFAULT 1,
             material TEXT NOT NULL DEFAULT 'other',
-            status TEXT NOT NULL DEFAULT 'available',
+            {columns.STATUS_AVAILABLE}
             {CREATED}
         );
         CREATE TABLE furnaces (
@@ -53,7 +55,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
             capacity_g INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'available',
+            {columns.STATUS_AVAILABLE}
             lining_heats INTEGER NOT NULL DEFAULT 0,
             lining_limit INTEGER,
             {CREATED}
@@ -61,24 +63,24 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE orders (
             id INTEGER PRIMARY KEY,
             {CODE}
-            customer_id INTEGER NOT NULL REFERENCES customers(id),
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            {columns.CUSTOMER_ID}
+            {columns.ALLOY_ID_NN}
             tooling_id INTEGER REFERENCES tooling(id),
-            part_number TEXT NOT NULL,
+            {columns.PART_NUMBER}
             revision TEXT NOT NULL DEFAULT 'A',
-            quantity INTEGER NOT NULL,
+            {columns.QUANTITY}
             casting_weight_g INTEGER NOT NULL,
             unit_price_cents INTEGER NOT NULL,
             due_date TEXT,
-            status TEXT NOT NULL DEFAULT 'draft',
+            {columns.STATUS_DRAFT}
             {CREATED}
         );
         CREATE TABLE heats (
             id INTEGER PRIMARY KEY,
             {CODE}
             furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
-            status TEXT NOT NULL DEFAULT 'planned',
+            {columns.ALLOY_ID_NN}
+            {columns.STATUS_PLANNED}
             poured_g INTEGER,
             good_g INTEGER,
             returns_g INTEGER,
@@ -86,10 +88,10 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE charge_lines (
             id INTEGER PRIMARY KEY,
-            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            {columns.HEAT_ID_NN}
             kind TEXT NOT NULL,
-            description TEXT NOT NULL,
-            mass_g INTEGER NOT NULL,
+            {columns.DESCRIPTION}
+            {columns.MASS_G}
             cost_cents_per_kg INTEGER NOT NULL DEFAULT 0
         );
         CREATE TABLE audit (
@@ -111,13 +113,13 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             order_id INTEGER NOT NULL REFERENCES orders(id),
             pattern_id INTEGER REFERENCES tooling(id),
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            {columns.ALLOY_ID_NN}
             cavities INTEGER NOT NULL,
             casting_g INTEGER NOT NULL,
             gating_g INTEGER NOT NULL DEFAULT 0,
             riser_g INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'prepared',
-            heat_id INTEGER REFERENCES heats(id),
+            {columns.HEAT_ID}
             poured_g INTEGER,
             {CREATED},
             poured_at TEXT,
@@ -128,7 +130,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             mold_id INTEGER NOT NULL REFERENCES molds(id),
             core_box_id INTEGER REFERENCES tooling(id),
-            quantity INTEGER NOT NULL,
+            {columns.QUANTITY}
             sand_g INTEGER NOT NULL,
             binder_g INTEGER NOT NULL,
             binder_kind TEXT NOT NULL,
@@ -145,7 +147,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             name TEXT NOT NULL,
             capacity_g INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'available',
+            {columns.STATUS_AVAILABLE}
             lining_heats INTEGER NOT NULL DEFAULT 0,
             lining_limit INTEGER,
             preheat_temp_c INTEGER,
@@ -155,9 +157,9 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE pours (
             id INTEGER PRIMARY KEY,
             {CODE}
-            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            {columns.HEAT_ID_NN}
             ladle_id INTEGER NOT NULL REFERENCES ladles(id),
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             initial_temp_c INTEGER,
             leftover_g INTEGER,
             started_at TEXT NOT NULL,
@@ -185,8 +187,8 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE return_consumptions (
             id INTEGER PRIMARY KEY,
             pour_id INTEGER NOT NULL REFERENCES pours(id),
-            heat_id INTEGER NOT NULL REFERENCES heats(id),
-            mass_g INTEGER NOT NULL,
+            {columns.HEAT_ID_NN}
+            {columns.MASS_G}
             {CREATED}
         );
         """,
@@ -199,7 +201,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             mold_id INTEGER NOT NULL UNIQUE REFERENCES molds(id),
             order_id INTEGER NOT NULL REFERENCES orders(id),
-            heat_id INTEGER REFERENCES heats(id),
+            {columns.HEAT_ID}
             quantity_good INTEGER NOT NULL,
             quantity_scrap INTEGER NOT NULL DEFAULT 0,
             scrap_reason TEXT,
@@ -208,11 +210,11 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE route_steps (
             id INTEGER PRIMARY KEY,
-            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            {columns.LOT_ID_NN}
             step TEXT NOT NULL,
             sequence INTEGER NOT NULL,
             attempt INTEGER NOT NULL DEFAULT 1,
-            status TEXT NOT NULL DEFAULT 'pending',
+            {columns.STATUS_PENDING}
             operator TEXT,
             started_at TEXT,
             completed_at TEXT,
@@ -233,16 +235,16 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
             max_load_g INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'available',
+            {columns.STATUS_AVAILABLE}
             {CREATED}
         );
         CREATE TABLE treatment_cycles (
             id INTEGER PRIMARY KEY,
             {CODE}
             unit_id INTEGER NOT NULL REFERENCES treatment_units(id),
-            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            {columns.LOT_ID_NN}
             kind TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'planned',
+            {columns.STATUS_PLANNED}
             planned_start TEXT NOT NULL,
             planned_end TEXT NOT NULL,
             actual_start TEXT,
@@ -261,11 +263,11 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE inspection_plans (
             id INTEGER PRIMARY KEY,
             {CODE}
-            part_number TEXT NOT NULL,
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            {columns.PART_NUMBER}
+            {columns.ALLOY_ID_NN}
             revision INTEGER NOT NULL DEFAULT 1,
             sample_size INTEGER NOT NULL DEFAULT 1,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             {CREATED}
         );
         CREATE TABLE plan_checks (
@@ -281,9 +283,9 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE inspections (
             id INTEGER PRIMARY KEY,
             {CODE}
-            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            {columns.LOT_ID_NN}
             plan_id INTEGER NOT NULL REFERENCES inspection_plans(id),
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             decision_reason TEXT,
             {CREATED},
             decided_at TEXT,
@@ -304,12 +306,12 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             id INTEGER PRIMARY KEY,
             {CODE}
             inspection_id INTEGER REFERENCES inspections(id),
-            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            {columns.LOT_ID_NN}
             reason_code TEXT NOT NULL,
             severity TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             disposition TEXT,
-            description TEXT NOT NULL,
+            {columns.DESCRIPTION}
             {CREATED},
             closed_at TEXT,
             closed_by TEXT,
@@ -326,7 +328,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             supplier TEXT NOT NULL,
             grade TEXT NOT NULL DEFAULT '',
-            alloy_id INTEGER REFERENCES alloys(id),
+            {columns.ALLOY_ID}
             received_g INTEGER NOT NULL,
             remaining_g INTEGER NOT NULL,
             cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
@@ -343,8 +345,8 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE material_consumptions (
             id INTEGER PRIMARY KEY,
             lot_id INTEGER NOT NULL REFERENCES material_lots(id),
-            heat_id INTEGER NOT NULL REFERENCES heats(id),
-            mass_g INTEGER NOT NULL,
+            {columns.HEAT_ID_NN}
+            {columns.MASS_G}
             mode TEXT NOT NULL,
             {CREATED}
         );
@@ -365,8 +367,8 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE meter_readings (
             id INTEGER PRIMARY KEY,
-            asset_kind TEXT NOT NULL,
-            asset_code TEXT NOT NULL,
+            {columns.ASSET_KIND}
+            {columns.ASSET_CODE}
             reading_milli_kwh INTEGER NOT NULL,
             recorded_at TEXT NOT NULL,
             actor TEXT NOT NULL,
@@ -375,10 +377,10 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE energy_entries (
             id INTEGER PRIMARY KEY,
             source_kind TEXT NOT NULL,
-            heat_id INTEGER REFERENCES heats(id),
+            {columns.HEAT_ID}
             cycle_id INTEGER REFERENCES treatment_cycles(id),
-            asset_kind TEXT NOT NULL,
-            asset_code TEXT NOT NULL,
+            {columns.ASSET_KIND}
+            {columns.ASSET_CODE}
             milli_kwh INTEGER NOT NULL,
             price_cents_per_kwh INTEGER NOT NULL DEFAULT 0,
             recorded_at TEXT NOT NULL,
@@ -393,8 +395,8 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE maintenance_plans (
             id INTEGER PRIMARY KEY,
             {CODE}
-            asset_kind TEXT NOT NULL,
-            asset_code TEXT NOT NULL,
+            {columns.ASSET_KIND}
+            {columns.ASSET_CODE}
             title TEXT NOT NULL,
             interval_days INTEGER,
             interval_heats INTEGER,
@@ -402,30 +404,30 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             baseline_heats INTEGER NOT NULL DEFAULT 0,
             last_done_at TEXT,
             next_due_at TEXT,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             {CREATED}
         );
         CREATE TABLE work_orders (
             id INTEGER PRIMARY KEY,
             {CODE}
             plan_id INTEGER REFERENCES maintenance_plans(id),
-            asset_kind TEXT NOT NULL,
-            asset_code TEXT NOT NULL,
+            {columns.ASSET_KIND}
+            {columns.ASSET_CODE}
             kind TEXT NOT NULL,
             title TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             due_at TEXT,
             started_at TEXT,
             completed_at TEXT,
             downtime_minutes INTEGER,
-            notes TEXT NOT NULL DEFAULT '',
+            {columns.NOTES_COL}
             {CREATED}
         );
         CREATE TABLE relining_records (
             id INTEGER PRIMARY KEY,
             work_order_id INTEGER NOT NULL UNIQUE REFERENCES work_orders(id),
-            asset_kind TEXT NOT NULL,
-            asset_code TEXT NOT NULL,
+            {columns.ASSET_KIND}
+            {columns.ASSET_CODE}
             previous_heats INTEGER NOT NULL,
             lining_limit INTEGER,
             completed_at TEXT NOT NULL,
@@ -446,18 +448,18 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             labour_minutes_per_unit INTEGER NOT NULL,
             labour_cents_per_minute INTEGER NOT NULL,
             overhead_bp INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             {CREATED}
         );
         CREATE TABLE quotations (
             id INTEGER PRIMARY KEY,
             {CODE}
-            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            {columns.CUSTOMER_ID}
             rate_card_id INTEGER REFERENCES rate_cards(id),
-            status TEXT NOT NULL DEFAULT 'draft',
+            {columns.STATUS_DRAFT}
             valid_until TEXT NOT NULL,
             lead_time_days INTEGER NOT NULL,
-            notes TEXT NOT NULL DEFAULT '',
+            {columns.NOTES_COL}
             decided_at TEXT,
             {CREATED}
         );
@@ -465,11 +467,11 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             id INTEGER PRIMARY KEY,
             quote_id INTEGER NOT NULL REFERENCES quotations(id),
             line_no INTEGER NOT NULL,
-            part_number TEXT NOT NULL,
+            {columns.PART_NUMBER}
             revision TEXT NOT NULL DEFAULT 'A',
-            alloy_id INTEGER NOT NULL REFERENCES alloys(id),
+            {columns.ALLOY_ID_NN}
             tooling_id INTEGER REFERENCES tooling(id),
-            quantity INTEGER NOT NULL,
+            {columns.QUANTITY}
             casting_weight_g INTEGER NOT NULL,
             unit_price_cents INTEGER NOT NULL,
             tooling_charge_cents INTEGER NOT NULL DEFAULT 0,
