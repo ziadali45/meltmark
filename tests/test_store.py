@@ -1,3 +1,4 @@
+import hashlib
 import os
 import stat
 from pathlib import Path
@@ -28,6 +29,15 @@ def test_db_created_0600_and_migrated(tmp_path: Path) -> None:
     assert len(indexes) >= 60
     assert {"idx_heats_furnace", "idx_audit_entity", "idx_invoices_customer"} <= indexes
     store.close()
+
+
+def test_migration_sql_is_append_only_pinned() -> None:
+    # Shared column fragments may be renamed or regrouped, but the
+    # SQL every shipped migration runs must never change. Adding a
+    # migration updates this pin deliberately, in the same commit.
+    digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
+    assert digest == "c3774e6199b8fced2fd20816cbca081df78eac8497f9e0f69f50a62277f621db"
+    assert [number for number, _ in MIGRATIONS] == list(range(1, 141))
 
 
 def test_existing_db_tightened_to_0600(tmp_path: Path) -> None:
