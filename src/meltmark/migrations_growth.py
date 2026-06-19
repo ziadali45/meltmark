@@ -2,6 +2,7 @@
 the single sequence in migrations.py. Never edit a shipped
 migration; add the next number here."""
 
+from meltmark import migrations_columns as columns
 from meltmark.migrations_columns import ACTOR as _ACTOR
 from meltmark.migrations_columns import ID_CODE as _ID_CODE
 from meltmark.migrations_columns import NOTES_COL as _NOTES_COL
@@ -14,13 +15,13 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE ndt_examinations (
             {_ID_CODE}
             lot_id INTEGER REFERENCES lots(id),
-            part_number TEXT NOT NULL,
+            {columns.PART_NUMBER}
             method TEXT NOT NULL,
             standard TEXT NOT NULL DEFAULT '',
-            inspector TEXT NOT NULL DEFAULT '',
+            {columns.INSPECTOR_DEFAULT}
             examined_on TEXT NOT NULL,
-            quantity INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.QUANTITY}
+            {columns.STATUS_OPEN_COL}
             result TEXT,
             completed_on TEXT,
             {_NOTES_COL}
@@ -30,7 +31,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             examination_id INTEGER NOT NULL REFERENCES ndt_examinations(id),
             kind TEXT NOT NULL,
             size_milli_mm INTEGER NOT NULL DEFAULT 0,
-            location TEXT NOT NULL DEFAULT '',
+            {columns.LOCATION_DEFAULT}
             disposition TEXT NOT NULL,
             {_ACTOR});
         CREATE INDEX idx_ndt_examinations_part
@@ -44,13 +45,13 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE mech_test_batches (
             {_ID_CODE}
-            heat_id INTEGER REFERENCES heats(id),
-            part_number TEXT NOT NULL DEFAULT '',
-            alloy_code TEXT NOT NULL DEFAULT '',
+            {columns.HEAT_ID}
+            {columns.PART_NUMBER_DEFAULT}
+            {columns.ALLOY_CODE_DEFAULT}
             standard TEXT NOT NULL DEFAULT '',
             lab TEXT NOT NULL DEFAULT '',
-            tested_on TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.TESTED_ON}
+            {columns.STATUS_OPEN_COL}
             result TEXT,
             completed_on TEXT,
             {_NOTES_COL}
@@ -81,16 +82,16 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE micro_samples (
             {_ID_CODE}
-            heat_id INTEGER REFERENCES heats(id),
-            part_number TEXT NOT NULL DEFAULT '',
-            alloy_code TEXT NOT NULL DEFAULT '',
-            location TEXT NOT NULL DEFAULT '',
+            {columns.HEAT_ID}
+            {columns.PART_NUMBER_DEFAULT}
+            {columns.ALLOY_CODE_DEFAULT}
+            {columns.LOCATION_DEFAULT}
             etchant TEXT NOT NULL DEFAULT 'nital',
             prepared_on TEXT NOT NULL,
             target_nodularity_bp INTEGER NOT NULL DEFAULT 0,
             ferrite_min_bp INTEGER NOT NULL DEFAULT 0,
             ferrite_max_bp INTEGER NOT NULL DEFAULT 10000,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             verdict TEXT,
             rated_on TEXT,
             {_NOTES_COL}
@@ -116,7 +117,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE gating_designs (
             {_ID_CODE}
-            part_number TEXT NOT NULL,
+            {columns.PART_NUMBER}
             revision TEXT NOT NULL DEFAULT 'A',
             system TEXT NOT NULL,
             sprue_area_mm2 INTEGER NOT NULL,
@@ -125,7 +126,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             casting_g INTEGER NOT NULL,
             gating_g INTEGER NOT NULL,
             pour_time_s INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'draft',
+            {columns.STATUS_DRAFT}
             approved_by TEXT NOT NULL DEFAULT '',
             approved_on TEXT,
             {_NOTES_COL}
@@ -134,7 +135,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE gating_trials (
             {_ID_CODE}
             design_id INTEGER NOT NULL REFERENCES gating_designs(id),
-            heat_id INTEGER REFERENCES heats(id),
+            {columns.HEAT_ID}
             poured_on TEXT NOT NULL,
             molds_poured INTEGER NOT NULL,
             molds_good INTEGER NOT NULL,
@@ -152,8 +153,8 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE curve_samples (
             {_ID_CODE}
-            heat_id INTEGER REFERENCES heats(id),
-            alloy_code TEXT NOT NULL DEFAULT '',
+            {columns.HEAT_ID}
+            {columns.ALLOY_CODE_DEFAULT}
             cup_kind TEXT NOT NULL DEFAULT 'plain',
             sampled_on TEXT NOT NULL,
             liquidus_min_c INTEGER NOT NULL DEFAULT 0,
@@ -167,7 +168,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             sample_id INTEGER NOT NULL REFERENCES curve_samples(id),
             elapsed_s INTEGER NOT NULL,
-            temp_c INTEGER NOT NULL,
+            {columns.TEMP_C}
             {_ACTOR},
             UNIQUE (sample_id, elapsed_s));
         CREATE INDEX idx_curve_samples_heat
@@ -181,10 +182,10 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE material_declarations (
             {_ID_CODE}
-            part_number TEXT NOT NULL,
-            customer_code TEXT NOT NULL DEFAULT '',
+            {columns.PART_NUMBER}
+            {columns.CUSTOMER_CODE_DEFAULT}
             part_weight_g INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'draft',
+            {columns.STATUS_DRAFT}
             submitted_on TEXT,
             decided_on TEXT,
             decision_reason TEXT NOT NULL DEFAULT '',
@@ -197,7 +198,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             name TEXT NOT NULL,
             cas_number TEXT NOT NULL DEFAULT '',
             category TEXT NOT NULL,
-            mass_g INTEGER NOT NULL,
+            {columns.MASS_G}
             {_ACTOR});
         CREATE INDEX idx_declarations_part
             ON material_declarations (part_number, status);
@@ -214,14 +215,14 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             description TEXT NOT NULL DEFAULT '',
             rated_kg INTEGER NOT NULL,
             interval_days INTEGER NOT NULL DEFAULT 180,
-            status TEXT NOT NULL DEFAULT 'in_service',
+            {columns.STATUS_IN_SERVICE}
             next_due_on TEXT,
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE lifting_inspections (
             {_ID_CODE}
             equipment_id INTEGER NOT NULL REFERENCES lifting_equipment(id),
-            inspected_on TEXT NOT NULL,
+            {columns.INSPECTED_ON}
             inspector TEXT NOT NULL,
             result TEXT NOT NULL,
             defects TEXT NOT NULL DEFAULT '',
@@ -238,11 +239,11 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE vibration_surveys (
             {_ID_CODE}
             machine_code TEXT NOT NULL,
-            surveyed_on TEXT NOT NULL,
+            {columns.SURVEYED_ON}
             zone_b_milli INTEGER NOT NULL,
             zone_c_milli INTEGER NOT NULL,
             zone_d_milli INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             worst_zone TEXT,
             {_NOTES_COL}
             {_ACTOR});
@@ -273,7 +274,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             water_ppm INTEGER NOT NULL DEFAULT 0,
             max_water_ppm INTEGER NOT NULL,
             metal_limit_ppm INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             verdict TEXT,
             {_NOTES_COL}
             {_ACTOR});
@@ -296,7 +297,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE kaizen_suggestions (
             {_ID_CODE}
             title TEXT NOT NULL,
-            area TEXT NOT NULL DEFAULT '',
+            {columns.AREA_DEFAULT}
             category TEXT NOT NULL,
             proposer TEXT NOT NULL,
             submitted_on TEXT NOT NULL,
@@ -310,7 +311,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE kaizen_actions (
             {_ID_CODE}
             suggestion_id INTEGER NOT NULL REFERENCES kaizen_suggestions(id),
-            description TEXT NOT NULL,
+            {columns.DESCRIPTION}
             owner TEXT NOT NULL,
             due_on TEXT,
             done_on TEXT,
@@ -330,7 +331,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             audited_on TEXT NOT NULL,
             auditor TEXT NOT NULL,
             target_bp INTEGER NOT NULL DEFAULT 8000,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             total_score INTEGER,
             {_NOTES_COL}
             {_ACTOR});
@@ -369,7 +370,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             sample_id INTEGER NOT NULL REFERENCES silica_samples(id),
             period_minutes INTEGER NOT NULL,
             concentration_ug_m3 INTEGER NOT NULL,
-            location TEXT NOT NULL DEFAULT '',
+            {columns.LOCATION_DEFAULT}
             {_ACTOR});
         CREATE INDEX idx_silica_samples_area
             ON silica_samples (area, sampled_on);
@@ -385,7 +386,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             area TEXT NOT NULL,
             task TEXT NOT NULL,
             worker TEXT NOT NULL,
-            surveyed_on TEXT NOT NULL,
+            {columns.SURVEYED_ON}
             shift_minutes INTEGER NOT NULL,
             criterion_db INTEGER NOT NULL DEFAULT 85,
             exchange_db INTEGER NOT NULL DEFAULT 3,
@@ -400,7 +401,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             survey_id INTEGER NOT NULL REFERENCES noise_surveys(id),
             period_minutes INTEGER NOT NULL,
             level_db INTEGER NOT NULL,
-            location TEXT NOT NULL DEFAULT '',
+            {columns.LOCATION_DEFAULT}
             {_ACTOR});
         CREATE INDEX idx_noise_surveys_area
             ON noise_surveys (area, surveyed_on);
@@ -416,7 +417,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             area TEXT NOT NULL,
             category TEXT NOT NULL,
             worker TEXT NOT NULL,
-            surveyed_on TEXT NOT NULL,
+            {columns.SURVEYED_ON}
             shift_minutes INTEGER NOT NULL,
             acclimatised INTEGER NOT NULL DEFAULT 1,
             limit_wbgt_milli INTEGER NOT NULL,
@@ -430,7 +431,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             survey_id INTEGER NOT NULL REFERENCES heat_stress_surveys(id),
             period_minutes INTEGER NOT NULL,
             wbgt_milli INTEGER NOT NULL,
-            location TEXT NOT NULL DEFAULT '',
+            {columns.LOCATION_DEFAULT}
             {_ACTOR});
         CREATE INDEX idx_heat_stress_area
             ON heat_stress_surveys (area, surveyed_on);
@@ -444,12 +445,12 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE respirator_fit_tests (
             {_ID_CODE}
             worker TEXT NOT NULL,
-            area TEXT NOT NULL DEFAULT '',
+            {columns.AREA_DEFAULT}
             mask_model TEXT NOT NULL,
             mask_size TEXT NOT NULL DEFAULT '',
             kind TEXT NOT NULL,
             method TEXT NOT NULL,
-            tested_on TEXT NOT NULL,
+            {columns.TESTED_ON}
             required_factor INTEGER NOT NULL,
             {_STATUS_OPEN_COL}
             overall_factor INTEGER,
