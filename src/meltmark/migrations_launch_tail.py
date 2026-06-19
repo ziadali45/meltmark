@@ -2,6 +2,10 @@
 sequence. Never edit a shipped migration; add the next
 number in the plant sequence instead."""
 
+from meltmark.migrations_columns import ASSET_KIND as _ASSET_KIND
+from meltmark.migrations_columns import NOTE_DEFAULT as _NOTE_DEFAULT
+from meltmark.migrations_columns import STATUS_OPEN_COL as _STATUS_OPEN_COL
+
 _ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
 _ACTOR = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
 
@@ -16,7 +20,7 @@ LAUNCH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             incoming_shift TEXT NOT NULL,
             outgoing_lead TEXT NOT NULL DEFAULT '',
             incoming_lead TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'open',
+            {_STATUS_OPEN_COL}
             acknowledged_on TEXT, closed_on TEXT,
             {_ACTOR},
             UNIQUE (shift_on, outgoing_shift, incoming_shift));
@@ -25,7 +29,7 @@ LAUNCH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             handover_id INTEGER NOT NULL REFERENCES shift_handovers(id),
             area TEXT NOT NULL, severity TEXT NOT NULL DEFAULT 'info',
             title TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'open',
+            {_STATUS_OPEN_COL}
             carried_to_code TEXT NOT NULL DEFAULT '',
             resolution TEXT NOT NULL DEFAULT '',
             {_ACTOR});
@@ -39,18 +43,18 @@ LAUNCH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE emission_factors (
             {_ID_CODE}
-            asset_kind TEXT NOT NULL,
+            {_ASSET_KIND}
             source_kind TEXT NOT NULL,
             factor_g_per_kwh INTEGER NOT NULL,
             effective_from TEXT NOT NULL,
-            note TEXT NOT NULL DEFAULT '',
+            {_NOTE_DEFAULT}
             {_ACTOR},
             UNIQUE (asset_kind, effective_from));
         CREATE TABLE carbon_targets (
             {_ID_CODE}
             period TEXT NOT NULL UNIQUE,
             target_kg_per_tonne INTEGER NOT NULL,
-            note TEXT NOT NULL DEFAULT '',
+            {_NOTE_DEFAULT}
             {_ACTOR});
         CREATE INDEX idx_emission_factors_source
             ON emission_factors (asset_kind, effective_from);
