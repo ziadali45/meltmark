@@ -1,6 +1,7 @@
 """Append-only schema migrations continuing the growth
 sequence. Never edit a shipped migration."""
 
+from meltmark import migrations_columns as columns
 from meltmark.migrations_columns import ACTOR as _ACTOR
 from meltmark.migrations_columns import ID_CODE as _ID_CODE
 from meltmark.migrations_columns import NOTES_COL as _NOTES_COL
@@ -13,7 +14,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE hot_work_permits (
             {_ID_CODE}
             area TEXT NOT NULL,
-            location TEXT NOT NULL DEFAULT '',
+            {columns.LOCATION_DEFAULT}
             work_kind TEXT NOT NULL,
             valid_on TEXT NOT NULL,
             valid_minutes INTEGER NOT NULL,
@@ -44,8 +45,8 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE dust_inspections (
             {_ID_CODE}
             unit TEXT NOT NULL,
-            area TEXT NOT NULL DEFAULT '',
-            inspected_on TEXT NOT NULL,
+            {columns.AREA_DEFAULT}
+            {columns.INSPECTED_ON}
             differential_pressure_pa INTEGER NOT NULL,
             inlet_temp_c INTEGER,
             {_STATUS_OPEN_COL}
@@ -56,8 +57,8 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             inspection_id INTEGER NOT NULL REFERENCES dust_inspections(id),
             component TEXT NOT NULL,
-            condition TEXT NOT NULL,
-            note TEXT NOT NULL DEFAULT '',
+            {columns.CONDITION}
+            {columns.NOTE_DEFAULT}
             {_ACTOR},
             UNIQUE (inspection_id, component));
         CREATE INDEX idx_dust_inspections_unit
@@ -73,7 +74,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             truck TEXT NOT NULL,
             operator TEXT NOT NULL,
-            inspected_on TEXT NOT NULL,
+            {columns.INSPECTED_ON}
             shift TEXT NOT NULL DEFAULT '',
             hour_meter INTEGER,
             {_STATUS_OPEN_COL}
@@ -84,8 +85,8 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             inspection_id INTEGER NOT NULL REFERENCES forklift_inspections(id),
             component TEXT NOT NULL,
-            condition TEXT NOT NULL,
-            note TEXT NOT NULL DEFAULT '',
+            {columns.CONDITION}
+            {columns.NOTE_DEFAULT}
             {_ACTOR},
             UNIQUE (inspection_id, component));
         CREATE INDEX idx_forklift_inspections_truck
@@ -101,7 +102,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             furnace_code TEXT NOT NULL,
             planned_on TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'draft',
+            {columns.STATUS_DRAFT}
             start_minute INTEGER NOT NULL DEFAULT 360,
             {_NOTES_COL}
             {_ACTOR});
@@ -114,7 +115,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             charge_kg INTEGER NOT NULL,
             melt_minutes INTEGER NOT NULL,
             due_minute INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'planned',
+            {columns.STATUS_PLANNED}
             {_ACTOR},
             UNIQUE (plan_id, position));
         CREATE TABLE changeover_rules (
@@ -141,7 +142,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             total_kg INTEGER NOT NULL,
             min_bp INTEGER NOT NULL,
             max_bp INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'draft',
+            {columns.STATUS_DRAFT}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE charge_candidates (
@@ -176,7 +177,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             serves TEXT NOT NULL DEFAULT '',
             volume_litres INTEGER NOT NULL,
             flow_litres_min INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             ph_min_milli INTEGER NOT NULL DEFAULT 7000,
             ph_max_milli INTEGER NOT NULL DEFAULT 9000,
             conductivity_max_us INTEGER NOT NULL DEFAULT 2500,
@@ -188,7 +189,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE water_tests (
             {_ID_CODE}
             system_id INTEGER NOT NULL REFERENCES cooling_systems(id),
-            tested_on TEXT NOT NULL,
+            {columns.TESTED_ON}
             ph_milli INTEGER NOT NULL,
             conductivity_us INTEGER NOT NULL,
             makeup_conductivity_us INTEGER NOT NULL,
@@ -203,8 +204,8 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             treated_on TEXT NOT NULL,
             quantity_milli INTEGER NOT NULL DEFAULT 0,
-            unit TEXT NOT NULL DEFAULT '',
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.UNIT_DEFAULT}
+            {columns.COST_CENTS}
             {_NOTES_COL}
             {_ACTOR});
         CREATE INDEX idx_cooling_systems_status
@@ -228,7 +229,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             specific_power_milli_kw_per_m3_min INTEGER NOT NULL,
             energy_cents_per_kwh INTEGER NOT NULL DEFAULT 0,
             running_hours_milli INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'standby',
+            {columns.STATUS_STANDBY}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE air_leaks (
@@ -239,7 +240,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             pressure_deci_kpa INTEGER NOT NULL,
             flow_litres_min_milli INTEGER NOT NULL,
             severity TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             found_on TEXT NOT NULL,
             repaired_on TEXT,
             repair_cost_cents INTEGER NOT NULL DEFAULT 0,
@@ -271,7 +272,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             furnace_code TEXT NOT NULL DEFAULT '',
             rated_kw_milli INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'standby',
+            {columns.STATUS_STANDBY}
             oxygen_min_bp INTEGER NOT NULL DEFAULT 100,
             oxygen_max_bp INTEGER NOT NULL DEFAULT 400,
             co_max_ppm INTEGER NOT NULL DEFAULT 100,
@@ -292,7 +293,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             burner_id INTEGER NOT NULL REFERENCES burners(id),
             kind TEXT NOT NULL,
-            tested_on TEXT NOT NULL,
+            {columns.TESTED_ON}
             result TEXT NOT NULL,
             next_due_on TEXT NOT NULL,
             {_NOTES_COL}
@@ -313,7 +314,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             name TEXT NOT NULL,
             medium TEXT NOT NULL,
             volume_litres INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'in_service',
+            {columns.STATUS_IN_SERVICE}
             temp_min_c INTEGER NOT NULL DEFAULT 40,
             temp_max_c INTEGER NOT NULL DEFAULT 80,
             concentration_min_bp INTEGER NOT NULL DEFAULT 0,
@@ -325,8 +326,8 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE quench_tests (
             {_ID_CODE}
             tank_id INTEGER NOT NULL REFERENCES quench_tanks(id),
-            tested_on TEXT NOT NULL,
-            temp_c INTEGER NOT NULL,
+            {columns.TESTED_ON}
+            {columns.TEMP_C}
             concentration_bp INTEGER NOT NULL DEFAULT 0,
             agitation_litres_min INTEGER NOT NULL DEFAULT 0,
             verdict TEXT NOT NULL,
@@ -334,7 +335,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE quench_loads (
             {_ID_CODE}
             tank_id INTEGER NOT NULL REFERENCES quench_tanks(id),
-            part_number TEXT NOT NULL,
+            {columns.PART_NUMBER}
             mass_kg INTEGER NOT NULL,
             entry_temp_c INTEGER NOT NULL,
             loaded_on TEXT NOT NULL,
@@ -356,7 +357,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'standby',
+            {columns.STATUS_STANDBY}
             media_kind TEXT NOT NULL,
             media_size_milli_mm INTEGER NOT NULL,
             wheel_kw_milli INTEGER NOT NULL DEFAULT 0,
@@ -367,8 +368,8 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE blast_runs (
             {_ID_CODE}
             machine_id INTEGER NOT NULL REFERENCES blast_machines(id),
-            part_number TEXT NOT NULL,
-            quantity INTEGER NOT NULL,
+            {columns.PART_NUMBER}
+            {columns.QUANTITY}
             run_on TEXT NOT NULL,
             minutes INTEGER NOT NULL,
             grade TEXT NOT NULL,
@@ -380,7 +381,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             machine_id INTEGER NOT NULL REFERENCES blast_machines(id),
             topped_on TEXT NOT NULL,
             kg INTEGER NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             {_NOTES_COL}
             {_ACTOR});
         CREATE INDEX idx_blast_machines_status
@@ -399,7 +400,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             furnace_code TEXT NOT NULL,
             turns INTEGER NOT NULL,
             rated_kw_milli INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'in_service',
+            {columns.STATUS_IN_SERVICE}
             insulation_min_megaohm_milli INTEGER NOT NULL DEFAULT 1000,
             outlet_temp_max_c INTEGER NOT NULL DEFAULT 60,
             test_interval_days INTEGER NOT NULL DEFAULT 30,
@@ -408,7 +409,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE coil_tests (
             {_ID_CODE}
             coil_id INTEGER NOT NULL REFERENCES induction_coils(id),
-            tested_on TEXT NOT NULL,
+            {columns.TESTED_ON}
             insulation_megaohm_milli INTEGER NOT NULL,
             outlet_temp_c INTEGER NOT NULL DEFAULT 0,
             inlet_temp_c INTEGER NOT NULL DEFAULT 0,
@@ -418,8 +419,8 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             coil_id INTEGER NOT NULL REFERENCES induction_coils(id),
             repaired_on TEXT NOT NULL,
-            description TEXT NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.DESCRIPTION}
+            {columns.COST_CENTS}
             downtime_minutes INTEGER NOT NULL DEFAULT 0,
             {_ACTOR});
         CREATE INDEX idx_induction_coils_furnace
@@ -437,7 +438,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'standby',
+            {columns.STATUS_STANDBY}
             film_min_micron INTEGER NOT NULL,
             film_max_micron INTEGER NOT NULL,
             cure_min_c INTEGER NOT NULL DEFAULT 0,
@@ -447,8 +448,8 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE coating_runs (
             {_ID_CODE}
             line_id INTEGER NOT NULL REFERENCES coating_lines(id),
-            part_number TEXT NOT NULL,
-            quantity INTEGER NOT NULL,
+            {columns.PART_NUMBER}
+            {columns.QUANTITY}
             run_on TEXT NOT NULL,
             film_micron INTEGER NOT NULL,
             cure_temp_c INTEGER NOT NULL DEFAULT 0,
@@ -459,7 +460,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             line_id INTEGER NOT NULL REFERENCES coating_lines(id),
             used_on TEXT NOT NULL,
             kg INTEGER NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             {_NOTES_COL}
             {_ACTOR});
         CREATE INDEX idx_coating_lines_status
