@@ -1,6 +1,7 @@
 """Append-only schema migrations continuing the plant
 sequence. Never edit a shipped migration."""
 
+from meltmark import migrations_columns as columns
 from meltmark.migrations_columns import ACTOR as _ACTOR
 from meltmark.migrations_columns import ACTOR_CREATED as _ACTOR_CREATED
 from meltmark.migrations_columns import ID_CODE as _ID_CODE
@@ -17,7 +18,7 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL DEFAULT 'road',
             payment_terms_days INTEGER NOT NULL DEFAULT 30,
             insurance_limit_cents INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE freight_bookings (
@@ -40,8 +41,8 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             claimed_cents INTEGER NOT NULL,
             recovered_cents INTEGER,
-            status TEXT NOT NULL DEFAULT 'open',
-            opened_on TEXT NOT NULL,
+            {columns.STATUS_OPEN_COL}
+            {columns.OPENED_ON}
             settled_on TEXT,
             {_NOTES_COL}
             {_ACTOR});
@@ -60,14 +61,14 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             name TEXT NOT NULL,
             kind TEXT NOT NULL DEFAULT 'cold_box',
             amine_limit_milli_ppm INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'available',
+            {columns.STATUS_AVAILABLE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE shooter_shots (
             {_ID_CODE}
             shooter_id INTEGER NOT NULL REFERENCES core_shooters(id),
             core_box TEXT NOT NULL,
-            part_number TEXT NOT NULL DEFAULT '',
+            {columns.PART_NUMBER_DEFAULT}
             sand_kg INTEGER NOT NULL,
             amine_ml INTEGER NOT NULL DEFAULT 0,
             cure_seconds INTEGER NOT NULL DEFAULT 0,
@@ -100,7 +101,7 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
             interval_days INTEGER NOT NULL DEFAULT 365,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE surveillance_enrolments (
@@ -109,14 +110,14 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
                 REFERENCES surveillance_programmes(id),
             employee_code TEXT NOT NULL,
             enrolled_on TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE surveillance_tests (
             {_ID_CODE}
             enrolment_id INTEGER NOT NULL
                 REFERENCES surveillance_enrolments(id),
-            tested_on TEXT NOT NULL,
+            {columns.TESTED_ON}
             result TEXT NOT NULL,
             next_due_on TEXT,
             {_NOTES_COL}
@@ -124,9 +125,9 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE surveillance_referrals (
             {_ID_CODE}
             test_id INTEGER NOT NULL REFERENCES surveillance_tests(id),
-            opened_on TEXT NOT NULL,
+            {columns.OPENED_ON}
             due_on TEXT,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             closed_on TEXT,
             {_NOTES_COL}
             {_ACTOR});
@@ -147,9 +148,9 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             name TEXT NOT NULL,
             kind TEXT NOT NULL DEFAULT 'hand_tool',
-            location TEXT NOT NULL DEFAULT '',
+            {columns.LOCATION_DEFAULT}
             replacement_cents INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'available',
+            {columns.STATUS_AVAILABLE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE crib_issues (
@@ -178,7 +179,7 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             name TEXT NOT NULL,
             temp_min_c INTEGER NOT NULL DEFAULT 0,
             temp_max_c INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'available',
+            {columns.STATUS_AVAILABLE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE wax_batches (
@@ -187,15 +188,15 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kg INTEGER NOT NULL,
             ash_bp INTEGER NOT NULL DEFAULT 0,
             received_on TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'available',
+            {columns.STATUS_AVAILABLE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE wax_injections (
             {_ID_CODE}
             injector_id INTEGER NOT NULL REFERENCES wax_injectors(id),
             batch_id INTEGER NOT NULL REFERENCES wax_batches(id),
-            part_number TEXT NOT NULL DEFAULT '',
-            temp_c INTEGER NOT NULL,
+            {columns.PART_NUMBER_DEFAULT}
+            {columns.TEMP_C}
             good_patterns INTEGER NOT NULL,
             scrap_patterns INTEGER NOT NULL DEFAULT 0,
             wax_kg INTEGER NOT NULL DEFAULT 0,
@@ -217,23 +218,23 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             name TEXT NOT NULL,
             clamp_tonnes INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'available',
+            {columns.STATUS_AVAILABLE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE casting_dies (
             {_ID_CODE}
-            part_number TEXT NOT NULL DEFAULT '',
+            {columns.PART_NUMBER_DEFAULT}
             cavities INTEGER NOT NULL DEFAULT 1,
             service_interval_shots INTEGER NOT NULL DEFAULT 0,
             shots_since_service INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'available',
+            {columns.STATUS_AVAILABLE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE die_casting_runs (
             {_ID_CODE}
             cell_id INTEGER NOT NULL REFERENCES die_cells(id),
             die_id INTEGER NOT NULL REFERENCES casting_dies(id),
-            alloy_code TEXT NOT NULL DEFAULT '',
+            {columns.ALLOY_CODE_DEFAULT}
             shots INTEGER NOT NULL,
             good_castings INTEGER NOT NULL,
             scrap_castings INTEGER NOT NULL DEFAULT 0,
@@ -260,7 +261,7 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             diameter_mm INTEGER NOT NULL DEFAULT 0,
             discard_mm INTEGER NOT NULL DEFAULT 0,
             max_rpm INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'in_stock',
+            {columns.STATUS_IN_STOCK}
             {_TAIL}
         );
         CREATE TABLE grind_events (
@@ -293,8 +294,8 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             type_id INTEGER NOT NULL REFERENCES returnable_types (id),
             movement TEXT NOT NULL,
-            quantity INTEGER NOT NULL,
-            customer_code TEXT NOT NULL DEFAULT '',
+            {columns.QUANTITY}
+            {columns.CUSTOMER_CODE_DEFAULT}
             moved_on TEXT NOT NULL,
             {_TAIL}
         );
@@ -346,7 +347,7 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             zone_id INTEGER NOT NULL REFERENCES climate_zones (id),
             humidity_bp INTEGER NOT NULL,
-            temp_c INTEGER NOT NULL,
+            {columns.TEMP_C}
             verdict TEXT NOT NULL,
             read_on TEXT NOT NULL,
             {_TAIL}
@@ -371,7 +372,7 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE brick_issues (
             {_ID_CODE}
             batch_id INTEGER NOT NULL REFERENCES brick_batches (id),
-            quantity INTEGER NOT NULL,
+            {columns.QUANTITY}
             job_code TEXT NOT NULL DEFAULT '',
             issued_on TEXT NOT NULL,
             {_TAIL}
@@ -404,7 +405,7 @@ PLANT_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             booth_id INTEGER NOT NULL REFERENCES paint_booths (id),
             filter_kind TEXT NOT NULL DEFAULT '',
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             changed_on TEXT NOT NULL,
             {_TAIL}
         );
