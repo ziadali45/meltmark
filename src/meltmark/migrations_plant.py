@@ -2,6 +2,7 @@
 continuing the single sequence in migrations.py. Never edit a
 shipped migration; add the next number here."""
 
+from meltmark import migrations_columns as columns
 from meltmark.migrations_columns import ACTOR as _ACTOR
 from meltmark.migrations_columns import ID_CODE as _ID_CODE
 from meltmark.migrations_columns import NOTES_COL as _NOTES_COL
@@ -14,7 +15,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'standby',
+            {columns.STATUS_STANDBY}
             capacity_kg_per_hour INTEGER NOT NULL,
             recovery_min_bp INTEGER NOT NULL DEFAULT 8000,
             loi_max_bp INTEGER NOT NULL DEFAULT 100,
@@ -34,7 +35,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             reclaimer_id INTEGER NOT NULL REFERENCES reclaimers(id),
             used_on TEXT NOT NULL,
             kwh_milli INTEGER NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             {_NOTES_COL}
             {_ACTOR});
         CREATE INDEX idx_reclaimers_status
@@ -51,7 +52,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE core_stores (
             {_ID_CODE}
             name TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             humidity_max_bp INTEGER NOT NULL DEFAULT 6000,
             shelf_life_days INTEGER NOT NULL DEFAULT 14,
             {_NOTES_COL}
@@ -59,8 +60,8 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE core_batches (
             {_ID_CODE}
             store_id INTEGER NOT NULL REFERENCES core_stores(id),
-            part_number TEXT NOT NULL,
-            quantity INTEGER NOT NULL,
+            {columns.PART_NUMBER}
+            {columns.QUANTITY}
             stored_on TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'stored',
             {_ACTOR});
@@ -86,7 +87,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE fettling_cells (
             {_ID_CODE}
             name TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'standby',
+            {columns.STATUS_STANDBY}
             wheel_kind TEXT NOT NULL,
             wheel_diameter_min_mm INTEGER NOT NULL,
             extraction_min_milli_ms INTEGER NOT NULL DEFAULT 500,
@@ -103,8 +104,8 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE fettling_shifts (
             {_ID_CODE}
             cell_id INTEGER NOT NULL REFERENCES fettling_cells(id),
-            part_number TEXT NOT NULL,
-            quantity INTEGER NOT NULL,
+            {columns.PART_NUMBER}
+            {columns.QUANTITY}
             minutes INTEGER NOT NULL,
             worked_on TEXT NOT NULL,
             {_ACTOR});
@@ -122,7 +123,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE shakeout_lines (
             {_ID_CODE}
             name TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'standby',
+            {columns.STATUS_STANDBY}
             temp_max_c INTEGER NOT NULL,
             cooling_min_minutes INTEGER NOT NULL DEFAULT 0,
             {_NOTES_COL}
@@ -130,10 +131,10 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE shakeout_runs (
             {_ID_CODE}
             line_id INTEGER NOT NULL REFERENCES shakeout_lines(id),
-            part_number TEXT NOT NULL,
-            quantity INTEGER NOT NULL,
+            {columns.PART_NUMBER}
+            {columns.QUANTITY}
             run_on TEXT NOT NULL,
-            temp_c INTEGER NOT NULL,
+            {columns.TEMP_C}
             cooling_minutes INTEGER NOT NULL DEFAULT 0,
             verdict TEXT NOT NULL,
             {_ACTOR});
@@ -158,7 +159,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE dispatch_bays (
             {_ID_CODE}
             name TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             weight_limit_kg INTEGER NOT NULL,
             {_NOTES_COL}
             {_ACTOR});
@@ -193,7 +194,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE pattern_racks (
             {_ID_CODE}
             name TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             capacity INTEGER NOT NULL,
             {_NOTES_COL}
             {_ACTOR});
@@ -201,17 +202,17 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             rack_id INTEGER NOT NULL REFERENCES pattern_racks(id),
             pattern_code TEXT NOT NULL,
-            inspected_on TEXT NOT NULL,
-            condition TEXT NOT NULL,
+            {columns.INSPECTED_ON}
+            {columns.CONDITION}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE pattern_repairs (
             {_ID_CODE}
             rack_id INTEGER NOT NULL REFERENCES pattern_racks(id),
             pattern_code TEXT NOT NULL,
-            opened_on TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.OPENED_ON}
+            {columns.STATUS_OPEN_COL}
+            {columns.COST_CENTS}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE pattern_loans (
@@ -239,7 +240,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE simulation_runs (
             {_ID_CODE}
-            part_number TEXT NOT NULL,
+            {columns.PART_NUMBER}
             alloy_code TEXT NOT NULL,
             software TEXT NOT NULL DEFAULT '',
             mesh_elements INTEGER NOT NULL DEFAULT 0,
@@ -247,7 +248,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             mould_temp_c INTEGER NOT NULL,
             predicted_shrinkage_bp INTEGER NOT NULL,
             predicted_porosity_bp INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'draft',
+            {columns.STATUS_DRAFT}
             run_on TEXT NOT NULL,
             {_NOTES_COL}
             {_ACTOR});
@@ -255,7 +256,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             run_id INTEGER NOT NULL REFERENCES simulation_runs(id),
             kind TEXT NOT NULL,
-            location TEXT NOT NULL DEFAULT '',
+            {columns.LOCATION_DEFAULT}
             severity_bp INTEGER NOT NULL,
             disposition TEXT NOT NULL DEFAULT 'open',
             {_NOTES_COL}
@@ -264,7 +265,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             run_id INTEGER NOT NULL REFERENCES simulation_runs(id),
             lot_code TEXT NOT NULL DEFAULT '',
-            quantity INTEGER NOT NULL,
+            {columns.QUANTITY}
             scrap_quantity INTEGER NOT NULL DEFAULT 0,
             actual_porosity_bp INTEGER NOT NULL,
             porosity_error_bp INTEGER NOT NULL,
@@ -285,11 +286,11 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE lev_hoods (
             {_ID_CODE}
             name TEXT NOT NULL,
-            area TEXT NOT NULL DEFAULT '',
+            {columns.AREA_DEFAULT}
             kind TEXT NOT NULL,
             design_velocity_milli_ms INTEGER NOT NULL,
             duct_diameter_mm INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'standby',
+            {columns.STATUS_STANDBY}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE lev_readings (
@@ -307,7 +308,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             changed_on TEXT NOT NULL,
             pressure_drop_pa INTEGER NOT NULL DEFAULT 0,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             {_NOTES_COL}
             {_ACTOR});
         CREATE INDEX idx_lev_hoods_status
@@ -329,7 +330,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             interval_days INTEGER NOT NULL,
             dose_ml INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE lube_completions (
@@ -355,7 +356,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             gas TEXT NOT NULL,
             capacity_litres INTEGER NOT NULL,
             reorder_litres INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'in_service',
+            {columns.STATUS_IN_SERVICE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE gas_events (
@@ -364,7 +365,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             litres INTEGER NOT NULL,
             event_on TEXT NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             {_NOTES_COL}
             {_ACTOR});
         CREATE INDEX idx_gas_tanks_gas
@@ -382,14 +383,14 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             rotor_rpm INTEGER NOT NULL DEFAULT 0,
             hydrogen_limit_milli INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'available',
+            {columns.STATUS_AVAILABLE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE degas_treatments (
             {_ID_CODE}
             degasser_id INTEGER NOT NULL REFERENCES degassers(id),
             heat_code TEXT NOT NULL DEFAULT '',
-            alloy_code TEXT NOT NULL DEFAULT '',
+            {columns.ALLOY_CODE_DEFAULT}
             minutes INTEGER NOT NULL,
             hydrogen_before_milli INTEGER NOT NULL,
             hydrogen_after_milli INTEGER NOT NULL,
@@ -408,7 +409,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE shell_builds (
             {_ID_CODE}
-            part_number TEXT NOT NULL,
+            {columns.PART_NUMBER}
             pattern_code TEXT NOT NULL DEFAULT '',
             target_layers INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'building',
@@ -440,7 +441,7 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
             name TEXT NOT NULL,
             metal TEXT NOT NULL,
             base_cents_per_kg INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE surcharge_points (
@@ -462,20 +463,20 @@ PLANT_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE consignment_accounts (
             {_ID_CODE}
             customer_code TEXT NOT NULL,
-            part_number TEXT NOT NULL,
+            {columns.PART_NUMBER}
             site TEXT NOT NULL DEFAULT '',
             unit_price_cents INTEGER NOT NULL DEFAULT 0,
             min_quantity INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE consignment_events (
             {_ID_CODE}
             account_id INTEGER NOT NULL REFERENCES consignment_accounts(id),
             kind TEXT NOT NULL,
-            quantity INTEGER NOT NULL,
+            {columns.QUANTITY}
             event_on TEXT NOT NULL,
-            reference TEXT NOT NULL DEFAULT '',
+            {columns.REFERENCE_DEFAULT}
             {_NOTES_COL}
             {_ACTOR});
         CREATE INDEX idx_consignment_accounts_customer
