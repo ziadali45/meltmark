@@ -1,6 +1,7 @@
 """Append-only schema migrations continuing the plant
 sequence. Never edit a shipped migration."""
 
+from meltmark import migrations_columns as columns
 from meltmark.migrations_columns import ID_CODE as _ID_CODE
 from meltmark.migrations_columns import NOTES_ACTOR_CREATED as _TAIL
 
@@ -14,7 +15,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             nominal_weight_g INTEGER NOT NULL,
             manufactured_on TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'in_service',
+            {columns.STATUS_IN_SERVICE}
             {_TAIL}
         );
         CREATE TABLE extinguisher_checks (
@@ -31,7 +32,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             extinguisher_id INTEGER NOT NULL REFERENCES extinguishers (id),
             service_kind TEXT NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             serviced_on TEXT NOT NULL,
             {_TAIL}
         );
@@ -50,21 +51,21 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             orifice_mm INTEGER NOT NULL,
             pressure_kpa INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'in_service',
+            {columns.STATUS_IN_SERVICE}
             {_TAIL}
         );
         CREATE TABLE trap_surveys (
             {_ID_CODE}
             trap_id INTEGER NOT NULL REFERENCES steam_traps (id),
-            condition TEXT NOT NULL,
+            {columns.CONDITION}
             steam_loss_milli_kg_h INTEGER NOT NULL DEFAULT 0,
-            surveyed_on TEXT NOT NULL,
+            {columns.SURVEYED_ON}
             {_TAIL}
         );
         CREATE TABLE trap_repairs (
             {_ID_CODE}
             trap_id INTEGER NOT NULL REFERENCES steam_traps (id),
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             repaired_on TEXT NOT NULL,
             {_TAIL}
         );
@@ -85,7 +86,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             nominal_thickness_milli_mm INTEGER NOT NULL,
             minimum_thickness_milli_mm INTEGER NOT NULL,
             commissioned_on TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'in_service',
+            {columns.STATUS_IN_SERVICE}
             {_TAIL}
         );
         CREATE TABLE vessel_readings (
@@ -101,7 +102,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             vessel_id INTEGER NOT NULL REFERENCES pressure_vessels (id),
             examination_kind TEXT NOT NULL,
             result TEXT NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             examined_on TEXT NOT NULL,
             {_TAIL}
         );
@@ -116,10 +117,10 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE thermography_surveys (
             {_ID_CODE}
-            asset_code TEXT NOT NULL,
-            asset_kind TEXT NOT NULL,
+            {columns.ASSET_CODE}
+            {columns.ASSET_KIND}
             ambient_tenth_c INTEGER NOT NULL,
-            surveyed_on TEXT NOT NULL,
+            {columns.SURVEYED_ON}
             {_TAIL}
         );
         CREATE TABLE thermography_hotspots (
@@ -148,7 +149,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             diameter_mm INTEGER NOT NULL,
             teeth INTEGER NOT NULL DEFAULT 0,
             rated_cuts INTEGER NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             status TEXT NOT NULL DEFAULT 'spare',
             {_TAIL}
         );
@@ -165,7 +166,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             blade_id INTEGER NOT NULL REFERENCES saw_blades (id),
             event TEXT NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             event_on TEXT NOT NULL,
             {_TAIL}
         );
@@ -183,7 +184,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             width_mm INTEGER NOT NULL,
             depth_mm INTEGER NOT NULL,
             rated_uses INTEGER NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             status TEXT NOT NULL DEFAULT 'spare',
             {_TAIL}
         );
@@ -199,7 +200,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             flask_id INTEGER NOT NULL REFERENCES moulding_flasks (id),
             event TEXT NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {columns.COST_CENTS}
             event_on TEXT NOT NULL,
             {_TAIL}
         );
@@ -216,8 +217,8 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             pore_ppi INTEGER NOT NULL,
             size_mm INTEGER NOT NULL,
             batch TEXT NOT NULL DEFAULT '',
-            cost_cents INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'in_stock',
+            {columns.COST_CENTS}
+            {columns.STATUS_IN_STOCK}
             {_TAIL}
         );
         CREATE TABLE filter_uses (
@@ -241,8 +242,8 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             size TEXT NOT NULL DEFAULT '',
             replacement_days INTEGER NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'in_stock',
+            {columns.COST_CENTS}
+            {columns.STATUS_IN_STOCK}
             {_TAIL}
         );
         CREATE TABLE ppe_issues (
@@ -267,8 +268,8 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             rated_kg INTEGER NOT NULL,
             legs INTEGER NOT NULL DEFAULT 1,
             exam_interval_days INTEGER NOT NULL DEFAULT 180,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'in_service',
+            {columns.COST_CENTS}
+            {columns.STATUS_IN_SERVICE}
             {_TAIL}
         );
         CREATE TABLE sling_exams (
@@ -289,8 +290,8 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             tip_type TEXT NOT NULL,
             batch TEXT NOT NULL DEFAULT '',
-            cost_cents INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'in_stock',
+            {columns.COST_CENTS}
+            {columns.STATUS_IN_STOCK}
             {_TAIL}
         );
         CREATE TABLE tip_readings (
@@ -314,8 +315,8 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             material TEXT NOT NULL,
             rated_heats INTEGER NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'in_stock',
+            {columns.COST_CENTS}
+            {columns.STATUS_IN_STOCK}
             {_TAIL}
         );
         CREATE TABLE rod_heats (
