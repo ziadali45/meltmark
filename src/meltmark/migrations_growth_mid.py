@@ -3,8 +3,10 @@ and their steps. Append-only; never edit a shipped
 migration."""
 
 from meltmark.migrations_columns import ACTOR as _ACTOR
+from meltmark.migrations_columns import AREA_DEFAULT as _AREA_DEFAULT
 from meltmark.migrations_columns import ID_CODE as _ID_CODE
 from meltmark.migrations_columns import NOTES_COL as _NOTES_COL
+from meltmark.migrations_columns import STATUS_DRAFT as _STATUS_DRAFT
 
 GROWTH_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
@@ -13,9 +15,9 @@ GROWTH_MID_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE loto_procedures (
             {_ID_CODE}
             equipment TEXT NOT NULL,
-            area TEXT NOT NULL DEFAULT '',
+            {_AREA_DEFAULT}
             revision INTEGER NOT NULL DEFAULT 1,
-            status TEXT NOT NULL DEFAULT 'draft',
+            {_STATUS_DRAFT}
             reviewed_on TEXT,
             next_review_due_on TEXT,
             {_NOTES_COL}
