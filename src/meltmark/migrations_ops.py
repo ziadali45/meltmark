@@ -2,6 +2,7 @@
 shipments and billing. Append-only; SQL text is byte-identical to
 the shipped migrations it was split from."""
 
+from meltmark import migrations_columns as columns
 from meltmark.migrations_core import ACTOR_CREATED, CODE, CREATED, ID_CODE
 
 OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
@@ -15,17 +16,17 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             contact TEXT NOT NULL DEFAULT '',
             lead_time_days INTEGER NOT NULL DEFAULT 0,
             payment_terms_days INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             {CREATED}
         );
         CREATE TABLE purchase_orders (
             id INTEGER PRIMARY KEY,
             {CODE}
-            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
-            status TEXT NOT NULL DEFAULT 'draft',
+            {columns.SUPPLIER_ID}
+            {columns.STATUS_DRAFT}
             ordered_at TEXT,
             expected_at TEXT,
-            notes TEXT NOT NULL DEFAULT '',
+            {columns.NOTES_COL}
             {CREATED}
         );
         CREATE TABLE po_lines (
@@ -34,7 +35,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             line_no INTEGER NOT NULL,
             kind TEXT NOT NULL,
             grade TEXT NOT NULL DEFAULT '',
-            alloy_id INTEGER REFERENCES alloys(id),
+            {columns.ALLOY_ID}
             quantity_g INTEGER NOT NULL,
             received_g INTEGER NOT NULL DEFAULT 0,
             unit_cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
@@ -46,7 +47,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             po_line_id INTEGER NOT NULL REFERENCES po_lines(id),
             material_lot_id INTEGER NOT NULL REFERENCES material_lots(id),
-            mass_g INTEGER NOT NULL,
+            {columns.MASS_G}
             cert_ref TEXT NOT NULL DEFAULT '',
             received_at TEXT NOT NULL,
             actor TEXT NOT NULL,
@@ -62,20 +63,20 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE shipments (
             id INTEGER PRIMARY KEY,
             {CODE}
-            customer_id INTEGER NOT NULL REFERENCES customers(id),
-            status TEXT NOT NULL DEFAULT 'draft',
+            {columns.CUSTOMER_ID}
+            {columns.STATUS_DRAFT}
             carrier TEXT NOT NULL DEFAULT '',
-            reference TEXT NOT NULL DEFAULT '',
+            {columns.REFERENCE_DEFAULT}
             dispatched_at TEXT,
             delivered_at TEXT,
             {CREATED}
         );
         CREATE TABLE shipment_lines (
             id INTEGER PRIMARY KEY,
-            shipment_id INTEGER NOT NULL REFERENCES shipments(id),
-            lot_id INTEGER NOT NULL REFERENCES lots(id),
+            {columns.SHIPMENT_ID_NN}
+            {columns.LOT_ID_NN}
             order_id INTEGER NOT NULL REFERENCES orders(id),
-            quantity INTEGER NOT NULL,
+            {columns.QUANTITY}
             unit_weight_g INTEGER NOT NULL,
             packing_g INTEGER NOT NULL DEFAULT 0,
             UNIQUE (shipment_id, lot_id)
@@ -88,9 +89,9 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE invoices (
             id INTEGER PRIMARY KEY,
             {CODE}
-            customer_id INTEGER NOT NULL REFERENCES customers(id),
-            shipment_id INTEGER NOT NULL REFERENCES shipments(id),
-            status TEXT NOT NULL DEFAULT 'draft',
+            {columns.CUSTOMER_ID}
+            {columns.SHIPMENT_ID_NN}
+            {columns.STATUS_DRAFT}
             tax_bp INTEGER NOT NULL DEFAULT 0,
             subtotal_cents INTEGER NOT NULL,
             tax_cents INTEGER NOT NULL,
@@ -103,7 +104,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             id INTEGER PRIMARY KEY,
             invoice_id INTEGER NOT NULL REFERENCES invoices(id),
             shipment_line_id INTEGER NOT NULL REFERENCES shipment_lines(id),
-            quantity INTEGER NOT NULL,
+            {columns.QUANTITY}
             unit_price_cents INTEGER NOT NULL,
             amount_cents INTEGER NOT NULL,
             tax_cents INTEGER NOT NULL DEFAULT 0
@@ -111,7 +112,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE credit_notes (
             id INTEGER PRIMARY KEY,
             {CODE}
-            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            {columns.CUSTOMER_ID}
             invoice_id INTEGER REFERENCES invoices(id),
             ncr_id INTEGER REFERENCES nonconformances(id),
             return_ref TEXT NOT NULL DEFAULT '',
@@ -123,10 +124,10 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE payments (
             id INTEGER PRIMARY KEY,
             {CODE}
-            customer_id INTEGER NOT NULL REFERENCES customers(id),
+            {columns.CUSTOMER_ID}
             amount_cents INTEGER NOT NULL,
             method TEXT NOT NULL DEFAULT 'bank_transfer',
-            reference TEXT NOT NULL DEFAULT '',
+            {columns.REFERENCE_DEFAULT}
             received_at TEXT NOT NULL,
             {CREATED}
         );
@@ -146,15 +147,15 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             id INTEGER PRIMARY KEY,
             {CODE}
             kind TEXT NOT NULL,
-            asset_kind TEXT NOT NULL,
-            asset_code TEXT NOT NULL,
-            heat_id INTEGER REFERENCES heats(id),
+            {columns.ASSET_KIND}
+            {columns.ASSET_CODE}
+            {columns.HEAT_ID}
             cycle_id INTEGER REFERENCES treatment_cycles(id),
             work_order_id INTEGER REFERENCES work_orders(id),
             title TEXT NOT NULL DEFAULT '',
             starts_at TEXT NOT NULL,
             ends_at TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'planned',
+            {columns.STATUS_PLANNED}
             {CREATED}
         );
         CREATE TABLE schedule_changes (
@@ -175,8 +176,8 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE scrap_events (
             id INTEGER PRIMARY KEY,
-            lot_id INTEGER NOT NULL REFERENCES lots(id),
-            quantity INTEGER NOT NULL,
+            {columns.LOT_ID_NN}
+            {columns.QUANTITY}
             reason_code TEXT NOT NULL,
             step TEXT NOT NULL DEFAULT '',
             actor TEXT NOT NULL,
@@ -190,7 +191,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE sand_batches (
             {ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'active',
+            {columns.STATUS_ACTIVE}
             stock_g INTEGER NOT NULL DEFAULT 0,
             cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
             moisture_min_bp INTEGER NOT NULL, moisture_max_bp INTEGER NOT NULL,
@@ -232,7 +233,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE spectrometer_readings (
             {ID_CODE}
-            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            {columns.HEAT_ID_NN}
             sample_kind TEXT NOT NULL, taken_at TEXT NOT NULL,
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
             {CREATED}
@@ -245,14 +246,14 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE heat_decisions (
             {ID_CODE}
-            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            {columns.HEAT_ID_NN}
             reading_id INTEGER REFERENCES spectrometer_readings(id),
             decision TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
             {ACTOR_CREATED}
         );
         CREATE TABLE correction_additions (
             {ID_CODE}
-            heat_id INTEGER NOT NULL REFERENCES heats(id),
+            {columns.HEAT_ID_NN}
             element TEXT NOT NULL, grams INTEGER NOT NULL,
             grade_bp INTEGER NOT NULL, recovery_bp INTEGER NOT NULL,
             predicted_ppm INTEGER NOT NULL,
@@ -272,7 +273,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE employee_skills (
             id INTEGER PRIMARY KEY,
-            employee_id INTEGER NOT NULL REFERENCES employees(id),
+            {columns.EMPLOYEE_ID_NN}
             skill TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 1,
             certified_until TEXT, UNIQUE (employee_id, skill)
         );
@@ -283,16 +284,16 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE shift_rosters (
             {ID_CODE}
-            employee_id INTEGER NOT NULL REFERENCES employees(id),
+            {columns.EMPLOYEE_ID_NN}
             shift_id INTEGER NOT NULL REFERENCES shifts(id),
             work_date TEXT NOT NULL,
             UNIQUE (employee_id, shift_id, work_date)
         );
         CREATE TABLE labour_bookings (
             {ID_CODE}
-            employee_id INTEGER NOT NULL REFERENCES employees(id),
+            {columns.EMPLOYEE_ID_NN}
             target_kind TEXT NOT NULL,
-            heat_id INTEGER REFERENCES heats(id),
+            {columns.HEAT_ID}
             order_id INTEGER REFERENCES orders(id),
             work_order_id INTEGER REFERENCES work_orders(id),
             lot_id INTEGER REFERENCES lots(id), step TEXT NOT NULL DEFAULT '',
@@ -312,7 +313,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL, severity TEXT NOT NULL,
             occurred_at TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
             description TEXT NOT NULL, employee_code TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'open',
+            {columns.STATUS_OPEN_COL}
             corrective_action TEXT NOT NULL DEFAULT '',
             actor TEXT NOT NULL, closed_at TEXT, {CREATED}
         );
@@ -337,7 +338,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             equipment_kind TEXT NOT NULL, equipment_code TEXT NOT NULL,
             due_on TEXT NOT NULL, inspected_on TEXT,
             result TEXT, inspector TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT '', {CREATED}
+            {columns.NOTES_COL} {CREATED}
         );
         """,
     ),
@@ -346,8 +347,8 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE customer_returns (
             {ID_CODE}
-            customer_id INTEGER NOT NULL REFERENCES customers(id),
-            shipment_id INTEGER NOT NULL REFERENCES shipments(id),
+            {columns.CUSTOMER_ID}
+            {columns.SHIPMENT_ID_NN}
             invoice_id INTEGER REFERENCES invoices(id),
             status TEXT NOT NULL DEFAULT 'authorised',
             reason_code TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
@@ -357,10 +358,10 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             id INTEGER PRIMARY KEY,
             return_id INTEGER NOT NULL REFERENCES customer_returns(id),
             shipment_line_id INTEGER NOT NULL REFERENCES shipment_lines(id),
-            quantity INTEGER NOT NULL, received_quantity INTEGER,
+            {columns.QUANTITY} received_quantity INTEGER,
             disposition TEXT NOT NULL DEFAULT 'pending',
             credit_note_id INTEGER REFERENCES credit_notes(id),
-            notes TEXT NOT NULL DEFAULT '',
+            {columns.NOTES_COL}
             UNIQUE (return_id, shipment_line_id)
         );
         """,
