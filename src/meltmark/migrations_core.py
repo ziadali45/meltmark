@@ -3,6 +3,11 @@ heats and the audit trail. Append-only; SQL text is byte-identical
 to the shipped migrations it was split from."""
 
 from meltmark import migrations_columns as columns
+from meltmark.migrations_columns import STATUS_ACTIVE as _STATUS_ACTIVE
+from meltmark.migrations_columns import STATUS_AVAILABLE as _STATUS_AVAILABLE
+from meltmark.migrations_columns import STATUS_OPEN_COL as _STATUS_OPEN_COL
+from meltmark.migrations_columns import STATUS_PENDING as _STATUS_PENDING
+from meltmark.migrations_columns import STATUS_PLANNED as _STATUS_PLANNED
 
 CODE = "code TEXT NOT NULL UNIQUE,"
 CREATED = "created_at TEXT NOT NULL"
@@ -18,7 +23,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             name TEXT NOT NULL,
             family TEXT NOT NULL,
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             melt_temp_c INTEGER,
             pour_temp_c INTEGER,
             {CREATED}
@@ -46,7 +51,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {columns.ALLOY_ID}
             cavities INTEGER NOT NULL DEFAULT 1,
             material TEXT NOT NULL DEFAULT 'other',
-            {columns.STATUS_AVAILABLE}
+            {_STATUS_AVAILABLE}
             {CREATED}
         );
         CREATE TABLE furnaces (
@@ -55,7 +60,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
             capacity_g INTEGER NOT NULL,
-            {columns.STATUS_AVAILABLE}
+            {_STATUS_AVAILABLE}
             lining_heats INTEGER NOT NULL DEFAULT 0,
             lining_limit INTEGER,
             {CREATED}
@@ -80,7 +85,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
             {columns.ALLOY_ID_NN}
-            {columns.STATUS_PLANNED}
+            {_STATUS_PLANNED}
             poured_g INTEGER,
             good_g INTEGER,
             returns_g INTEGER,
@@ -147,7 +152,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             name TEXT NOT NULL,
             capacity_g INTEGER NOT NULL,
-            {columns.STATUS_AVAILABLE}
+            {_STATUS_AVAILABLE}
             lining_heats INTEGER NOT NULL DEFAULT 0,
             lining_limit INTEGER,
             preheat_temp_c INTEGER,
@@ -159,7 +164,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             {columns.HEAT_ID_NN}
             ladle_id INTEGER NOT NULL REFERENCES ladles(id),
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             initial_temp_c INTEGER,
             leftover_g INTEGER,
             started_at TEXT NOT NULL,
@@ -214,7 +219,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             step TEXT NOT NULL,
             sequence INTEGER NOT NULL,
             attempt INTEGER NOT NULL DEFAULT 1,
-            {columns.STATUS_PENDING}
+            {_STATUS_PENDING}
             operator TEXT,
             started_at TEXT,
             completed_at TEXT,
@@ -235,7 +240,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
             max_load_g INTEGER NOT NULL,
-            {columns.STATUS_AVAILABLE}
+            {_STATUS_AVAILABLE}
             {CREATED}
         );
         CREATE TABLE treatment_cycles (
@@ -244,7 +249,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             unit_id INTEGER NOT NULL REFERENCES treatment_units(id),
             {columns.LOT_ID_NN}
             kind TEXT NOT NULL,
-            {columns.STATUS_PLANNED}
+            {_STATUS_PLANNED}
             planned_start TEXT NOT NULL,
             planned_end TEXT NOT NULL,
             actual_start TEXT,
@@ -267,7 +272,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {columns.ALLOY_ID_NN}
             revision INTEGER NOT NULL DEFAULT 1,
             sample_size INTEGER NOT NULL DEFAULT 1,
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             {CREATED}
         );
         CREATE TABLE plan_checks (
@@ -285,7 +290,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CODE}
             {columns.LOT_ID_NN}
             plan_id INTEGER NOT NULL REFERENCES inspection_plans(id),
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             decision_reason TEXT,
             {CREATED},
             decided_at TEXT,
@@ -309,7 +314,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {columns.LOT_ID_NN}
             reason_code TEXT NOT NULL,
             severity TEXT NOT NULL,
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             disposition TEXT,
             {columns.DESCRIPTION}
             {CREATED},
@@ -404,7 +409,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             baseline_heats INTEGER NOT NULL DEFAULT 0,
             last_done_at TEXT,
             next_due_at TEXT,
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             {CREATED}
         );
         CREATE TABLE work_orders (
@@ -415,7 +420,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {columns.ASSET_CODE}
             kind TEXT NOT NULL,
             title TEXT NOT NULL,
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             due_at TEXT,
             started_at TEXT,
             completed_at TEXT,
@@ -448,7 +453,7 @@ CORE_MIGRATIONS: tuple[tuple[int, str], ...] = (
             labour_minutes_per_unit INTEGER NOT NULL,
             labour_cents_per_minute INTEGER NOT NULL,
             overhead_bp INTEGER NOT NULL DEFAULT 0,
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             {CREATED}
         );
         CREATE TABLE quotations (
