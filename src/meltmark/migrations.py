@@ -5,6 +5,19 @@ and applies each migration in its own transaction together with its
 schema_migrations record. Later migrations live in
 migrations_launch.py and continue the sequence."""
 
+from meltmark.migrations_columns import COST_CENTS as _COST_CENTS
+from meltmark.migrations_columns import EMPLOYEE_ID_NN as _EMPLOYEE_ID_NN
+from meltmark.migrations_columns import LOCATION_DEFAULT as _LOCATION_DEFAULT
+from meltmark.migrations_columns import NOTES_COL as _NOTES_COL
+from meltmark.migrations_columns import OWNER_DEFAULT as _OWNER_DEFAULT
+from meltmark.migrations_columns import QUANTITY as _QUANTITY
+from meltmark.migrations_columns import SHIPMENT_ID_NN as _SHIPMENT_ID_NN
+from meltmark.migrations_columns import STATUS_ACTIVE as _STATUS_ACTIVE
+from meltmark.migrations_columns import STATUS_AVAILABLE as _STATUS_AVAILABLE
+from meltmark.migrations_columns import STATUS_DRAFT as _STATUS_DRAFT
+from meltmark.migrations_columns import STATUS_OPEN_COL as _STATUS_OPEN_COL
+from meltmark.migrations_columns import SUPPLIER_ID as _SUPPLIER_ID
+from meltmark.migrations_columns import UNIT_DEFAULT as _UNIT_DEFAULT
 from meltmark.migrations_core import (
     ACTOR_CREATED as _ACTOR_CREATED,
 )
@@ -38,16 +51,16 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             zone TEXT NOT NULL DEFAULT '', aisle TEXT NOT NULL DEFAULT '',
             level INTEGER NOT NULL DEFAULT 0,
             capacity_units INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'active',
+            {_STATUS_ACTIVE}
             {_ACTOR_CREATED});
         CREATE TABLE finished_stock (
             {_ID_CODE}
             lot_id INTEGER REFERENCES lots(id),
             part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
             bin_id INTEGER NOT NULL REFERENCES warehouse_bins(id),
-            quantity INTEGER NOT NULL,
+            {_QUANTITY}
             unit_cost_cents INTEGER NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'available',
+            {_STATUS_AVAILABLE}
             received_on TEXT NOT NULL,
             {_ACTOR_CREATED});
         CREATE TABLE stock_movements (
@@ -56,13 +69,13 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL, quantity INTEGER NOT NULL,
             from_bin TEXT NOT NULL DEFAULT '', to_bin TEXT NOT NULL DEFAULT '',
             shipment_code TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR_CREATED});
         CREATE TABLE dispatch_staging (
             {_ID_CODE}
-            shipment_id INTEGER NOT NULL REFERENCES shipments(id),
+            {_SHIPMENT_ID_NN}
             stock_id INTEGER NOT NULL REFERENCES finished_stock(id),
-            quantity INTEGER NOT NULL,
+            {_QUANTITY}
             status TEXT NOT NULL DEFAULT 'staged',
             staged_on TEXT NOT NULL, dispatched_at TEXT,
             {_ACTOR_CREATED});
@@ -79,11 +92,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
             serial TEXT NOT NULL DEFAULT '',
-            location TEXT NOT NULL DEFAULT '',
-            unit TEXT NOT NULL DEFAULT '',
+            {_LOCATION_DEFAULT}
+            {_UNIT_DEFAULT}
             tolerance_milli INTEGER NOT NULL,
             interval_days INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'active',
+            {_STATUS_ACTIVE}
             last_calibrated_on TEXT, next_due_on TEXT,
             {_ACTOR_CREATED});
         CREATE TABLE calibrations (
@@ -96,7 +109,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             verdict TEXT NOT NULL,
             provider TEXT NOT NULL DEFAULT '',
             certificate TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT '',
+            {_NOTES_COL}
             {_ACTOR_CREATED});
         CREATE INDEX idx_instruments_due ON instruments (status, next_due_on);
         CREATE INDEX idx_calibrations_instrument
@@ -108,14 +121,14 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE supplier_audits (
             {_ID_CODE}
-            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            {_SUPPLIER_ID}
             audited_on TEXT NOT NULL, auditor TEXT NOT NULL DEFAULT '',
             score_bp INTEGER NOT NULL, result TEXT NOT NULL,
             findings TEXT NOT NULL DEFAULT '', next_due_on TEXT,
             {_ACTOR_CREATED});
         CREATE TABLE supplier_approvals (
             {_ID_CODE}
-            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            {_SUPPLIER_ID}
             scope TEXT NOT NULL DEFAULT 'all',
             status TEXT NOT NULL DEFAULT 'approved',
             approved_on TEXT NOT NULL, expires_on TEXT,
@@ -124,11 +137,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ACTOR_CREATED});
         CREATE TABLE supplier_corrective_actions (
             {_ID_CODE}
-            supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+            {_SUPPLIER_ID}
             title TEXT NOT NULL, issue TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {_STATUS_OPEN_COL}
             opened_on TEXT NOT NULL, due_on TEXT,
-            owner TEXT NOT NULL DEFAULT '',
+            {_OWNER_DEFAULT}
             containment TEXT NOT NULL DEFAULT '',
             root_cause TEXT NOT NULL DEFAULT '',
             action TEXT NOT NULL DEFAULT '',
@@ -150,11 +163,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             title TEXT NOT NULL, skill TEXT NOT NULL,
             validity_days INTEGER NOT NULL,
             provider TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'active',
+            {_STATUS_ACTIVE}
             {_ACTOR_CREATED});
         CREATE TABLE training_records (
             {_ID_CODE}
-            employee_id INTEGER NOT NULL REFERENCES employees(id),
+            {_EMPLOYEE_ID_NN}
             course_id INTEGER NOT NULL REFERENCES training_courses(id),
             completed_on TEXT NOT NULL, expires_on TEXT,
             result TEXT NOT NULL DEFAULT 'pass',
@@ -164,7 +177,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             operation TEXT NOT NULL,
             course_id INTEGER NOT NULL REFERENCES training_courses(id),
-            status TEXT NOT NULL DEFAULT 'active',
+            {_STATUS_ACTIVE}
             {_ACTOR_CREATED},
             UNIQUE (operation, course_id));
         CREATE INDEX idx_training_records_employee
@@ -182,8 +195,8 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             document_number TEXT NOT NULL, revision TEXT NOT NULL,
             title TEXT NOT NULL, kind TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'draft',
-            owner TEXT NOT NULL DEFAULT '',
+            {_STATUS_DRAFT}
+            {_OWNER_DEFAULT}
             effective_from TEXT, review_due_on TEXT,
             {_ACTOR_CREATED},
             UNIQUE (document_number, revision));
@@ -230,13 +243,13 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
             utility TEXT NOT NULL, quantity_milli INTEGER NOT NULL,
             unit TEXT NOT NULL, period_start TEXT NOT NULL,
             period_end TEXT NOT NULL,
-            cost_cents INTEGER NOT NULL DEFAULT 0,
+            {_COST_CENTS}
             meter TEXT NOT NULL DEFAULT '',
             {_ACTOR_CREATED});
         CREATE TABLE environmental_targets (
             {_ID_CODE}
             metric TEXT NOT NULL, limit_milli INTEGER NOT NULL,
-            unit TEXT NOT NULL DEFAULT '',
+            {_UNIT_DEFAULT}
             period TEXT NOT NULL DEFAULT 'monthly',
             {_ACTOR_CREATED},
             UNIQUE (metric, period));
@@ -252,7 +265,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE recall_drills (
             {_ID_CODE}
             scope_kind TEXT NOT NULL, scope_ref TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'open',
+            {_STATUS_OPEN_COL}
             started_at TEXT NOT NULL, completed_at TEXT,
             affected_customers INTEGER NOT NULL DEFAULT 0,
             quantity_shipped INTEGER NOT NULL DEFAULT 0,
