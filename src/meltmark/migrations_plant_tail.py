@@ -4,6 +4,8 @@ sequence. Never edit a shipped migration."""
 from meltmark import migrations_columns as columns
 from meltmark.migrations_columns import ID_CODE as _ID_CODE
 from meltmark.migrations_columns import NOTES_ACTOR_CREATED as _TAIL
+from meltmark.migrations_columns import STATUS_IN_SERVICE as _STATUS_IN_SERVICE
+from meltmark.migrations_columns import STATUS_IN_STOCK as _STATUS_IN_STOCK
 
 PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
@@ -15,7 +17,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             nominal_weight_g INTEGER NOT NULL,
             manufactured_on TEXT NOT NULL,
-            {columns.STATUS_IN_SERVICE}
+            {_STATUS_IN_SERVICE}
             {_TAIL}
         );
         CREATE TABLE extinguisher_checks (
@@ -51,7 +53,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             orifice_mm INTEGER NOT NULL,
             pressure_kpa INTEGER NOT NULL,
-            {columns.STATUS_IN_SERVICE}
+            {_STATUS_IN_SERVICE}
             {_TAIL}
         );
         CREATE TABLE trap_surveys (
@@ -86,7 +88,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             nominal_thickness_milli_mm INTEGER NOT NULL,
             minimum_thickness_milli_mm INTEGER NOT NULL,
             commissioned_on TEXT NOT NULL,
-            {columns.STATUS_IN_SERVICE}
+            {_STATUS_IN_SERVICE}
             {_TAIL}
         );
         CREATE TABLE vessel_readings (
@@ -218,7 +220,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             size_mm INTEGER NOT NULL,
             batch TEXT NOT NULL DEFAULT '',
             {columns.COST_CENTS}
-            {columns.STATUS_IN_STOCK}
+            {_STATUS_IN_STOCK}
             {_TAIL}
         );
         CREATE TABLE filter_uses (
@@ -243,7 +245,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             size TEXT NOT NULL DEFAULT '',
             replacement_days INTEGER NOT NULL,
             {columns.COST_CENTS}
-            {columns.STATUS_IN_STOCK}
+            {_STATUS_IN_STOCK}
             {_TAIL}
         );
         CREATE TABLE ppe_issues (
@@ -269,7 +271,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             legs INTEGER NOT NULL DEFAULT 1,
             exam_interval_days INTEGER NOT NULL DEFAULT 180,
             {columns.COST_CENTS}
-            {columns.STATUS_IN_SERVICE}
+            {_STATUS_IN_SERVICE}
             {_TAIL}
         );
         CREATE TABLE sling_exams (
@@ -291,7 +293,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             tip_type TEXT NOT NULL,
             batch TEXT NOT NULL DEFAULT '',
             {columns.COST_CENTS}
-            {columns.STATUS_IN_STOCK}
+            {_STATUS_IN_STOCK}
             {_TAIL}
         );
         CREATE TABLE tip_readings (
@@ -316,7 +318,7 @@ PLANT_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             material TEXT NOT NULL,
             rated_heats INTEGER NOT NULL,
             {columns.COST_CENTS}
-            {columns.STATUS_IN_STOCK}
+            {_STATUS_IN_STOCK}
             {_TAIL}
         );
         CREATE TABLE rod_heats (
