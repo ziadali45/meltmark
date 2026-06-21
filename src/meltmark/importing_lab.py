@@ -3,6 +3,11 @@ mechanical test batches and microstructure samples. Recorded state
 is restored by business code without re-applying effects."""
 
 from meltmark import specs
+from meltmark.bundle_rows import ALLOY_CODE0_FIELD as _ALLOY_CODE0
+from meltmark.bundle_rows import APPROVED_BY_FIELD as _APPROVED_BY
+from meltmark.bundle_rows import COMPLETED_FIELD as _COMPLETED
+from meltmark.bundle_rows import PART0_FIELD as _PART0
+from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Handler, coded_section, event_section
 
 NDT_SECTIONS: tuple[tuple[str, Handler], ...] = (
@@ -11,7 +16,7 @@ NDT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "ndt_examination",
         (
             ("lot_id", "opt_ref", "lot", "lot_code"),
-            ("part_number", "text"),
+            _PART,
             ("method", "member", specs.NDT_METHODS, None),
             ("standard", "text0"),
             ("inspector", "text0"),
@@ -19,7 +24,7 @@ NDT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("quantity", "int"),
             ("status", "member", specs.NDT_STATUSES, "open"),
             ("result", "opt_member", specs.NDT_RESULTS),
-            ("completed_on", "opt_text"),
+            _COMPLETED,
         ),
     ),
     event_section(
@@ -42,14 +47,14 @@ MECHANICAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "mech_test_batch",
         (
             ("heat_id", "opt_ref", "heat", "heat_code"),
-            ("part_number", "text0"),
-            ("alloy_code", "text0"),
+            _PART0,
+            _ALLOY_CODE0,
             ("standard", "text0"),
             ("lab", "text0"),
             ("tested_on", "text"),
             ("status", "member", specs.MECH_BATCH_STATUSES, "open"),
             ("result", "opt_member", specs.MECH_RESULTS),
-            ("completed_on", "opt_text"),
+            _COMPLETED,
         ),
     ),
     event_section(
@@ -79,8 +84,8 @@ MICROSTRUCTURE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "micro_sample",
         (
             ("heat_id", "opt_ref", "heat", "heat_code"),
-            ("part_number", "text0"),
-            ("alloy_code", "text0"),
+            _PART0,
+            _ALLOY_CODE0,
             ("location", "text0"),
             ("etchant", "member", specs.ETCHANTS, "nital"),
             ("prepared_on", "text"),
@@ -113,7 +118,7 @@ GATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "gating_designs",
         "gating_design",
         (
-            ("part_number", "text"),
+            _PART,
             ("revision", "text"),
             ("system", "member", specs.GATING_SYSTEMS, None),
             ("sprue_area_mm2", "int"),
@@ -123,7 +128,7 @@ GATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("gating_g", "int"),
             ("pour_time_s", "int0"),
             ("status", "member", specs.GATING_DESIGN_STATUSES, "draft"),
-            ("approved_by", "text0"),
+            _APPROVED_BY,
             ("approved_on", "opt_text"),
         ),
     ),
@@ -149,7 +154,7 @@ THERMAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "curve_sample",
         (
             ("heat_id", "opt_ref", "heat", "heat_code"),
-            ("alloy_code", "text0"),
+            _ALLOY_CODE0,
             ("cup_kind", "member", specs.CUP_KINDS, "plain"),
             ("sampled_on", "text"),
             ("liquidus_min_c", "int0"),
