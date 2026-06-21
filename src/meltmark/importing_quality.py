@@ -5,15 +5,23 @@ effect is re-applied on import."""
 
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
+from meltmark.bundle_rows import APPROVED_BY_FIELD as _APPROVED_BY
+from meltmark.bundle_rows import CLOSED_FIELD as _CLOSED
 from meltmark.bundle_rows import CODE_FIELD as _CODE
+from meltmark.bundle_rows import DESCRIPTION0_FIELD as _DESCRIPTION0
+from meltmark.bundle_rows import EXPIRES_FIELD as _EXPIRES
+from meltmark.bundle_rows import INTERVAL_FIELD as _INTERVAL
+from meltmark.bundle_rows import NEXT_DUE_FIELD as _NEXT_DUE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import PART_FIELD as _PART
+from meltmark.bundle_rows import RECEIVED_FIELD as _RECEIVED
+from meltmark.bundle_rows import SUPPLIER_FIELD as _SUPPLIER
 from meltmark.bundle_rows import Field, Handler, recorded_section
 
 # Approval tail shared by FMEA studies and control plans.
 _APPROVAL_FIELDS: tuple[Field, ...] = (
     ("owner", "text0"),
-    ("approved_by", "text0"),
+    _APPROVED_BY,
     ("approved_on", "opt_text"),
     _ACTOR,
 )
@@ -26,7 +34,7 @@ ENGINEERING_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _CODE,
             _PART,
             ("revision", "text"),
-            ("description", "text0"),
+            _DESCRIPTION0,
             ("status", "member", specs.REVISION_STATUSES, "draft"),
             ("effective_from", "opt_text"),
             ("effective_to", "opt_text"),
@@ -48,7 +56,7 @@ ENGINEERING_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("reason", "text"),
             ("status", "member", specs.CHANGE_STATUSES, "draft"),
             ("requested_by", "text"),
-            ("approved_by", "text0"),
+            _APPROVED_BY,
             ("decision_reason", "text0"),
             ("effective_from", "opt_text"),
             ("serial_cut_in", "text0"),
@@ -101,7 +109,7 @@ WAREHOUSE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("quantity", "int"),
             ("unit_cost_cents", "int0"),
             ("status", "member", specs.STOCK_STATUSES, "available"),
-            ("received_on", "text"),
+            _RECEIVED,
             _ACTOR,
         ),
     ),
@@ -149,10 +157,10 @@ CALIBRATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("location", "text0"),
             ("unit", "text0"),
             ("tolerance_milli", "int"),
-            ("interval_days", "int"),
+            _INTERVAL,
             ("status", "member", specs.INSTRUMENT_STATUSES, "active"),
             ("last_calibrated_on", "opt_text"),
-            ("next_due_on", "opt_text"),
+            _NEXT_DUE,
             _ACTOR,
         ),
     ),
@@ -182,13 +190,13 @@ SUPPLIER_QUALITY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "supplier_audit",
         (
             _CODE,
-            ("supplier_id", "ref", "supplier", "supplier_code"),
+            _SUPPLIER,
             ("audited_on", "text"),
             ("auditor", "text0"),
             ("score_bp", "int"),
             ("result", "member", specs.AUDIT_RESULTS, None),
             ("findings", "text0"),
-            ("next_due_on", "opt_text"),
+            _NEXT_DUE,
             _ACTOR,
         ),
     ),
@@ -197,12 +205,12 @@ SUPPLIER_QUALITY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "supplier_approval",
         (
             _CODE,
-            ("supplier_id", "ref", "supplier", "supplier_code"),
+            _SUPPLIER,
             ("scope", "member", specs.APPROVAL_SCOPES, "all"),
             ("status", "member", specs.APPROVAL_STATUSES, "approved"),
             ("approved_on", "text"),
-            ("expires_on", "opt_text"),
-            ("approved_by", "text0"),
+            _EXPIRES,
+            _APPROVED_BY,
             ("reason", "text0"),
             _ACTOR,
         ),
@@ -212,7 +220,7 @@ SUPPLIER_QUALITY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "supplier_corrective_action",
         (
             _CODE,
-            ("supplier_id", "ref", "supplier", "supplier_code"),
+            _SUPPLIER,
             ("title", "text"),
             ("issue", "text"),
             ("status", "member", specs.CORRECTIVE_STATUSES, "open"),
@@ -223,7 +231,7 @@ SUPPLIER_QUALITY_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("root_cause", "text0"),
             ("action", "text0"),
             ("verification", "text0"),
-            ("closed_on", "opt_text"),
+            _CLOSED,
             _ACTOR,
         ),
     ),
@@ -252,7 +260,7 @@ TRAINING_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("employee_id", "ref", "employee", "employee_code"),
             ("course_id", "ref", "training_course", "course_code"),
             ("completed_on", "text"),
-            ("expires_on", "opt_text"),
+            _EXPIRES,
             ("result", "member", specs.TRAINING_RESULTS, "pass"),
             ("score_bp", "opt_int"),
             ("trainer", "text0"),

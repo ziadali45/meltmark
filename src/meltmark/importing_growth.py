@@ -3,6 +3,15 @@ by business code without re-applying effects: a completed
 examination keeps the result its indications derived."""
 
 from meltmark import specs
+from meltmark.bundle_rows import CUSTOMER_CODE0_FIELD as _CUSTOMER_CODE0
+from meltmark.bundle_rows import DECIDED_FIELD as _DECIDED
+from meltmark.bundle_rows import DESCRIPTION0_FIELD as _DESCRIPTION0
+from meltmark.bundle_rows import DESCRIPTION_FIELD as _DESCRIPTION
+from meltmark.bundle_rows import INSPECTED_FIELD as _INSPECTED
+from meltmark.bundle_rows import INTERVAL_FIELD as _INTERVAL
+from meltmark.bundle_rows import NEXT_DUE_FIELD as _NEXT_DUE
+from meltmark.bundle_rows import PART_FIELD as _PART
+from meltmark.bundle_rows import SURVEYED_FIELD as _SURVEYED
 from meltmark.bundle_rows import Handler, coded_section, event_section
 from meltmark.importing_checklists import DUST_SECTIONS, FORKLIFT_SECTIONS
 from meltmark.importing_finish import (
@@ -36,12 +45,12 @@ DECLARATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "material_declarations",
         "material_declaration",
         (
-            ("part_number", "text"),
-            ("customer_code", "text0"),
+            _PART,
+            _CUSTOMER_CODE0,
             ("part_weight_g", "int"),
             ("status", "member", specs.DECLARATION_STATUSES, "draft"),
             ("submitted_on", "opt_text"),
-            ("decided_on", "opt_text"),
+            _DECIDED,
             ("decision_reason", "text0"),
         ),
     ),
@@ -65,11 +74,11 @@ LIFTING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "lifting_equipment",
         (
             ("kind", "member", specs.LIFTING_KINDS, None),
-            ("description", "text0"),
+            _DESCRIPTION0,
             ("rated_kg", "int"),
-            ("interval_days", "int"),
+            _INTERVAL,
             ("status", "member", specs.LIFTING_STATUSES, "in_service"),
-            ("next_due_on", "opt_text"),
+            _NEXT_DUE,
         ),
     ),
     event_section(
@@ -77,7 +86,7 @@ LIFTING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "lifting_inspection",
         (
             ("equipment_id", "ref", "lifting_equipment", "equipment_code"),
-            ("inspected_on", "text"),
+            _INSPECTED,
             ("inspector", "text"),
             ("result", "member", specs.LIFTING_RESULTS, None),
             ("defects", "text0"),
@@ -92,7 +101,7 @@ VIBRATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "vibration_survey",
         (
             ("machine_code", "text"),
-            ("surveyed_on", "text"),
+            _SURVEYED,
             ("zone_b_milli", "int"),
             ("zone_c_milli", "int"),
             ("zone_d_milli", "int"),
@@ -155,7 +164,7 @@ KAIZEN_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("submitted_on", "text"),
             ("annual_saving_cents", "int0"),
             ("status", "member", specs.KAIZEN_STATUSES, "submitted"),
-            ("decided_on", "opt_text"),
+            _DECIDED,
             ("decision_reason", "text0"),
             ("implemented_on", "opt_text"),
         ),
@@ -165,7 +174,7 @@ KAIZEN_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "kaizen_action",
         (
             ("suggestion_id", "ref", "kaizen_suggestion", "suggestion_code"),
-            ("description", "text"),
+            _DESCRIPTION,
             ("owner", "text"),
             ("due_on", "opt_text"),
             ("done_on", "opt_text"),
@@ -237,7 +246,7 @@ NOISE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("area", "text"),
             ("task", "member", specs.NOISE_TASKS, None),
             ("worker", "text"),
-            ("surveyed_on", "text"),
+            _SURVEYED,
             ("shift_minutes", "int"),
             ("criterion_db", "int"),
             ("exchange_db", "int"),
@@ -268,7 +277,7 @@ HEAT_STRESS_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("area", "text"),
             ("category", "member", specs.METABOLIC_CATEGORIES, None),
             ("worker", "text"),
-            ("surveyed_on", "text"),
+            _SURVEYED,
             ("shift_minutes", "int"),
             ("acclimatised", "int"),
             ("limit_wbgt_milli", "int"),
@@ -306,7 +315,7 @@ RESPIRATOR_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("status", "member", specs.FIT_STATUSES, "open"),
             ("overall_factor", "opt_int"),
             ("verdict", "opt_member", specs.FIT_VERDICTS),
-            ("next_due_on", "opt_text"),
+            _NEXT_DUE,
         ),
     ),
     event_section(
