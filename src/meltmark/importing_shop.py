@@ -6,9 +6,16 @@ already recorded on the rows they touched."""
 
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
+from meltmark.bundle_rows import APPROVED_BY_FIELD as _APPROVED_BY
 from meltmark.bundle_rows import CODE_FIELD as _CODE
+from meltmark.bundle_rows import COMPLETED_FIELD as _COMPLETED
+from meltmark.bundle_rows import DESCRIPTION_FIELD as _DESCRIPTION
+from meltmark.bundle_rows import INSPECTED_FIELD as _INSPECTED
+from meltmark.bundle_rows import INTERVAL_FIELD as _INTERVAL
+from meltmark.bundle_rows import NEXT_DUE_FIELD as _NEXT_DUE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import OPT_HEAT_FIELD as _OPT_HEAT
+from meltmark.bundle_rows import PART0_FIELD as _PART0
 from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Field, Handler, recorded_section
 
@@ -42,8 +49,8 @@ PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _TOOLING_REF,
             ("kind", "member", specs.TOOLING_INSPECTION_KINDS, None),
             ("result", "member", specs.TOOLING_INSPECTION_RESULTS, None),
-            ("inspected_on", "text"),
-            ("next_due_on", "opt_text"),
+            _INSPECTED,
+            _NEXT_DUE,
             ("inspector", "text0"),
             _NOTES,
         ),
@@ -54,11 +61,11 @@ PATTERN_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             _CODE,
             _TOOLING_REF,
-            ("description", "text"),
+            _DESCRIPTION,
             ("cost_cents", "int0"),
             ("status", "member", specs.TOOLING_REPAIR_STATUSES, "open"),
             ("started_on", "text"),
-            ("completed_on", "opt_text"),
+            _COMPLETED,
             ("vendor", "text0"),
         ),
     ),
@@ -177,7 +184,7 @@ CORE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             _CODE,
             _MOLD_REF,
-            ("part_number", "text0"),
+            _PART0,
             ("required_cores", "int"),
             ("found_cores", "int"),
             ("verdict", "member", ("pass", "fail"), None),
@@ -275,7 +282,7 @@ SPC_COUNT_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("name", "text"),
             ("kind", "member", specs.SPC_KINDS, None),
             _ALLOY_REF,
-            ("part_number", "text0"),
+            _PART0,
             ("unit", "text0"),
             ("lsl_milli", "opt_int"),
             ("usl_milli", "opt_int"),
@@ -322,7 +329,7 @@ SPC_COUNT_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
                     ("unit", "text0"),
                     ("status", "member", specs.COUNT_LINE_STATUSES, "pending"),
                     ("investigation", "text0"),
-                    ("approved_by", "text0"),
+                    _APPROVED_BY,
                 ),
             ),
         ),
@@ -372,7 +379,7 @@ SPC_COUNT_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _NOTES,
             ("item_kind", "member", specs.COUNT_KINDS, None),
             ("next_due_on", "text"),
-            ("interval_days", "int"),
+            _INTERVAL,
             ("last_session_code", "opt_text"),
         ),
     ),
