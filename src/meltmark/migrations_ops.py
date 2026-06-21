@@ -3,6 +3,12 @@ shipments and billing. Append-only; SQL text is byte-identical to
 the shipped migrations it was split from."""
 
 from meltmark import migrations_columns as columns
+from meltmark.migrations_columns import EMPLOYEE_ID_NN as _EMPLOYEE_ID_NN
+from meltmark.migrations_columns import REFERENCE_DEFAULT as _REFERENCE_DEFAULT
+from meltmark.migrations_columns import SHIPMENT_ID_NN as _SHIPMENT_ID_NN
+from meltmark.migrations_columns import STATUS_ACTIVE as _STATUS_ACTIVE
+from meltmark.migrations_columns import STATUS_OPEN_COL as _STATUS_OPEN_COL
+from meltmark.migrations_columns import STATUS_PLANNED as _STATUS_PLANNED
 from meltmark.migrations_core import ACTOR_CREATED, CODE, CREATED, ID_CODE
 
 OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
@@ -16,7 +22,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             contact TEXT NOT NULL DEFAULT '',
             lead_time_days INTEGER NOT NULL DEFAULT 0,
             payment_terms_days INTEGER NOT NULL DEFAULT 0,
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             {CREATED}
         );
         CREATE TABLE purchase_orders (
@@ -66,14 +72,14 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {columns.CUSTOMER_ID}
             {columns.STATUS_DRAFT}
             carrier TEXT NOT NULL DEFAULT '',
-            {columns.REFERENCE_DEFAULT}
+            {_REFERENCE_DEFAULT}
             dispatched_at TEXT,
             delivered_at TEXT,
             {CREATED}
         );
         CREATE TABLE shipment_lines (
             id INTEGER PRIMARY KEY,
-            {columns.SHIPMENT_ID_NN}
+            {_SHIPMENT_ID_NN}
             {columns.LOT_ID_NN}
             order_id INTEGER NOT NULL REFERENCES orders(id),
             {columns.QUANTITY}
@@ -90,7 +96,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             id INTEGER PRIMARY KEY,
             {CODE}
             {columns.CUSTOMER_ID}
-            {columns.SHIPMENT_ID_NN}
+            {_SHIPMENT_ID_NN}
             {columns.STATUS_DRAFT}
             tax_bp INTEGER NOT NULL DEFAULT 0,
             subtotal_cents INTEGER NOT NULL,
@@ -127,7 +133,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {columns.CUSTOMER_ID}
             amount_cents INTEGER NOT NULL,
             method TEXT NOT NULL DEFAULT 'bank_transfer',
-            {columns.REFERENCE_DEFAULT}
+            {_REFERENCE_DEFAULT}
             received_at TEXT NOT NULL,
             {CREATED}
         );
@@ -155,7 +161,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             title TEXT NOT NULL DEFAULT '',
             starts_at TEXT NOT NULL,
             ends_at TEXT NOT NULL,
-            {columns.STATUS_PLANNED}
+            {_STATUS_PLANNED}
             {CREATED}
         );
         CREATE TABLE schedule_changes (
@@ -191,7 +197,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE sand_batches (
             {ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             stock_g INTEGER NOT NULL DEFAULT 0,
             cost_cents_per_kg INTEGER NOT NULL DEFAULT 0,
             moisture_min_bp INTEGER NOT NULL, moisture_max_bp INTEGER NOT NULL,
@@ -273,7 +279,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE employee_skills (
             id INTEGER PRIMARY KEY,
-            {columns.EMPLOYEE_ID_NN}
+            {_EMPLOYEE_ID_NN}
             skill TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 1,
             certified_until TEXT, UNIQUE (employee_id, skill)
         );
@@ -284,14 +290,14 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         );
         CREATE TABLE shift_rosters (
             {ID_CODE}
-            {columns.EMPLOYEE_ID_NN}
+            {_EMPLOYEE_ID_NN}
             shift_id INTEGER NOT NULL REFERENCES shifts(id),
             work_date TEXT NOT NULL,
             UNIQUE (employee_id, shift_id, work_date)
         );
         CREATE TABLE labour_bookings (
             {ID_CODE}
-            {columns.EMPLOYEE_ID_NN}
+            {_EMPLOYEE_ID_NN}
             target_kind TEXT NOT NULL,
             {columns.HEAT_ID}
             order_id INTEGER REFERENCES orders(id),
@@ -313,7 +319,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL, severity TEXT NOT NULL,
             occurred_at TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
             description TEXT NOT NULL, employee_code TEXT NOT NULL DEFAULT '',
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             corrective_action TEXT NOT NULL DEFAULT '',
             actor TEXT NOT NULL, closed_at TEXT, {CREATED}
         );
@@ -348,7 +354,7 @@ OPS_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE customer_returns (
             {ID_CODE}
             {columns.CUSTOMER_ID}
-            {columns.SHIPMENT_ID_NN}
+            {_SHIPMENT_ID_NN}
             invoice_id INTEGER REFERENCES invoices(id),
             status TEXT NOT NULL DEFAULT 'authorised',
             reason_code TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
