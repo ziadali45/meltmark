@@ -3,6 +3,15 @@ continuing the single sequence in migrations.py. Never edit a shipped
 migration; add the next number here."""
 
 from meltmark import migrations_columns as columns
+from meltmark.migrations_columns import CUSTOMER_CODE_DEFAULT as _CUSTOMER_CODE_DEFAULT
+from meltmark.migrations_columns import OWNER_DEFAULT as _OWNER_DEFAULT
+from meltmark.migrations_columns import PART_NUMBER_DEFAULT as _PART_NUMBER_DEFAULT
+from meltmark.migrations_columns import REFERENCE_DEFAULT as _REFERENCE_DEFAULT
+from meltmark.migrations_columns import STATUS_ACTIVE as _STATUS_ACTIVE
+from meltmark.migrations_columns import STATUS_OPEN_COL as _STATUS_OPEN_COL
+from meltmark.migrations_columns import STATUS_PENDING as _STATUS_PENDING
+from meltmark.migrations_columns import STATUS_PLANNED as _STATUS_PLANNED
+from meltmark.migrations_columns import TOOLING_ID_NN as _TOOLING_ID_NN
 
 _ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
 _ACTOR = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
@@ -14,13 +23,13 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE quality_agreements (
             {_ID_CODE}
             {columns.CUSTOMER_ID}
-            {columns.PART_NUMBER_DEFAULT}
+            {_PART_NUMBER_DEFAULT}
             title TEXT NOT NULL,
             {columns.STATUS_DRAFT}
             effective_from TEXT NOT NULL,
             effective_to TEXT,
             review_due_on TEXT,
-            {columns.OWNER_DEFAULT}
+            {_OWNER_DEFAULT}
             {_ACTOR});
         CREATE TABLE agreement_clauses (
             {_ID_CODE}
@@ -77,7 +86,7 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE moulding_lines (
             {_ID_CODE}
             name TEXT NOT NULL,
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             shift_minutes INTEGER NOT NULL DEFAULT 450,
             planned_downtime_minutes INTEGER NOT NULL DEFAULT 30,
             {_ACTOR});
@@ -102,13 +111,13 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             {columns.SUPPLIER_ID}
             submission_id INTEGER REFERENCES ppap_submissions(id),
-            {columns.PART_NUMBER_DEFAULT}
+            {_PART_NUMBER_DEFAULT}
             scope TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'required',
             due_on TEXT,
             approved_on TEXT,
             expires_on TEXT,
-            {columns.REFERENCE_DEFAULT}
+            {_REFERENCE_DEFAULT}
             {_ACTOR});
         CREATE INDEX idx_supplier_ppap_supplier
             ON supplier_ppap_links (supplier_id, status);
@@ -128,7 +137,7 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             reaction_plan TEXT NOT NULL,
             specification TEXT NOT NULL DEFAULT '',
             source TEXT NOT NULL DEFAULT '',
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             {_ACTOR});
         CREATE INDEX idx_special_characteristics_part
             ON special_characteristics (part_number, status);
@@ -184,9 +193,9 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE eight_d_reports (
             {_ID_CODE}
             title TEXT NOT NULL,
-            {columns.CUSTOMER_CODE_DEFAULT}
-            {columns.PART_NUMBER_DEFAULT}
-            {columns.STATUS_OPEN_COL}
+            {_CUSTOMER_CODE_DEFAULT}
+            {_PART_NUMBER_DEFAULT}
+            {_STATUS_OPEN_COL}
             {columns.OPENED_ON}
             due_on TEXT,
             closed_on TEXT,
@@ -195,9 +204,9 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             report_id INTEGER NOT NULL REFERENCES eight_d_reports(id),
             discipline TEXT NOT NULL,
-            {columns.OWNER_DEFAULT}
+            {_OWNER_DEFAULT}
             due_on TEXT,
-            {columns.STATUS_PENDING}
+            {_STATUS_PENDING}
             evidence TEXT NOT NULL DEFAULT '',
             completed_on TEXT,
             {_ACTOR},
@@ -220,7 +229,7 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {columns.OPENED_ON}
             submitted_on TEXT,
             settled_on TEXT,
-            {columns.REFERENCE_DEFAULT}
+            {_REFERENCE_DEFAULT}
             {_ACTOR});
         CREATE INDEX idx_supplier_claims_supplier
             ON supplier_claims (supplier_id, status);
@@ -280,7 +289,7 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             quantity_planned INTEGER NOT NULL,
             quantity_poured INTEGER NOT NULL DEFAULT 0,
             quantity_good INTEGER NOT NULL DEFAULT 0,
-            {columns.STATUS_PLANNED}
+            {_STATUS_PLANNED}
             planned_on TEXT NOT NULL,
             poured_on TEXT,
             submitted_on TEXT,
@@ -296,7 +305,7 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE tooling_locations (
             {_ID_CODE}
-            {columns.TOOLING_ID_NN}
+            {_TOOLING_ID_NN}
             location TEXT NOT NULL,
             reason TEXT NOT NULL DEFAULT '',
             moved_on TEXT NOT NULL,
@@ -332,7 +341,7 @@ DEPTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             procedure_code TEXT NOT NULL,
             welder TEXT NOT NULL DEFAULT '',
             customer_approved INTEGER NOT NULL DEFAULT 0,
-            {columns.STATUS_PLANNED}
+            {_STATUS_PLANNED}
             planned_on TEXT NOT NULL,
             welded_on TEXT,
             inspection_method TEXT NOT NULL DEFAULT '',
