@@ -5,7 +5,20 @@ dispositions restore as recorded."""
 
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
+from meltmark.bundle_rows import CLOSED_FIELD as _CLOSED
+from meltmark.bundle_rows import COMPLETED_FIELD as _COMPLETED
+from meltmark.bundle_rows import CUSTOMER_CODE0_FIELD as _CUSTOMER_CODE0
+from meltmark.bundle_rows import CUSTOMER_CODE_FIELD as _CUSTOMER_CODE
+from meltmark.bundle_rows import CUSTOMER_FIELD as _CUSTOMER
+from meltmark.bundle_rows import DECIDED_FIELD as _DECIDED
+from meltmark.bundle_rows import DESCRIPTION0_FIELD as _DESCRIPTION0
+from meltmark.bundle_rows import DESCRIPTION_FIELD as _DESCRIPTION
+from meltmark.bundle_rows import EXPIRES_FIELD as _EXPIRES
+from meltmark.bundle_rows import INSPECTED_FIELD as _INSPECTED
+from meltmark.bundle_rows import PART0_FIELD as _PART0
 from meltmark.bundle_rows import PART_FIELD as _PART
+from meltmark.bundle_rows import RECEIVED_FIELD as _RECEIVED
+from meltmark.bundle_rows import SUPPLIER_FIELD as _SUPPLIER
 from meltmark.bundle_rows import Handler, coded_section, event_section, recorded_section
 
 DUST_SECTIONS: tuple[tuple[str, Handler], ...] = (
@@ -15,7 +28,7 @@ DUST_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             ("unit", "text"),
             ("area", "text0"),
-            ("inspected_on", "text"),
+            _INSPECTED,
             ("differential_pressure_pa", "int"),
             ("inlet_temp_c", "opt_int"),
             ("status", "member", specs.DUST_STATUSES, "open"),
@@ -42,7 +55,7 @@ FORKLIFT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             ("truck", "text"),
             ("operator", "text"),
-            ("inspected_on", "text"),
+            _INSPECTED,
             ("shift", "text0"),
             ("hour_meter", "opt_int"),
             ("status", "member", specs.FORKLIFT_STATUSES, "open"),
@@ -97,7 +110,7 @@ PPAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             _PART,
             ("revision", "text0"),
-            ("customer_code", "text"),
+            _CUSTOMER_CODE,
             ("level", "int"),
             ("reason", "text0"),
             ("submitted_on", "text0"),
@@ -126,7 +139,7 @@ FAI_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "first_article_inspections",
         "first_article_inspection",
         (
-            ("part_number", "text"),
+            _PART,
             ("tooling_id", "opt_ref", "tooling", "tooling_code"),
             ("reason", "member", specs.FAI_REASONS, None),
             ("disposition", "member", specs.FAI_DISPOSITIONS, "open"),
@@ -161,15 +174,15 @@ COMPLAINT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "customer_complaints",
         "customer_complaint",
         (
-            ("customer_code", "text"),
-            ("part_number", "text0"),
+            _CUSTOMER_CODE,
+            _PART0,
             ("lot_code", "text0"),
             ("source", "member", specs.COMPLAINT_SOURCES, "customer"),
             ("severity", "member", specs.COMPLAINT_SEVERITIES, "major"),
             ("title", "text"),
-            ("description", "text0"),
+            _DESCRIPTION0,
             ("quantity", "int"),
-            ("received_on", "text"),
+            _RECEIVED,
             ("response_due_on", "text0"),
             ("status", "member", specs.COMPLAINT_STATUSES, "open"),
             ("owner", "text0"),
@@ -212,9 +225,9 @@ CLAIM_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "supplier_claims",
         "supplier_claim",
         (
-            ("supplier_id", "ref", "supplier", "supplier_code"),
+            _SUPPLIER,
             ("category", "member", specs.CLAIM_CATEGORIES, None),
-            ("description", "text"),
+            _DESCRIPTION,
             ("claimed_cents", "int"),
             ("recovered_cents", "opt_int"),
             ("status", "member", specs.CLAIM_STATUSES, "draft"),
@@ -232,12 +245,12 @@ EIGHT_D_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "eight_d_report",
         (
             ("title", "text"),
-            ("customer_code", "text0"),
-            ("part_number", "text0"),
+            _CUSTOMER_CODE0,
+            _PART0,
             ("status", "member", specs.EIGHT_D_STATUSES, "open"),
             ("opened_on", "text"),
             ("due_on", "opt_text"),
-            ("closed_on", "opt_text"),
+            _CLOSED,
         ),
     ),
     event_section(
@@ -250,7 +263,7 @@ EIGHT_D_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("due_on", "opt_text"),
             ("status", "member", specs.DISCIPLINE_STATUSES, "pending"),
             ("evidence", "text0"),
-            ("completed_on", "opt_text"),
+            _COMPLETED,
         ),
     ),
 )
@@ -262,7 +275,7 @@ WARRANTY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "warranty_claims",
         "warranty_claim",
         (
-            ("customer_id", "ref", "customer", "customer_code"),
+            _CUSTOMER,
             _PART,
             ("failure_mode", "member", specs.FAILURE_MODES, None),
             ("quantity_claimed", "int"),
@@ -271,7 +284,7 @@ WARRANTY_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("status", "member", specs.WARRANTY_STATUSES, "open"),
             ("heat_code", "text0"),
             ("reported_on", "text"),
-            ("closed_on", "opt_text"),
+            _CLOSED,
             ("resolution", "text0"),
         ),
     ),
@@ -282,7 +295,7 @@ CONTAINMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "containment_plans",
         "containment_plan",
         (
-            ("customer_id", "ref", "customer", "customer_code"),
+            _CUSTOMER,
             _PART,
             ("reason", "member", specs.CONTAINMENT_REASONS, None),
             ("status", "member", specs.CONTAINMENT_STATUSES, "active"),
@@ -299,7 +312,7 @@ CONTAINMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "containment_inspection",
         (
             ("plan_id", "ref", "containment_plan", "plan_code"),
-            ("inspected_on", "text"),
+            _INSPECTED,
             ("quantity_inspected", "int"),
             ("defects_found", "int0"),
             ("escapes", "int0"),
@@ -342,17 +355,17 @@ DEVIATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "deviation_requests",
         "deviation_request",
         (
-            ("customer_id", "ref", "customer", "customer_code"),
-            ("part_number", "text"),
-            ("description", "text"),
+            _CUSTOMER,
+            _PART,
+            _DESCRIPTION,
             ("reason", "text0"),
             ("quantity_limit", "int"),
             ("quantity_used", "int"),
             ("status", "member", specs.DEVIATION_STATUSES, "requested"),
             ("requested_on", "text"),
-            ("decided_on", "opt_text"),
+            _DECIDED,
             ("decided_by", "text0"),
-            ("expires_on", "opt_text"),
+            _EXPIRES,
         ),
     ),
 )
@@ -365,7 +378,7 @@ PACKAGING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "pack_spec",
         (
             _PART,
-            ("customer_code", "text0"),
+            _CUSTOMER_CODE0,
             ("kind", "member", specs.PACKAGE_KINDS, None),
             ("units_per_pack", "int"),
             ("tare_g", "int0"),
@@ -423,7 +436,7 @@ INTERNAL_AUDIT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("audit_id", "ref", "internal_audit", "audit_code"),
             ("grade", "member", specs.FINDING_GRADES, None),
             ("clause", "text0"),
-            ("description", "text"),
+            _DESCRIPTION,
             ("evidence", "text0"),
             ("action", "text0"),
             ("owner", "text0"),
