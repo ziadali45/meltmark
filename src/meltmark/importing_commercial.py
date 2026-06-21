@@ -10,6 +10,7 @@ from typing import Any
 from meltmark import specs
 from meltmark.bundle_rows import (
     ACTOR_FIELD,
+    AMOUNT_FIELD,
     ASSET_FIELDS,
     CODE_FIELD,
     CUSTOMER_FIELD,
@@ -17,6 +18,7 @@ from meltmark.bundle_rows import (
     NOTES_FIELD,
     OPT_HEAT_FIELD,
     PART_FIELD,
+    SUPPLIER_FIELD,
     Handler,
     created_at,
     insert_recorded,
@@ -223,7 +225,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             "purchase_order",
             (
                 CODE_FIELD,
-                ("supplier_id", "ref", "supplier", "supplier_code"),
+                SUPPLIER_FIELD,
                 ("status", "member", specs.PURCHASE_ORDER_STATUSES, "draft"),
                 ("ordered_at", "opt_text"),
                 ("expected_at", "opt_text"),
@@ -291,7 +293,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("invoice_id", "opt_ref", "invoice", "invoice_code"),
                 ("ncr_id", "opt_ref", "nonconformance", "ncr_code"),
                 ("return_ref", "text0"),
-                ("amount_cents", "int"),
+                AMOUNT_FIELD,
                 ("reason", "text"),
                 ("status", "member", specs.CREDIT_NOTE_STATUSES, "issued"),
             ),
@@ -303,7 +305,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             CODE_FIELD,
             CUSTOMER_FIELD,
-            ("amount_cents", "int"),
+            AMOUNT_FIELD,
             ("method", "member", specs.PAYMENT_METHODS, "bank_transfer"),
             ("reference", "text0"),
             ("received_at", "text"),
@@ -315,7 +317,7 @@ COMMERCIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 "payment_id",
                 (
                     ("invoice_id", "ref", "invoice", "invoice_code"),
-                    ("amount_cents", "int"),
+                    AMOUNT_FIELD,
                 ),
             ),
         ),
