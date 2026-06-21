@@ -6,6 +6,13 @@ actor/created_at column pairs every table carries are named once
 below and interpolated, so the SQL each migration runs is unchanged."""
 
 from meltmark import migrations_columns as columns
+from meltmark.migrations_columns import CUSTOMER_CODE_DEFAULT as _CUSTOMER_CODE_DEFAULT
+from meltmark.migrations_columns import INSPECTOR_DEFAULT as _INSPECTOR_DEFAULT
+from meltmark.migrations_columns import PART_NUMBER_DEFAULT as _PART_NUMBER_DEFAULT
+from meltmark.migrations_columns import STATUS_ACTIVE as _STATUS_ACTIVE
+from meltmark.migrations_columns import STATUS_OPEN_COL as _STATUS_OPEN_COL
+from meltmark.migrations_columns import STATUS_PENDING as _STATUS_PENDING
+from meltmark.migrations_columns import STATUS_PLANNED as _STATUS_PLANNED
 
 _ID_CODE = "id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE,"
 _ACTOR = "actor TEXT NOT NULL, created_at TEXT NOT NULL"
@@ -19,7 +26,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             part_number TEXT NOT NULL, revision TEXT NOT NULL DEFAULT '',
             customer_code TEXT NOT NULL, title TEXT NOT NULL,
             phase TEXT NOT NULL DEFAULT 'planning',
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             owner TEXT NOT NULL DEFAULT '', sop_on TEXT,
             {_ACTOR});
         CREATE TABLE apqp_deliverables (
@@ -27,7 +34,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             programme_id INTEGER NOT NULL REFERENCES apqp_programmes(id),
             phase TEXT NOT NULL, title TEXT NOT NULL,
             owner TEXT NOT NULL DEFAULT '', due_on TEXT,
-            {columns.STATUS_PENDING}
+            {_STATUS_PENDING}
             evidence TEXT NOT NULL DEFAULT '', completed_on TEXT,
             {_ACTOR});
         CREATE TABLE apqp_gates (
@@ -48,7 +55,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             programme_id INTEGER NOT NULL REFERENCES apqp_programmes(id),
             area TEXT NOT NULL, title TEXT NOT NULL,
             owner TEXT NOT NULL DEFAULT '', due_on TEXT,
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             evidence TEXT NOT NULL DEFAULT '', closed_on TEXT,
             {_ACTOR});
         CREATE INDEX idx_apqp_deliverables_prog
@@ -65,8 +72,8 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             category TEXT NOT NULL, subcategory TEXT NOT NULL DEFAULT 'other',
             amount_cents INTEGER NOT NULL, incurred_on TEXT NOT NULL,
-            {columns.CUSTOMER_CODE_DEFAULT}
-            {columns.PART_NUMBER_DEFAULT}
+            {_CUSTOMER_CODE_DEFAULT}
+            {_PART_NUMBER_DEFAULT}
             source_ref TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL DEFAULT 'recorded',
             void_reason TEXT NOT NULL DEFAULT '',
@@ -97,7 +104,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             period TEXT NOT NULL, reviewer TEXT NOT NULL,
             reviewed_on TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '',
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             {_ACTOR});
         CREATE TABLE energy_review_actions (
             {_ID_CODE}
@@ -135,7 +142,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             plan_id INTEGER REFERENCES supplier_development_plans(id),
             title TEXT NOT NULL, baseline TEXT NOT NULL DEFAULT '',
             target TEXT NOT NULL DEFAULT '',
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             owner TEXT NOT NULL DEFAULT '', due_on TEXT,
             result TEXT NOT NULL DEFAULT '', completed_on TEXT,
             {_ACTOR});
@@ -145,7 +152,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             reason TEXT NOT NULL, notice_on TEXT, last_order_on TEXT,
             replacement_supplier_code TEXT NOT NULL DEFAULT '',
             stock_cover_days INTEGER,
-            {columns.STATUS_PLANNED}
+            {_STATUS_PLANNED}
             {columns.NOTES_COL}
             {_ACTOR});
         CREATE INDEX idx_dev_plans_supplier
@@ -271,7 +278,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             quantity_claimed INTEGER NOT NULL,
             quantity_confirmed INTEGER NOT NULL DEFAULT 0,
             claim_cost_cents INTEGER NOT NULL DEFAULT 0,
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             heat_code TEXT NOT NULL DEFAULT '',
             reported_on TEXT NOT NULL, closed_on TEXT,
             resolution TEXT NOT NULL DEFAULT '',
@@ -288,7 +295,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             {columns.CUSTOMER_ID}
             part_number TEXT NOT NULL, reason TEXT NOT NULL,
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             started_on TEXT NOT NULL, review_on TEXT,
             exit_quantity INTEGER NOT NULL,
             exit_defect_bp INTEGER NOT NULL DEFAULT 0,
@@ -301,7 +308,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             quantity_inspected INTEGER NOT NULL,
             defects_found INTEGER NOT NULL DEFAULT 0,
             escapes INTEGER NOT NULL DEFAULT 0,
-            {columns.INSPECTOR_DEFAULT}
+            {_INSPECTOR_DEFAULT}
             {_ACTOR});
         CREATE INDEX idx_containment_customer ON containment_plans (customer_id, status);
         CREATE INDEX idx_containment_insp_plan ON containment_inspections (plan_id);
@@ -398,7 +405,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             heats_at_install INTEGER NOT NULL DEFAULT 0,
             min_thickness_mm INTEGER NOT NULL,
             initial_thickness_mm INTEGER NOT NULL,
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             end_reason TEXT NOT NULL DEFAULT '',
             install_cost_cents INTEGER NOT NULL DEFAULT 0,
             {_ACTOR});
@@ -408,7 +415,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             zone TEXT NOT NULL, checked_on TEXT NOT NULL,
             thickness_mm INTEGER NOT NULL,
             heats_at_check INTEGER NOT NULL,
-            {columns.INSPECTOR_DEFAULT}
+            {_INSPECTOR_DEFAULT}
             {columns.NOTE_DEFAULT}
             {_ACTOR});
         CREATE TABLE lining_patches (
@@ -434,7 +441,7 @@ LAUNCH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             process_name TEXT NOT NULL,
             validation_kind TEXT NOT NULL,
-            {columns.PART_NUMBER_DEFAULT}
+            {_PART_NUMBER_DEFAULT}
             asset_code TEXT NOT NULL DEFAULT '',
             {columns.STATUS_DRAFT}
             approved_on TEXT, expires_on TEXT,
