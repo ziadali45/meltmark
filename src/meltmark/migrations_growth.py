@@ -4,8 +4,14 @@ migration; add the next number here."""
 
 from meltmark import migrations_columns as columns
 from meltmark.migrations_columns import ACTOR as _ACTOR
+from meltmark.migrations_columns import ALLOY_CODE_DEFAULT as _ALLOY_CODE_DEFAULT
+from meltmark.migrations_columns import CUSTOMER_CODE_DEFAULT as _CUSTOMER_CODE_DEFAULT
 from meltmark.migrations_columns import ID_CODE as _ID_CODE
+from meltmark.migrations_columns import INSPECTOR_DEFAULT as _INSPECTOR_DEFAULT
+from meltmark.migrations_columns import LOCATION_DEFAULT as _LOCATION_DEFAULT
 from meltmark.migrations_columns import NOTES_COL as _NOTES_COL
+from meltmark.migrations_columns import PART_NUMBER_DEFAULT as _PART_NUMBER_DEFAULT
+from meltmark.migrations_columns import STATUS_IN_SERVICE as _STATUS_IN_SERVICE
 from meltmark.migrations_columns import STATUS_OPEN_COL as _STATUS_OPEN_COL
 
 GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
@@ -18,10 +24,10 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {columns.PART_NUMBER}
             method TEXT NOT NULL,
             standard TEXT NOT NULL DEFAULT '',
-            {columns.INSPECTOR_DEFAULT}
+            {_INSPECTOR_DEFAULT}
             examined_on TEXT NOT NULL,
             {columns.QUANTITY}
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             result TEXT,
             completed_on TEXT,
             {_NOTES_COL}
@@ -31,7 +37,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             examination_id INTEGER NOT NULL REFERENCES ndt_examinations(id),
             kind TEXT NOT NULL,
             size_milli_mm INTEGER NOT NULL DEFAULT 0,
-            {columns.LOCATION_DEFAULT}
+            {_LOCATION_DEFAULT}
             disposition TEXT NOT NULL,
             {_ACTOR});
         CREATE INDEX idx_ndt_examinations_part
@@ -46,12 +52,12 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE mech_test_batches (
             {_ID_CODE}
             {columns.HEAT_ID}
-            {columns.PART_NUMBER_DEFAULT}
-            {columns.ALLOY_CODE_DEFAULT}
+            {_PART_NUMBER_DEFAULT}
+            {_ALLOY_CODE_DEFAULT}
             standard TEXT NOT NULL DEFAULT '',
             lab TEXT NOT NULL DEFAULT '',
             {columns.TESTED_ON}
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             result TEXT,
             completed_on TEXT,
             {_NOTES_COL}
@@ -83,15 +89,15 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE micro_samples (
             {_ID_CODE}
             {columns.HEAT_ID}
-            {columns.PART_NUMBER_DEFAULT}
-            {columns.ALLOY_CODE_DEFAULT}
-            {columns.LOCATION_DEFAULT}
+            {_PART_NUMBER_DEFAULT}
+            {_ALLOY_CODE_DEFAULT}
+            {_LOCATION_DEFAULT}
             etchant TEXT NOT NULL DEFAULT 'nital',
             prepared_on TEXT NOT NULL,
             target_nodularity_bp INTEGER NOT NULL DEFAULT 0,
             ferrite_min_bp INTEGER NOT NULL DEFAULT 0,
             ferrite_max_bp INTEGER NOT NULL DEFAULT 10000,
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             verdict TEXT,
             rated_on TEXT,
             {_NOTES_COL}
@@ -154,7 +160,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE curve_samples (
             {_ID_CODE}
             {columns.HEAT_ID}
-            {columns.ALLOY_CODE_DEFAULT}
+            {_ALLOY_CODE_DEFAULT}
             cup_kind TEXT NOT NULL DEFAULT 'plain',
             sampled_on TEXT NOT NULL,
             liquidus_min_c INTEGER NOT NULL DEFAULT 0,
@@ -183,7 +189,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE material_declarations (
             {_ID_CODE}
             {columns.PART_NUMBER}
-            {columns.CUSTOMER_CODE_DEFAULT}
+            {_CUSTOMER_CODE_DEFAULT}
             part_weight_g INTEGER NOT NULL,
             {columns.STATUS_DRAFT}
             submitted_on TEXT,
@@ -215,7 +221,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             description TEXT NOT NULL DEFAULT '',
             rated_kg INTEGER NOT NULL,
             interval_days INTEGER NOT NULL DEFAULT 180,
-            {columns.STATUS_IN_SERVICE}
+            {_STATUS_IN_SERVICE}
             next_due_on TEXT,
             {_NOTES_COL}
             {_ACTOR});
@@ -243,7 +249,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             zone_b_milli INTEGER NOT NULL,
             zone_c_milli INTEGER NOT NULL,
             zone_d_milli INTEGER NOT NULL,
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             worst_zone TEXT,
             {_NOTES_COL}
             {_ACTOR});
@@ -274,7 +280,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             water_ppm INTEGER NOT NULL DEFAULT 0,
             max_water_ppm INTEGER NOT NULL,
             metal_limit_ppm INTEGER NOT NULL,
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             verdict TEXT,
             {_NOTES_COL}
             {_ACTOR});
@@ -331,7 +337,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             audited_on TEXT NOT NULL,
             auditor TEXT NOT NULL,
             target_bp INTEGER NOT NULL DEFAULT 8000,
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             total_score INTEGER,
             {_NOTES_COL}
             {_ACTOR});
@@ -370,7 +376,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             sample_id INTEGER NOT NULL REFERENCES silica_samples(id),
             period_minutes INTEGER NOT NULL,
             concentration_ug_m3 INTEGER NOT NULL,
-            {columns.LOCATION_DEFAULT}
+            {_LOCATION_DEFAULT}
             {_ACTOR});
         CREATE INDEX idx_silica_samples_area
             ON silica_samples (area, sampled_on);
@@ -401,7 +407,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             survey_id INTEGER NOT NULL REFERENCES noise_surveys(id),
             period_minutes INTEGER NOT NULL,
             level_db INTEGER NOT NULL,
-            {columns.LOCATION_DEFAULT}
+            {_LOCATION_DEFAULT}
             {_ACTOR});
         CREATE INDEX idx_noise_surveys_area
             ON noise_surveys (area, surveyed_on);
@@ -431,7 +437,7 @@ GROWTH_MIGRATIONS: tuple[tuple[int, str], ...] = (
             survey_id INTEGER NOT NULL REFERENCES heat_stress_surveys(id),
             period_minutes INTEGER NOT NULL,
             wbgt_milli INTEGER NOT NULL,
-            {columns.LOCATION_DEFAULT}
+            {_LOCATION_DEFAULT}
             {_ACTOR});
         CREATE INDEX idx_heat_stress_area
             ON heat_stress_surveys (area, surveyed_on);
