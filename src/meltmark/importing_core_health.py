@@ -3,6 +3,13 @@ sections, restored by business code. Recorded verdicts,
 results and referrals restore as recorded."""
 
 from meltmark import specs
+from meltmark.bundle_rows import ALLOY_CODE0_FIELD as _ALLOY_CODE0
+from meltmark.bundle_rows import CLOSED_FIELD as _CLOSED
+from meltmark.bundle_rows import INTERVAL_FIELD as _INTERVAL
+from meltmark.bundle_rows import NEXT_DUE_FIELD as _NEXT_DUE
+from meltmark.bundle_rows import PART0_FIELD as _PART0
+from meltmark.bundle_rows import RECEIVED_FIELD as _RECEIVED
+from meltmark.bundle_rows import SURVEYED_FIELD as _SURVEYED
 from meltmark.bundle_rows import Handler, coded_section
 
 CORE_SHOOTER_SECTIONS: tuple[tuple[str, Handler], ...] = (
@@ -22,7 +29,7 @@ CORE_SHOOTER_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             ("shooter_id", "ref", "core_shooter", "shooter_code"),
             ("core_box", "text"),
-            ("part_number", "text0"),
+            _PART0,
             ("sand_kg", "int"),
             ("amine_ml", "int0"),
             ("cure_seconds", "int0"),
@@ -50,7 +57,7 @@ SURVEILLANCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             ("name", "text"),
             ("kind", "member", specs.SURVEILLANCE_KINDS, None),
-            ("interval_days", "int"),
+            _INTERVAL,
             ("status", "member", specs.SURVEILLANCE_STATUSES, "active"),
         ),
     ),
@@ -71,7 +78,7 @@ SURVEILLANCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("enrolment_id", "ref", "surveillance_enrolment", "enrolment_code"),
             ("tested_on", "text"),
             ("result", "member", specs.SURVEILLANCE_RESULTS, None),
-            ("next_due_on", "opt_text"),
+            _NEXT_DUE,
         ),
     ),
     coded_section(
@@ -82,7 +89,7 @@ SURVEILLANCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("opened_on", "text"),
             ("due_on", "opt_text"),
             ("status", "member", specs.REFERRAL_STATUSES, "open"),
-            ("closed_on", "opt_text"),
+            _CLOSED,
         ),
     ),
 )
@@ -132,7 +139,7 @@ WAX_ROOM_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("kind", "member", specs.WAX_KINDS, "virgin"),
             ("kg", "int"),
             ("ash_bp", "int0"),
-            ("received_on", "text"),
+            _RECEIVED,
             ("status", "member", specs.WAX_BATCH_STATUSES, "available"),
         ),
     ),
@@ -142,7 +149,7 @@ WAX_ROOM_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             ("injector_id", "ref", "wax_injector", "injector_code"),
             ("batch_id", "ref", "wax_batch", "batch_code"),
-            ("part_number", "text0"),
+            _PART0,
             ("temp_c", "int"),
             ("good_patterns", "int"),
             ("scrap_patterns", "int0"),
@@ -166,7 +173,7 @@ DIE_CASTING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "casting_dies",
         "casting_die",
         (
-            ("part_number", "text0"),
+            _PART0,
             ("cavities", "int"),
             ("service_interval_shots", "int0"),
             ("shots_since_service", "int0"),
@@ -179,7 +186,7 @@ DIE_CASTING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             ("cell_id", "ref", "die_cell", "cell_code"),
             ("die_id", "ref", "casting_die", "die_code"),
-            ("alloy_code", "text0"),
+            _ALLOY_CODE0,
             ("shots", "int"),
             ("good_castings", "int"),
             ("scrap_castings", "int0"),
@@ -276,7 +283,7 @@ BRICK_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("shape", "text0"),
             ("quantity", "int"),
             ("reorder_level", "int0"),
-            ("received_on", "text"),
+            _RECEIVED,
             ("dried_on", "opt_text"),
         ),
     ),
@@ -381,7 +388,7 @@ STEAM_TRAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("trap_id", "ref", "steam_trap", "trap_code"),
             ("condition", "member", specs.TRAP_CONDITIONS, None),
             ("steam_loss_milli_kg_h", "int0"),
-            ("surveyed_on", "text"),
+            _SURVEYED,
         ),
     ),
     coded_section(
