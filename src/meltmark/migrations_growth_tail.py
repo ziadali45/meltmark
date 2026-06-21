@@ -4,8 +4,13 @@ sequence. Never edit a shipped migration."""
 from meltmark import migrations_columns as columns
 from meltmark.migrations_columns import ACTOR as _ACTOR
 from meltmark.migrations_columns import ID_CODE as _ID_CODE
+from meltmark.migrations_columns import LOCATION_DEFAULT as _LOCATION_DEFAULT
 from meltmark.migrations_columns import NOTES_COL as _NOTES_COL
+from meltmark.migrations_columns import STATUS_ACTIVE as _STATUS_ACTIVE
+from meltmark.migrations_columns import STATUS_IN_SERVICE as _STATUS_IN_SERVICE
 from meltmark.migrations_columns import STATUS_OPEN_COL as _STATUS_OPEN_COL
+from meltmark.migrations_columns import STATUS_PLANNED as _STATUS_PLANNED
+from meltmark.migrations_columns import STATUS_STANDBY as _STATUS_STANDBY
 
 GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
     (
@@ -14,7 +19,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE hot_work_permits (
             {_ID_CODE}
             area TEXT NOT NULL,
-            {columns.LOCATION_DEFAULT}
+            {_LOCATION_DEFAULT}
             work_kind TEXT NOT NULL,
             valid_on TEXT NOT NULL,
             valid_minutes INTEGER NOT NULL,
@@ -115,7 +120,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             charge_kg INTEGER NOT NULL,
             melt_minutes INTEGER NOT NULL,
             due_minute INTEGER NOT NULL,
-            {columns.STATUS_PLANNED}
+            {_STATUS_PLANNED}
             {_ACTOR},
             UNIQUE (plan_id, position));
         CREATE TABLE changeover_rules (
@@ -177,7 +182,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             serves TEXT NOT NULL DEFAULT '',
             volume_litres INTEGER NOT NULL,
             flow_litres_min INTEGER NOT NULL DEFAULT 0,
-            {columns.STATUS_ACTIVE}
+            {_STATUS_ACTIVE}
             ph_min_milli INTEGER NOT NULL DEFAULT 7000,
             ph_max_milli INTEGER NOT NULL DEFAULT 9000,
             conductivity_max_us INTEGER NOT NULL DEFAULT 2500,
@@ -229,7 +234,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             specific_power_milli_kw_per_m3_min INTEGER NOT NULL,
             energy_cents_per_kwh INTEGER NOT NULL DEFAULT 0,
             running_hours_milli INTEGER NOT NULL DEFAULT 0,
-            {columns.STATUS_STANDBY}
+            {_STATUS_STANDBY}
             {_NOTES_COL}
             {_ACTOR});
         CREATE TABLE air_leaks (
@@ -240,7 +245,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             pressure_deci_kpa INTEGER NOT NULL,
             flow_litres_min_milli INTEGER NOT NULL,
             severity TEXT NOT NULL,
-            {columns.STATUS_OPEN_COL}
+            {_STATUS_OPEN_COL}
             found_on TEXT NOT NULL,
             repaired_on TEXT,
             repair_cost_cents INTEGER NOT NULL DEFAULT 0,
@@ -272,7 +277,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             kind TEXT NOT NULL,
             furnace_code TEXT NOT NULL DEFAULT '',
             rated_kw_milli INTEGER NOT NULL,
-            {columns.STATUS_STANDBY}
+            {_STATUS_STANDBY}
             oxygen_min_bp INTEGER NOT NULL DEFAULT 100,
             oxygen_max_bp INTEGER NOT NULL DEFAULT 400,
             co_max_ppm INTEGER NOT NULL DEFAULT 100,
@@ -314,7 +319,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             name TEXT NOT NULL,
             medium TEXT NOT NULL,
             volume_litres INTEGER NOT NULL,
-            {columns.STATUS_IN_SERVICE}
+            {_STATUS_IN_SERVICE}
             temp_min_c INTEGER NOT NULL DEFAULT 40,
             temp_max_c INTEGER NOT NULL DEFAULT 80,
             concentration_min_bp INTEGER NOT NULL DEFAULT 0,
@@ -357,7 +362,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
-            {columns.STATUS_STANDBY}
+            {_STATUS_STANDBY}
             media_kind TEXT NOT NULL,
             media_size_milli_mm INTEGER NOT NULL,
             wheel_kw_milli INTEGER NOT NULL DEFAULT 0,
@@ -400,7 +405,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             furnace_code TEXT NOT NULL,
             turns INTEGER NOT NULL,
             rated_kw_milli INTEGER NOT NULL,
-            {columns.STATUS_IN_SERVICE}
+            {_STATUS_IN_SERVICE}
             insulation_min_megaohm_milli INTEGER NOT NULL DEFAULT 1000,
             outlet_temp_max_c INTEGER NOT NULL DEFAULT 60,
             test_interval_days INTEGER NOT NULL DEFAULT 30,
@@ -438,7 +443,7 @@ GROWTH_TAIL_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {_ID_CODE}
             name TEXT NOT NULL,
             kind TEXT NOT NULL,
-            {columns.STATUS_STANDBY}
+            {_STATUS_STANDBY}
             film_min_micron INTEGER NOT NULL,
             film_max_micron INTEGER NOT NULL,
             cure_min_c INTEGER NOT NULL DEFAULT 0,
