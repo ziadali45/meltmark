@@ -5,7 +5,14 @@ code. Recorded stock events and reviews restore as recorded;
 book stock is re-derived, never imported as a balance."""
 
 from meltmark import specs
+from meltmark.bundle_rows import CUSTOMER_CODE0_FIELD as _CUSTOMER_CODE0
+from meltmark.bundle_rows import CUSTOMER_CODE_FIELD as _CUSTOMER_CODE
+from meltmark.bundle_rows import CUSTOMER_FIELD as _CUSTOMER
+from meltmark.bundle_rows import DESCRIPTION0_FIELD as _DESCRIPTION0
+from meltmark.bundle_rows import EXPIRES_FIELD as _EXPIRES
+from meltmark.bundle_rows import PART0_FIELD as _PART0
 from meltmark.bundle_rows import PART_FIELD as _PART
+from meltmark.bundle_rows import SUPPLIER_FIELD as _SUPPLIER
 from meltmark.bundle_rows import Handler, coded_section, event_section
 
 CONSIGNMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
@@ -13,7 +20,7 @@ CONSIGNMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "consignment_accounts",
         "consignment_account",
         (
-            ("customer_code", "text"),
+            _CUSTOMER_CODE,
             _PART,
             ("site", "text0"),
             ("unit_price_cents", "int0"),
@@ -41,7 +48,7 @@ REQUIREMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "customer_requirements",
         "customer_requirement",
         (
-            ("customer_id", "ref", "customer", "customer_code"),
+            _CUSTOMER,
             ("category", "member", specs.CSR_CATEGORIES, None),
             ("requirement", "text"),
             ("source_document", "text0"),
@@ -58,7 +65,7 @@ CHARACTERISTIC_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "special_characteristics",
         "special_characteristic",
         (
-            ("part_number", "text"),
+            _PART,
             ("name", "text"),
             ("class", "member", specs.CHARACTERISTIC_CLASSES, None),
             ("control_method", "member", specs.CONTROL_METHODS, None),
@@ -75,14 +82,14 @@ SUPPLIER_PPAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "supplier_ppap_links",
         "supplier_ppap_link",
         (
-            ("supplier_id", "ref", "supplier", "supplier_code"),
+            _SUPPLIER,
             ("submission_id", "opt_ref", "ppap_submission", "submission_code"),
-            ("part_number", "text0"),
+            _PART0,
             ("scope", "member", specs.SUPPLIER_PPAP_SCOPES, None),
             ("status", "member", specs.SUPPLIER_PPAP_STATUSES, "required"),
             ("due_on", "opt_text"),
             ("approved_on", "opt_text"),
-            ("expires_on", "opt_text"),
+            _EXPIRES,
             ("reference", "text0"),
         ),
     ),
@@ -140,8 +147,8 @@ AGREEMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "quality_agreements",
         "quality_agreement",
         (
-            ("customer_id", "ref", "customer", "customer_code"),
-            ("part_number", "text0"),
+            _CUSTOMER,
+            _PART0,
             ("title", "text"),
             ("status", "member", specs.AGREEMENT_STATUSES, "draft"),
             ("effective_from", "text"),
@@ -157,7 +164,7 @@ AGREEMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("agreement_id", "ref", "quality_agreement", "agreement_code"),
             ("clause_kind", "member", specs.CLAUSE_KINDS, None),
             ("limit_value", "opt_int"),
-            ("description", "text0"),
+            _DESCRIPTION0,
         ),
     ),
     coded_section(
@@ -214,7 +221,7 @@ RETURNABLE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("type_id", "ref", "returnable_type", "type_code"),
             ("movement", "member", specs.RETURNABLE_MOVEMENTS, None),
             ("quantity", "int"),
-            ("customer_code", "text0"),
+            _CUSTOMER_CODE0,
             ("moved_on", "text"),
         ),
     ),

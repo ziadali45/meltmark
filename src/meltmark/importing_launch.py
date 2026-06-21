@@ -4,8 +4,17 @@ deliverable stays waived, and no gate decision is re-applied."""
 
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
+from meltmark.bundle_rows import AMOUNT_FIELD as _AMOUNT
+from meltmark.bundle_rows import CLOSED_FIELD as _CLOSED
 from meltmark.bundle_rows import CODE_FIELD as _CODE
+from meltmark.bundle_rows import COMPLETED_FIELD as _COMPLETED
+from meltmark.bundle_rows import CUSTOMER_CODE0_FIELD as _CUSTOMER_CODE0
+from meltmark.bundle_rows import CUSTOMER_CODE_FIELD as _CUSTOMER_CODE
+from meltmark.bundle_rows import CUSTOMER_FIELD as _CUSTOMER
+from meltmark.bundle_rows import DESCRIPTION_FIELD as _DESCRIPTION
 from meltmark.bundle_rows import PART_FIELD as _PART
+from meltmark.bundle_rows import SUPPLIER_FIELD as _SUPPLIER
+from meltmark.bundle_rows import SURVEYED_FIELD as _SURVEYED
 from meltmark.bundle_rows import Field, Handler, recorded_section
 from meltmark.importing_launch_ops import (
     CARBON_SECTIONS,
@@ -34,7 +43,7 @@ APQP_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _CODE,
             _PART,
             ("revision", "text0"),
-            ("customer_code", "text"),
+            _CUSTOMER_CODE,
             ("title", "text"),
             ("phase", "member", specs.APQP_PHASES, "planning"),
             ("status", "member", specs.APQP_STATUSES, "active"),
@@ -55,7 +64,7 @@ APQP_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _DUE_FIELD,
             ("status", "member", specs.DELIVERABLE_STATUSES, "pending"),
             _EVIDENCE_FIELD,
-            ("completed_on", "opt_text"),
+            _COMPLETED,
             _ACTOR,
         ),
     ),
@@ -98,7 +107,7 @@ APQP_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _DUE_FIELD,
             ("status", "member", specs.READINESS_STATUSES, "open"),
             _EVIDENCE_FIELD,
-            ("closed_on", "opt_text"),
+            _CLOSED,
             _ACTOR,
         ),
     ),
@@ -113,9 +122,9 @@ QUALITY_COST_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _CODE,
             ("category", "member", specs.COQ_CATEGORIES, None),
             ("subcategory", "member", specs.COQ_SUBCATEGORIES, "other"),
-            ("amount_cents", "int"),
+            _AMOUNT,
             ("incurred_on", "text"),
-            ("customer_code", "text0"),
+            _CUSTOMER_CODE0,
             _PART,
             ("source_ref", "text0"),
             ("notes", "text0"),
@@ -183,7 +192,7 @@ ENERGY_MGMT_SECTIONS: tuple[tuple[str, Handler], ...] = (
 )
 
 
-_SUPPLIER_REF: Field = ("supplier_id", "ref", "supplier", "supplier_code")
+_SUPPLIER_REF: Field = _SUPPLIER
 
 SUPPLIER_DEV_SECTIONS: tuple[tuple[str, Handler], ...] = (
     recorded_section(
@@ -230,7 +239,7 @@ SUPPLIER_DEV_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _OWNER_FIELD,
             _DUE_FIELD,
             ("result", "text0"),
-            ("completed_on", "opt_text"),
+            _COMPLETED,
             _ACTOR,
         ),
     ),
@@ -380,7 +389,7 @@ SCORECARD_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "customer_scorecard",
         (
             _CODE,
-            ("customer_id", "ref", "customer", "customer_code"),
+            _CUSTOMER,
             ("period", "text"),
             ("status", "member", specs.SCORECARD_STATUSES, "draft"),
             ("published_on", "opt_text"),
@@ -406,7 +415,7 @@ SCORECARD_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             _CODE,
             ("scorecard_id", "ref", "customer_scorecard", "scorecard_code"),
-            ("description", "text"),
+            _DESCRIPTION,
             ("owner", "text0"),
             ("due_on", "opt_text"),
             ("status", "member", specs.SCORECARD_ACTION_STATUSES, "open"),
@@ -440,7 +449,7 @@ HEAT_TREATMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _CODE,
             ("qualification_id", "ref", "ht_qualification", "qualification_code"),
             ("survey_kind", "member", specs.HT_SURVEY_KINDS, None),
-            ("surveyed_on", "text"),
+            _SURVEYED,
             ("setpoint_c", "int"),
             ("measured_min_c", "int"),
             ("measured_max_c", "int"),
