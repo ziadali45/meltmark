@@ -2,6 +2,8 @@
 growth sections, restored by business code."""
 
 from meltmark import specs
+from meltmark.bundle_rows import ALLOY_CODE0_FIELD as _ALLOY_CODE0
+from meltmark.bundle_rows import INTERVAL_FIELD as _INTERVAL
 from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Handler, coded_section, event_section
 from meltmark.importing_core_health import (
@@ -120,7 +122,7 @@ LUBRICATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("asset_code", "text0"),
             ("lubricant", "text"),
             ("kind", "member", specs.LUBE_KINDS, None),
-            ("interval_days", "int"),
+            _INTERVAL,
             ("dose_ml", "int0"),
             ("status", "member", specs.LUBE_POINT_STATUSES, "active"),
         ),
@@ -184,7 +186,7 @@ BLAST_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "blast_run",
         (
             ("machine_id", "ref", "blast_machine", "machine_code"),
-            ("part_number", "text"),
+            _PART,
             ("quantity", "int"),
             ("run_on", "text"),
             ("minutes", "int"),
@@ -223,7 +225,7 @@ DEGASSING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             ("degasser_id", "ref", "degasser", "degasser_code"),
             ("heat_code", "text0"),
-            ("alloy_code", "text0"),
+            _ALLOY_CODE0,
             ("minutes", "int"),
             ("hydrogen_before_milli", "int"),
             ("hydrogen_after_milli", "int"),
@@ -303,7 +305,7 @@ COATING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "coating_run",
         (
             ("line_id", "ref", "coating_line", "line_code"),
-            ("part_number", "text"),
+            _PART,
             ("quantity", "int"),
             ("run_on", "text"),
             ("film_micron", "int"),
@@ -353,7 +355,7 @@ FETTLING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "fettling_shift",
         (
             ("cell_id", "ref", "fettling_cell", "cell_code"),
-            ("part_number", "text"),
+            _PART,
             ("quantity", "int"),
             ("minutes", "int"),
             ("worked_on", "text"),
