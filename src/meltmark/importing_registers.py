@@ -4,6 +4,8 @@ business code."""
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
+from meltmark.bundle_rows import INSPECTED_FIELD as _INSPECTED
+from meltmark.bundle_rows import SURVEYED_FIELD as _SURVEYED
 from meltmark.bundle_rows import Handler, coded_section, recorded_section
 
 PATTERN_RACK_SECTIONS: tuple[tuple[str, Handler], ...] = (
@@ -22,7 +24,7 @@ PATTERN_RACK_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             ("rack_id", "ref", "pattern_rack", "rack_code"),
             ("pattern_code", "text"),
-            ("inspected_on", "text"),
+            _INSPECTED,
             ("condition", "member", specs.PATTERN_CONDITIONS, None),
         ),
     ),
@@ -220,7 +222,7 @@ THERMOGRAPHY_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("asset_code", "text"),
             ("asset_kind", "member", specs.THERMOGRAPHY_ASSETS, None),
             ("ambient_tenth_c", "int"),
-            ("surveyed_on", "text"),
+            _SURVEYED,
         ),
     ),
     coded_section(

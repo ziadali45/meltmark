@@ -12,6 +12,7 @@ from meltmark import specs
 from meltmark.bundle_rows import (
     ACTOR_FIELD,
     CODE_FIELD,
+    DESCRIPTION_FIELD,
     HEAT_FIELD,
     OPT_HEAT_FIELD,
     PART_FIELD,
@@ -307,7 +308,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("severity", "member", specs.NCR_SEVERITIES, None),
                 ("status", "member", specs.NCR_STATUSES, "open"),
                 ("disposition", "opt_member", specs.NCR_DISPOSITIONS),
-                ("description", "text"),
+                DESCRIPTION_FIELD,
                 ("closed_at", "opt_text"),
                 ("closed_by", "opt_text"),
                 ("closure_note", "opt_text"),
