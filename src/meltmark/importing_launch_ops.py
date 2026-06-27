@@ -2,6 +2,9 @@
 split from importing_launch.py to keep both files reviewable."""
 
 from meltmark import specs
+from meltmark.bundle_rows import CLOSED_FIELD as _CLOSED
+from meltmark.bundle_rows import EXPIRES_FIELD as _EXPIRES
+from meltmark.bundle_rows import PART0_FIELD as _PART0
 from meltmark.bundle_rows import Handler, event_section
 
 HANDOVER_SECTIONS: tuple[tuple[str, Handler], ...] = (
@@ -16,7 +19,7 @@ HANDOVER_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("incoming_lead", "text0"),
             ("status", "member", specs.HANDOVER_STATUSES, "open"),
             ("acknowledged_on", "opt_text"),
-            ("closed_on", "opt_text"),
+            _CLOSED,
         ),
     ),
     event_section(
@@ -116,11 +119,11 @@ VALIDATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             ("process_name", "text"),
             ("validation_kind", "member", specs.VALIDATION_KINDS, None),
-            ("part_number", "text0"),
+            _PART0,
             ("asset_code", "text0"),
             ("status", "member", specs.VALIDATION_STATUSES, "draft"),
             ("approved_on", "opt_text"),
-            ("expires_on", "opt_text"),
+            _EXPIRES,
             ("approver", "text0"),
             ("supersedes_code", "text0"),
         ),

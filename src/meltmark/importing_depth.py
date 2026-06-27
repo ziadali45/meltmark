@@ -10,9 +10,13 @@ from typing import Any
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
+from meltmark.bundle_rows import CUSTOMER_FIELD as _CUSTOMER
+from meltmark.bundle_rows import DECIDED_FIELD as _DECIDED
+from meltmark.bundle_rows import DESCRIPTION_FIELD as _DESCRIPTION
 from meltmark.bundle_rows import HEAT_FIELD as _HEAT
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.bundle_rows import OPT_HEAT_FIELD as _OPT_HEAT
+from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import (
     Handler,
     insert_recorded,
@@ -221,7 +225,7 @@ SAFETY_RMA_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("severity", "member", specs.INCIDENT_SEVERITIES, None),
             ("occurred_at", "text"),
             ("location", "text0"),
-            ("description", "text"),
+            _DESCRIPTION,
             ("employee_code", "text0"),
             ("status", "member", specs.INCIDENT_STATUSES, "open"),
             ("corrective_action", "text0"),
@@ -452,8 +456,8 @@ TRIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "sample_trial",
         (
             _CODE,
-            ("customer_id", "ref", "customer", "customer_code"),
-            ("part_number", "text"),
+            _CUSTOMER,
+            _PART,
             ("alloy_id", "opt_ref", "alloy", "alloy_code"),
             ("quantity_planned", "int"),
             ("quantity_poured", "int"),
@@ -462,7 +466,7 @@ TRIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("planned_on", "text"),
             ("poured_on", "opt_text"),
             ("submitted_on", "opt_text"),
-            ("decided_on", "opt_text"),
+            _DECIDED,
             ("findings", "text0"),
             _ACTOR,
         ),

@@ -3,6 +3,8 @@ by business code. Consolidated from the single-domain import
 modules so the shared header and field shorthands live once."""
 
 from meltmark import specs
+from meltmark.bundle_rows import DESCRIPTION_FIELD as _DESCRIPTION
+from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Handler, coded_section, event_section
 
 # Dispatch yard: bays, loadings with derived weight/restraint
@@ -98,7 +100,7 @@ SHAKEOUT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "shakeout_run",
         (
             ("line_id", "ref", "shakeout_line", "line_code"),
-            ("part_number", "text"),
+            _PART,
             ("quantity", "int"),
             ("run_on", "text"),
             ("temp_c", "int"),
@@ -135,7 +137,7 @@ CORE_STORE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "core_batch",
         (
             ("store_id", "ref", "core_store", "store_code"),
-            ("part_number", "text"),
+            _PART,
             ("quantity", "int"),
             ("stored_on", "text"),
             ("status", "member", specs.CORE_BATCH_STATUSES, "stored"),
@@ -234,7 +236,7 @@ QUENCH_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "quench_load",
         (
             ("tank_id", "ref", "quench_tank", "tank_code"),
-            ("part_number", "text"),
+            _PART,
             ("mass_kg", "int"),
             ("entry_temp_c", "int"),
             ("loaded_on", "text"),
@@ -327,7 +329,7 @@ COIL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             ("coil_id", "ref", "induction_coil", "coil_code"),
             ("repaired_on", "text"),
-            ("description", "text"),
+            _DESCRIPTION,
             ("cost_cents", "int0"),
             ("downtime_minutes", "int0"),
         ),
