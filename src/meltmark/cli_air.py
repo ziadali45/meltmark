@@ -124,5 +124,3 @@ group.add(
     ("--year-hours", {"type": int, "default": 6000}),
     action=lambda s, c, a: ok(air.air_report(s, a.year_hours)),
 )
-
-register = group.register

@@ -2,11 +2,15 @@
 1 negative/partial answer, 2 unusable input or environment. Command groups
 register their own parsers and handlers; this module only assembles them."""
 
+from __future__ import annotations
+
 import argparse
 import os
 import sys
 import time
 from pathlib import Path
+from types import ModuleType
+from typing import Any, cast
 
 from meltmark import (
     __version__,
@@ -366,9 +370,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"meltmark {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
-    for group in _GROUPS:
-        _HANDLERS.update(group.register(sub))
+    for module in _GROUPS:
+        _HANDLERS.update(_register_module(module, sub))
     return parser
+
+
+def _register_module(
+    module: ModuleType,
+    sub: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> dict[str, Handler]:
+    """Register one command module: declarative modules expose their
+    Group as ``group``; table-driven modules expose a ``register``
+    function built by cli_common.group_register."""
+    register = getattr(module, "register", None)
+    if register is None:
+        register = cast(Any, module).group.register
+    return cast(dict[str, Handler], register(sub))
 
 
 def main(argv: list[str] | None = None) -> int:
