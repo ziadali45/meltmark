@@ -96,5 +96,3 @@ group.reporting(
     "service_due",
     "low_yield",
 )
-
-register = group.register
