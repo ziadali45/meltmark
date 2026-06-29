@@ -58,5 +58,3 @@ group.reporting(
     filters.report,
     "problem_batches",
 )
-
-register = group.register
