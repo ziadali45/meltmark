@@ -62,5 +62,3 @@ group.calling(
     bad_values=("rejected",),
 )
 group.reporting("report", "material declaration report", declarations.declarations_report)
-
-register = group.register
