@@ -82,5 +82,3 @@ group.reporting(
     "check_overdue",
     "annual_overdue",
 )
-
-register = group.register

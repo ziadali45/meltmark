@@ -72,5 +72,3 @@ group.reporting(
     flasks.report,
     "inspection_due",
 )
-
-register = group.register
