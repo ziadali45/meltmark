@@ -39,5 +39,3 @@ group.add("entities", "audit entries per entity kind", action=_entities)
 group.add("actions", "audit entries per action", action=_actions)
 group.add("daily", "audit entries per day", action=_daily)
 group.add("report", "audit concentration report", action=_report)
-
-register = group.register

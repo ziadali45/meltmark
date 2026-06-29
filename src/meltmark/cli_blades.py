@@ -72,5 +72,3 @@ group.reporting(
     blades.report,
     "over_rated_life",
 )
-
-register = group.register
