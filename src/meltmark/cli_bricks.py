@@ -65,5 +65,3 @@ group.reporting(
     "below_reorder",
     "undried",
 )
-
-register = group.register
