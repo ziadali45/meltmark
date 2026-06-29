@@ -28,5 +28,3 @@ def _report(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
 group.add("kinds", "charge mass and cost per material kind", action=_kinds)
 group.add("heats", "charge cost per heat", action=_heats)
 group.add("report", "charge mix and returns share", action=_report)
-
-register = group.register
