@@ -35,5 +35,3 @@ group.add(
     "part pattern classes with next-month forecasts",
     action=lambda s, c, a: ok({"parts": demand_signal.part_profiles(s)}),
 )
-
-register = group.register

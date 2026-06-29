@@ -20,5 +20,3 @@ group.reporting(
     drift.report,
     "instruments_over_tolerance",
 )
-
-register = group.register
