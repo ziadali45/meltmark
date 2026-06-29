@@ -74,5 +74,3 @@ group.calling(
     optional=("used_on",),
 )
 group.reporting("report", "coating report", coating.coating_report)
-
-register = group.register

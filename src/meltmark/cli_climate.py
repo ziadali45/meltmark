@@ -65,5 +65,3 @@ group.add(
     ("--as-of", _EMPTY),
     action=_report,
 )
-
-register = group.register
