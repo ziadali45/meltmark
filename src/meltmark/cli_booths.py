@@ -69,5 +69,3 @@ group.reporting(
     "failing",
     "never_measured",
 )
-
-register = group.register

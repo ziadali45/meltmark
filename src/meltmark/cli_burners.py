@@ -101,5 +101,3 @@ group.add(
     ("--as-of", _EMPTY),
     action=lambda s, c, a: ok(burners.burner_report(s, a.as_of or None)),
 )
-
-register = group.register
