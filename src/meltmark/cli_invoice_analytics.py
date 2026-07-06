@@ -34,5 +34,3 @@ group.add("customers", "billed and outstanding per customer", action=_customers)
 group.add("statuses", "billed value per invoice status", action=_statuses)
 group.add("overdue", "invoices past due with money outstanding", "--as-of", action=_overdue)
 group.add("report", "billing and collection report", "--as-of", action=_report)
-
-register = group.register

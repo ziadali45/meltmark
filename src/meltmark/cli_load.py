@@ -29,5 +29,3 @@ group.listing(
     "assets",
     load_profile.asset_profiles,
 )
-
-register = group.register

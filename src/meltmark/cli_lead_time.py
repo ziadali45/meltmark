@@ -29,5 +29,3 @@ group.add(
     ("--daily-demand-g", {"type": int, "default": 0}),
     action=lambda s, c, a: ok({"suppliers": lead_time.supplier_profiles(s, a.daily_demand_g)}),
 )
-
-register = group.register
