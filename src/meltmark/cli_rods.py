@@ -49,5 +49,3 @@ group.calling(
     bad_values=("cracked", "failed"),
 )
 group.reporting("report", "census and replacement-due rods", rods.report, "replacement_due")
-
-register = group.register
