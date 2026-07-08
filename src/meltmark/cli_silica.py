@@ -70,5 +70,3 @@ group.add(
     "silica exposure report by area",
     action=lambda s, c, a: ok(silica.silica_report(s)),
 )
-
-register = group.register

@@ -35,5 +35,3 @@ group.add("customers", "packing share per customer", action=_customers)
 group.add("carriers", "gross weight per carrier", action=_carriers)
 group.add("transit", "dispatched but undelivered shipments", "--as-of", action=_transit)
 group.add("report", "dispatch and packing report", "--as-of", action=_report)
-
-register = group.register

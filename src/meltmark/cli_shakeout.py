@@ -69,5 +69,3 @@ group.calling(
     optional=("returned_on",),
 )
 group.reporting("report", "shakeout report", shakeout.shakeout_report)
-
-register = group.register
