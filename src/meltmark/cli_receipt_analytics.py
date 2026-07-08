@@ -23,5 +23,3 @@ def _report(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
 
 group.add("suppliers", "receipt mass and coverage per supplier", action=_suppliers)
 group.add("report", "uncertified receipts named with mass", action=_report)
-
-register = group.register
