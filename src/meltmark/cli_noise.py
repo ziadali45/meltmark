@@ -69,5 +69,3 @@ group.add(
     "noise dose report by area",
     action=lambda s, c, a: ok(noise.noise_report(s)),
 )
-
-register = group.register

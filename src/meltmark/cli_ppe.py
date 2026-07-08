@@ -63,5 +63,3 @@ group.reporting(
     ppe.report,
     "replacement_due",
 )
-
-register = group.register

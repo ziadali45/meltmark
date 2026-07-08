@@ -23,5 +23,3 @@ def _report(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
 
 group.add("methods", "payment value per method", action=_methods)
 group.add("report", "unallocated cash named per payment", action=_report)
-
-register = group.register
