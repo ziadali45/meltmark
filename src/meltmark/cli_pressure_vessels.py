@@ -90,5 +90,3 @@ group.reporting(
     "examination_overdue",
     "failed_examinations",
 )
-
-register = group.register

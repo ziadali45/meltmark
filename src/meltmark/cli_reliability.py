@@ -27,5 +27,3 @@ group.listing(
     "downtime_pareto",
     reliability.downtime_pareto,
 )
-
-register = group.register
