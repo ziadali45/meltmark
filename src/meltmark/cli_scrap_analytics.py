@@ -38,5 +38,3 @@ group.add(
     action=_lots,
 )
 group.add("report", "scrap concentration report", action=_report)
-
-register = group.register
