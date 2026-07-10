@@ -7,7 +7,9 @@ import argparse
 from typing import Any
 
 from meltmark import blast, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import QUANTITY_ARG as _QUANTITY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
@@ -44,7 +46,7 @@ _BLAST_COMMANDS: tuple[Command, ...] = (
         ("--code", _REQ),
         ("--machine", _REQ),
         ("--part", _REQ),
-        ("--quantity", {"required": True, "type": int}),
+        _QUANTITY,
         ("--minutes", {"required": True, "type": int}),
         ("--grade", {"required": True, "choices": specs.CLEANLINESS_GRADES}),
         ("--profile-milli-mm", {"type": int, "default": 0}),
@@ -57,7 +59,7 @@ _BLAST_COMMANDS: tuple[Command, ...] = (
         ("--machine", _REQ),
         ("--kg", {"required": True, "type": int}),
         ("--topped-on", _EMPTY),
-        ("--cost-cents", {"type": int, "default": 0}),
+        _COST_CENTS,
         ("--notes", _EMPTY),
     ),
     ("report", "blast report: failed runs and media consumption"),
