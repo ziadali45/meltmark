@@ -68,5 +68,3 @@ group.calling(
     bad_values=("fail",),
 )
 group.reporting("report", "census, exam-due and quarantined slings", slings.report, "exam_due")
-
-register = group.register
