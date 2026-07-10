@@ -4,6 +4,7 @@ and the fleet life report."""
 from __future__ import annotations
 
 from meltmark import blades, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
@@ -20,7 +21,7 @@ group.calling(
     ("--diameter-mm", _REQ_INT),
     ("--rated-cuts", _REQ_INT),
     ("--teeth", {"type": int, "default": 0}),
-    ("--cost-cents", {"type": int, "default": 0}),
+    _COST_CENTS,
     ("--notes", _EMPTY),
     fields=("code", "kind", "diameter_mm", "rated_cuts"),
     kwargs=("teeth", "cost_cents", "notes"),
@@ -59,7 +60,7 @@ group.calling(
     ("--code", _REQ),
     ("--blade", _REQ),
     ("--event", {"required": True, "choices": specs.BLADE_EVENTS}),
-    ("--cost-cents", {"type": int, "default": 0}),
+    _COST_CENTS,
     ("--event-on", _EMPTY),
     ("--notes", _EMPTY),
     fields=("code", "blade", "event"),
