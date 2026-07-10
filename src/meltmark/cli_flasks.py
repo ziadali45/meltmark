@@ -4,6 +4,7 @@ events and the fleet life report."""
 from __future__ import annotations
 
 from meltmark import flasks, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
@@ -21,7 +22,7 @@ group.calling(
     ("--width-mm", _REQ_INT),
     ("--depth-mm", _REQ_INT),
     ("--rated-uses", _REQ_INT),
-    ("--cost-cents", {"type": int, "default": 0}),
+    _COST_CENTS,
     ("--notes", _EMPTY),
     fields=("code", "material", "length_mm", "width_mm", "depth_mm", "rated_uses"),
     kwargs=("cost_cents", "notes"),
@@ -59,7 +60,7 @@ group.calling(
     ("--code", _REQ),
     ("--flask", _REQ),
     ("--event", {"required": True, "choices": specs.FLASK_EVENTS}),
-    ("--cost-cents", {"type": int, "default": 0}),
+    _COST_CENTS,
     ("--event-on", _EMPTY),
     ("--notes", _EMPTY),
     fields=("code", "flask", "event"),
