@@ -70,5 +70,3 @@ group.reporting(
     "failed_closed",
     "survey_stale",
 )
-
-register = group.register

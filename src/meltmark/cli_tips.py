@@ -50,5 +50,3 @@ group.calling(
     bad_values=("open_circuit", "wild", "slow"),
 )
 group.reporting("report", "verdict mix and suspect batches", tips.report, "suspect_batches")
-
-register = group.register

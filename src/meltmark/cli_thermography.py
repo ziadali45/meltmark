@@ -61,5 +61,3 @@ group.reporting(
     thermography.report,
     "assets_with_open",
 )
-
-register = group.register
