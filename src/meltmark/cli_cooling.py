@@ -7,6 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import cooling, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
@@ -63,7 +64,7 @@ _COOLING_COMMANDS: tuple[Command, ...] = (
         ("--treated-on", _EMPTY),
         ("--quantity-milli", {"type": int, "default": 0}),
         ("--unit", _EMPTY),
-        ("--cost-cents", {"type": int, "default": 0}),
+        _COST_CENTS,
         ("--notes", _EMPTY),
     ),
     ("report", "cooling report: overdue tests and treatment spend", ("--as-of", _EMPTY)),
