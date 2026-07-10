@@ -7,6 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import bulk_gas, degassing, lev, lubrication, shell_room, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
@@ -53,7 +54,7 @@ _COMMANDS: tuple[Command, ...] = (
         ("--hood", _REQ),
         ("--kind", {"required": True, "choices": specs.LEV_FILTER_KINDS}),
         ("--pressure-drop-pa", {"type": int, "default": 0}),
-        ("--cost-cents", {"type": int, "default": 0}),
+        _COST_CENTS,
         ("--changed-on", _EMPTY),
         ("--notes", _EMPTY),
     ),
@@ -230,7 +231,7 @@ _GAS_COMMANDS: tuple[Command, ...] = (
         ("--tank", _REQ),
         ("--kind", {"required": True, "choices": specs.GAS_EVENT_KINDS}),
         ("--litres", {"required": True, "type": int}),
-        ("--cost-cents", {"type": int, "default": 0}),
+        _COST_CENTS,
         ("--event-on", _EMPTY),
         ("--notes", _EMPTY),
     ),
