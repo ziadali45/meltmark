@@ -103,5 +103,3 @@ group.add(
     ("--ash-limit-bp", {"type": int, "default": 50}),
     action=_report,
 )
-
-register = group.register

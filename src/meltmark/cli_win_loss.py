@@ -15,5 +15,3 @@ group.reporting(
     win_loss.report,
     "never_won_customers",
 )
-
-register = group.register
