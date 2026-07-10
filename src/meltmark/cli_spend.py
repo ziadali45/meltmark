@@ -16,5 +16,3 @@ group.reporting(
     spend.report,
     "largely_unfilled_orders",
 )
-
-register = group.register
