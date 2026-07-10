@@ -4,6 +4,7 @@ services and the overdue report."""
 from __future__ import annotations
 
 from meltmark import extinguishers, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
@@ -67,7 +68,7 @@ group.calling(
     ("--code", _REQ),
     ("--extinguisher", _REQ),
     ("--service-kind", {"required": True, "choices": specs.EXTINGUISHER_SERVICES}),
-    ("--cost-cents", {"type": int, "default": 0}),
+    _COST_CENTS,
     ("--serviced-on", _EMPTY),
     ("--notes", _EMPTY),
     fields=("code", "extinguisher", "service_kind"),
