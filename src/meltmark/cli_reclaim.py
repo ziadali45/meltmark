@@ -7,6 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import reclaim, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
@@ -53,7 +54,7 @@ _RECLAIM_COMMANDS: tuple[Command, ...] = (
         ("--reclaimer", _REQ),
         ("--kwh-milli", {"required": True, "type": int}),
         ("--used-on", _EMPTY),
-        ("--cost-cents", {"type": int, "default": 0}),
+        _COST_CENTS,
         ("--notes", _EMPTY),
     ),
     ("report", "sand reclamation report"),

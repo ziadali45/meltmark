@@ -4,6 +4,7 @@ examinations and the remaining-life report."""
 from __future__ import annotations
 
 from meltmark import pressure_vessels, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
@@ -75,7 +76,7 @@ group.calling(
     ("--vessel", _REQ),
     ("--examination-kind", {"required": True, "choices": specs.EXAMINATION_KINDS}),
     ("--result", {"required": True, "choices": specs.EXAMINATION_RESULTS}),
-    ("--cost-cents", {"type": int, "default": 0}),
+    _COST_CENTS,
     ("--examined-on", _EMPTY),
     ("--notes", _EMPTY),
     fields=("code", "vessel", "examination_kind", "result"),
