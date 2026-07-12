@@ -4,6 +4,7 @@ report."""
 from __future__ import annotations
 
 from meltmark import ppe, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
@@ -19,7 +20,7 @@ group.calling(
     ("--kind", {"required": True, "choices": specs.PPE_KINDS}),
     ("--replacement-days", _REQ_INT),
     ("--size", _EMPTY),
-    ("--cost-cents", {"type": int, "default": 0}),
+    _COST_CENTS,
     ("--notes", _EMPTY),
     fields=("code", "kind", "replacement_days"),
     kwargs=("size", "cost_cents", "notes"),
