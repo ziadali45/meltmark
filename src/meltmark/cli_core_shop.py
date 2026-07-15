@@ -7,6 +7,7 @@ from typing import Any
 
 from meltmark import core_capacity, core_forecast, core_inventory, core_shop, core_trend, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import QUANTITY_ARG as _QUANTITY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
@@ -47,13 +48,13 @@ def register(
     add_command(ssub, "defect", "classify scrap cores by reason", ("--code", _REQ),
                 ("--production", _REQ),
                 ("--reason", {"required": True, "choices": specs.CORE_DEFECT_REASONS}),
-                ("--quantity", {"required": True, "type": int}),
+                _QUANTITY,
                 ("--notes", _EMPTY))  # fmt: skip
     add_command(ssub, "defects", "core defect report by reason", "--part")
     add_command(ssub, "inventory", "cores on hand by part", "--part")
     add_command(ssub, "issue", "issue cores into a prepared mold", ("--code", _REQ),
                 ("--part", _REQ), ("--mold", _REQ),
-                ("--quantity", {"required": True, "type": int}),
+                _QUANTITY,
                 ("--on", {"required": True, "dest": "issued_on"}))  # fmt: skip
     add_command(ssub, "check", "core-to-mold assembly check", ("--code", _REQ),
                 ("--mold", _REQ), ("--required", {"required": True, "type": int}),

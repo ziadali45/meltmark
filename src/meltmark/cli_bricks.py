@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from meltmark import bricks, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import QUANTITY_ARG as _QUANTITY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Group
 
@@ -16,7 +17,7 @@ group.calling(
     bricks.receive_batch,
     ("--code", _REQ),
     ("--kind", {"required": True, "choices": specs.BRICK_KINDS}),
-    ("--quantity", {"required": True, "type": int}),
+    _QUANTITY,
     ("--shape", _EMPTY),
     ("--reorder-level", {"type": int, "default": 0}),
     ("--received-on", _EMPTY),
@@ -49,7 +50,7 @@ group.calling(
     bricks.issue_bricks,
     ("--code", _REQ),
     ("--batch", _REQ),
-    ("--quantity", {"required": True, "type": int}),
+    _QUANTITY,
     ("--job", _EMPTY),
     ("--issued-on", _EMPTY),
     ("--notes", _EMPTY),
