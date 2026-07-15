@@ -7,6 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import slings, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
@@ -23,7 +24,7 @@ group.calling(
     ("--rated-kg", _REQ_INT),
     ("--legs", {"type": int, "default": 1}),
     ("--exam-interval-days", {"type": int, "default": 180}),
-    ("--cost-cents", {"type": int, "default": 0}),
+    _COST_CENTS,
     ("--notes", _EMPTY),
     fields=("code", "kind", "rated_kg"),
     kwargs=("legs", "exam_interval_days", "cost_cents", "notes"),
