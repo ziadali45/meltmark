@@ -4,6 +4,7 @@ losses, repairs with payback, failure census."""
 from __future__ import annotations
 
 from meltmark import specs, steam_traps
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
@@ -55,7 +56,7 @@ group.calling(
     steam_traps.record_repair,
     ("--code", _REQ),
     ("--trap", _REQ),
-    ("--cost-cents", {"type": int, "default": 0}),
+    _COST_CENTS,
     ("--repaired-on", _EMPTY),
     ("--notes", _EMPTY),
     fields=("code", "trap"),

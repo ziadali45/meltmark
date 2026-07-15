@@ -4,6 +4,7 @@ replacement report."""
 from __future__ import annotations
 
 from meltmark import rods, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import REQUIRED_INT as _REQ_INT
@@ -18,7 +19,7 @@ group.calling(
     ("--code", _REQ),
     ("--material", {"required": True, "choices": specs.ROD_MATERIALS}),
     ("--rated-heats", _REQ_INT),
-    ("--cost-cents", {"type": int, "default": 0}),
+    _COST_CENTS,
     ("--notes", _EMPTY),
     fields=("code", "material", "rated_heats"),
     kwargs=("cost_cents", "notes"),
