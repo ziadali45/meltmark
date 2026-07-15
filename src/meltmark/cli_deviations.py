@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import deviations, deviations_report
-from meltmark.cli_common import REQUIRED, SubParsers, add_command, group_builder, ok
+from meltmark.cli_common import QUANTITY_ARG, REQUIRED, SubParsers, add_command, group_builder, ok
 from meltmark.config import Config
 from meltmark.store import Store
 
@@ -33,7 +33,7 @@ def _build(grp: SubParsers) -> None:
         "use",
         "consume approved deviation quantity",
         "code",
-        ("--quantity", {"required": True, "type": int}),
+        QUANTITY_ARG,
         "--on",
     )
     add_command(grp, "report", "ageing, expiring and expired deviations", "--as-of")

@@ -8,6 +8,7 @@ from typing import Any
 
 from meltmark import core_store, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import QUANTITY_ARG as _QUANTITY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
@@ -40,7 +41,7 @@ _CORE_STORE_COMMANDS: tuple[Command, ...] = (
         ("--code", _REQ),
         ("--store", _REQ),
         ("--part", _REQ),
-        ("--quantity", {"required": True, "type": int}),
+        _QUANTITY,
         ("--stored-on", _EMPTY),
     ),
     (
