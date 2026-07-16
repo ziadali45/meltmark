@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common, cores, mold_yield, molds, specs
-from meltmark.cli_common import Action, Handlers, add_command, group_subparsers, ok
+from meltmark.cli_common import QUANTITY_ARG, Action, Handlers, add_command, group_subparsers, ok
 from meltmark.cli_common import SubParsers as _MoldSubs
 from meltmark.config import Config
 from meltmark.store import Store
@@ -46,7 +46,7 @@ def register(
     add_command(
         core, "add", "make a core batch for a mold (sand/binder kg)",
         ("--code", _R), ("--mold", _R), "--core-box",
-        ("--quantity", {"required": True, "type": int}),
+        QUANTITY_ARG,
         ("--sand-kg", _R), ("--binder-kg", _R),
         ("--binder-kind", {"required": True, "choices": specs.BINDER_KINDS}),
     )  # fmt: skip
