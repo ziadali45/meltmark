@@ -23,7 +23,7 @@ def test_sign_in_out_and_overstay(foundry: Store) -> None:
     row = passes.sign_in(foundry, ACTOR, "E-1", "PASS-1", event_on="2026-12-26")
     assert row["status"] == "on_site"
     assert passes.report(foundry, as_of="2027-01-02")["overstays"][0]["code"] == "PASS-1"
-    row = passes.sign_out(foundry, ACTOR, "E-2", "PASS-1", event_on="2027-01-02")
+    row = passes.sign_out(foundry, ACTOR, "E-2", "PASS-1", left_on="2027-01-02")
     assert row["status"] == "left"
 
 
