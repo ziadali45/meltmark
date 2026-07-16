@@ -11,7 +11,7 @@ def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert code == 0
     assert payload["schema_version"] == MIGRATIONS[-1][0]
     # Mutations require an actor.
-    assert run(db, "alloy", "add", "--code", "GJL250", "--name", "Grey", "--family", "iron") == 2
+    assert run(db, "alloy", "add", "--code", "GJS400", "--name", "Ductile", "--family", "iron") == 2
     capsys.readouterr()
     code, payload = actor_json(
         db,
@@ -20,14 +20,14 @@ def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> No
         "alloy",
         "add",
         "--code",
-        "GJL250",
+        "GJS400",
         "--name",
-        "Grey iron",
+        "Ductile iron",
         "--family",
         "iron",
     )
     assert code == 0
-    assert payload["code"] == "GJL250"
+    assert payload["code"] == "GJS400"
     assert (
         run(
             db,
@@ -35,7 +35,7 @@ def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> No
             "sam",
             "alloy",
             "chemistry-set",
-            "GJL250",
+            "GJS400",
             "--element",
             "C",
             "--min",
@@ -46,9 +46,9 @@ def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> No
         == 0
     )
     capsys.readouterr()
-    code, payload = run_json(db, capsys, "alloy", "chemistry-check", "GJL250", "C=3.40")
+    code, payload = run_json(db, capsys, "alloy", "chemistry-check", "GJS400", "C=3.40")
     assert (code, payload["passed"]) == (0, True)
-    code, payload = run_json(db, capsys, "alloy", "chemistry-check", "GJL250", "C=3.00")
+    code, payload = run_json(db, capsys, "alloy", "chemistry-check", "GJS400", "C=3.00")
     assert (code, payload["passed"]) == (1, False)
     assert run(db, "alloy", "show", "NOPE") == 1
     capsys.readouterr()
