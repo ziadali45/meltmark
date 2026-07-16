@@ -83,7 +83,7 @@ _ACTIONS: Actions = {
         passes.sign_in(s, c.actor, a.code, a.pass_code, event_on=a.event_on or None)
     ),
     "sign-out": lambda s, c, a: ok(
-        passes.sign_out(s, c.actor, a.code, a.pass_code, event_on=a.event_on or None)
+        passes.sign_out(s, c.actor, a.code, a.pass_code, left_on=a.event_on or None)
     ),
     "report": _report,
 }
