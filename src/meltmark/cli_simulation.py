@@ -8,6 +8,7 @@ from typing import Any
 
 from meltmark import simulation, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import QUANTITY_ARG as _QUANTITY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
@@ -61,7 +62,7 @@ _COMMANDS: tuple[Command, ...] = (
         "compare poured castings with the prediction",
         ("--code", _REQ),
         ("--run", _REQ),
-        ("--quantity", {"required": True, "type": int}),
+        _QUANTITY,
         ("--actual-porosity-bp", {"required": True, "type": int}),
         ("--lot", _EMPTY),
         ("--scrap-quantity", {"type": int, "default": 0}),
