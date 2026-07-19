@@ -5,13 +5,17 @@ code. Recorded stock events and reviews restore as recorded;
 book stock is re-derived, never imported as a balance."""
 
 from meltmark import specs
+from meltmark.bundle_rows import APPROVED_ON_FIELD as _APPROVED_ON
 from meltmark.bundle_rows import CUSTOMER_CODE0_FIELD as _CUSTOMER_CODE0
 from meltmark.bundle_rows import CUSTOMER_CODE_FIELD as _CUSTOMER_CODE
 from meltmark.bundle_rows import CUSTOMER_FIELD as _CUSTOMER
 from meltmark.bundle_rows import DESCRIPTION0_FIELD as _DESCRIPTION0
 from meltmark.bundle_rows import EXPIRES_FIELD as _EXPIRES
+from meltmark.bundle_rows import MEASURED_FIELD as _MEASURED
 from meltmark.bundle_rows import PART0_FIELD as _PART0
 from meltmark.bundle_rows import PART_FIELD as _PART
+from meltmark.bundle_rows import REVIEW_DUE_FIELD as _REVIEW_DUE
+from meltmark.bundle_rows import REVIEWED_FIELD as _REVIEWED
 from meltmark.bundle_rows import SUPPLIER_FIELD as _SUPPLIER
 from meltmark.bundle_rows import Handler, coded_section, event_section
 
@@ -54,7 +58,7 @@ REQUIREMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("source_document", "text0"),
             ("implementation", "text0"),
             ("status", "member", specs.CSR_STATUSES, "identified"),
-            ("review_due_on", "opt_text"),
+            _REVIEW_DUE,
             ("last_reviewed_on", "opt_text"),
         ),
     ),
@@ -88,7 +92,7 @@ SUPPLIER_PPAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("scope", "member", specs.SUPPLIER_PPAP_SCOPES, None),
             ("status", "member", specs.SUPPLIER_PPAP_STATUSES, "required"),
             ("due_on", "opt_text"),
-            ("approved_on", "opt_text"),
+            _APPROVED_ON,
             _EXPIRES,
             ("reference", "text0"),
         ),
@@ -153,7 +157,7 @@ AGREEMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("status", "member", specs.AGREEMENT_STATUSES, "draft"),
             ("effective_from", "text"),
             ("effective_to", "opt_text"),
-            ("review_due_on", "opt_text"),
+            _REVIEW_DUE,
             ("owner", "text0"),
         ),
     ),
@@ -172,7 +176,7 @@ AGREEMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "agreement_review",
         (
             ("agreement_id", "ref", "quality_agreement", "agreement_code"),
-            ("reviewed_on", "text"),
+            _REVIEWED,
             ("reviewer", "text"),
             ("outcome", "member", specs.REVIEW_OUTCOMES, None),
             ("measured_ppm", "opt_int"),
@@ -186,7 +190,7 @@ UNCERTAINTY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "uncertainty_budget",
         (
             ("instrument_id", "ref", "instrument", "instrument_code"),
-            ("measured_on", "text"),
+            _MEASURED,
             ("measurand", "text"),
             ("coverage_k", "int"),
         ),
