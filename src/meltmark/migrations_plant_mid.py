@@ -1,5 +1,6 @@
-"""Append-only schema migrations continuing the plant
-sequence. Never edit a shipped migration."""
+"""Plant-sequence migrations from 117: freight carriers,
+core shooters, surveillance, tool crib, wax room and die
+casting. Append-only; never edit a shipped migration."""
 
 from meltmark import migrations_columns as columns
 from meltmark.migrations_columns import ACTOR as _ACTOR
