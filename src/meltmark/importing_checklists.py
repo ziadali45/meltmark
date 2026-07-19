@@ -15,10 +15,13 @@ from meltmark.bundle_rows import DESCRIPTION0_FIELD as _DESCRIPTION0
 from meltmark.bundle_rows import DESCRIPTION_FIELD as _DESCRIPTION
 from meltmark.bundle_rows import EXPIRES_FIELD as _EXPIRES
 from meltmark.bundle_rows import INSPECTED_FIELD as _INSPECTED
+from meltmark.bundle_rows import OPT_LOT_FIELD as _OPT_LOT
 from meltmark.bundle_rows import PART0_FIELD as _PART0
 from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import RECEIVED_FIELD as _RECEIVED
+from meltmark.bundle_rows import SUBMITTED_FIELD as _SUBMITTED
 from meltmark.bundle_rows import SUPPLIER_FIELD as _SUPPLIER
+from meltmark.bundle_rows import VERIFICATION_FIELD as _VERIFICATION
 from meltmark.bundle_rows import Handler, coded_section, event_section, recorded_section
 
 DUST_SECTIONS: tuple[tuple[str, Handler], ...] = (
@@ -189,7 +192,7 @@ COMPLAINT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("containment", "text0"),
             ("root_cause", "text0"),
             ("corrective_action", "text0"),
-            ("verification", "text0"),
+            _VERIFICATION,
             ("closed_on", "text0"),
         ),
     ),
@@ -232,7 +235,7 @@ CLAIM_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("recovered_cents", "opt_int"),
             ("status", "member", specs.CLAIM_STATUSES, "draft"),
             ("opened_on", "text"),
-            ("submitted_on", "opt_text"),
+            _SUBMITTED,
             ("settled_on", "opt_text"),
             ("reference", "text0"),
         ),
@@ -392,7 +395,7 @@ PACKAGING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "packed_unit",
         (
             ("spec_id", "ref", "pack_spec", "spec_code"),
-            ("lot_id", "opt_ref", "lot", "lot_code"),
+            _OPT_LOT,
             ("quantity", "int"),
             ("gross_g", "int0"),
             ("label_serial", "text"),
