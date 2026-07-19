@@ -6,23 +6,30 @@ effect is re-applied on import."""
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import APPROVED_BY_FIELD as _APPROVED_BY
+from meltmark.bundle_rows import APPROVED_ON_FIELD as _APPROVED_ON
 from meltmark.bundle_rows import CLOSED_FIELD as _CLOSED
 from meltmark.bundle_rows import CODE_FIELD as _CODE
+from meltmark.bundle_rows import COMPLETED_AT_FIELD as _COMPLETED_AT
+from meltmark.bundle_rows import DECISION_REASON_FIELD as _DECISION_REASON
 from meltmark.bundle_rows import DESCRIPTION0_FIELD as _DESCRIPTION0
+from meltmark.bundle_rows import EMPLOYEE_FIELD as _EMPLOYEE
 from meltmark.bundle_rows import EXPIRES_FIELD as _EXPIRES
 from meltmark.bundle_rows import INTERVAL_FIELD as _INTERVAL
 from meltmark.bundle_rows import NEXT_DUE_FIELD as _NEXT_DUE
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
+from meltmark.bundle_rows import OPT_LOT_FIELD as _OPT_LOT
 from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import RECEIVED_FIELD as _RECEIVED
+from meltmark.bundle_rows import REVIEW_DUE_FIELD as _REVIEW_DUE
 from meltmark.bundle_rows import SUPPLIER_FIELD as _SUPPLIER
+from meltmark.bundle_rows import VERIFICATION_FIELD as _VERIFICATION
 from meltmark.bundle_rows import Field, Handler, recorded_section
 
 # Approval tail shared by FMEA studies and control plans.
 _APPROVAL_FIELDS: tuple[Field, ...] = (
     ("owner", "text0"),
     _APPROVED_BY,
-    ("approved_on", "opt_text"),
+    _APPROVED_ON,
     _ACTOR,
 )
 
@@ -57,7 +64,7 @@ ENGINEERING_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("status", "member", specs.CHANGE_STATUSES, "draft"),
             ("requested_by", "text"),
             _APPROVED_BY,
-            ("decision_reason", "text0"),
+            _DECISION_REASON,
             ("effective_from", "opt_text"),
             ("serial_cut_in", "text0"),
             ("decided_at", "opt_text"),
@@ -77,7 +84,7 @@ ENGINEERING_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("owner", "text0"),
             ("status", "member", specs.IMPACT_STATUSES, "open"),
             ("completed_by", "text0"),
-            ("completed_at", "opt_text"),
+            _COMPLETED_AT,
             _ACTOR,
         ),
     ),
@@ -102,7 +109,7 @@ WAREHOUSE_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "finished_stock",
         (
             _CODE,
-            ("lot_id", "opt_ref", "lot", "lot_code"),
+            _OPT_LOT,
             _PART,
             ("revision", "text0"),
             ("bin_id", "ref", "warehouse_bin", "bin_code"),
@@ -230,7 +237,7 @@ SUPPLIER_QUALITY_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("containment", "text0"),
             ("root_cause", "text0"),
             ("action", "text0"),
-            ("verification", "text0"),
+            _VERIFICATION,
             _CLOSED,
             _ACTOR,
         ),
@@ -257,7 +264,7 @@ TRAINING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "training_record",
         (
             _CODE,
-            ("employee_id", "ref", "employee", "employee_code"),
+            _EMPLOYEE,
             ("course_id", "ref", "training_course", "course_code"),
             ("completed_on", "text"),
             _EXPIRES,
@@ -293,7 +300,7 @@ DOCUMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("status", "member", specs.DOCUMENT_STATUSES, "draft"),
             ("owner", "text0"),
             ("effective_from", "opt_text"),
-            ("review_due_on", "opt_text"),
+            _REVIEW_DUE,
             _ACTOR,
         ),
     ),
@@ -392,7 +399,7 @@ RECALL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("scope_ref", "text"),
             ("status", "member", specs.RECALL_STATUSES, "open"),
             ("started_at", "text"),
-            ("completed_at", "opt_text"),
+            _COMPLETED_AT,
             ("affected_customers", "int0"),
             ("quantity_shipped", "int0"),
             ("quantity_stocked", "int0"),
