@@ -4,6 +4,7 @@ modules so the shared header and field shorthands live once."""
 
 from meltmark import specs
 from meltmark.bundle_rows import DESCRIPTION_FIELD as _DESCRIPTION
+from meltmark.bundle_rows import NEXT_DUE_TEXT_FIELD as _NEXT_DUE_TEXT
 from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Handler, coded_section, event_section
 
@@ -195,7 +196,7 @@ BURNER_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("kind", "member", specs.SAFETY_TEST_KINDS, None),
             ("tested_on", "text"),
             ("result", "member", specs.SAFETY_TEST_RESULTS, None),
-            ("next_due_on", "text"),
+            _NEXT_DUE_TEXT,
         ),
     ),
 )

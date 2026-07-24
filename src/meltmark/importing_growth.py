@@ -5,13 +5,18 @@ examination keeps the result its indications derived."""
 from meltmark import specs
 from meltmark.bundle_rows import CUSTOMER_CODE0_FIELD as _CUSTOMER_CODE0
 from meltmark.bundle_rows import DECIDED_FIELD as _DECIDED
+from meltmark.bundle_rows import DECISION_REASON_FIELD as _DECISION_REASON
 from meltmark.bundle_rows import DESCRIPTION0_FIELD as _DESCRIPTION0
 from meltmark.bundle_rows import DESCRIPTION_FIELD as _DESCRIPTION
 from meltmark.bundle_rows import INSPECTED_FIELD as _INSPECTED
 from meltmark.bundle_rows import INTERVAL_FIELD as _INTERVAL
 from meltmark.bundle_rows import NEXT_DUE_FIELD as _NEXT_DUE
 from meltmark.bundle_rows import PART_FIELD as _PART
+from meltmark.bundle_rows import SHIFT_MINUTES_FIELD as _SHIFT_MINUTES
+from meltmark.bundle_rows import STARTED_AT_FIELD as _STARTED_AT
+from meltmark.bundle_rows import SUBMITTED_FIELD as _SUBMITTED
 from meltmark.bundle_rows import SURVEYED_FIELD as _SURVEYED
+from meltmark.bundle_rows import VERIFICATION_FIELD as _VERIFICATION
 from meltmark.bundle_rows import Handler, coded_section, event_section
 from meltmark.importing_checklists import DUST_SECTIONS, FORKLIFT_SECTIONS
 from meltmark.importing_finish import (
@@ -49,9 +54,9 @@ DECLARATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _CUSTOMER_CODE0,
             ("part_weight_g", "int"),
             ("status", "member", specs.DECLARATION_STATUSES, "draft"),
-            ("submitted_on", "opt_text"),
+            _SUBMITTED,
             _DECIDED,
-            ("decision_reason", "text0"),
+            _DECISION_REASON,
         ),
     ),
     event_section(
@@ -165,7 +170,7 @@ KAIZEN_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("annual_saving_cents", "int0"),
             ("status", "member", specs.KAIZEN_STATUSES, "submitted"),
             _DECIDED,
-            ("decision_reason", "text0"),
+            _DECISION_REASON,
             ("implemented_on", "opt_text"),
         ),
     ),
@@ -218,7 +223,7 @@ SILICA_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("task", "member", specs.SILICA_TASKS, None),
             ("worker", "text"),
             ("sampled_on", "text"),
-            ("shift_minutes", "int"),
+            _SHIFT_MINUTES,
             ("limit_ug_m3", "int"),
             ("status", "member", specs.SILICA_STATUSES, "open"),
             ("twa_ug_m3", "opt_int"),
@@ -247,7 +252,7 @@ NOISE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("task", "member", specs.NOISE_TASKS, None),
             ("worker", "text"),
             _SURVEYED,
-            ("shift_minutes", "int"),
+            _SHIFT_MINUTES,
             ("criterion_db", "int"),
             ("exchange_db", "int"),
             ("status", "member", specs.NOISE_STATUSES, "open"),
@@ -278,7 +283,7 @@ HEAT_STRESS_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("category", "member", specs.METABOLIC_CATEGORIES, None),
             ("worker", "text"),
             _SURVEYED,
-            ("shift_minutes", "int"),
+            _SHIFT_MINUTES,
             ("acclimatised", "int"),
             ("limit_wbgt_milli", "int"),
             ("status", "member", specs.HEAT_STRESS_STATUSES, "open"),
@@ -352,7 +357,7 @@ LOTO_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("energy_kind", "member", specs.LOTO_ENERGY_KINDS, None),
             ("isolation_point", "text"),
             ("lock_device", "text0"),
-            ("verification", "text0"),
+            _VERIFICATION,
         ),
     ),
     event_section(
@@ -381,7 +386,7 @@ HOT_WORK_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("valid_minutes", "int"),
             ("status", "member", specs.HOT_WORK_STATUSES, "issued"),
             ("fire_watch", "text0"),
-            ("started_at", "opt_text"),
+            _STARTED_AT,
             ("work_ended_at", "opt_text"),
             ("watch_ended_at", "opt_text"),
         ),
