@@ -56,6 +56,12 @@ class AuditEntry:
         self.code = code
         self.detail = ""
 
+    def canonical(self, row: Row) -> None:
+        """Refine the audited code to the row's canonical business
+        code, so a lookup by a variant spelling still audits the
+        code as stored."""
+        self.code = str(row["code"])
+
 
 class Store:
     def __init__(self, path: Path) -> None:

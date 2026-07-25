@@ -42,7 +42,7 @@ def change_status(
     no-ops. A final status refuses only moves away from it."""
     with store.audited(actor, action, entity, code) as entry:
         row = getter(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if detail is not None:
             entry.detail = detail
         elif detail_arrow:
