@@ -119,7 +119,7 @@ def set_programme_status(store: Store, actor: str | None, code: str, status: str
     wanted = specs.check_member(status, specs.APQP_STATUSES, "programme status")
     with store.audited(actor, "set_status", "apqp_programme", code) as entry:
         row = get_programme(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         entry.detail = f"status={wanted}"
         specs.check_transition(
             "apqp programme", row["code"], row["status"], wanted, specs.APQP_TRANSITIONS
@@ -216,7 +216,7 @@ def close_deliverable(
     day = parse_date(completed_on, "completed date").isoformat() if completed_on else None
     with store.audited(actor, "close", "apqp_deliverable", code) as entry:
         row = get_deliverable(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         entry.detail = f"outcome={wanted} programme={row['programme_code']}"
         if row["status"] in ("complete", "waived"):
             raise ConflictError(f"deliverable {row['code']} is already {row['status']}")
@@ -231,7 +231,7 @@ def close_deliverable(
 def start_deliverable(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     with store.audited(actor, "start", "apqp_deliverable", code) as entry:
         row = get_deliverable(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] != "pending":
             raise ConflictError(f"deliverable {row['code']} is {row['status']}; cannot start")
         store.conn.execute(
@@ -373,7 +373,7 @@ def close_readiness_item(
     day = parse_date(closed_on, "closed date").isoformat() if closed_on else None
     with store.audited(actor, "close", "launch_readiness_item", code) as entry:
         row = get_readiness_item(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         entry.detail = f"outcome={wanted} area={row['area']}"
         if row["status"] != "open":
             raise ConflictError(f"readiness item {row['code']} is already {row['status']}")
