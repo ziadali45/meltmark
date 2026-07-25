@@ -4,7 +4,9 @@ business code."""
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import CODE_FIELD as _CODE
+from meltmark.bundle_rows import EXAMINED_FIELD as _EXAMINED
 from meltmark.bundle_rows import INSPECTED_FIELD as _INSPECTED
+from meltmark.bundle_rows import MEASURED_FIELD as _MEASURED
 from meltmark.bundle_rows import SURVEYED_FIELD as _SURVEYED
 from meltmark.bundle_rows import Handler, coded_section, recorded_section
 
@@ -147,7 +149,7 @@ SLING_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             ("sling_id", "ref", "lifting_sling", "sling_code"),
             ("result", "member", specs.SLING_RESULTS, None),
-            ("examined_on", "text"),
+            _EXAMINED,
         ),
     ),
 )
@@ -297,7 +299,7 @@ VESSEL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("vessel_id", "ref", "pressure_vessel", "vessel_code"),
             ("point", "text0"),
             ("thickness_milli_mm", "int"),
-            ("measured_on", "text"),
+            _MEASURED,
         ),
     ),
     coded_section(
@@ -308,7 +310,7 @@ VESSEL_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("examination_kind", "member", specs.EXAMINATION_KINDS, None),
             ("result", "member", specs.EXAMINATION_RESULTS, None),
             ("cost_cents", "int0"),
-            ("examined_on", "text"),
+            _EXAMINED,
         ),
     ),
 )
