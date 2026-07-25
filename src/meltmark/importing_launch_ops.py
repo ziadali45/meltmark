@@ -2,6 +2,8 @@
 split from importing_launch.py to keep both files reviewable."""
 
 from meltmark import specs
+from meltmark.bundle_rows import APPROVED_ON_FIELD as _APPROVED_ON
+from meltmark.bundle_rows import ASSET_CODE0_FIELD as _ASSET_CODE0
 from meltmark.bundle_rows import CLOSED_FIELD as _CLOSED
 from meltmark.bundle_rows import EXPIRES_FIELD as _EXPIRES
 from meltmark.bundle_rows import PART0_FIELD as _PART0
@@ -120,9 +122,9 @@ VALIDATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("process_name", "text"),
             ("validation_kind", "member", specs.VALIDATION_KINDS, None),
             _PART0,
-            ("asset_code", "text0"),
+            _ASSET_CODE0,
             ("status", "member", specs.VALIDATION_STATUSES, "draft"),
-            ("approved_on", "opt_text"),
+            _APPROVED_ON,
             _EXPIRES,
             ("approver", "text0"),
             ("supersedes_code", "text0"),

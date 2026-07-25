@@ -3,6 +3,7 @@ growth sections, restored by business code."""
 
 from meltmark import specs
 from meltmark.bundle_rows import ALLOY_CODE0_FIELD as _ALLOY_CODE0
+from meltmark.bundle_rows import ASSET_CODE0_FIELD as _ASSET_CODE0
 from meltmark.bundle_rows import INTERVAL_FIELD as _INTERVAL
 from meltmark.bundle_rows import PART_FIELD as _PART
 from meltmark.bundle_rows import Handler, coded_section, event_section
@@ -119,7 +120,7 @@ LUBRICATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "lube_point",
         (
             ("name", "text"),
-            ("asset_code", "text0"),
+            _ASSET_CODE0,
             ("lubricant", "text"),
             ("kind", "member", specs.LUBE_KINDS, None),
             _INTERVAL,

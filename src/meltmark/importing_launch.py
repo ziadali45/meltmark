@@ -5,6 +5,7 @@ deliverable stays waived, and no gate decision is re-applied."""
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
 from meltmark.bundle_rows import AMOUNT_FIELD as _AMOUNT
+from meltmark.bundle_rows import ASSET_CODE0_FIELD as _ASSET_CODE0
 from meltmark.bundle_rows import CLOSED_FIELD as _CLOSED
 from meltmark.bundle_rows import CODE_FIELD as _CODE
 from meltmark.bundle_rows import COMPLETED_FIELD as _COMPLETED
@@ -13,6 +14,7 @@ from meltmark.bundle_rows import CUSTOMER_CODE_FIELD as _CUSTOMER_CODE
 from meltmark.bundle_rows import CUSTOMER_FIELD as _CUSTOMER
 from meltmark.bundle_rows import DESCRIPTION_FIELD as _DESCRIPTION
 from meltmark.bundle_rows import PART_FIELD as _PART
+from meltmark.bundle_rows import REVIEWED_FIELD as _REVIEWED
 from meltmark.bundle_rows import SUPPLIER_FIELD as _SUPPLIER
 from meltmark.bundle_rows import SURVEYED_FIELD as _SURVEYED
 from meltmark.bundle_rows import Field, Handler, recorded_section
@@ -77,7 +79,7 @@ APQP_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("phase", "member", specs.APQP_PHASES, None),
             ("decision", "member", specs.GATE_DECISIONS, None),
             ("reviewer", "text"),
-            ("reviewed_on", "text"),
+            _REVIEWED,
             ("conditions", "text0"),
             _ACTOR,
         ),
@@ -168,7 +170,7 @@ ENERGY_MGMT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _CODE,
             ("period", "text"),
             ("reviewer", "text"),
-            ("reviewed_on", "text"),
+            _REVIEWED,
             ("summary", "text0"),
             ("status", "member", specs.ENERGY_REVIEW_STATUSES, "open"),
             _ACTOR,
@@ -324,7 +326,7 @@ CAPACITY_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             _CODE,
             ("resource_kind", "member", specs.RESOURCE_KINDS, None),
-            ("asset_code", "text0"),
+            _ASSET_CODE0,
             ("hours_per_day", "int"),
             ("days_per_week", "int"),
             ("efficiency_bp", "int"),
