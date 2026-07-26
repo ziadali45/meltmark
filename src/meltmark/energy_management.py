@@ -305,7 +305,7 @@ def close_action(
     proof = clean_text(evidence, "action evidence")
     with store.audited(actor, "close", "energy_review_action", code) as entry:
         row = get_action(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         entry.detail = f"outcome={wanted} review={row['review_code']}"
         if row["status"] != "open":
             raise ConflictError(f"energy action {row['code']} is already {row['status']}")
@@ -319,7 +319,7 @@ def close_action(
 def close_review(store: Store, actor: str | None, code: str) -> dict[str, Any]:
     with store.audited(actor, "close", "energy_review", code) as entry:
         row = get_review(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "closed":
             raise ConflictError(f"energy review {row['code']} is already closed")
         if row["open_actions"]:
