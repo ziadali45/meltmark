@@ -75,7 +75,7 @@ def reforecast_milestone(
     forecast = parse_date(forecast_on, "forecast date").isoformat()
     with store.audited(actor, "reforecast", "apqp_milestone", code) as entry:
         row = get_milestone(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         entry.detail = f"forecast={forecast} planned={row['planned_on']}"
         if row["actual_on"]:
             raise ConflictError(f"milestone {row['code']} already landed {row['actual_on']}")
@@ -91,7 +91,7 @@ def complete_milestone(
     actual = parse_date(actual_on, "actual date").isoformat() if actual_on else None
     with store.audited(actor, "complete", "apqp_milestone", code) as entry:
         row = get_milestone(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["actual_on"]:
             raise ConflictError(f"milestone {row['code']} already landed {row['actual_on']}")
         store.conn.execute(
