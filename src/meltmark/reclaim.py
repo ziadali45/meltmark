@@ -134,7 +134,7 @@ def record_batch(
     day = date_or_today(run_on, "run on")
     with store.audited(actor, "reclaim_batch", "reclaimer", reclaimer_code) as entry:
         row = reclaimer(store, reclaimer_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"reclaimer {row['code']} is retired; batches closed")
         verdict, flags, recovery_bp = judge_batch(row, input_kg, output_kg, loi_bp)
@@ -182,7 +182,7 @@ def record_energy(
     day = date_or_today(used_on, "used on")
     with store.audited(actor, "reclaim_energy", "reclaimer", reclaimer_code) as entry:
         row = reclaimer(store, reclaimer_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"reclaimer {row['code']} is retired; energy closed")
         entry.detail = f"energy={cleaned} kwh_milli={kwh_milli} cost_cents={cost_cents}"
@@ -209,7 +209,7 @@ def set_reclaimer_status(store: Store, actor: str | None, code: str, status: str
     chosen = specs.check_member(status, specs.RECLAIMER_STATUSES, "status")
     with store.audited(actor, "reclaimer_status", "reclaimer", code) as entry:
         row = reclaimer(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired" and chosen != "retired":
             raise ConflictError(f"reclaimer {row['code']} is retired; status is final")
         entry.detail = f"status {row['status']} -> {chosen}"
