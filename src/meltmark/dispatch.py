@@ -107,7 +107,7 @@ def record_loading(
     day = date_or_today(loaded_on, "loaded on")
     with store.audited(actor, "loading", "dispatch_bay", bay_code) as entry:
         row = bay(store, bay_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] != "open":
             raise ConflictError(f"dispatch bay {row['code']} is {row['status']}; loadings closed")
         verdict, flags = judge_loading(row, weight_kg, chosen)
@@ -148,7 +148,7 @@ def record_bay_check(
     day = date_or_today(checked_on, "checked on")
     with store.audited(actor, "bay_check", "dispatch_bay", bay_code) as entry:
         row = bay(store, bay_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"dispatch bay {row['code']} is retired; checks closed")
         entry.detail = f"check={cleaned} result={chosen}"
@@ -174,7 +174,7 @@ def set_bay_status(store: Store, actor: str | None, code: str, status: str) -> d
     chosen = specs.check_member(status, specs.BAY_STATUSES, "status")
     with store.audited(actor, "dispatch_bay_status", "dispatch_bay", code) as entry:
         row = bay(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired" and chosen != "retired":
             raise ConflictError(f"dispatch bay {row['code']} is retired; status is final")
         entry.detail = f"status {row['status']} -> {chosen}"
