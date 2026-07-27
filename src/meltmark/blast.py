@@ -132,7 +132,7 @@ def record_run(
     day = date_or_today(run_on, "run on")
     with store.audited(actor, "blast_run", "blast_machine", machine_code) as entry:
         row = machine(store, machine_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"blast machine {row['code']} is retired; runs closed")
         verdict = profile_verdict(row, profile_milli_mm)
@@ -178,7 +178,7 @@ def top_up_media(
     day = date_or_today(topped_on, "topped on")
     with store.audited(actor, "media_topup", "blast_machine", machine_code) as entry:
         row = machine(store, machine_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"blast machine {row['code']} is retired; top-ups closed")
         entry.detail = f"topup={cleaned} kg={kg} cost_cents={cost_cents}"
