@@ -158,7 +158,7 @@ def resolve_hotspot(
             "thermography hotspot",
             "hotspot code",
         )
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["resolved_on"] is not None:
             raise ValidationError(f"hotspot {row['code']} is already resolved")
         day = date_or_today(resolved_on, "resolved date")

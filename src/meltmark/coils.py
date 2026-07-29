@@ -129,7 +129,7 @@ def record_test(
     day = units.date_or_today(tested_on, "tested on")
     with store.audited(actor, "coil_test", "induction_coil", coil_code) as entry:
         row = coil(store, coil_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"coil {row['code']} is retired; tests closed")
         verdict, flags = judge_coil(row, insulation_megaohm_milli, outlet_temp_c)
@@ -171,7 +171,7 @@ def record_repair(
     day = units.date_or_today(repaired_on, "repaired on")
     with store.audited(actor, "coil_repair", "induction_coil", coil_code) as entry:
         row = coil(store, coil_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"coil {row['code']} is retired; repairs closed")
         entry.detail = f"repair={cleaned} cost_cents={cost_cents}"
