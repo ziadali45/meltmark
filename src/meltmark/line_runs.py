@@ -250,7 +250,7 @@ class LineKind:
         lines, and return the line with the recorded run named."""
         with self._open_line(store, actor, self.run_entity, line_code) as entry:
             row = self.get_line(store, line_code)
-            entry.code = row["code"]
+            entry.canonical(row)
             if row["status"] == "retired":
                 raise ConflictError(f"{self.line_what} {row['code']} is retired; runs closed")
             entry.detail = f"run={run_code} quantity={quantity} verdict={verdict}"
@@ -323,7 +323,7 @@ class LineKind:
         refusing retired lines, and return the line."""
         with self._open_line(store, actor, child_entity, line_code) as entry:
             row = self.get_line(store, line_code)
-            entry.code = row["code"]
+            entry.canonical(row)
             if row["status"] == "retired":
                 raise ConflictError(
                     f"{self.line_what} {row['code']} is retired; {closed_what} closed"
