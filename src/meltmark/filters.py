@@ -78,7 +78,7 @@ def set_filter_status(store: Store, actor: str | None, code: str, status: str) -
             "ceramic filter",
             "filter code",
         )
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] in ("used", "scrapped") and checked in ("in_stock", "issued"):
             raise ValidationError(
                 f"filter {row['code']} is {row['status']} and cannot return to stock"

@@ -87,7 +87,7 @@ def set_flask_status(store: Store, actor: str | None, code: str, status: str) ->
             "moulding flask",
             "flask code",
         )
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired" and checked != "retired":
             raise ValidationError(f"flask {row['code']} is retired and cannot return")
         entry.detail = f"{row['status']}->{checked}"
