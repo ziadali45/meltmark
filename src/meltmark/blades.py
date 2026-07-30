@@ -79,7 +79,7 @@ def set_blade_status(store: Store, actor: str | None, code: str, status: str) ->
         row = store.by_code(
             "SELECT * FROM saw_blades WHERE code = ?", cleaned, "saw blade", "blade code"
         )
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "scrapped" and checked != "scrapped":
             raise ValidationError(f"blade {row['code']} is scrapped and cannot return")
         entry.detail = f"{row['status']}->{checked}"
