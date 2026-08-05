@@ -141,7 +141,7 @@ def test_pattern_reports_and_lists_cli(db: Path, capsys: pytest.CaptureFixture[s
     assert code == 0
     code, located = run_json(db, capsys, "pattern", "locate", "PAT-1")
     assert code == 0
-    assert located["location"] == "Rack-B1"
+    assert located["current_location"] == "Rack-B1"
     code, locations = run_json(db, capsys, "pattern", "location-report", "--as-of", "2026-12-20")
     assert code == 0
     assert locations["unlocated_active_tools"] == []
