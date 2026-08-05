@@ -220,6 +220,38 @@ def test_bad_input_exit_2(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     capsys.readouterr()
 
 
+def test_system_reports_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, payload = run_json(db, capsys, "report", "traceability")
+    assert code == 0
+    assert payload["lots_without_heat"] == []
+    code, payload = run_json(db, capsys, "report", "heat-yield")
+    assert code == 0
+    assert payload["below_floor"] == []
+    code, payload = run_json(db, capsys, "report", "first-pass-yield")
+    assert code == 0
+    assert payload["periods"] == []
+    code, payload = run_json(db, capsys, "report", "wip-ageing", "--as-of", "2027-02-01")
+    assert code == 0
+    assert payload["wip_lots"] == 0
+    code, payload = run_json(db, capsys, "export")
+    assert code == 0
+    assert payload["alloys"] == []
+
+
+def test_import_unreadable_and_invalid_cli(
+    db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    missing = tmp_path / "missing.json"
+    code = run(db, "--actor", "sam", "import", str(missing))
+    assert code == 2
+    assert "cannot read import file" in capsys.readouterr().err
+    broken = tmp_path / "broken.json"
+    broken.write_text("{not json", encoding="utf-8")
+    code = run(db, "--actor", "sam", "import", str(broken))
+    assert code == 2
+    assert "not valid JSON" in capsys.readouterr().err
+
+
 def test_duplicate_assignment_refused(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     # A repeated recipe kind must not silently overwrite the first share.
     code = run(db, "heat", "plan-charge", "--total-kg", "100", "ingot=50", "ingot=50")
