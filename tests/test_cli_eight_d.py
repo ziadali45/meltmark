@@ -6,11 +6,7 @@ from pathlib import Path
 import pytest
 
 from cliutil import actor_command as _cmd
-
-
-def _customer(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    code, _payload = _cmd(db, capsys, "customer add --code CUST-1 --name Acme")
-    assert code == 0
+from cliutil import add_customer as _customer
 
 
 def test_eight_d_flow_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
