@@ -3,7 +3,7 @@ due dates, late lines named worst first."""
 
 from meltmark import on_time_delivery
 from meltmark.store import Store
-from seed import raw_customer
+from seed import raw_customer, raw_second_customer
 
 
 def _shipment(
@@ -29,10 +29,7 @@ def _shipment(
 
 def _seed(store: Store) -> None:
     raw_customer(store)
-    store.conn.execute(
-        "INSERT INTO customers (code, name, created_at) "
-        "VALUES ('CUST-2', 'Beta', '2026-01-01T00:00:00+00:00')"
-    )
+    raw_second_customer(store)
     for code, customer_id, due in (
         ("ORD-1", 1, "2027-01-10"),
         ("ORD-2", 1, "2027-01-10"),
