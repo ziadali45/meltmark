@@ -3,7 +3,7 @@ customer, with expired sent quotes counting as lost."""
 
 from meltmark import quote_conversion
 from meltmark.store import Store
-from seed import raw_customer
+from seed import raw_customer, raw_second_customer
 
 
 def _quote(
@@ -30,10 +30,7 @@ def _quote(
 
 def _seed(store: Store) -> None:
     raw_customer(store)
-    store.conn.execute(
-        "INSERT INTO customers (code, name, created_at) "
-        "VALUES ('CUST-2', 'Beta', '2026-01-01T00:00:00+00:00')"
-    )
+    raw_second_customer(store)
     _quote(store, "Q-WON", 1, "accepted", "2027-03-01", 105_000)
     _quote(store, "Q-LOST", 1, "rejected", "2027-03-01", 55_000)
     _quote(store, "Q-STALE", 1, "sent", "2027-01-15", 35_000)
