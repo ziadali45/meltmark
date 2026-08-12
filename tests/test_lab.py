@@ -74,6 +74,43 @@ def test_release_hold_and_pour_blocking(melted: Store) -> None:
     assert pour["status"] == "open"
 
 
+def test_reading_guards_and_verdicts(melted: Store) -> None:
+    with pytest.raises(ValidationError, match="at least one element"):
+        lab.record_reading(melted, ACTOR, "SR-0", "H-1", "final", {})
+    with pytest.raises(ValidationError, match=r"0\.\.1000000 ppm"):
+        lab.record_reading(melted, ACTOR, "SR-0", "H-1", "final", {"C": -5})
+    missing = lab.record_reading(melted, ACTOR, "SR-1", "H-1", "final", {"Si": 21_000})
+    assert missing["comparison"]["results"][0]["verdict"] == "missing"
+    assert missing["comparison"]["passed"] is False
+    high = lab.record_reading(melted, ACTOR, "SR-2", "H-1", "final", {"C": 40_000})
+    assert high["comparison"]["results"][0]["verdict"] == "above_max"
+
+
+def test_correction_guards(melted: Store) -> None:
+    lab.record_reading(melted, ACTOR, "SR-1", "H-1", "preliminary", {"C": 34_000, "Si": 21_000})
+    with pytest.raises(ValidationError, match="ferroalloy grade"):
+        lab.plan_correction(melted, "H-1", "C", grade_bp=0)
+    with pytest.raises(ValidationError, match="recovery must be"):
+        lab.plan_correction(melted, "H-1", "C", grade_bp=9_000, recovery_bp=0)
+    with pytest.raises(ValidationError, match="no Si specification"):
+        lab.plan_correction(melted, "H-1", "Si", grade_bp=7_500)
+    with pytest.raises(ValidationError, match="target must be"):
+        lab.plan_correction(melted, "H-1", "C", grade_bp=9_000, target_bp=0)
+    at_target = lab.plan_correction(melted, "H-1", "C", grade_bp=9_000)
+    assert at_target["kind"] == "none"
+    assert at_target["grams"] == 0
+    with pytest.raises(ConflictError, match="not a correction addition"):
+        lab.record_correction(melted, ACTOR, "CA-1", "H-1", "C", grade_bp=9_000)
+
+
+def test_decision_guards(melted: Store) -> None:
+    with pytest.raises(ConflictError, match="no final reading"):
+        lab.decide_heat(melted, ACTOR, "HD-1", "H-1", "released")
+    lab.record_reading(melted, ACTOR, "SR-1", "H-1", "final", {"C": 34_000})
+    with pytest.raises(ValidationError, match="holding a heat needs a reason"):
+        lab.decide_heat(melted, ACTOR, "HD-2", "H-1", "held")
+
+
 def test_certificate_of_analysis(poured: Store) -> None:
     cert = lab.certificate_of_analysis(poured, "H-1")
     assert cert["alloy_code"] == "GJL250"
