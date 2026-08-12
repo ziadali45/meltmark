@@ -3,7 +3,7 @@ since shakeout, oldest lots named for expediting."""
 
 from meltmark import wip_ageing
 from meltmark.store import Store
-from seed import raw_customer
+from seed import raw_alloy, raw_customer
 
 
 def _lot(
@@ -23,11 +23,7 @@ def _lot(
 
 def test_ageing_buckets(store: Store) -> None:
     raw_customer(store)
-    store.conn.execute(
-        "INSERT INTO alloys (code, name, family, created_at) "
-        "VALUES ('GJL250', 'Grey iron', 'cast_iron', "
-        "'2026-01-01T00:00:00+00:00')"
-    )
+    raw_alloy(store)
     store.conn.execute(
         "INSERT INTO orders (code, customer_id, alloy_id, part_number, "
         "quantity, casting_weight_g, unit_price_cents, status, created_at) "

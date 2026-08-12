@@ -3,7 +3,7 @@ days to due date, overdue orders named worst first."""
 
 from meltmark import order_book
 from meltmark.store import Store
-from seed import raw_customer
+from seed import raw_alloy, raw_customer
 
 
 def _order(
@@ -24,11 +24,7 @@ def _order(
 
 def test_due_date_buckets(store: Store) -> None:
     raw_customer(store)
-    store.conn.execute(
-        "INSERT INTO alloys (code, name, family, created_at) "
-        "VALUES ('GJL250', 'Grey iron', 'cast_iron', "
-        "'2026-01-01T00:00:00+00:00')"
-    )
+    raw_alloy(store)
     _order(store, "ORD-LATE", "confirmed", "2027-01-20", 10)
     _order(store, "ORD-SOON", "in_production", "2027-02-05", 20)
     _order(store, "ORD-MONTH", "confirmed", "2027-02-25", 30)
