@@ -39,7 +39,6 @@ jobs:
       - run: mypy
       - run: python scripts/check_duplication.py
       - run: pytest
-      - name: Build sdist and wheel
 
       - name: Build container image
         run: docker build -t meltmark:${{ github.ref_name }} .

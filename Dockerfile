@@ -4,7 +4,7 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY src ./src
-RUN pip install -e . --no-dev --no-editable
+RUN pip install -e . 
 
 FROM python:3.12-slim-bookworm
 RUN groupadd --system meltmark && useradd --system --gid meltmark --home /data meltmark \
