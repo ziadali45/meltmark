@@ -32,6 +32,7 @@ jobs:
           print(f"version {version} verified")
           PY
       - run: pip install mypy pytest ruff
+      - run: pip install ruff pytest mypy coverage pip-audit pytest-cov black isort bandit
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
