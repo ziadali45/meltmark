@@ -35,7 +35,7 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy
-      - run: uv run python scripts/check_duplication.py
+      - run: python scripts/check_duplication.py
       - run: pytest
       - name: Build sdist and wheel
         run: uv build
