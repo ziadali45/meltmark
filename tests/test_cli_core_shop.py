@@ -10,22 +10,28 @@ def _run(db: Path, capsys: pytest.CaptureFixture[str], command: str) -> tuple[in
     return run_json(db, capsys, "--actor", "sam", *shlex.split(command))
 
 
-def test_core_shop_cli_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def _machine(db: Path, capsys: pytest.CaptureFixture[str]) -> dict:
     code, machine = _run(
         db,
         capsys,
         "core-shop machine-add --code CM-1 --name ColdBox --kind cold_box --capacity-per-hour 120",
     )
     assert code == 0
-    assert machine["capacity_per_hour"] == 120
-    code, recipe = _run(
-        db,
-        capsys,
-        "core-shop recipe-add --code CR-1 --name ResinSand --binder-kind resin "
-        "--binder-pct 1.80 --moisture-pct 0.40",
+    return machine
+
+
+def _recipe(db: Path, capsys: pytest.CaptureFixture[str], moisture: bool = False) -> dict:
+    command = (
+        "core-shop recipe-add --code CR-1 --name ResinSand --binder-kind resin --binder-pct 1.80"
     )
+    if moisture:
+        command += " --moisture-pct 0.40"
+    code, recipe = _run(db, capsys, command)
     assert code == 0
-    assert recipe["binder_bp"] == 180
+    return recipe
+
+
+def _produce(db: Path, capsys: pytest.CaptureFixture[str]) -> dict:
     code, batch = _run(
         db,
         capsys,
@@ -33,6 +39,15 @@ def test_core_shop_cli_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> Non
         "--on 2026-12-20 --machine CM-1 --recipe CR-1 --sand-kg 40",
     )
     assert code == 0
+    return batch
+
+
+def test_core_shop_cli_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    machine = _machine(db, capsys)
+    assert machine["capacity_per_hour"] == 120
+    recipe = _recipe(db, capsys, moisture=True)
+    assert recipe["binder_bp"] == 180
+    batch = _produce(db, capsys)
     assert batch["yield_bp"] == 9_200
     code, classified = _run(
         db, capsys, "core-shop defect --code CD-1 --production CP-1 --reason broken --quantity 5"
@@ -51,33 +66,17 @@ def test_core_shop_cli_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> Non
 
 
 def test_core_shop_lists_and_reports_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    code, _machine = _run(
-        db,
-        capsys,
-        "core-shop machine-add --code CM-1 --name ColdBox --kind cold_box --capacity-per-hour 120",
-    )
-    assert code == 0
+    _machine(db, capsys)
     code, machine = _run(db, capsys, "core-shop machine-set-status CM-1 maintenance")
     assert code == 0
     assert machine["status"] == "maintenance"
     code, _back = _run(db, capsys, "core-shop machine-set-status CM-1 available")
     assert code == 0
-    code, _recipe = _run(
-        db,
-        capsys,
-        "core-shop recipe-add --code CR-1 --name ResinSand --binder-kind resin --binder-pct 1.80",
-    )
-    assert code == 0
+    _recipe(db, capsys)
     code, recipes = run_json(db, capsys, "core-shop", "recipes")
     assert code == 0
     assert recipes["recipes"][0]["code"] == "CR-1"
-    code, _batch = _run(
-        db,
-        capsys,
-        "core-shop produce --code CP-1 --part PH-100 --good 92 --scrap 8 "
-        "--on 2026-12-20 --machine CM-1 --recipe CR-1 --sand-kg 40",
-    )
-    assert code == 0
+    _produce(db, capsys)
     code, batch = run_json(db, capsys, "core-shop", "production", "CP-1")
     assert code == 0
     assert batch["code"] == "CP-1"
