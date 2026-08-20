@@ -20,14 +20,15 @@ Row = dict[str, Any]
 Rows = list[Row]
 
 _IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$")
-_ORDER_TERM = r"[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( DESC| ASC| IS NULL)?"
+_ORDER_TERM = r"[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?( IS (NOT )?NULL)?( DESC| ASC)?"
 _ORDERING = re.compile(rf"^{_ORDER_TERM}(, {_ORDER_TERM})*$")
 
 
-def _require_identifier(value: str, label: str) -> str:
+def require_identifier(value: str, label: str) -> str:
     """Refuse any interpolated SQL name that is not a plain
     internal identifier, so caller constants are enforced, not
-    merely trusted."""
+    merely trusted. Shared by every module that must
+    interpolate a table or column name."""
     if not _IDENTIFIER.match(value):
         raise StoreError(f"unsafe {label} identifier: {value!r}")
     return value
@@ -55,11 +56,21 @@ class AuditEntry:
         self.code = code
         self.detail = ""
 
+    def canonical(self, row: Row) -> None:
+        """Refine the audited code to the row's canonical business
+        code, so a lookup by a variant spelling still audits the
+        code as stored."""
+        self.code = str(row["code"])
+
 
 class Store:
     def __init__(self, path: Path) -> None:
         self.path = path
         self._depth = 0
+        # Mode the file carried before this open tightened it,
+        # so the health check can still report loose permissions
+        # it found rather than the 0600 applied below.
+        self.mode_before_open = path.stat().st_mode & 0o777 if path.exists() else None
         try:
             if path.parent != Path(""):
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -204,8 +215,8 @@ class Store:
         already opened, stamping actor and timestamp from the entry.
         Table and column names are enforced plain identifiers."""
         stamped = {**values, "actor": entry.actor, "created_at": utc_now()}
-        _require_identifier(table, "table")
-        columns = ", ".join(_require_identifier(name, "column") for name in stamped)
+        require_identifier(table, "table")
+        columns = ", ".join(require_identifier(name, "column") for name in stamped)
         marks = ", ".join("?" for _ in stamped)
         return self.insert_unique(
             f"INSERT INTO {table} ({columns}) VALUES ({marks})",
@@ -294,7 +305,7 @@ class Store:
     def resolve_code(self, table: str, code: str, what: str) -> int:
         """Row id for a business code in an internal table, or the typed
         not-found error every reference lookup reports."""
-        safe_table = _require_identifier(table, "table")
+        safe_table = require_identifier(table, "table")
         found = self.one(f"SELECT id FROM {safe_table} WHERE code = ?", (code.strip(),))
         if found is None:
             raise NotFoundError(f"{what} not found: {code}")
@@ -316,8 +327,8 @@ class Store:
             row[key] = []
         if not rows:
             return rows
-        safe_table = _require_identifier(table, "table")
-        safe_key = _require_identifier(foreign_key, "foreign key")
+        safe_table = require_identifier(table, "table")
+        safe_key = require_identifier(foreign_key, "foreign key")
         ordering = _require_ordering(order_by)
         children = self.in_rows(
             f"SELECT * FROM {safe_table} WHERE {safe_key} IN "

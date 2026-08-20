@@ -2,6 +2,20 @@
 shop and refractory. Append-only; SQL text is byte-identical to the
 shipped migrations it was split from."""
 
+from meltmark.migrations_columns import (
+    ALLOY_ID,
+    INSPECTOR_DEFAULT,
+    OWNER_DEFAULT,
+    PART_NUMBER,
+    PART_NUMBER_DEFAULT,
+    STATUS_ACTIVE,
+    STATUS_AVAILABLE,
+    STATUS_DRAFT,
+    STATUS_OPEN_COL,
+    STATUS_PENDING,
+    TOOLING_ID_NN,
+    UNIT_DEFAULT,
+)
 from meltmark.migrations_core import ACTOR_CREATED, CREATED, ID_CODE
 
 SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
@@ -16,21 +30,21 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             notes TEXT NOT NULL DEFAULT '');
         CREATE TABLE tooling_inspections (
             {ID_CODE}
-            tooling_id INTEGER NOT NULL REFERENCES tooling(id),
+            {TOOLING_ID_NN}
             kind TEXT NOT NULL, result TEXT NOT NULL,
             inspected_on TEXT NOT NULL, next_due_on TEXT,
-            inspector TEXT NOT NULL DEFAULT '',
+            {INSPECTOR_DEFAULT}
             notes TEXT NOT NULL DEFAULT '', {CREATED});
         CREATE TABLE tooling_repairs (
             {ID_CODE}
-            tooling_id INTEGER NOT NULL REFERENCES tooling(id),
+            {TOOLING_ID_NN}
             description TEXT NOT NULL, cost_cents INTEGER NOT NULL DEFAULT 0,
             status TEXT NOT NULL DEFAULT 'open', started_on TEXT NOT NULL,
             completed_on TEXT, vendor TEXT NOT NULL DEFAULT '',
             {CREATED});
         CREATE TABLE tooling_dimensions (
             id INTEGER PRIMARY KEY,
-            tooling_id INTEGER NOT NULL REFERENCES tooling(id),
+            {TOOLING_ID_NN}
             name TEXT NOT NULL, nominal_um INTEGER NOT NULL,
             tolerance_um INTEGER NOT NULL, UNIQUE (tooling_id, name));
         CREATE TABLE tooling_dimension_readings (
@@ -41,7 +55,7 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {CREATED});
         CREATE TABLE tooling_usage (
             {ID_CODE}
-            tooling_id INTEGER NOT NULL REFERENCES tooling(id),
+            {TOOLING_ID_NN}
             mold_id INTEGER REFERENCES molds(id),
             castings INTEGER NOT NULL, used_on TEXT NOT NULL,
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
@@ -61,7 +75,7 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE core_machines (
             {ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'available',
+            {STATUS_AVAILABLE}
             capacity_per_hour INTEGER NOT NULL DEFAULT 0,
             {CREATED});
         CREATE TABLE core_recipes (
@@ -87,14 +101,14 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             notes TEXT NOT NULL DEFAULT '', {CREATED});
         CREATE TABLE core_issues (
             {ID_CODE}
-            part_number TEXT NOT NULL,
+            {PART_NUMBER}
             mold_id INTEGER NOT NULL REFERENCES molds(id),
             quantity INTEGER NOT NULL, issued_on TEXT NOT NULL,
             {ACTOR_CREATED});
         CREATE TABLE core_assembly_checks (
             {ID_CODE}
             mold_id INTEGER NOT NULL REFERENCES molds(id),
-            part_number TEXT NOT NULL DEFAULT '',
+            {PART_NUMBER_DEFAULT}
             required_cores INTEGER NOT NULL, found_cores INTEGER NOT NULL,
             verdict TEXT NOT NULL, checked_on TEXT NOT NULL,
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
@@ -119,7 +133,7 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE furnace_campaigns (
             {ID_CODE}
             furnace_id INTEGER NOT NULL REFERENCES furnaces(id),
-            status TEXT NOT NULL DEFAULT 'active',
+            {STATUS_ACTIVE}
             started_on TEXT NOT NULL, ended_on TEXT, end_reason TEXT,
             start_lining_heats INTEGER NOT NULL DEFAULT 0,
             end_lining_heats INTEGER, heat_limit INTEGER,
@@ -161,9 +175,9 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
         CREATE TABLE spc_series (
             {ID_CODE}
             name TEXT NOT NULL, kind TEXT NOT NULL,
-            alloy_id INTEGER REFERENCES alloys(id),
-            part_number TEXT NOT NULL DEFAULT '',
-            unit TEXT NOT NULL DEFAULT '',
+            {ALLOY_ID}
+            {PART_NUMBER_DEFAULT}
+            {UNIT_DEFAULT}
             lsl_milli INTEGER, usl_milli INTEGER, target_milli INTEGER,
             {CREATED},
             status TEXT NOT NULL DEFAULT 'active');
@@ -193,7 +207,7 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             item_kind TEXT NOT NULL, item_code TEXT NOT NULL,
             expected_qty INTEGER NOT NULL, counted_qty INTEGER,
             unit TEXT NOT NULL DEFAULT 'count',
-            status TEXT NOT NULL DEFAULT 'pending',
+            {STATUS_PENDING}
             investigation TEXT NOT NULL DEFAULT '',
             approved_by TEXT NOT NULL DEFAULT '',
             UNIQUE (session_id, item_kind, item_code));
@@ -213,8 +227,8 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
         f"""
         CREATE TABLE standard_costs (
             {ID_CODE}
-            part_number TEXT NOT NULL,
-            alloy_id INTEGER REFERENCES alloys(id),
+            {PART_NUMBER}
+            {ALLOY_ID}
             material_cents INTEGER NOT NULL DEFAULT 0,
             sand_cents INTEGER NOT NULL DEFAULT 0,
             lab_cents INTEGER NOT NULL DEFAULT 0,
@@ -239,7 +253,7 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {ID_CODE}
             item_kind TEXT NOT NULL, interval_days INTEGER NOT NULL,
             next_due_on TEXT NOT NULL, last_session_code TEXT,
-            status TEXT NOT NULL DEFAULT 'active',
+            {STATUS_ACTIVE}
             actor TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
             {CREATED});
         CREATE INDEX idx_count_schedules_due
@@ -253,7 +267,7 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             {ID_CODE}
             part_number TEXT NOT NULL, revision TEXT NOT NULL,
             description TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'draft',
+            {STATUS_DRAFT}
             effective_from TEXT, effective_to TEXT,
             serial_cut_in TEXT NOT NULL DEFAULT '',
             superseded_by TEXT NOT NULL DEFAULT '',
@@ -276,8 +290,8 @@ SHOP_MIGRATIONS: tuple[tuple[int, str], ...] = (
             change_id INTEGER NOT NULL REFERENCES engineering_changes(id),
             area TEXT NOT NULL, detail TEXT NOT NULL,
             disposition TEXT NOT NULL DEFAULT 'none',
-            owner TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'open',
+            {OWNER_DEFAULT}
+            {STATUS_OPEN_COL}
             completed_by TEXT NOT NULL DEFAULT '', completed_at TEXT,
             {ACTOR_CREATED});
         CREATE INDEX idx_part_revisions_part

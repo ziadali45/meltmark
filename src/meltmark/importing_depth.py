@@ -9,10 +9,26 @@ from typing import Any
 
 from meltmark import specs
 from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
+from meltmark.bundle_rows import ASSET_CODE0_FIELD as _ASSET_CODE0
+from meltmark.bundle_rows import CLOSED_AT_FIELD as _CLOSED_AT
 from meltmark.bundle_rows import CODE_FIELD as _CODE
+from meltmark.bundle_rows import COST_PER_KG_FIELD as _COST_PER_KG
+from meltmark.bundle_rows import CUSTOMER_FIELD as _CUSTOMER
+from meltmark.bundle_rows import DECIDED_FIELD as _DECIDED
+from meltmark.bundle_rows import DESCRIPTION_FIELD as _DESCRIPTION
+from meltmark.bundle_rows import EMPLOYEE_FIELD as _EMPLOYEE
 from meltmark.bundle_rows import HEAT_FIELD as _HEAT
+from meltmark.bundle_rows import LOT_FIELD as _LOT
+from meltmark.bundle_rows import MOLD_FIELD as _MOLD
 from meltmark.bundle_rows import NOTES_FIELD as _NOTES
+from meltmark.bundle_rows import OPT_ALLOY_FIELD as _OPT_ALLOY
 from meltmark.bundle_rows import OPT_HEAT_FIELD as _OPT_HEAT
+from meltmark.bundle_rows import OPT_LOT_FIELD as _OPT_LOT
+from meltmark.bundle_rows import OPT_MOLD_FIELD as _OPT_MOLD
+from meltmark.bundle_rows import PART_FIELD as _PART
+from meltmark.bundle_rows import QUANTITY_GOOD_FIELD as _QUANTITY_GOOD
+from meltmark.bundle_rows import SHIFT_MINUTES_FIELD as _SHIFT_MINUTES
+from meltmark.bundle_rows import SUBMITTED_FIELD as _SUBMITTED
 from meltmark.bundle_rows import (
     Handler,
     insert_recorded,
@@ -39,7 +55,7 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("kind", "member", specs.SAND_KINDS, None),
             ("status", "member", specs.SAND_BATCH_STATUSES, "active"),
             ("stock_g", "int0"),
-            ("cost_cents_per_kg", "int0"),
+            _COST_PER_KG,
             ("moisture_min_bp", "int"),
             ("moisture_max_bp", "int"),
             ("permeability_min", "int"),
@@ -75,7 +91,7 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("kind", "member", specs.SAND_EVENT_KINDS, None),
             ("mass_g", "int"),
             _NOTES,
-            ("mold_id", "opt_ref", "mold", "mold_code"),
+            _OPT_MOLD,
             _ACTOR,
         ),
     ),
@@ -83,7 +99,7 @@ DEPTH_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "mold_sand_consumption",
         "mold_sand_consumption",
         (
-            ("mold_id", "ref", "mold", "mold_code"),
+            _MOLD,
             ("batch_id", "ref", "sand_batch", "batch_code"),
             ("mass_g", "int"),
             ("cost_milli_cents", "int0"),
@@ -181,7 +197,7 @@ CREW_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "shift_roster",
         (
             _CODE,
-            ("employee_id", "ref", "employee", "employee_code"),
+            _EMPLOYEE,
             ("shift_id", "ref", "shift", "shift_code"),
             ("work_date", "text"),
         ),
@@ -192,12 +208,12 @@ CREW_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "labour_booking",
         (
             _CODE,
-            ("employee_id", "ref", "employee", "employee_code"),
+            _EMPLOYEE,
             ("target_kind", "member", specs.LABOUR_TARGETS, None),
             _OPT_HEAT,
             ("order_id", "opt_ref", "order", "order_code"),
             ("work_order_id", "opt_ref", "work_order", "work_order_code"),
-            ("lot_id", "opt_ref", "lot", "lot_code"),
+            _OPT_LOT,
             ("step", "text0"),
             ("work_date", "text"),
             ("minutes", "int"),
@@ -221,12 +237,12 @@ SAFETY_RMA_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("severity", "member", specs.INCIDENT_SEVERITIES, None),
             ("occurred_at", "text"),
             ("location", "text0"),
-            ("description", "text"),
+            _DESCRIPTION,
             ("employee_code", "text0"),
             ("status", "member", specs.INCIDENT_STATUSES, "open"),
             ("corrective_action", "text0"),
             _ACTOR,
-            ("closed_at", "opt_text"),
+            _CLOSED_AT,
         ),
     ),
     recorded_section(
@@ -240,7 +256,7 @@ SAFETY_RMA_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("valid_from", "text"),
             ("expires_on", "text"),
             ("asset_kind", "text0"),
-            ("asset_code", "text0"),
+            _ASSET_CODE0,
             ("status", "member", specs.PERMIT_STATUSES, "active"),
         ),
     ),
@@ -367,7 +383,7 @@ LINE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             _CODE,
             ("name", "text"),
             ("status", "member", specs.LINE_STATUSES, "active"),
-            ("shift_minutes", "int"),
+            _SHIFT_MINUTES,
             ("planned_downtime_minutes", "int"),
             _ACTOR,
         ),
@@ -395,7 +411,7 @@ WELD_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "weld_repair",
         (
             _CODE,
-            ("lot_id", "ref", "lot", "lot_code"),
+            _LOT,
             ("defect", "text"),
             ("procedure_code", "text"),
             ("welder", "text0"),
@@ -417,7 +433,7 @@ TREATMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "melt_treatment",
         (
             _CODE,
-            ("heat_id", "ref", "heat", "heat_code"),
+            _HEAT,
             ("kind", "member", specs.MELT_TREATMENT_KINDS, None),
             ("agent", "text"),
             ("addition_g", "int"),
@@ -452,17 +468,17 @@ TRIAL_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "sample_trial",
         (
             _CODE,
-            ("customer_id", "ref", "customer", "customer_code"),
-            ("part_number", "text"),
-            ("alloy_id", "opt_ref", "alloy", "alloy_code"),
+            _CUSTOMER,
+            _PART,
+            _OPT_ALLOY,
             ("quantity_planned", "int"),
             ("quantity_poured", "int"),
-            ("quantity_good", "int"),
+            _QUANTITY_GOOD,
             ("status", "member", specs.TRIAL_STATUSES, "planned"),
             ("planned_on", "text"),
             ("poured_on", "opt_text"),
-            ("submitted_on", "opt_text"),
-            ("decided_on", "opt_text"),
+            _SUBMITTED,
+            _DECIDED,
             ("findings", "text0"),
             _ACTOR,
         ),

@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.13.0
+
+- Plant registers completed: fire extinguishers with check and
+  service clocks, steam traps with blow-through pricing and
+  repair payback, and pressure vessels with corrosion rate and
+  remaining-life examinations, each with judged readings, a
+  report, and bundle sections.
+- Bundle import is idempotent with recorded import runs and
+  lineage: a repeated bundle is recognised by digest and
+  skipped, and every import envelope is validated against the
+  declared schema before any row is restored.
+- Analytics depth across the plant: quotation conversion,
+  supplier delivery adherence, customer on-time delivery, NCR
+  and WIP ageing, order-book due-date risk, and warranty
+  customer profiles, all seeded and asserted end to end.
+- Shared spines throughout: entity getters and listers, CLI
+  action factories and argument declarations, bundle field
+  specifications, migration column fragments, and canonical
+  audit codes, with the duplication gate green. 1238 CLI
+  commands.
+
 ## 0.12.0
 
 - Casting simulation runs with finding-gated approval and scored

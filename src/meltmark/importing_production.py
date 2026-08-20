@@ -11,11 +11,24 @@ from typing import Any
 from meltmark import specs
 from meltmark.bundle_rows import (
     ACTOR_FIELD,
+    ALLOY_FIELD,
+    CLOSED_AT_FIELD,
     CODE_FIELD,
+    COMPLETED_AT_FIELD,
+    DESCRIPTION_FIELD,
     HEAT_FIELD,
+    LOT_FIELD,
+    MOLD_FIELD,
     OPT_HEAT_FIELD,
+    OPT_MOLD_FIELD,
+    ORDER_FIELD,
     PART_FIELD,
+    QUANTITY_GOOD_FIELD,
+    RECORDED_AT_FIELD,
+    STARTED_AT_FIELD,
     Handler,
+    coded_section,
+    event_section,
     insert_recorded,
     member,
     nested,
@@ -27,9 +40,6 @@ from meltmark.bundle_rows import (
     row,
     text,
 )
-from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
-from meltmark.bundle_rows import CODE_FIELD as _CODE
-from meltmark.bundle_rows import NOTES_FIELD as _NOTES
 from meltmark.errors import NotFoundError
 from meltmark.store import Store, utc_now
 
@@ -121,9 +131,9 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "mold",
         (
             CODE_FIELD,
-            ("order_id", "ref", "order", "order_code"),
+            ORDER_FIELD,
             ("pattern_id", "opt_ref", "tooling", "pattern_code"),
-            ("alloy_id", "ref", "alloy", "alloy_code"),
+            ALLOY_FIELD,
             ("cavities", "int"),
             ("casting_g", "int"),
             ("gating_g", "int0"),
@@ -140,7 +150,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
         "core",
         (
             CODE_FIELD,
-            ("mold_id", "ref", "mold", "mold_code"),
+            MOLD_FIELD,
             ("core_box_id", "opt_ref", "tooling", "core_box_code"),
             ("quantity", "int"),
             ("sand_g", "int"),
@@ -170,7 +180,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                     "pour_mold",
                     "pour_id",
                     (
-                        ("mold_id", "ref", "mold", "mold_code"),
+                        MOLD_FIELD,
                         ("sequence", "int"),
                         ("poured_g", "int"),
                         ("temp_c", "opt_int"),
@@ -182,9 +192,9 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                     "pour_reading",
                     "pour_id",
                     (
-                        ("mold_id", "opt_ref", "mold", "mold_code"),
+                        OPT_MOLD_FIELD,
                         ("temp_c", "int"),
-                        ("recorded_at", "text"),
+                        RECORDED_AT_FIELD,
                         ACTOR_FIELD,
                     ),
                 ),
@@ -206,9 +216,9 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
         (
             CODE_FIELD,
             ("mold_id", "ref", "mold", "mold_code"),
-            ("order_id", "ref", "order", "order_code"),
+            ORDER_FIELD,
             OPT_HEAT_FIELD,
-            ("quantity_good", "int"),
+            QUANTITY_GOOD_FIELD,
             ("quantity_scrap", "int0"),
             ("scrap_reason", "opt_member", specs.REASON_CODES),
             ("status", "member", specs.LOT_STATUSES, "in_route"),
@@ -224,8 +234,8 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                     ("attempt", "int"),
                     ("status", "member", specs.STEP_STATUSES, "pending"),
                     ("operator", "opt_text"),
-                    ("started_at", "opt_text"),
-                    ("completed_at", "opt_text"),
+                    STARTED_AT_FIELD,
+                    COMPLETED_AT_FIELD,
                     ("duration_minutes", "opt_int"),
                     ("reason_code", "opt_member", specs.REASON_CODES),
                 ),
@@ -251,7 +261,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             (
                 CODE_FIELD,
                 ("unit_id", "ref", "treatment_unit", "unit_code"),
-                ("lot_id", "ref", "lot", "lot_code"),
+                LOT_FIELD,
                 ("kind", "member", specs.TREATMENT_KINDS, None),
                 ("status", "member", specs.CYCLE_STATUSES, "planned"),
                 ("planned_start", "text"),
@@ -273,7 +283,7 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             (
                 CODE_FIELD,
                 PART_FIELD,
-                ("alloy_id", "ref", "alloy", "alloy_code"),
+                ALLOY_FIELD,
                 ("revision", "int"),
                 ("sample_size", "int"),
                 ("status", "member", specs.PLAN_STATUSES, "active"),
@@ -303,13 +313,13 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             (
                 CODE_FIELD,
                 ("inspection_id", "opt_ref", "inspection", "inspection_code"),
-                ("lot_id", "ref", "lot", "lot_code"),
+                LOT_FIELD,
                 ("reason_code", "member", specs.REASON_CODES, None),
                 ("severity", "member", specs.NCR_SEVERITIES, None),
                 ("status", "member", specs.NCR_STATUSES, "open"),
                 ("disposition", "opt_member", specs.NCR_DISPOSITIONS),
-                ("description", "text"),
-                ("closed_at", "opt_text"),
+                DESCRIPTION_FIELD,
+                CLOSED_AT_FIELD,
                 ("closed_by", "opt_text"),
                 ("closure_note", "opt_text"),
             ),
@@ -319,24 +329,20 @@ PRODUCTION_SECTIONS: tuple[tuple[str, Handler], ...] = (
 
 # Heat sequence plans and charge optimisation plans.
 SEQUENCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    coded_section(
         "sequence_plans",
         "sequence_plan",
         (
-            _CODE,
             ("furnace_code", "text"),
             ("planned_on", "text"),
             ("status", "member", specs.SEQUENCE_STATUSES, "draft"),
             ("start_minute", "int"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    event_section(
         "sequence_steps",
         "sequence_step",
         (
-            _CODE,
             ("plan_id", "ref", "sequence_plan", "plan_code"),
             ("position", "int"),
             ("heat_code", "text"),
@@ -345,62 +351,52 @@ SEQUENCE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("melt_minutes", "int"),
             ("due_minute", "int"),
             ("status", "member", specs.SEQUENCE_STEP_STATUSES, "planned"),
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    event_section(
         "changeover_rules",
         "changeover_rule",
         (
-            _CODE,
             ("from_family", "member", specs.ALLOY_FAMILIES, None),
             ("to_family", "member", specs.ALLOY_FAMILIES, None),
             ("minutes", "int"),
             ("flush_kg", "int0"),
-            _ACTOR,
         ),
     ),
 )
 
 CHARGE_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    coded_section(
         "charge_plans",
         "charge_plan",
         (
-            _CODE,
             ("alloy_code", "text"),
             ("element", "text"),
             ("total_kg", "int"),
             ("min_bp", "int"),
             ("max_bp", "int"),
             ("status", "member", specs.CHARGE_PLAN_STATUSES, "draft"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    event_section(
         "charge_candidates",
         "charge_candidate",
         (
-            _CODE,
             ("plan_id", "ref", "charge_plan", "plan_code"),
             ("material", "text"),
             ("cost_cents_per_kg", "int"),
             ("element_bp", "int"),
             ("available_kg", "int"),
             ("carbon_milli_kg_per_kg", "int0"),
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    event_section(
         "charge_blends",
         "charge_blend",
         (
-            _CODE,
             ("plan_id", "ref", "charge_plan", "plan_code"),
             ("candidate_code", "text"),
             ("kg", "int"),
-            _ACTOR,
         ),
     ),
 )

@@ -484,3 +484,14 @@ BRICK_KINDS = ("fireclay", "high_alumina", "magnesia", "silica", "insulating")
 # whether overspray is captured; loaded filters are changed.
 BOOTH_STATUSES = ("running", "maintenance", "retired")
 BOOTH_VERDICTS = ("pass", "watch", "fail")
+
+# Bundle import runs: a complete run makes re-importing the
+# same bundle a no-op; a partial run may be retried.
+IMPORT_RUN_STATUSES = ("complete", "partial")
+
+# Fire extinguishers: monthly visual checks, annual service
+# and five-year pressure tests keep a unit legally in service.
+EXTINGUISHER_KINDS = ("powder", "co2", "foam", "water", "wet_chemical")
+EXTINGUISHER_STATUSES = ("in_service", "discharged", "maintenance", "retired")
+EXTINGUISHER_VERDICTS = ("pass", "watch", "fail")
+EXTINGUISHER_SERVICES = ("annual", "pressure_test", "refill", "repair")

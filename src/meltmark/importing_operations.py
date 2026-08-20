@@ -10,15 +10,19 @@ from meltmark.bundle_rows import (
     ACTOR_FIELD,
     ASSET_FIELDS,
     CODE_FIELD,
+    COMPLETED_AT_FIELD,
+    COST_PER_KG_FIELD,
     HEAT_FIELD,
+    NEXT_DUE_TEXT_FIELD,
     NOTES_FIELD,
+    OPT_ALLOY_FIELD,
     OPT_HEAT_FIELD,
+    RECORDED_AT_FIELD,
+    STARTED_AT_FIELD,
     Handler,
+    event_section,
     recorded_handler,
-    recorded_section,
 )
-from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
-from meltmark.bundle_rows import CODE_FIELD as _CODE
 
 MATERIAL_LOT_SECTIONS: tuple[tuple[str, Handler], ...] = (
     (
@@ -31,10 +35,10 @@ MATERIAL_LOT_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("kind", "member", specs.MATERIAL_KINDS, None),
                 ("supplier", "text"),
                 ("grade", "text0"),
-                ("alloy_id", "opt_ref", "alloy", "alloy_code"),
+                OPT_ALLOY_FIELD,
                 ("received_g", "int"),
                 ("remaining_g", "int"),
-                ("cost_cents_per_kg", "int0"),
+                COST_PER_KG_FIELD,
                 ("reorder_g", "int0"),
                 ("received_at", "text"),
                 ("supplier_id", "opt_ref", "supplier", "supplier_code"),
@@ -89,7 +93,7 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
             (
                 *ASSET_FIELDS,
                 ("reading_milli_kwh", "int"),
-                ("recorded_at", "text"),
+                RECORDED_AT_FIELD,
                 ACTOR_FIELD,
             ),
             audit_field="asset_code",
@@ -107,7 +111,7 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 *ASSET_FIELDS,
                 ("milli_kwh", "int"),
                 ("price_cents_per_kwh", "int0"),
-                ("recorded_at", "text"),
+                RECORDED_AT_FIELD,
             ),
             audit_field="asset_code",
         ),
@@ -144,8 +148,8 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
                 ("title", "text"),
                 ("status", "member", specs.WORK_ORDER_STATUSES, "open"),
                 ("due_at", "opt_text"),
-                ("started_at", "opt_text"),
-                ("completed_at", "opt_text"),
+                STARTED_AT_FIELD,
+                COMPLETED_AT_FIELD,
                 ("downtime_minutes", "opt_int"),
                 NOTES_FIELD,
             ),
@@ -188,25 +192,22 @@ OPERATION_SECTIONS: tuple[tuple[str, Handler], ...] = (
 # Shift records and downtime behind the OEE numbers, and the
 # layered process audit schedules, questions and completions.
 OEE_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    event_section(
         "shift_records",
         "shift_record",
         (
-            _CODE,
             ("asset_code", "text"),
             ("shift_on", "text"),
             ("planned_minutes", "int"),
             ("ideal_cycle_seconds", "int"),
             ("total_count", "int0"),
             ("good_count", "int0"),
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    event_section(
         "downtime_events",
         "downtime_event",
         (
-            _CODE,
             ("asset_code", "text"),
             ("category", "member", specs.DOWNTIME_CATEGORIES, None),
             ("reason", "member", specs.DOWNTIME_REASONS, None),
@@ -214,50 +215,43 @@ OEE_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("ended_at", "opt_text"),
             ("minutes", "int0"),
             ("note", "text0"),
-            _ACTOR,
         ),
     ),
 )
 
 LPA_SCHEDULING_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    event_section(
         "lpa_schedules",
         "lpa_schedule",
         (
-            _CODE,
             ("layer", "member", specs.LPA_LAYERS, None),
             ("area", "member", specs.AUDIT_AREAS, None),
             ("frequency_days", "int"),
             ("auditor_role", "text0"),
-            ("next_due_on", "text"),
+            NEXT_DUE_TEXT_FIELD,
             ("last_completed_on", "opt_text"),
             ("active", "int"),
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    event_section(
         "lpa_questions",
         "lpa_question",
         (
-            _CODE,
             ("layer", "member", specs.LPA_LAYERS, None),
             ("area", "text0"),
             ("question", "text"),
             ("active", "int"),
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    event_section(
         "lpa_completions",
         "lpa_completion",
         (
-            _CODE,
             ("schedule_id", "ref", "lpa_schedule", "schedule_code"),
             ("check_code", "text0"),
             ("completed_on", "text"),
             ("due_on", "text"),
             ("on_time", "int"),
-            _ACTOR,
         ),
     ),
 )

@@ -115,7 +115,7 @@ def store_batch(
     day = date_or_today(stored_on, "stored on")
     with store.audited(actor, "core_batch", "core_store", store_code) as entry:
         row = core_store(store, store_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] != "open":
             raise ConflictError(f"core store {row['code']} is {row['status']}; batches closed")
         entry.detail = f"batch={cleaned} part={part_number.strip()} quantity={quantity}"
@@ -174,7 +174,7 @@ def record_reading(
     day = date_or_today(read_on, "read on")
     with store.audited(actor, "core_store_reading", "core_store", store_code) as entry:
         row = core_store(store, store_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"core store {row['code']} is retired; readings closed")
         verdict, flags = judge_humidity(row, humidity_bp)
@@ -204,7 +204,7 @@ def set_store_status(store: Store, actor: str | None, code: str, status: str) ->
     chosen = specs.check_member(status, specs.CORE_STORE_STATUSES, "status")
     with store.audited(actor, "core_store_status", "core_store", code) as entry:
         row = core_store(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired" and chosen != "retired":
             raise ConflictError(f"core store {row['code']} is retired; status is final")
         entry.detail = f"status {row['status']} -> {chosen}"

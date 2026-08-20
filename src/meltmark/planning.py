@@ -157,7 +157,7 @@ def set_run_status(store: Store, actor: str | None, code: str, status: str) -> d
     wanted = specs.check_member(status, specs.MRP_RUN_STATUSES, "mrp run status")
     with store.audited(actor, "set_status", "mrp_run", code) as entry:
         row = get_run(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         entry.detail = f"status={wanted} shortages={len(row['shortages'])}"
         if row["status"] != "draft":
             raise ConflictError(f"mrp run {row['code']} is {row['status']}; only draft moves")

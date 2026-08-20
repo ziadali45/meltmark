@@ -15,6 +15,7 @@ from meltmark import (
     orders,
     specs,
 )
+from meltmark.cli_common import QUANTITY_ARG as _QUANTITY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.config import Config
@@ -30,7 +31,7 @@ def register(
     add_command(order_sub, "add", "add an order (weight kg, price USD)", ("--code", _REQ),
                 ("--customer", _REQ), ("--alloy", _REQ), "--tooling", ("--part", _REQ),
                 ("--revision", {"default": "A"}),
-                ("--quantity", {"required": True, "type": int}),
+                _QUANTITY,
                 ("--casting-weight-kg", _REQ), ("--unit-price", _REQ), "--due-date")  # fmt: skip
     add_command(order_sub, "show", "show one order", "code")
     add_command(order_sub, "list", "list orders",

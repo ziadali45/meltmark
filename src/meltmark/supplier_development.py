@@ -87,7 +87,7 @@ def set_plan_status(store: Store, actor: str | None, code: str, status: str) -> 
     wanted = specs.check_member(status, specs.DEVELOPMENT_PLAN_STATUSES, "plan status")
     with store.audited(actor, "set_status", "supplier_development_plan", code) as entry:
         row = get_plan(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         entry.detail = f"status={wanted} supplier={row['supplier_code']}"
         if row["status"] in ("completed", "cancelled"):
             raise ConflictError(f"development plan {row['code']} is {row['status']}")
@@ -228,7 +228,7 @@ def set_project_status(
     day = parse_date(completed_on, "completed date").isoformat() if completed_on else None
     with store.audited(actor, "set_status", "supplier_improvement_project", code) as entry:
         row = get_project(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         entry.detail = f"status={wanted} supplier={row['supplier_code']}"
         if row["status"] in ("completed", "cancelled"):
             raise ConflictError(f"improvement project {row['code']} is {row['status']}")
@@ -321,7 +321,7 @@ def set_phase_out_status(
     today = parse_date(as_of, "as of").isoformat() if as_of else utc_now()[:10]
     with store.audited(actor, "set_status", "supplier_phase_out", code) as entry:
         row = get_phase_out(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         entry.detail = f"status={wanted} supplier={row['supplier_code']}"
         if row["status"] in ("completed", "cancelled"):
             raise ConflictError(f"phase-out {row['code']} is {row['status']}")

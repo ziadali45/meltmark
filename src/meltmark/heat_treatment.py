@@ -7,7 +7,7 @@ before it bites."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import entities, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, parse_date, require_positive
@@ -76,12 +76,9 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     return rows
 
 
-def get_qualification(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM ht_qualifications WHERE code = ?", code, "ht qualification",
-        "qualification code",
-    )  # fmt: skip
-    return _decorate(store, [row])[0]
+get_qualification = entities.code_getter(
+    "ht_qualifications", "ht qualification", _decorate, "qualification code"
+)
 
 
 def record_survey(

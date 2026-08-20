@@ -16,6 +16,13 @@ def _change_alloy(store: Store, code: str, status: str, **kwargs: object) -> dic
     )
 
 
+def _alloy_setter(**options: object):  # type: ignore[no-untyped-def]
+    """The alloy status setter with the caller's declared options."""
+    return transitions.status_setter(
+        "alloy", "alloys", "alloy", alloys.get_alloy, specs.ALLOY_STATUSES, **options
+    )
+
+
 def test_status_setter_moves_and_audits(foundry: Store) -> None:
     setter = transitions.status_setter(
         "alloy", "alloys", "alloy", alloys.get_alloy, specs.ALLOY_STATUSES
@@ -58,12 +65,7 @@ def test_change_status_missing_row(foundry: Store) -> None:
 
 
 def test_plant_setter_allows_noop_and_audits_arrow(foundry: Store) -> None:
-    setter = transitions.status_setter(
-        "alloy",
-        "alloys",
-        "alloy",
-        alloys.get_alloy,
-        specs.ALLOY_STATUSES,
+    setter = _alloy_setter(
         final=("retired",),
         final_suffix="; status is final",
         action="alloy_status",
@@ -85,14 +87,7 @@ def test_plant_setter_allows_noop_and_audits_arrow(foundry: Store) -> None:
 
 
 def test_detail_is_status_variant(foundry: Store) -> None:
-    setter = transitions.status_setter(
-        "alloy",
-        "alloys",
-        "alloy",
-        alloys.get_alloy,
-        specs.ALLOY_STATUSES,
-        detail_is_status=True,
-    )
+    setter = _alloy_setter(detail_is_status=True)
     setter(foundry, ACTOR, "GJL250", "retired")
     audit = foundry.one(
         "SELECT detail FROM audit WHERE entity = 'alloy' "

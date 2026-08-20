@@ -105,7 +105,7 @@ def void_entry(store: Store, actor: str | None, code: str, reason: str) -> dict[
         raise ValidationError("voiding a quality cost entry needs a reason")
     with store.audited(actor, "void", "quality_cost_entry", code) as entry:
         row = get_entry(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         entry.detail = f"reason={reason.strip()}"
         if row["status"] == "voided":
             raise ConflictError(f"quality cost entry {row['code']} is already voided")

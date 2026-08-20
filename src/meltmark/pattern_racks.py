@@ -108,7 +108,7 @@ def record_inspection(
     day = date_or_today(inspected_on, "inspected on")
     with store.audited(actor, "pattern_inspection", "pattern_rack", rack_code) as entry:
         row = rack(store, rack_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"pattern rack {row['code']} is retired; inspections closed")
         entry.detail = f"inspection={cleaned} pattern={pattern_code.strip()} condition={chosen}"
@@ -148,7 +148,7 @@ def open_repair(
     day = date_or_today(opened_on, "opened on")
     with store.audited(actor, "pattern_repair", "pattern_rack", rack_code) as entry:
         row = rack(store, rack_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"pattern rack {row['code']} is retired; repairs closed")
         entry.detail = f"repair={cleaned} pattern={pattern_code.strip()}"
@@ -221,7 +221,7 @@ def loan_pattern(
         raise ValidationError("pattern loan due date is before the loan date")
     with store.audited(actor, "pattern_loan", "pattern_rack", rack_code) as entry:
         row = rack(store, rack_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] != "open":
             raise ConflictError(f"pattern rack {row['code']} is {row['status']}; loans closed")
         entry.detail = f"loan={cleaned} pattern={pattern_code.strip()} due={due_day}"
@@ -275,7 +275,7 @@ def set_rack_status(store: Store, actor: str | None, code: str, status: str) -> 
     chosen = specs.check_member(status, specs.RACK_STATUSES, "status")
     with store.audited(actor, "pattern_rack_status", "pattern_rack", code) as entry:
         row = rack(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired" and chosen != "retired":
             raise ConflictError(f"pattern rack {row['code']} is retired; status is final")
         entry.detail = f"status {row['status']} -> {chosen}"

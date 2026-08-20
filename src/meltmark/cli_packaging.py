@@ -7,6 +7,7 @@ from typing import Any
 
 from meltmark import packaging, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import QUANTITY_ARG as _QUANTITY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Handlers, SubParsers, add_command, group_subparsers, ok
 from meltmark.cli_common import dispatcher as _pack_dispatch
@@ -33,7 +34,7 @@ def register(
     add_command(grp, "spec-status", "activate or retire a pack spec", "code",
                 ("status", {"choices": ("active", "retired")}))  # fmt: skip
     add_command(grp, "pack", "pack castings into a labelled unit", ("--code", _REQ),
-                ("--spec", _REQ), ("--quantity", {"required": True, "type": int}),
+                ("--spec", _REQ), _QUANTITY,
                 ("--label-serial", _REQ), "--lot", ("--gross-kg", {"default": "0"}),
                 "--packed-on")  # fmt: skip
     add_command(grp, "unit-list", "list packed units",

@@ -6,6 +6,7 @@ from meltmark.units import (
     clean_actor,
     clean_code,
     clean_part_number,
+    clean_period,
     decorate_interval_tests,
     format_bp,
     format_cents,
@@ -15,8 +16,13 @@ from meltmark.units import (
     parse_bp,
     parse_cents,
     parse_date,
+    parse_deci_kpa,
     parse_grams,
     parse_kwh,
+    parse_micrometres,
+    parse_milli,
+    parse_moment,
+    parse_tenths,
     split_largest_remainder,
 )
 
@@ -120,6 +126,36 @@ def test_decorate_interval_tests_derives_due_state() -> None:
     assert decorated[1]["test_count"] == 0
     assert decorated[1]["latest_verdict"] is None
     assert decorated[1]["next_test_due_on"] is None
+
+
+def test_precision_guards() -> None:
+    assert parse_micrometres("50.10") == 50_100
+    with pytest.raises(ValidationError, match="sub-micrometre"):
+        parse_micrometres("50.0001")
+    assert parse_deci_kpa("115.0") == 1150
+    with pytest.raises(ValidationError, match="green strength is finer"):
+        parse_deci_kpa("115.05")
+    assert parse_tenths("1250.5", "voltage") == 12_505
+    with pytest.raises(ValidationError, match="voltage is finer"):
+        parse_tenths("1250.55", "voltage")
+    assert parse_milli("3400.125", "reading") == 3_400_125
+    with pytest.raises(ValidationError, match="reading is finer"):
+        parse_milli("3400.1255", "reading")
+
+
+def test_code_and_period_guards() -> None:
+    with pytest.raises(ValidationError, match="must not be blank"):
+        clean_code("   ")
+    with pytest.raises(ValidationError, match="too long"):
+        clean_code("X" * 65)
+    assert clean_period("2027-02") == "2027-02"
+    for bad in ("2027-2", "2027-13", "year-month", "2027/02"):
+        with pytest.raises(ValidationError, match="YYYY-MM"):
+            clean_period(bad)
+    with pytest.raises(ValidationError, match="ISO timestamp"):
+        parse_moment("not-a-moment", "taken at")
+    parsed = parse_moment("2027-01-10T08:00:00+00:00", "taken at")
+    assert parsed.year == 2027
 
 
 def test_parse_date_refuses_timestamps() -> None:

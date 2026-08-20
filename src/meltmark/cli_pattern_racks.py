@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from meltmark import pattern_racks, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
@@ -49,7 +50,7 @@ _PATTERN_COMMANDS: tuple[Command, ...] = (
         ("--rack", _REQ),
         ("--pattern", _REQ),
         ("--opened-on", _EMPTY),
-        ("--cost-cents", {"type": int, "default": 0}),
+        _COST_CENTS,
         ("--notes", _EMPTY),
     ),
     (

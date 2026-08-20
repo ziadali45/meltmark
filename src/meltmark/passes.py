@@ -135,15 +135,15 @@ def sign_out(
     actor: str | None,
     code: str,
     pass_code: str,
-    event_on: str | None = None,
+    left_on: str | None = None,
 ) -> dict[str, Any]:
     """Sign a pass holder out at the gate."""
-    site_pass = get_pass(store, pass_code, as_of=event_on)
+    site_pass = get_pass(store, pass_code, as_of=left_on)
     if site_pass["status"] != "on_site":
         raise ConflictError(f"pass {site_pass['code']} is not on site")
-    _event(store, actor, code, site_pass, "sign_out", event_on)
+    _event(store, actor, code, site_pass, "sign_out", left_on)
     set_pass_status(store, actor, str(site_pass["code"]), "left")
-    return get_pass(store, str(site_pass["code"]), as_of=event_on)
+    return get_pass(store, str(site_pass["code"]), as_of=left_on)
 
 
 def report(store: Store, as_of: str | None = None) -> dict[str, Any]:

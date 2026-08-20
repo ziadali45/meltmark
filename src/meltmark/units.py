@@ -309,3 +309,22 @@ def like_pattern(term: str) -> str:
     """Escape LIKE wildcards so a search term matches literally."""
     escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
+
+
+def grouped_rows(rows: list[dict[str, Any]], field: str) -> dict[str, list[dict[str, Any]]]:
+    """Rows grouped by one text field, first-seen order kept:
+    the grouping every analytics profile starts from."""
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        grouped.setdefault(str(row[field]), []).append(row)
+    return grouped
+
+
+def sorted_unique(rows: list[dict[str, Any]], field: str) -> list[str]:
+    """The distinct text values of one field across rows, sorted."""
+    return sorted({str(row[field]) for row in rows})
+
+
+def total_int(rows: list[dict[str, Any]], field: str) -> int:
+    """Sum of one integer field across rows."""
+    return sum(int(row[field]) for row in rows)

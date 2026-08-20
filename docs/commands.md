@@ -24,7 +24,7 @@ Units: money is USD (parsed exactly, fractional cents refused), mass is
 kilograms on the command line and integer grams in storage, chemistry and
 recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 
-## Commands (1106)
+## Commands (1238)
 
 | Command | Purpose |
 | --- | --- |
@@ -1126,6 +1126,138 @@ recipe percentages are percent (stored as basis points, 1 bp = 0.01%).
 | `booths reading-record --code --booth --velocity-milli --pressure-pa [--read-on] [--notes]` | Record a face-velocity and pressure reading |
 | `booths filter-change --code --booth [--filter-kind] [--cost-cents] [--changed-on] [--notes]` | Record a filter change with its cost |
 | `booths report` | Failing and watch booths, unmeasured booths, filter cost |
+| `pipeline run-list [--status]` | List recorded bundle import runs |
+| `pipeline run-show CODE` | Show one import run by its code |
+| `pipeline report` | Import run counts, rows landed, retryable partial runs |
+| `extinguishers unit-create --code --location --kind --nominal-weight-g [--manufactured-on] [--notes]` | Register a fire extinguisher |
+| `extinguishers unit-list [--status]` | List extinguishers with verdict and due dates |
+| `extinguishers unit-show CODE` | Show one extinguisher with checks and services |
+| `extinguishers unit-status CODE --status` | Move an extinguisher to a new status |
+| `extinguishers check-record --code --extinguisher --weight-g [--pressure-failed] [--pin-broken] [--checked-on] [--notes]` | Record a monthly visual check |
+| `extinguishers service-record --code --extinguisher --service-kind [--cost-cents] [--serviced-on] [--notes]` | Record service, pressure test, refill or repair |
+| `extinguishers report` | Overdue checks and services, failed units, coverage |
+| `steam-traps trap-create --code --location --kind --orifice-mm --pressure-kpa [--notes]` | Register a steam trap |
+| `steam-traps trap-list [--status]` | List traps with condition and priced loss |
+| `steam-traps trap-show CODE` | Show one trap with surveys and repairs |
+| `steam-traps trap-status CODE --status` | Move a trap to a new status |
+| `steam-traps survey-record --code --trap --condition [--surveyed-on] [--notes]` | Survey a trap and price its loss |
+| `steam-traps repair-record --code --trap [--cost-cents] [--repaired-on] [--notes]` | Repair a trap, report payback |
+| `steam-traps report` | Failure census, priced losses, stale surveys |
+| `pressure-vessels vessel-create --code --location --kind --design-pressure-kpa --nominal-thickness-milli-mm --minimum-thickness-milli-mm [--commissioned-on] [--notes]` | Register a pressure vessel |
+| `pressure-vessels vessel-list [--status]` | List vessels with rate and remaining life |
+| `pressure-vessels vessel-show CODE` | Show one vessel with readings and examinations |
+| `pressure-vessels vessel-status CODE --status` | Move a vessel to a new status |
+| `pressure-vessels reading-record --code --vessel --thickness-milli-mm [--point] [--measured-on] [--notes]` | Record a thickness reading |
+| `pressure-vessels examination-record --code --vessel --examination-kind --result [--cost-cents] [--examined-on] [--notes]` | Record a statutory examination |
+| `pressure-vessels report` | Condemned vessels, short life, overdue examinations |
+| `demand report [--alpha-bp]` | Intake series, forecast backtest, seasonality, XYZ census |
+| `demand series [--part]` | Monthly ordered quantity, zero-filled |
+| `demand parts` | Part pattern classes with next-month forecasts |
+| `reliability report` | Asset profiles, repeat offenders, wear-out assets |
+| `reliability assets` | One reliability profile per asset with breakdowns |
+| `reliability pareto` | Downtime minutes by category with cumulative share |
+| `load report [--demand-cents-per-kw]` | Metered assets, coincident peak, demand charge |
+| `load assets` | One load profile per metered asset, peak first |
+| `lead-time report [--daily-demand-g]` | Lead-time census, late orders named |
+| `lead-time suppliers [--daily-demand-g]` | Supplier lead-time profiles, slowest first |
+| `thermography survey-create --code --asset --asset-kind --ambient-tenth-c [--surveyed-on] [--notes]` | Open a thermography survey |
+| `thermography survey-list` | List surveys with open hotspot counts |
+| `thermography survey-show CODE` | Show one survey with its hotspots |
+| `thermography hotspot-record --code --survey --point --temperature-tenth-c --reference-tenth-c [--load-bp] [--notes]` | Record a graded hotspot |
+| `thermography hotspot-resolve CODE [--resolved-on]` | Mark a hotspot repaired |
+| `thermography report` | Open hotspots by severity, worst rises |
+| `blades create --code --kind --diameter-mm --rated-cuts [--teeth] [--cost-cents] [--notes]` | Register a saw blade |
+| `blades list [--status]` | List blades, optionally by status |
+| `blades show CODE` | Show one blade with cuts and events |
+| `blades status CODE STATUS` | Move a blade between statuses |
+| `blades cuts-record --code --blade --part --cuts [--material] [--cut-on] [--notes]` | Log cuts against a blade |
+| `blades event-record --code --blade --event [--cost-cents] [--event-on] [--notes]` | Record sharpening, repair or inspection |
+| `blades report` | Fleet census, cost per cut, life flags |
+| `drift instruments` | Drift profile per instrument, worst tolerance use first |
+| `drift report` | Out-of-tolerance visits and interval recommendations |
+| `transit carriers` | Transit profile per carrier |
+| `transit customers` | Transit profile per customer |
+| `transit report [--as-of]` | Transit volumes, percentiles and overdue loads |
+| `win-loss customers` | Win/loss profile per customer |
+| `win-loss report` | Win rates by lead-time and value band |
+| `flasks create --code --material --length-mm --width-mm --depth-mm --rated-uses [--cost-cents] [--notes]` | Register a moulding flask |
+| `flasks list [--status]` | List flasks, optionally by status |
+| `flasks show CODE` | Show one flask with uses and events |
+| `flasks status CODE STATUS` | Move a flask between statuses |
+| `flasks uses-record --code --flask --mould --uses [--used-on] [--notes]` | Log moulding cycles |
+| `flasks event-record --code --flask --event [--cost-cents] [--event-on] [--notes]` | Record inspection or repair |
+| `flasks report` | Fleet census, cost per use, inspection flags |
+| `backlog assets [--as-of]` | Open backlog per asset |
+| `backlog report [--as-of]` | Open and overdue work, ageing bands, throughput |
+| `spend suppliers` | Spend profile per supplier |
+| `spend kinds` | Ordered spend per material kind |
+| `spend report` | Spend totals, concentration and unfilled orders |
+| `skills profiles [--as-of]` | Coverage profile per skill |
+| `skills report [--as-of]` | Gaps, single points and expiring certifications |
+| `filters create --code --material --pore-ppi --size-mm [--batch] [--cost-cents] [--notes]` | Register a ceramic filter |
+| `filters list [--status]` | List filters, optionally by status |
+| `filters show CODE` | Show one filter with its pour |
+| `filters status CODE STATUS` | Move a filter between statuses |
+| `filters use-record --code --filter --heat --metal-kg --verdict [--used-on] [--notes]` | Record a single pour |
+| `filters report` | Stock census, verdict mix, problem batches |
+| `ppe create --code --kind --replacement-days [--size] [--cost-cents] [--notes]` | Register a PPE item |
+| `ppe list [--status]` | List PPE items, optionally by status |
+| `ppe show CODE` | Show one item with its issues |
+| `ppe issue --code --item --employee [--issued-on] [--notes]` | Issue kit to a person |
+| `ppe return CODE [--condition] [--returned-on]` | Return issued kit |
+| `ppe report` | Stock census, gaps, replacement-due kit |
+| `complaint-response customers [--as-of]` | Complaint profile per customer |
+| `complaint-response report [--as-of]` | Open and overdue complaints, closure speed |
+| `return-analytics reasons` | Return volume by reason code |
+| `return-analytics report [--as-of]` | Short receipts and pending dispositions |
+| `slings create --code --kind --rated-kg [--legs] [--exam-interval-days] [--cost-cents] [--notes]` | Register a lifting sling |
+| `slings list [--status]` | List slings, optionally by status |
+| `slings show CODE` | Show one sling with examinations |
+| `slings plan CODE --load-kg [--angle-degrees]` | Judge a planned lift |
+| `slings exam --code --sling --result [--examined-on] [--notes]` | Record an examination |
+| `slings report` | Census, exam-due and quarantined slings |
+| `tips create --code --tip-type [--batch] [--cost-cents] [--notes]` | Register a thermocouple tip |
+| `tips list [--status]` | List tips, optionally by status |
+| `tips show CODE` | Show one tip with its reading |
+| `tips reading --code --tip --heat --reading-c --verdict [--read-on] [--notes]` | Consume a tip |
+| `tips report` | Verdict mix and suspect batches |
+| `adjustments items` | Adjustment profile per item |
+| `adjustments report` | Net shrinkage, gross churn, repeat items |
+| `warranty-analytics customers` | Claim profile per customer |
+| `warranty-analytics report [--as-of]` | Open claims, confirmation rate, cost |
+| `rods create --code --material --rated-heats [--cost-cents] [--notes]` | Register a stopper rod |
+| `rods list [--status]` | List rods, optionally by status |
+| `rods show CODE` | Show one rod with heats served |
+| `rods heat --code --rod --heat --verdict [--used-on] [--notes]` | Record a heat served |
+| `rods report` | Census and replacement-due rods |
+| `training-analytics courses [--as-of]` | Pass rate and expiries per course |
+| `training-analytics report [--as-of]` | Expired and expiring certifications |
+| `receipt-analytics suppliers` | Receipt mass and coverage per supplier |
+| `receipt-analytics report` | Uncertified receipts named with mass |
+| `payment-analytics methods` | Payment value per method |
+| `payment-analytics report` | Unallocated cash named per payment |
+| `credit-analytics reasons` | Credit value per reason |
+| `credit-analytics report` | Unreferenced credit notes named |
+| `audit-analytics actors` | Audit entries per actor |
+| `audit-analytics entities` | Audit entries per entity kind |
+| `audit-analytics actions` | Audit entries per action |
+| `audit-analytics daily` | Audit entries per day |
+| `audit-analytics report` | Audit concentration report |
+| `scrap-analytics reasons` | Scrap quantity per reason code |
+| `scrap-analytics steps` | Scrap quantity per step |
+| `scrap-analytics lots [--limit]` | Lots carrying the most scrap |
+| `scrap-analytics report` | Scrap concentration report |
+| `charge-analytics kinds` | Charge mass and cost per material kind |
+| `charge-analytics heats` | Charge cost per heat |
+| `charge-analytics report` | Charge mix and returns share |
+| `invoice-analytics customers` | Billed and outstanding per customer |
+| `invoice-analytics statuses` | Billed value per invoice status |
+| `invoice-analytics overdue [--as-of]` | Invoices past due with money outstanding |
+| `invoice-analytics report [--as-of]` | Billing and collection report |
+| `shipment-analytics customers` | Packing share per customer |
+| `shipment-analytics carriers` | Gross weight per carrier |
+| `shipment-analytics transit [--as-of]` | Dispatched but undelivered shipments |
+| `shipment-analytics report [--as-of]` | Dispatch and packing report |
 | `line add --code --name [--shift-minutes] [--downtime-minutes]` | Create a moulding line |
 | `line show CODE` | Show one line with stations |
 | `line list [--status]` | List lines with station and operator counts |
@@ -1182,7 +1314,7 @@ completion and summarised by `work overdue`.
 
 ## Bundles
 
-`export` writes a version 8 JSON bundle covering reference data, orders,
+`export` writes a version 9 JSON bundle covering reference data, orders,
 heats, production (molds, cores, ladles, pours, lots and route steps),
 treatment, inspection and nonconformances, charge-material inventory,
 energy, maintenance, rate cards, quotations, suppliers, purchase orders
@@ -1214,9 +1346,16 @@ quality agreements with clauses and reviews, calibration uncertainty
 budgets and components, moulding lines and stations, supplier PPAP
 submissions, and the audit trail — all by
 business code, never row ids. `import` also accepts version 1, 2, 3, 4,
-5, 6 and 7 bundles;
+5, 6, 7 and 8 bundles;
 sections they do not carry import as empty. Import runs in one
 transaction with a savepoint per row: good rows land, bad rows are
 reported by section and index, and any rejection makes the import partial
 (exit 1). Imported audit rows are appended; the existing trail is never
 wiped.
+
+Every import is recorded as a pipeline run keyed by the SHA-256 of the
+bundle's canonical JSON. Re-importing a bundle that already completed
+is a no-op reporting the earlier run, so a pipeline step can be retried
+safely after a crash or a duplicate delivery; a partial run records
+its error count and may be retried. `pipeline run-list`, `run-show`
+and `report` read that lineage back.

@@ -85,6 +85,24 @@ def test_validation_and_duplicate_material(foundry: Store) -> None:
         charge_plan.add_candidate(foundry, ACTOR, "CC-9", "CH-1", "pig iron", 50, 420, 100)
 
 
+def test_plan_and_candidate_guards(foundry: Store) -> None:
+    with pytest.raises(ValidationError, match="positive kilograms"):
+        charge_plan.create_plan(foundry, ACTOR, "CH-7", "GJL250", "C", 0, 320, 360)
+    charge_plan.create_plan(foundry, ACTOR, "CH-7", "GJL250", "C", 1000, 320, 360)
+    with pytest.raises(ConflictError, match="no candidates"):
+        charge_plan.optimise_plan(foundry, ACTOR, "CH-7")
+    with pytest.raises(ValidationError, match="availability positive"):
+        charge_plan.add_candidate(foundry, ACTOR, "CC-1", "CH-7", "pig iron", 55, 420, 0)
+    with pytest.raises(ValidationError, match="element content"):
+        charge_plan.add_candidate(foundry, ACTOR, "CC-1", "CH-7", "pig iron", 55, 10_001, 100)
+    cancelled = charge_plan.cancel_plan(foundry, ACTOR, "CH-7")
+    assert cancelled["status"] == "cancelled"
+    with pytest.raises(ConflictError, match="already cancelled"):
+        charge_plan.cancel_plan(foundry, ACTOR, "CH-7")
+    with pytest.raises(ConflictError, match="cannot optimise"):
+        charge_plan.optimise_plan(foundry, ACTOR, "CH-7")
+
+
 def test_report_and_bundle_round_trip(foundry: Store, tmp_path: Path) -> None:
     _plan(foundry)
     charge_plan.optimise_plan(foundry, ACTOR, "CH-1")

@@ -124,7 +124,7 @@ def record_check(
     day = date_or_today(checked_on, "checked on")
     with store.audited(actor, "wheel_check", "fettling_cell", cell_code) as entry:
         row = cell(store, cell_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"fettling cell {row['code']} is retired; checks closed")
         result, flags = judge_check(row, wheel_diameter_mm, extraction_milli_ms)
@@ -165,7 +165,7 @@ def record_shift(
     day = date_or_today(worked_on, "worked on")
     with store.audited(actor, "fettling_shift", "fettling_cell", cell_code) as entry:
         row = cell(store, cell_code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired":
             raise ConflictError(f"fettling cell {row['code']} is retired; shifts closed")
         entry.detail = f"shift={cleaned} part={part_number.strip()} quantity={quantity}"
@@ -193,7 +193,7 @@ def set_cell_status(store: Store, actor: str | None, code: str, status: str) -> 
     chosen = specs.check_member(status, specs.FETTLING_CELL_STATUSES, "status")
     with store.audited(actor, "fettling_cell_status", "fettling_cell", code) as entry:
         row = cell(store, code)
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] == "retired" and chosen != "retired":
             raise ConflictError(f"fettling cell {row['code']} is retired; status is final")
         if chosen == "running" and row["latest_result"] == "fail":

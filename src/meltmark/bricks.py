@@ -7,7 +7,7 @@ and batches under their reorder level are reported."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import entities, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, date_or_today
@@ -62,18 +62,10 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     return rows
 
 
-def get_batch(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code("SELECT * FROM brick_batches WHERE code = ?", code, "batch", "batch code")
-    return _decorate(store, [row])[0]
-
-
-def list_batches(store: Store, kind: str | None = None) -> Rows:
-    rows = store.filtered(
-        "SELECT * FROM brick_batches",
-        [specs.member_filter("kind = ?", kind, specs.BRICK_KINDS, "kind")],
-        "kind, shape, code",
-    )
-    return _decorate(store, rows)
+get_batch = entities.code_getter("brick_batches", "batch", _decorate)
+list_batches = entities.member_lister(
+    "brick_batches", "kind", specs.BRICK_KINDS, _decorate, "kind, shape, code"
+)
 
 
 def dry_batch(

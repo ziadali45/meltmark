@@ -191,7 +191,7 @@ def close_action(
             "JOIN customer_scorecards s ON s.id = a.scorecard_id WHERE a.code = ?",
             code, "scorecard action", "scorecard action code",
         )  # fmt: skip
-        entry.code = row["code"]
+        entry.canonical(row)
         if row["status"] != "open":
             raise ConflictError(f"scorecard action {row['code']} is {row['status']}")
         store.conn.execute(

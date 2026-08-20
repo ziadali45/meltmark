@@ -10,8 +10,9 @@ from collections.abc import Callable
 from typing import Any
 
 from meltmark import specs
+from meltmark.bundle_tables import PLANT_TABLES, REGISTER_TABLES
 from meltmark.errors import ConflictError, NotFoundError, ValidationError
-from meltmark.store import Store, utc_now
+from meltmark.store import Store, require_identifier, utc_now
 
 # One bundle section handler: restore one row, raising a typed error the
 # importer reports against that row's section and index.
@@ -300,59 +301,8 @@ TABLES = {
     "dispatch_bay": "dispatch_bays",
     "loading": "loadings",
     "bay_check": "bay_checks",
-    "pattern_rack": "pattern_racks",
-    "pattern_inspection": "pattern_inspections",
-    "pattern_repair": "pattern_repairs",
-    "pattern_loan": "pattern_loans",
-    "simulation_run": "simulation_runs",
-    "simulation_finding": "simulation_findings",
-    "simulation_actual": "simulation_actuals",
-    "lev_hood": "lev_hoods",
-    "lev_reading": "lev_readings",
-    "lev_filter_change": "lev_filter_changes",
-    "lube_point": "lube_points",
-    "lube_completion": "lube_completions",
-    "gas_tank": "gas_tanks",
-    "gas_event": "gas_events",
-    "degasser": "degassers",
-    "degas_treatment": "degas_treatments",
-    "shell_build": "shell_builds",
-    "shell_layer": "shell_layers",
-    "surcharge_index": "surcharge_indexes",
-    "surcharge_point": "surcharge_points",
-    "consignment_account": "consignment_accounts",
-    "consignment_event": "consignment_events",
-    "carrier": "carriers",
-    "freight_booking": "freight_bookings",
-    "freight_claim": "freight_claims",
-    "core_shooter": "core_shooters",
-    "shooter_shot": "shooter_shots",
-    "scrubber_reading": "scrubber_readings",
-    "surveillance_programme": "surveillance_programmes",
-    "surveillance_enrolment": "surveillance_enrolments",
-    "surveillance_test": "surveillance_tests",
-    "surveillance_referral": "surveillance_referrals",
-    "crib_item": "crib_items",
-    "crib_issue": "crib_issues",
-    "wax_injector": "wax_injectors",
-    "wax_batch": "wax_batches",
-    "wax_injection": "wax_injections",
-    "die_cell": "die_cells",
-    "casting_die": "casting_dies",
-    "die_casting_run": "die_casting_runs",
-    "grind_wheel": "grind_wheels",
-    "grind_event": "grind_events",
-    "returnable_type": "returnable_types",
-    "returnable_movement": "returnable_movements",
-    "site_pass": "site_passes",
-    "pass_event": "pass_events",
-    "climate_zone": "climate_zones",
-    "climate_reading": "climate_readings",
-    "brick_batch": "brick_batches",
-    "brick_issue": "brick_issues",
-    "paint_booth": "paint_booths",
-    "booth_reading": "booth_readings",
-    "booth_filter_change": "booth_filter_changes",
+    **PLANT_TABLES,
+    **REGISTER_TABLES,
 }
 
 
@@ -435,6 +385,49 @@ LOT_FIELD: Field = ("lot_id", "ref", "lot", "lot_code")
 PART_FIELD: Field = ("part_number", "text")
 HEAT_FIELD: Field = ("heat_id", "ref", "heat", "heat_code")
 OPT_HEAT_FIELD: Field = ("heat_id", "opt_ref", "heat", "heat_code")
+# Recurring section fields, declared once for the importing modules.
+PART0_FIELD: Field = ("part_number", "text0")
+DESCRIPTION_FIELD: Field = ("description", "text")
+DESCRIPTION0_FIELD: Field = ("description", "text0")
+INSPECTED_FIELD: Field = ("inspected_on", "text")
+SUPPLIER_FIELD: Field = ("supplier_id", "ref", "supplier", "supplier_code")
+CLOSED_FIELD: Field = ("closed_on", "opt_text")
+COMPLETED_FIELD: Field = ("completed_on", "opt_text")
+NEXT_DUE_FIELD: Field = ("next_due_on", "opt_text")
+SURVEYED_FIELD: Field = ("surveyed_on", "text")
+CUSTOMER_CODE_FIELD: Field = ("customer_code", "text")
+CUSTOMER_CODE0_FIELD: Field = ("customer_code", "text0")
+EXPIRES_FIELD: Field = ("expires_on", "opt_text")
+INTERVAL_FIELD: Field = ("interval_days", "int")
+ALLOY_CODE0_FIELD: Field = ("alloy_code", "text0")
+APPROVED_BY_FIELD: Field = ("approved_by", "text0")
+RECEIVED_FIELD: Field = ("received_on", "text")
+DECIDED_FIELD: Field = ("decided_on", "opt_text")
+AMOUNT_FIELD: Field = ("amount_cents", "int")
+OPT_LOT_FIELD: Field = ("lot_id", "opt_ref", "lot", "lot_code")
+APPROVED_ON_FIELD: Field = ("approved_on", "opt_text")
+MEASURED_FIELD: Field = ("measured_on", "text")
+MOLD_FIELD: Field = ("mold_id", "ref", "mold", "mold_code")
+OPT_MOLD_FIELD: Field = ("mold_id", "opt_ref", "mold", "mold_code")
+ASSET_CODE0_FIELD: Field = ("asset_code", "text0")
+SHIFT_MINUTES_FIELD: Field = ("shift_minutes", "int")
+RECORDED_AT_FIELD: Field = ("recorded_at", "text")
+COMPLETED_AT_FIELD: Field = ("completed_at", "opt_text")
+VERIFICATION_FIELD: Field = ("verification", "text0")
+SUBMITTED_FIELD: Field = ("submitted_on", "opt_text")
+ALLOY_FIELD: Field = ("alloy_id", "ref", "alloy", "alloy_code")
+OPT_ALLOY_FIELD: Field = ("alloy_id", "opt_ref", "alloy", "alloy_code")
+ORDER_FIELD: Field = ("order_id", "ref", "order", "order_code")
+REVIEW_DUE_FIELD: Field = ("review_due_on", "opt_text")
+REVIEWED_FIELD: Field = ("reviewed_on", "text")
+COST_PER_KG_FIELD: Field = ("cost_cents_per_kg", "int0")
+EMPLOYEE_FIELD: Field = ("employee_id", "ref", "employee", "employee_code")
+CLOSED_AT_FIELD: Field = ("closed_at", "opt_text")
+QUANTITY_GOOD_FIELD: Field = ("quantity_good", "int")
+NEXT_DUE_TEXT_FIELD: Field = ("next_due_on", "text")
+DECISION_REASON_FIELD: Field = ("decision_reason", "text0")
+STARTED_AT_FIELD: Field = ("started_at", "opt_text")
+EXAMINED_FIELD: Field = ("examined_on", "text")
 # (bundle field, table key, foreign-key column, fields)
 Nested = tuple[str, str, str, tuple[Field, ...]]
 # Nested tables that carry their own created_at column.
@@ -531,12 +524,32 @@ def recorded_section(
     return section, recorded_handler(section, what, fields, **options)
 
 
+def coded_section(
+    section: str, what: str, fields: tuple[Field, ...], **options: Any
+) -> tuple[str, Handler]:
+    """A recorded section for a coded register row: code first,
+    notes and actor last, declared once here instead of in
+    every section's field tuple."""
+    return recorded_section(
+        section, what, (CODE_FIELD, *fields, NOTES_FIELD, ACTOR_FIELD), **options
+    )
+
+
+def event_section(
+    section: str, what: str, fields: tuple[Field, ...], **options: Any
+) -> tuple[str, Handler]:
+    """A recorded section for a coded child event row: code
+    first and actor last, with no notes column of its own."""
+    return recorded_section(section, what, (CODE_FIELD, *fields, ACTOR_FIELD), **options)
+
+
 def insert_recorded(
     store: Store, what: str, values: dict[str, Any], code: str | None = None
 ) -> int:
     """Insert one recorded row. Column names are fixed by the caller in
-    code; only values come from the bundle and they stay bound."""
-    columns = ", ".join(values)
+    code and enforced as plain identifiers; only values come from
+    the bundle and they stay bound."""
+    columns = ", ".join(require_identifier(name, "column") for name in values)
     marks = ", ".join("?" for _ in values)
     try:
         cursor = store.conn.execute(
