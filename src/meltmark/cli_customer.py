@@ -10,6 +10,7 @@ from typing import Any
 
 from meltmark import consignment, freight, returnables, specs, surcharge
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
+from meltmark.cli_common import QUANTITY_ARG as _QUANTITY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
 
@@ -44,7 +45,7 @@ _CONSIGNMENT_COMMANDS: tuple[Command, ...] = (
         ("--code", _REQ),
         ("--account", _REQ),
         ("--kind", {"required": True, "choices": specs.CONSIGNMENT_EVENT_KINDS}),
-        ("--quantity", {"required": True, "type": int}),
+        _QUANTITY,
         ("--event-on", _EMPTY),
         ("--reference", _EMPTY),
         ("--notes", _EMPTY),
@@ -345,7 +346,7 @@ _RETURNABLE_COMMANDS: tuple[Command, ...] = (
         ("--code", _REQ),
         ("--type", _REQ),
         ("--movement", {"required": True, "choices": specs.RETURNABLE_MOVEMENTS}),
-        ("--quantity", {"required": True, "type": int}),
+        _QUANTITY,
         ("--customer", _EMPTY),
         ("--moved-on", _EMPTY),
         ("--notes", _EMPTY),

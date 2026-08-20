@@ -9,110 +9,69 @@ from typing import Any
 from meltmark import air, specs
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
-from meltmark.cli_common import Actions, Command, Config, Store, group_register, ok
+from meltmark.cli_common import REQUIRED_INT as _REQ_INT
+from meltmark.cli_common import Group, ok
 
-_AIR_COMMANDS: tuple[Command, ...] = (
-    (
-        "compressor-create",
-        "register a compressor with its rated duty",
-        ("--code", _REQ),
-        ("--name", _REQ),
-        ("--kind", {"required": True, "choices": specs.COMPRESSOR_KINDS}),
-        ("--rated-kw-milli", {"required": True, "type": int}),
-        ("--rated-flow-litres-min", {"required": True, "type": int}),
-        ("--header-pressure-deci-kpa", {"required": True, "type": int}),
-        ("--specific-power-milli", {"required": True, "type": int}),
-        ("--energy-cents-per-kwh", {"type": int, "default": 0}),
-        ("--notes", _EMPTY),
-    ),
-    (
-        "compressor-list",
-        "list compressors",
-        ("--kind", {"choices": specs.COMPRESSOR_KINDS}),
-        ("--status", {"choices": specs.COMPRESSOR_STATUSES}),
-    ),
-    ("compressor-show", "show a compressor with readings and leaks", "code"),
-    (
-        "compressor-status",
-        "move a compressor to a new status",
+group = Group("air", "compressed air system")
+
+group.calling(
+    "compressor-create",
+    "register a compressor with its rated duty",
+    air.create_compressor,
+    ("--code", _REQ),
+    ("--name", _REQ),
+    ("--kind", {"required": True, "choices": specs.COMPRESSOR_KINDS}),
+    ("--rated-kw-milli", _REQ_INT),
+    ("--rated-flow-litres-min", _REQ_INT),
+    ("--header-pressure-deci-kpa", _REQ_INT),
+    ("--specific-power-milli", _REQ_INT),
+    ("--energy-cents-per-kwh", {"type": int, "default": 0}),
+    ("--notes", _EMPTY),
+    fields=(
         "code",
-        ("--status", {"required": True, "choices": specs.COMPRESSOR_STATUSES}),
+        "name",
+        "kind",
+        "rated_kw_milli",
+        "rated_flow_litres_min",
+        "header_pressure_deci_kpa",
+        "specific_power_milli",
     ),
-    (
-        "reading-record",
-        "record a header pressure and dew-point reading",
-        ("--code", _REQ),
-        ("--compressor", _REQ),
-        ("--pressure-deci-kpa", {"required": True, "type": int}),
-        ("--dew-point-milli-c", {"required": True, "type": int}),
-        ("--read-on", _EMPTY),
-        ("--flow-litres-min", {"type": int, "default": 0}),
-        ("--energy-kwh-milli", {"type": int, "default": 0}),
-    ),
-    (
-        "leak-record",
-        "register a leak; flow and severity derived",
-        ("--code", _REQ),
-        ("--location", _REQ),
-        ("--orifice-milli-mm", {"required": True, "type": int}),
-        ("--pressure-deci-kpa", {"required": True, "type": int}),
-        ("--compressor", _EMPTY),
-        ("--found-on", _EMPTY),
-        ("--notes", _EMPTY),
-    ),
-    (
-        "leak-list",
-        "list leaks by estimated flow",
-        ("--status", {"choices": specs.LEAK_STATUSES}),
-        ("--severity", {"choices": specs.LEAK_SEVERITIES}),
-    ),
-    ("leak-show", "show one leak", "code"),
-    (
-        "leak-repair",
-        "close a leak as repaired",
-        "code",
-        ("--repaired-on", _EMPTY),
-        ("--repair-cost-cents", {"type": int, "default": 0}),
-    ),
-    ("report", "priced open-leak report", ("--year-hours", {"type": int, "default": 6000})),
+    kwargs=("energy_cents_per_kwh", "notes"),
+)
+group.listing(
+    "compressor-list",
+    "list compressors",
+    "compressors",
+    air.list_compressors,
+    ("--kind", {"choices": specs.COMPRESSOR_KINDS}),
+    ("--status", {"choices": specs.COMPRESSOR_STATUSES}),
+    filters=("kind", "status"),
+)
+group.showing("compressor-show", "show a compressor with readings and leaks", air.get_compressor)
+group.status(
+    "compressor-status",
+    "move a compressor to a new status",
+    air.set_compressor_status,
+    specs.COMPRESSOR_STATUSES,
+)
+group.calling(
+    "reading-record",
+    "record a header pressure and dew-point reading",
+    air.record_reading,
+    ("--code", _REQ),
+    ("--compressor", _REQ),
+    ("--pressure-deci-kpa", _REQ_INT),
+    ("--dew-point-milli-c", _REQ_INT),
+    ("--read-on", _EMPTY),
+    ("--flow-litres-min", {"type": int, "default": 0}),
+    ("--energy-kwh-milli", {"type": int, "default": 0}),
+    fields=("code", "compressor", "pressure_deci_kpa", "dew_point_milli_c"),
+    kwargs=("flow_litres_min", "energy_kwh_milli"),
+    optional=("read_on",),
 )
 
 
-def _compressor_create(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
-    return ok(
-        air.create_compressor(
-            s,
-            c.actor,
-            a.code,
-            a.name,
-            a.kind,
-            a.rated_kw_milli,
-            a.rated_flow_litres_min,
-            a.header_pressure_deci_kpa,
-            a.specific_power_milli,
-            energy_cents_per_kwh=a.energy_cents_per_kwh,
-            notes=a.notes,
-        )
-    )
-
-
-def _reading_record(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
-    return ok(
-        air.record_reading(
-            s,
-            c.actor,
-            a.code,
-            a.compressor,
-            a.pressure_deci_kpa,
-            a.dew_point_milli_c,
-            read_on=a.read_on or None,
-            flow_litres_min=a.flow_litres_min,
-            energy_kwh_milli=a.energy_kwh_milli,
-        )
-    )
-
-
-def _leak_record(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+def _leak_record(s: Any, c: Any, a: argparse.Namespace) -> tuple[Any, int]:
     result = air.record_leak(
         s,
         c.actor,
@@ -127,25 +86,41 @@ def _leak_record(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
     return result, 1 if result["severity"] in ("major", "critical") else 0
 
 
-_AIR_ACTIONS: Actions = {
-    "compressor-create": _compressor_create,
-    "compressor-list": lambda s, c, a: ok(
-        {"compressors": air.list_compressors(s, a.kind, a.status)}
-    ),
-    "compressor-show": lambda s, c, a: ok(air.get_compressor(s, a.code)),
-    "compressor-status": lambda s, c, a: ok(
-        air.set_compressor_status(s, c.actor, a.code, a.status)
-    ),
-    "reading-record": _reading_record,
-    "leak-record": _leak_record,
-    "leak-list": lambda s, c, a: ok({"leaks": air.list_leaks(s, a.status, a.severity)}),
-    "leak-show": lambda s, c, a: ok(air.get_leak(s, a.code)),
-    "leak-repair": lambda s, c, a: ok(
+group.add(
+    "leak-record",
+    "register a leak; flow and severity derived",
+    ("--code", _REQ),
+    ("--location", _REQ),
+    ("--orifice-milli-mm", _REQ_INT),
+    ("--pressure-deci-kpa", _REQ_INT),
+    ("--compressor", _EMPTY),
+    ("--found-on", _EMPTY),
+    ("--notes", _EMPTY),
+    action=_leak_record,
+)
+group.listing(
+    "leak-list",
+    "list leaks by estimated flow",
+    "leaks",
+    air.list_leaks,
+    ("--status", {"choices": specs.LEAK_STATUSES}),
+    ("--severity", {"choices": specs.LEAK_SEVERITIES}),
+    filters=("status", "severity"),
+)
+group.showing("leak-show", "show one leak", air.get_leak)
+group.add(
+    "leak-repair",
+    "close a leak as repaired",
+    "code",
+    ("--repaired-on", _EMPTY),
+    ("--repair-cost-cents", {"type": int, "default": 0}),
+    action=lambda s, c, a: ok(
         air.repair_leak(s, c.actor, a.code, a.repaired_on or None, a.repair_cost_cents)
     ),
-    "report": lambda s, c, a: ok(air.air_report(s, a.year_hours)),
-}
-
-register = group_register(
-    "air", "compressed air system", "air_command", _AIR_COMMANDS, _AIR_ACTIONS
+)
+group.add(
+    "report",
+    "priced open-leak report",
+    ("--year-hours", {"type": int, "default": 6000}),
+    action=lambda s, c, a: ok(air.air_report(s, a.year_hours)),
 )

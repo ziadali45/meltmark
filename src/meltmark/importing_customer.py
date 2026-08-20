@@ -5,40 +5,42 @@ code. Recorded stock events and reviews restore as recorded;
 book stock is re-derived, never imported as a balance."""
 
 from meltmark import specs
-from meltmark.bundle_rows import ACTOR_FIELD as _ACTOR
-from meltmark.bundle_rows import CODE_FIELD as _CODE
-from meltmark.bundle_rows import NOTES_FIELD as _NOTES
+from meltmark.bundle_rows import APPROVED_ON_FIELD as _APPROVED_ON
+from meltmark.bundle_rows import CUSTOMER_CODE0_FIELD as _CUSTOMER_CODE0
+from meltmark.bundle_rows import CUSTOMER_CODE_FIELD as _CUSTOMER_CODE
+from meltmark.bundle_rows import CUSTOMER_FIELD as _CUSTOMER
+from meltmark.bundle_rows import DESCRIPTION0_FIELD as _DESCRIPTION0
+from meltmark.bundle_rows import EXPIRES_FIELD as _EXPIRES
+from meltmark.bundle_rows import MEASURED_FIELD as _MEASURED
+from meltmark.bundle_rows import PART0_FIELD as _PART0
 from meltmark.bundle_rows import PART_FIELD as _PART
-from meltmark.bundle_rows import Handler, recorded_section
+from meltmark.bundle_rows import REVIEW_DUE_FIELD as _REVIEW_DUE
+from meltmark.bundle_rows import REVIEWED_FIELD as _REVIEWED
+from meltmark.bundle_rows import SUPPLIER_FIELD as _SUPPLIER
+from meltmark.bundle_rows import Handler, coded_section, event_section
 
 CONSIGNMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    coded_section(
         "consignment_accounts",
         "consignment_account",
         (
-            _CODE,
-            ("customer_code", "text"),
+            _CUSTOMER_CODE,
             _PART,
             ("site", "text0"),
             ("unit_price_cents", "int0"),
             ("min_quantity", "int0"),
             ("status", "member", specs.CONSIGNMENT_STATUSES, "active"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    coded_section(
         "consignment_events",
         "consignment_event",
         (
-            _CODE,
             ("account_id", "ref", "consignment_account", "account_code"),
             ("kind", "member", specs.CONSIGNMENT_EVENT_KINDS, None),
             ("quantity", "int"),
             ("event_on", "text"),
             ("reference", "text0"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
 )
@@ -46,31 +48,28 @@ CONSIGNMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
 # Customer-specific requirements, special characteristics and
 # supplier PPAP linkage.
 REQUIREMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    event_section(
         "customer_requirements",
         "customer_requirement",
         (
-            _CODE,
-            ("customer_id", "ref", "customer", "customer_code"),
+            _CUSTOMER,
             ("category", "member", specs.CSR_CATEGORIES, None),
             ("requirement", "text"),
             ("source_document", "text0"),
             ("implementation", "text0"),
             ("status", "member", specs.CSR_STATUSES, "identified"),
-            ("review_due_on", "opt_text"),
+            _REVIEW_DUE,
             ("last_reviewed_on", "opt_text"),
-            _ACTOR,
         ),
     ),
 )
 
 CHARACTERISTIC_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    event_section(
         "special_characteristics",
         "special_characteristic",
         (
-            _CODE,
-            ("part_number", "text"),
+            _PART,
             ("name", "text"),
             ("class", "member", specs.CHARACTERISTIC_CLASSES, None),
             ("control_method", "member", specs.CONTROL_METHODS, None),
@@ -78,27 +77,24 @@ CHARACTERISTIC_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("specification", "text0"),
             ("source", "text0"),
             ("status", "member", specs.CHARACTERISTIC_STATUSES, "active"),
-            _ACTOR,
         ),
     ),
 )
 
 SUPPLIER_PPAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    event_section(
         "supplier_ppap_links",
         "supplier_ppap_link",
         (
-            _CODE,
-            ("supplier_id", "ref", "supplier", "supplier_code"),
+            _SUPPLIER,
             ("submission_id", "opt_ref", "ppap_submission", "submission_code"),
-            ("part_number", "text0"),
+            _PART0,
             ("scope", "member", specs.SUPPLIER_PPAP_SCOPES, None),
             ("status", "member", specs.SUPPLIER_PPAP_STATUSES, "required"),
             ("due_on", "opt_text"),
-            ("approved_on", "opt_text"),
-            ("expires_on", "opt_text"),
+            _APPROVED_ON,
+            _EXPIRES,
             ("reference", "text0"),
-            _ACTOR,
         ),
     ),
 )
@@ -106,25 +102,21 @@ SUPPLIER_PPAP_SECTIONS: tuple[tuple[str, Handler], ...] = (
 # Carriers, freight bookings and claims; invoice variance and
 # late days are re-derived from the recorded dates and amounts.
 FREIGHT_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    coded_section(
         "carriers",
         "carrier",
         (
-            _CODE,
             ("name", "text"),
             ("kind", "member", specs.CARRIER_KINDS, "road"),
             ("payment_terms_days", "int0"),
             ("insurance_limit_cents", "int0"),
             ("status", "member", specs.CARRIER_STATUSES, "active"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    coded_section(
         "freight_bookings",
         "freight_booking",
         (
-            _CODE,
             ("carrier_id", "ref", "carrier", "carrier_code"),
             ("origin", "text"),
             ("destination", "text"),
@@ -135,15 +127,12 @@ FREIGHT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("booked_on", "text"),
             ("promised_on", "opt_text"),
             ("delivered_on", "opt_text"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    coded_section(
         "freight_claims",
         "freight_claim",
         (
-            _CODE,
             ("booking_id", "ref", "freight_booking", "booking_code"),
             ("kind", "member", specs.FREIGHT_CLAIM_KINDS, None),
             ("claimed_cents", "int"),
@@ -151,8 +140,6 @@ FREIGHT_SECTIONS: tuple[tuple[str, Handler], ...] = (
             ("status", "member", specs.FREIGHT_CLAIM_STATUSES, "open"),
             ("opened_on", "text"),
             ("settled_on", "opt_text"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
 )
@@ -160,104 +147,86 @@ FREIGHT_SECTIONS: tuple[tuple[str, Handler], ...] = (
 # Customer quality agreements with clauses and reviews, and
 # calibration uncertainty budgets with their components.
 AGREEMENT_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    event_section(
         "quality_agreements",
         "quality_agreement",
         (
-            _CODE,
-            ("customer_id", "ref", "customer", "customer_code"),
-            ("part_number", "text0"),
+            _CUSTOMER,
+            _PART0,
             ("title", "text"),
             ("status", "member", specs.AGREEMENT_STATUSES, "draft"),
             ("effective_from", "text"),
             ("effective_to", "opt_text"),
-            ("review_due_on", "opt_text"),
+            _REVIEW_DUE,
             ("owner", "text0"),
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    event_section(
         "agreement_clauses",
         "agreement_clause",
         (
-            _CODE,
             ("agreement_id", "ref", "quality_agreement", "agreement_code"),
             ("clause_kind", "member", specs.CLAUSE_KINDS, None),
             ("limit_value", "opt_int"),
-            ("description", "text0"),
-            _ACTOR,
+            _DESCRIPTION0,
         ),
     ),
-    recorded_section(
+    coded_section(
         "agreement_reviews",
         "agreement_review",
         (
-            _CODE,
             ("agreement_id", "ref", "quality_agreement", "agreement_code"),
-            ("reviewed_on", "text"),
+            _REVIEWED,
             ("reviewer", "text"),
             ("outcome", "member", specs.REVIEW_OUTCOMES, None),
             ("measured_ppm", "opt_int"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
 )
 
 UNCERTAINTY_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    coded_section(
         "uncertainty_budgets",
         "uncertainty_budget",
         (
-            _CODE,
             ("instrument_id", "ref", "instrument", "instrument_code"),
-            ("measured_on", "text"),
+            _MEASURED,
             ("measurand", "text"),
             ("coverage_k", "int"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    event_section(
         "uncertainty_components",
         "uncertainty_component",
         (
-            _CODE,
             ("budget_id", "ref", "uncertainty_budget", "budget_code"),
             ("source", "member", specs.UNCERTAINTY_SOURCES, None),
             ("distribution", "member", specs.UNCERTAINTY_DISTRIBUTIONS, None),
             ("half_width_milli", "int"),
             ("basis", "text0"),
-            _ACTOR,
         ),
     ),
 )
 
 RETURNABLE_SECTIONS: tuple[tuple[str, Handler], ...] = (
-    recorded_section(
+    coded_section(
         "returnable_types",
         "returnable_type",
         (
-            _CODE,
             ("kind", "member", specs.RETURNABLE_KINDS, None),
             ("deposit_cents", "int0"),
             ("owned", "int0"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
-    recorded_section(
+    coded_section(
         "returnable_movements",
         "returnable_movement",
         (
-            _CODE,
             ("type_id", "ref", "returnable_type", "type_code"),
             ("movement", "member", specs.RETURNABLE_MOVEMENTS, None),
             ("quantity", "int"),
-            ("customer_code", "text0"),
+            _CUSTOMER_CODE0,
             ("moved_on", "text"),
-            _NOTES,
-            _ACTOR,
         ),
     ),
 )

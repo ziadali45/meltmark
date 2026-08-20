@@ -89,6 +89,12 @@ def add_order(
     )
 
 
+def add_customer(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Add customer CUST-1 (Acme) through the CLI."""
+    code, _payload = actor_command(db, capsys, "customer add --code CUST-1 --name Acme")
+    assert code == 0
+
+
 def seed_alloy(db: Path) -> None:
     """Add the standard GJL250 alloy through the CLI, as several tests need."""
     code = run(

@@ -31,7 +31,11 @@ def check(store: Store, db_path: Path) -> tuple[dict[str, Any], int]:
         "(SELECT COUNT(*) FROM lots) AS lots, "
         "(SELECT COUNT(*) FROM audit) AS audit_entries"
     )
-    mode = stat.S_IMODE(os.stat(db_path).st_mode) if db_path.exists() else None
+    # Opening the store tightens the file to 0600; report the
+    # mode found on open so loose permissions still degrade.
+    mode = store.mode_before_open
+    if mode is None and db_path.exists():
+        mode = stat.S_IMODE(os.stat(db_path).st_mode)
     problems: list[str] = []
     if integrity != ["ok"]:
         problems.append(f"integrity_check: {'; '.join(integrity[:5])}")

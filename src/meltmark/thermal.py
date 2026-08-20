@@ -10,11 +10,10 @@ strictly increasing elapsed time so the curve stays a curve."""
 from itertools import pairwise
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.sample_book import SampleBook
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, date_or_today
 
 
 def create_sample(
@@ -30,13 +29,13 @@ def create_sample(
     notes: str = "",
 ) -> dict[str, Any]:
     """Start recording a cooling curve for a heat or alloy."""
-    cleaned = clean_code(code, "sample code")
+    cleaned = units.clean_code(code, "sample code")
     if not heat_code and not alloy_code.strip():
         raise ValidationError("a curve sample needs a heat or an alloy")
     cup = specs.check_member(cup_kind, specs.CUP_KINDS, "cup kind")
     if liquidus_min_c > liquidus_max_c:
         raise ValidationError("liquidus minimum is above the liquidus maximum")
-    day = date_or_today(sampled_on, "sampled on")
+    day = units.date_or_today(sampled_on, "sampled on")
     with store.audited(actor, "create", "curve_sample", cleaned) as entry:
         heat_id = store.resolve_code("heats", heat_code, "heat") if heat_code else None
         entry.detail = f"heat={heat_code or '-'} alloy={alloy_code.strip() or '-'}"
@@ -101,7 +100,7 @@ def record_point(
     temp_c: int,
 ) -> dict[str, Any]:
     """Append one temperature point; elapsed time must increase."""
-    cleaned = clean_code(code, "point code")
+    cleaned = units.clean_code(code, "point code")
     if elapsed_s < 0:
         raise ValidationError(f"elapsed seconds must not be negative, got {elapsed_s}")
     if not 0 <= temp_c <= 2000:

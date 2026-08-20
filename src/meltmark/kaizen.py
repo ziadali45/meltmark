@@ -8,7 +8,7 @@ and the suggestion implements only when every action is done."""
 from functools import partial
 from typing import Any
 
-from meltmark import decisions, specs
+from meltmark import decisions, entities, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today
@@ -70,14 +70,9 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     return rows
 
 
-def get_suggestion(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM kaizen_suggestions WHERE code = ?",
-        code,
-        "kaizen suggestion",
-        "suggestion code",
-    )
-    return _decorate(store, [row])[0]
+get_suggestion = entities.code_getter(
+    "kaizen_suggestions", "kaizen suggestion", _decorate, "suggestion code"
+)
 
 
 def list_suggestions(store: Store, category: str | None = None, status: str | None = None) -> Rows:

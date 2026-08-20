@@ -10,10 +10,9 @@ revision of the same part in the same transaction."""
 from functools import partial
 from typing import Any
 
-from meltmark import decisions, specs
+from meltmark import decisions, entities, specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
-from meltmark.units import clean_code, clean_text, date_or_today, require_positive
 
 
 def create_design(
@@ -32,8 +31,8 @@ def create_design(
     notes: str = "",
 ) -> dict[str, Any]:
     """Draft a gating design for one part revision."""
-    cleaned = clean_code(code, "design code")
-    part = clean_text(part_number, "part number")
+    cleaned = units.clean_code(code, "design code")
+    part = units.clean_text(part_number, "part number")
     chosen = specs.check_member(system, specs.GATING_SYSTEMS, "gating system")
     for value, label in (
         (sprue_area_mm2, "sprue area"),
@@ -42,7 +41,7 @@ def create_design(
         (casting_g, "casting mass"),
         (gating_g, "gating mass"),
     ):
-        require_positive(value, label)
+        units.require_positive(value, label)
     if pour_time_s < 0:
         raise ValidationError(f"pour time must not be negative, got {pour_time_s}")
     with store.audited(actor, "create", "gating_design", cleaned) as entry:
@@ -81,16 +80,12 @@ def _decorate(store: Store, rows: Rows) -> Rows:
         sprue = int(row["sprue_area_mm2"])
         row["runner_ratio_milli"] = int(row["runner_area_mm2"]) * 1000 // sprue
         row["ingate_ratio_milli"] = int(row["ingate_area_mm2"]) * 1000 // sprue
-        row["trial_count"] = len(row["trials"])
+        entities.summarise_children(row, "trials", count_as="trial_count")
         row["passed_trials"] = sum(1 for t in row["trials"] if t["verdict"] == "pass")
     return rows
 
 
-def get_design(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM gating_designs WHERE code = ?", code, "gating design", "design code"
-    )
-    return _decorate(store, [row])[0]
+get_design = entities.code_getter("gating_designs", "gating design", _decorate, "design code")
 
 
 def list_designs(store: Store, part_number: str | None = None, status: str | None = None) -> Rows:
@@ -127,13 +122,13 @@ def record_trial(
 ) -> dict[str, Any]:
     """Pour a trial of a draft design; the verdict derives from good
     molds against poured molds with no misruns allowed to pass."""
-    cleaned = clean_code(code, "trial code")
-    require_positive(molds_poured, "molds poured")
+    cleaned = units.clean_code(code, "trial code")
+    units.require_positive(molds_poured, "molds poured")
     if not 0 <= molds_good <= molds_poured:
         raise ValidationError(f"good molds {molds_good} outside 0..{molds_poured} poured")
     if misruns < 0 or misruns > molds_poured - molds_good:
         raise ValidationError(f"misruns {misruns} exceed the defective molds")
-    day = date_or_today(poured_on, "poured on")
+    day = units.date_or_today(poured_on, "poured on")
     verdict = "pass" if molds_good == molds_poured and misruns == 0 else "fail"
     with store.audited(actor, "record_trial", "gating_design", design_code) as entry:
         design = get_design(store, design_code)

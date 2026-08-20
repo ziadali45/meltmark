@@ -7,6 +7,7 @@ import argparse
 from typing import Any
 
 from meltmark import cli_common, environment, specs
+from meltmark.cli_common import COST_CENTS_ARG as _COST_CENTS
 from meltmark.cli_common import EMPTY_DEFAULT as _EMPTY
 from meltmark.cli_common import REQUIRED as _REQ
 from meltmark.cli_common import Handlers, SubParsers, add_command, group_subparsers, ok
@@ -32,7 +33,7 @@ def register(
                 ("--utility", {"required": True, "choices": specs.UTILITIES}),
                 ("--quantity", _REQ), ("--unit", _REQ),
                 ("--period-start", _REQ), ("--period-end", _REQ),
-                ("--cost-cents", {"type": int, "default": 0}),
+                _COST_CENTS,
                 ("--meter", _EMPTY))  # fmt: skip
     add_command(env, "utility-list", "list utility readings",
                 ("--utility", {"choices": specs.UTILITIES}), "--since")  # fmt: skip

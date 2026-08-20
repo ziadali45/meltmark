@@ -7,77 +7,57 @@ is visible per part."""
 
 from typing import Any
 
-from meltmark import specs, transitions
-from meltmark.errors import ConflictError, ValidationError
+from meltmark import entities, line_runs, specs, units
+from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today, require_positive
+
+_with_runs = line_runs.line_decorator(
+    "coating_runs",
+    "coating_materials",
+    "materials",
+    "used_on, code",
+    "coated_quantity",
+    {"material_kg": "kg", "material_cost_cents": "cost_cents"},
+    "material_cents_per_unit_milli",
+    "material_cost_cents",
+)
 
 
-def register_line(
-    store: Store,
-    actor: str | None,
-    code: str,
-    name: str,
-    kind: str,
-    film_min_micron: int,
-    film_max_micron: int,
-    cure_min_c: int = 0,
-    cure_max_c: int = 0,
-    notes: str = "",
-) -> dict[str, Any]:
-    """Register one coating line with its film and cure windows."""
-    cleaned = clean_code(code, "coating line code")
-    chosen = specs.check_member(kind, specs.COATING_KINDS, "kind")
-    require_positive(film_min_micron, "film minimum micron")
-    if film_max_micron < film_min_micron:
+line = entities.code_getter("coating_lines", "coating line", _with_runs, "line code")
+
+_KIND = line_runs.LineKind(
+    line_entity="coating_line",
+    line_what="coating line",
+    run_entity="coating_run",
+    run_table="coating_runs",
+    run_what="coating run",
+    get_line=line,
+)
+
+
+def _prepare_line(values: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Validate a coating line's film and cure windows into
+    the audit detail and recorded fields."""
+    chosen = specs.check_member(values["kind"], specs.COATING_KINDS, "kind")
+    units.require_positive(values["film_min_micron"], "film minimum micron")
+    if values["film_max_micron"] < values["film_min_micron"]:
         raise ValidationError("film window is inverted")
-    if cure_max_c and cure_max_c < cure_min_c:
+    if values["cure_max_c"] and values["cure_max_c"] < values["cure_min_c"]:
         raise ValidationError("cure window is inverted")
-    store.insert_audited(
-        actor,
-        "coating_line",
-        cleaned,
-        f"kind={chosen} film={film_min_micron}-{film_max_micron}um",
-        "coating_lines",
-        {
-            "code": cleaned,
-            "name": clean_text(name, "line name"),
-            "kind": chosen,
-            "status": "standby",
-            "film_min_micron": film_min_micron,
-            "film_max_micron": film_max_micron,
-            "cure_min_c": cure_min_c,
-            "cure_max_c": cure_max_c,
-            "notes": notes.strip(),
-        },
-        "coating line",
-    )
-    return line(store, cleaned)
+    detail = f"kind={chosen} film={values['film_min_micron']}-{values['film_max_micron']}um"
+    return detail, {**values, "kind": chosen}
 
 
-def _with_runs(store: Store, rows: Rows) -> Rows:
-    store.attach_children(rows, "coating_runs", "line_id", "runs", "run_on, code")
-    store.attach_children(rows, "coating_materials", "line_id", "materials", "used_on, code")
-    for row in rows:
-        runs = row["runs"]
-        row["run_count"] = len(runs)
-        row["coated_quantity"] = sum(int(r["quantity"]) for r in runs)
-        row["action_runs"] = sum(1 for r in runs if r["verdict"] == "action_required")
-        row["material_kg"] = sum(int(m["kg"]) for m in row["materials"])
-        row["material_cost_cents"] = sum(int(m["cost_cents"]) for m in row["materials"])
-        row["material_cents_per_unit_milli"] = (
-            row["material_cost_cents"] * 1000 // row["coated_quantity"]
-            if row["coated_quantity"]
-            else None
-        )
-    return rows
-
-
-def line(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM coating_lines WHERE code = ?", code, "coating line", "line code"
-    )
-    return _with_runs(store, [row])[0]
+register_line = _KIND.registrar(
+    (
+        ("kind", line_runs.REQUIRED),
+        ("film_min_micron", line_runs.REQUIRED),
+        ("film_max_micron", line_runs.REQUIRED),
+        ("cure_min_c", 0),
+        ("cure_max_c", 0),
+    ),
+    _prepare_line,
+)
 
 
 def lines(store: Store, kind: str | None = None, status: str | None = None) -> Rows:
@@ -113,51 +93,17 @@ def judge_run(row: dict[str, Any], film_micron: int, cure_temp_c: int) -> tuple[
     return "within", flags
 
 
-def record_run(
-    store: Store,
-    actor: str | None,
-    code: str,
-    line_code: str,
-    part_number: str,
-    quantity: int,
-    film_micron: int,
-    cure_temp_c: int = 0,
-    run_on: str | None = None,
-) -> dict[str, Any]:
-    """Record one coating run; film and cure are judged against
-    the line's recorded windows."""
-    cleaned = clean_code(code, "coating run code")
-    require_positive(quantity, "quantity")
-    require_positive(film_micron, "film micron")
-    if cure_temp_c < 0:
+def _validate_run(measured: dict[str, Any]) -> None:
+    units.require_positive(measured["film_micron"], "film micron")
+    if measured["cure_temp_c"] < 0:
         raise ValidationError("cure temperature must not be negative")
-    day = date_or_today(run_on, "run on")
-    with store.audited(actor, "coating_run", "coating_line", line_code) as entry:
-        row = line(store, line_code)
-        entry.code = row["code"]
-        if row["status"] == "retired":
-            raise ConflictError(f"coating line {row['code']} is retired; runs closed")
-        verdict, flags = judge_run(row, film_micron, cure_temp_c)
-        entry.detail = f"run={cleaned} quantity={quantity} verdict={verdict}"
-        store.insert_audited_row(
-            entry,
-            "coating_runs",
-            {
-                "code": cleaned,
-                "line_id": row["id"],
-                "part_number": clean_text(part_number, "part number"),
-                "quantity": quantity,
-                "run_on": day,
-                "film_micron": film_micron,
-                "cure_temp_c": cure_temp_c,
-                "verdict": verdict,
-            },
-            "coating run",
-            cleaned,
-        )
-    result = line(store, line_code)
-    result["recorded_run"] = {"code": cleaned, "verdict": verdict, "flags": flags}
-    return result
+
+
+record_run = _KIND.run_recorder(
+    (("film_micron", line_runs.REQUIRED), ("cure_temp_c", 0)),
+    _validate_run,
+    lambda row, m: judge_run(row, m["film_micron"], m["cure_temp_c"]),
+)
 
 
 def record_material(
@@ -171,61 +117,44 @@ def record_material(
     notes: str = "",
 ) -> dict[str, Any]:
     """Record coating material used on one line."""
-    cleaned = clean_code(code, "coating material code")
-    require_positive(kg, "material kg")
+    cleaned = units.clean_code(code, "coating material code")
+    units.require_positive(kg, "material kg")
     if cost_cents < 0:
         raise ValidationError("material cost must not be negative")
-    day = date_or_today(used_on, "used on")
-    with store.audited(actor, "coating_material", "coating_line", line_code) as entry:
-        row = line(store, line_code)
-        entry.code = row["code"]
-        if row["status"] == "retired":
-            raise ConflictError(f"coating line {row['code']} is retired; material closed")
-        entry.detail = f"material={cleaned} kg={kg} cost_cents={cost_cents}"
-        store.insert_audited_row(
-            entry,
-            "coating_materials",
-            {
-                "code": cleaned,
-                "line_id": row["id"],
-                "used_on": day,
-                "kg": kg,
-                "cost_cents": cost_cents,
-                "notes": notes.strip(),
-            },
-            "coating material",
-            cleaned,
-        )
-    return line(store, line_code)
+    return _KIND.record_child(
+        store,
+        actor,
+        child_entity="coating_material",
+        closed_what="material",
+        line_code=line_code,
+        child_code=cleaned,
+        detail=f"material={cleaned} kg={kg} cost_cents={cost_cents}",
+        fields={
+            "used_on": units.date_or_today(used_on, "used on"),
+            "kg": kg,
+            "cost_cents": cost_cents,
+            "notes": notes.strip(),
+        },
+        table="coating_materials",
+        what="coating material",
+    )
 
 
-# Running, standby, maintenance, retired; retired is terminal.
-set_line_status = transitions.status_setter(
-    "coating_line", "coating_lines", "coating line", line,
-    specs.COATING_LINE_STATUSES, final=("retired",),
-    final_suffix="; status is final", action="coating_line_status",
-    allow_noop=True, detail_arrow=True,
-)  # fmt: skip
+set_line_status = _KIND.status_setter(specs.COATING_LINE_STATUSES)
 
 
 def coating_report(store: Store) -> dict[str, Any]:
     """Coated quantity, action runs and material cost per unit
     by line."""
-    rows = lines(store)
-    return {
-        "lines": len(rows),
-        "coated_quantity": sum(int(row["coated_quantity"]) for row in rows),
-        "action_runs": sum(int(row["action_runs"]) for row in rows),
-        "material_kg": sum(int(row["material_kg"]) for row in rows),
-        "material_cost_cents": sum(int(row["material_cost_cents"]) for row in rows),
-        "per_line": [
-            {
-                "code": row["code"],
-                "kind": row["kind"],
-                "coated_quantity": row["coated_quantity"],
-                "action_runs": row["action_runs"],
-                "material_cents_per_unit_milli": row["material_cents_per_unit_milli"],
-            }
-            for row in rows
-        ],
-    }
+    return line_runs.line_report(
+        lines(store),
+        "coated_quantity",
+        ("material_kg", "material_cost_cents"),
+        (
+            "code",
+            "kind",
+            "coated_quantity",
+            "action_runs",
+            "material_cents_per_unit_milli",
+        ),
+    )

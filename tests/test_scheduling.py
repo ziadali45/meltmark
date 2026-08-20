@@ -1,7 +1,7 @@
 import pytest
 
-from meltmark import ladles, scheduling
-from meltmark.errors import ConflictError
+from meltmark import furnaces, ladles, scheduling
+from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Store
 from seed import ACTOR, schedule_cycle, seed_treatment
 
@@ -93,3 +93,43 @@ def test_ladle_pour_booking_and_reschedule_audit(store: Store) -> None:
     assert scheduling.set_entry_status(store, ACTOR, "SCH-P", "done")["status"] == "done"
     with pytest.raises(ConflictError, match="SCH-P is done"):
         scheduling.reschedule_entry(store, ACTOR, "SCH-P", START, END, "again")
+
+
+def test_booking_guards(store: Store) -> None:
+    seed_treatment(store)
+    with pytest.raises(ValidationError, match="end must be after"):
+        scheduling.book_entry(store, ACTOR, "SCH-1", "heat", END, START, heat_code="H-1")
+    with pytest.raises(ValidationError, match="needs a heat code"):
+        scheduling.book_entry(store, ACTOR, "SCH-1", "heat", START, END)
+    with pytest.raises(ValidationError, match="needs a cycle code"):
+        scheduling.book_entry(store, ACTOR, "SCH-1", "treatment", START, END)
+    with pytest.raises(ValidationError, match="needs a ladle code"):
+        scheduling.book_entry(store, ACTOR, "SCH-1", "pour", START, END)
+    with pytest.raises(ValidationError, match="needs an asset kind and code"):
+        scheduling.book_entry(store, ACTOR, "SCH-1", "maintenance", START, END)
+    entry = scheduling.book_entry(store, ACTOR, "SCH-1", "heat", START, END, heat_code="H-1")
+    assert entry["status"] == "planned"
+    with pytest.raises(ValidationError, match="cannot return to planned"):
+        scheduling.set_entry_status(store, ACTOR, "SCH-1", "planned")
+    scheduling.set_entry_status(store, ACTOR, "SCH-1", "cancelled")
+    with pytest.raises(ConflictError, match="already cancelled"):
+        scheduling.set_entry_status(store, ACTOR, "SCH-1", "cancelled")
+
+
+def test_booking_on_unavailable_asset(store: Store) -> None:
+    seed_treatment(store)
+    furnaces.set_status(store, ACTOR, "F1", "maintenance")
+    with pytest.raises(ConflictError, match="F1 is maintenance"):
+        scheduling.book_entry(store, ACTOR, "SCH-1", "heat", START, END, heat_code="H-1")
+    furnaces.set_status(store, ACTOR, "F1", "retired")
+    with pytest.raises(ConflictError, match="F1 is retired"):
+        scheduling.book_entry(
+            store,
+            ACTOR,
+            "SCH-2",
+            "maintenance",
+            START,
+            END,
+            asset_kind="furnace",
+            asset_code="F1",
+        )

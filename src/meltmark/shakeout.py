@@ -7,68 +7,50 @@ burn-on risk; returned sand is tracked per line."""
 
 from typing import Any
 
-from meltmark import specs
-from meltmark.errors import ConflictError, ValidationError
+from meltmark import entities, line_runs, specs, units
+from meltmark.errors import ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import clean_code, clean_text, date_or_today, require_positive
+
+_with_runs = line_runs.line_decorator(
+    "shakeout_runs",
+    "sand_returns",
+    "returns",
+    "returned_on, code",
+    "shaken_quantity",
+    {"sand_returned_kg": "kg"},
+    "sand_kg_per_unit_milli",
+    "sand_returned_kg",
+)
 
 
-def register_line(
-    store: Store,
-    actor: str | None,
-    code: str,
-    name: str,
-    temp_max_c: int,
-    cooling_min_minutes: int = 0,
-    notes: str = "",
-) -> dict[str, Any]:
-    """Register one shakeout line with temperature and cooling
-    limits."""
-    cleaned = clean_code(code, "shakeout line code")
-    require_positive(temp_max_c, "shakeout temperature ceiling C")
-    if cooling_min_minutes < 0:
+line = entities.code_getter("shakeout_lines", "shakeout line", _with_runs, "line code")
+
+_KIND = line_runs.LineKind(
+    line_entity="shakeout_line",
+    line_what="shakeout line",
+    run_entity="shakeout_run",
+    run_table="shakeout_runs",
+    run_what="shakeout run",
+    get_line=line,
+)
+
+
+def _prepare_line(values: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Validate a shakeout line's temperature ceiling and
+    cooling minimum into the audit detail and fields."""
+    units.require_positive(values["temp_max_c"], "shakeout temperature ceiling C")
+    if values["cooling_min_minutes"] < 0:
         raise ValidationError("cooling minimum must not be negative")
-    store.insert_audited(
-        actor,
-        "shakeout_line",
-        cleaned,
-        f"temp_max_c={temp_max_c} cooling_min_minutes={cooling_min_minutes}",
-        "shakeout_lines",
-        {
-            "code": cleaned,
-            "name": clean_text(name, "line name"),
-            "status": "standby",
-            "temp_max_c": temp_max_c,
-            "cooling_min_minutes": cooling_min_minutes,
-            "notes": notes.strip(),
-        },
-        "shakeout line",
+    detail = (
+        f"temp_max_c={values['temp_max_c']} cooling_min_minutes={values['cooling_min_minutes']}"
     )
-    return line(store, cleaned)
+    return detail, values
 
 
-def _with_runs(store: Store, rows: Rows) -> Rows:
-    store.attach_children(rows, "shakeout_runs", "line_id", "runs", "run_on, code")
-    store.attach_children(rows, "sand_returns", "line_id", "returns", "returned_on, code")
-    for row in rows:
-        runs = row["runs"]
-        row["run_count"] = len(runs)
-        row["shaken_quantity"] = sum(int(r["quantity"]) for r in runs)
-        row["action_runs"] = sum(1 for r in runs if r["verdict"] == "action_required")
-        row["sand_returned_kg"] = sum(int(r["kg"]) for r in row["returns"])
-        row["sand_kg_per_unit_milli"] = (
-            row["sand_returned_kg"] * 1000 // row["shaken_quantity"]
-            if row["shaken_quantity"]
-            else None
-        )
-    return rows
-
-
-def line(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM shakeout_lines WHERE code = ?", code, "shakeout line", "line code"
-    )
-    return _with_runs(store, [row])[0]
+register_line = _KIND.registrar(
+    (("temp_max_c", line_runs.REQUIRED), ("cooling_min_minutes", 0)),
+    _prepare_line,
+)
 
 
 def lines(store: Store, status: str | None = None) -> Rows:
@@ -98,51 +80,17 @@ def judge_run(row: dict[str, Any], temp_c: int, cooling_minutes: int) -> tuple[s
     return "within", flags
 
 
-def record_run(
-    store: Store,
-    actor: str | None,
-    code: str,
-    line_code: str,
-    part_number: str,
-    quantity: int,
-    temp_c: int,
-    cooling_minutes: int = 0,
-    run_on: str | None = None,
-) -> dict[str, Any]:
-    """Record one shakeout run; temperature and cooling are
-    judged against the line's recorded limits."""
-    cleaned = clean_code(code, "shakeout run code")
-    require_positive(quantity, "quantity")
-    require_positive(temp_c, "shakeout temperature C")
-    if cooling_minutes < 0:
+def _validate_run(measured: dict[str, Any]) -> None:
+    units.require_positive(measured["temp_c"], "shakeout temperature C")
+    if measured["cooling_minutes"] < 0:
         raise ValidationError("cooling minutes must not be negative")
-    day = date_or_today(run_on, "run on")
-    with store.audited(actor, "shakeout_run", "shakeout_line", line_code) as entry:
-        row = line(store, line_code)
-        entry.code = row["code"]
-        if row["status"] == "retired":
-            raise ConflictError(f"shakeout line {row['code']} is retired; runs closed")
-        verdict, flags = judge_run(row, temp_c, cooling_minutes)
-        entry.detail = f"run={cleaned} quantity={quantity} verdict={verdict}"
-        store.insert_audited_row(
-            entry,
-            "shakeout_runs",
-            {
-                "code": cleaned,
-                "line_id": row["id"],
-                "part_number": clean_text(part_number, "part number"),
-                "quantity": quantity,
-                "run_on": day,
-                "temp_c": temp_c,
-                "cooling_minutes": cooling_minutes,
-                "verdict": verdict,
-            },
-            "shakeout run",
-            cleaned,
-        )
-    result = line(store, line_code)
-    result["recorded_run"] = {"code": cleaned, "verdict": verdict, "flags": flags}
-    return result
+
+
+record_run = _KIND.run_recorder(
+    (("temp_c", line_runs.REQUIRED), ("cooling_minutes", 0)),
+    _validate_run,
+    lambda row, m: judge_run(row, m["temp_c"], m["cooling_minutes"]),
+)
 
 
 def record_sand_return(
@@ -155,60 +103,34 @@ def record_sand_return(
     notes: str = "",
 ) -> dict[str, Any]:
     """Record moulding sand returned from one shakeout line."""
-    cleaned = clean_code(code, "sand return code")
-    require_positive(kg, "returned sand kg")
-    day = date_or_today(returned_on, "returned on")
-    with store.audited(actor, "sand_return", "shakeout_line", line_code) as entry:
-        row = line(store, line_code)
-        entry.code = row["code"]
-        if row["status"] == "retired":
-            raise ConflictError(f"shakeout line {row['code']} is retired; returns closed")
-        entry.detail = f"return={cleaned} kg={kg}"
-        store.insert_audited_row(
-            entry,
-            "sand_returns",
-            {
-                "code": cleaned,
-                "line_id": row["id"],
-                "returned_on": day,
-                "kg": kg,
-                "notes": notes.strip(),
-            },
-            "sand return",
-            cleaned,
-        )
-    return line(store, line_code)
+    cleaned = units.clean_code(code, "sand return code")
+    units.require_positive(kg, "returned sand kg")
+    return _KIND.record_child(
+        store,
+        actor,
+        child_entity="sand_return",
+        closed_what="returns",
+        line_code=line_code,
+        child_code=cleaned,
+        detail=f"return={cleaned} kg={kg}",
+        fields={
+            "returned_on": units.date_or_today(returned_on, "returned on"),
+            "kg": kg,
+            "notes": notes.strip(),
+        },
+        table="sand_returns",
+        what="sand return",
+    )
 
 
-def set_line_status(store: Store, actor: str | None, code: str, status: str) -> dict[str, Any]:
-    """Move a shakeout line between running, standby, maintenance
-    and retired. A retired line is terminal."""
-    chosen = specs.check_member(status, specs.SHAKEOUT_LINE_STATUSES, "status")
-    with store.audited(actor, "shakeout_line_status", "shakeout_line", code) as entry:
-        row = line(store, code)
-        entry.code = row["code"]
-        if row["status"] == "retired" and chosen != "retired":
-            raise ConflictError(f"shakeout line {row['code']} is retired; status is final")
-        entry.detail = f"status {row['status']} -> {chosen}"
-        store.conn.execute("UPDATE shakeout_lines SET status = ? WHERE id = ?", (chosen, row["id"]))
-    return line(store, code)
+set_line_status = _KIND.status_setter(specs.SHAKEOUT_LINE_STATUSES)
 
 
 def shakeout_report(store: Store) -> dict[str, Any]:
     """Shaken quantity, action runs and returned sand by line."""
-    rows = lines(store)
-    return {
-        "lines": len(rows),
-        "shaken_quantity": sum(int(row["shaken_quantity"]) for row in rows),
-        "action_runs": sum(int(row["action_runs"]) for row in rows),
-        "sand_returned_kg": sum(int(row["sand_returned_kg"]) for row in rows),
-        "per_line": [
-            {
-                "code": row["code"],
-                "shaken_quantity": row["shaken_quantity"],
-                "action_runs": row["action_runs"],
-                "sand_kg_per_unit_milli": row["sand_kg_per_unit_milli"],
-            }
-            for row in rows
-        ],
-    }
+    return line_runs.line_report(
+        lines(store),
+        "shaken_quantity",
+        ("sand_returned_kg",),
+        ("code", "shaken_quantity", "action_runs", "sand_kg_per_unit_milli"),
+    )

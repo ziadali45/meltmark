@@ -4,6 +4,14 @@ so a bundle can move between databases."""
 
 from typing import Any
 
+from meltmark.exporting_registers import (
+    filter_sections,
+    flask_sections,
+    ppe_sections,
+    rod_sections,
+    sling_sections,
+    tip_sections,
+)
 from meltmark.store import Store
 
 
@@ -329,6 +337,111 @@ def booth_sections(store: Store) -> dict[str, Any]:
     }
 
 
+def extinguisher_sections(store: Store) -> dict[str, Any]:
+    return {
+        "extinguishers": store.rows(
+            "SELECT code, location, kind, nominal_weight_g, "
+            "manufactured_on, status, notes, actor, created_at "
+            "FROM extinguishers ORDER BY code"
+        ),
+        "extinguisher_checks": store.rows(
+            "SELECT c.code, e.code AS extinguisher_code, c.weight_g, "
+            "c.pressure_ok, c.pin_sealed, c.verdict, c.checked_on, "
+            "c.notes, c.actor, c.created_at FROM extinguisher_checks c "
+            "JOIN extinguishers e ON e.id = c.extinguisher_id ORDER BY c.code"
+        ),
+        "extinguisher_services": store.rows(
+            "SELECT s.code, e.code AS extinguisher_code, s.service_kind, "
+            "s.cost_cents, s.serviced_on, s.notes, s.actor, s.created_at "
+            "FROM extinguisher_services s "
+            "JOIN extinguishers e ON e.id = s.extinguisher_id ORDER BY s.code"
+        ),
+    }
+
+
+def steam_trap_sections(store: Store) -> dict[str, Any]:
+    return {
+        "steam_traps": store.rows(
+            "SELECT code, location, kind, orifice_mm, pressure_kpa, "
+            "status, notes, actor, created_at FROM steam_traps ORDER BY code"
+        ),
+        "trap_surveys": store.rows(
+            "SELECT s.code, t.code AS trap_code, s.condition, "
+            "s.steam_loss_milli_kg_h, s.surveyed_on, s.notes, s.actor, "
+            "s.created_at FROM trap_surveys s "
+            "JOIN steam_traps t ON t.id = s.trap_id ORDER BY s.code"
+        ),
+        "trap_repairs": store.rows(
+            "SELECT r.code, t.code AS trap_code, r.cost_cents, "
+            "r.repaired_on, r.notes, r.actor, r.created_at "
+            "FROM trap_repairs r JOIN steam_traps t ON t.id = r.trap_id "
+            "ORDER BY r.code"
+        ),
+    }
+
+
+def vessel_sections(store: Store) -> dict[str, Any]:
+    return {
+        "pressure_vessels": store.rows(
+            "SELECT code, location, kind, design_pressure_kpa, "
+            "nominal_thickness_milli_mm, minimum_thickness_milli_mm, "
+            "commissioned_on, status, notes, actor, created_at "
+            "FROM pressure_vessels ORDER BY code"
+        ),
+        "vessel_readings": store.rows(
+            "SELECT r.code, v.code AS vessel_code, r.point, "
+            "r.thickness_milli_mm, r.measured_on, r.notes, r.actor, "
+            "r.created_at FROM vessel_readings r "
+            "JOIN pressure_vessels v ON v.id = r.vessel_id ORDER BY r.code"
+        ),
+        "vessel_examinations": store.rows(
+            "SELECT e.code, v.code AS vessel_code, e.examination_kind, "
+            "e.result, e.cost_cents, e.examined_on, e.notes, e.actor, "
+            "e.created_at FROM vessel_examinations e "
+            "JOIN pressure_vessels v ON v.id = e.vessel_id ORDER BY e.code"
+        ),
+    }
+
+
+def thermography_sections(store: Store) -> dict[str, Any]:
+    return {
+        "thermography_surveys": store.rows(
+            "SELECT code, asset_code, asset_kind, ambient_tenth_c, "
+            "surveyed_on, notes, actor, created_at "
+            "FROM thermography_surveys ORDER BY code"
+        ),
+        "thermography_hotspots": store.rows(
+            "SELECT h.code, s.code AS survey_code, h.point, "
+            "h.temperature_tenth_c, h.reference_tenth_c, h.load_bp, "
+            "h.severity, h.resolved_on, h.notes, h.actor, h.created_at "
+            "FROM thermography_hotspots h "
+            "JOIN thermography_surveys s ON s.id = h.survey_id ORDER BY h.code"
+        ),
+    }
+
+
+def blade_sections(store: Store) -> dict[str, Any]:
+    return {
+        "saw_blades": store.rows(
+            "SELECT code, kind, diameter_mm, teeth, rated_cuts, "
+            "cost_cents, status, notes, actor, created_at "
+            "FROM saw_blades ORDER BY code"
+        ),
+        "blade_cuts": store.rows(
+            "SELECT c.code, b.code AS blade_code, c.part_code, c.cuts, "
+            "c.material, c.cut_on, c.notes, c.actor, c.created_at "
+            "FROM blade_cuts c JOIN saw_blades b ON b.id = c.blade_id "
+            "ORDER BY c.code"
+        ),
+        "blade_events": store.rows(
+            "SELECT e.code, b.code AS blade_code, e.event, e.cost_cents, "
+            "e.event_on, e.notes, e.actor, e.created_at "
+            "FROM blade_events e JOIN saw_blades b ON b.id = e.blade_id "
+            "ORDER BY e.code"
+        ),
+    }
+
+
 _PLANT_EXPORTS = (
     simulation_sections,
     lev_sections,
@@ -347,6 +460,17 @@ _PLANT_EXPORTS = (
     climate_sections,
     brick_sections,
     booth_sections,
+    extinguisher_sections,
+    steam_trap_sections,
+    vessel_sections,
+    thermography_sections,
+    blade_sections,
+    flask_sections,
+    filter_sections,
+    ppe_sections,
+    sling_sections,
+    tip_sections,
+    rod_sections,
 )
 
 

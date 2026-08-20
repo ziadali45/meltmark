@@ -10,7 +10,7 @@ invoiceable, so it is totalled from the same events."""
 
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import entities, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, clean_text, date_or_today, require_positive
@@ -73,14 +73,9 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     return rows
 
 
-def get_account(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM consignment_accounts WHERE code = ?",
-        code,
-        "consignment account",
-        "account code",
-    )
-    return _decorate(store, [row])[0]
+get_account = entities.code_getter(
+    "consignment_accounts", "consignment account", _decorate, "account code"
+)
 
 
 def list_accounts(

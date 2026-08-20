@@ -23,11 +23,46 @@ SubParsers: TypeAlias = "argparse._SubParsersAction[argparse.ArgumentParser]"
 # Argument option shorthands for declarative command tables.
 REQUIRED: dict[str, Any] = {"required": True}
 EMPTY_DEFAULT: dict[str, Any] = {"default": ""}
+REQUIRED_INT: dict[str, Any] = {"required": True, "type": int}
+# Whole argument declarations repeated across command groups.
+CODE_ARG: Command = ("--code", REQUIRED)
+NAME_ARG: Command = ("--name", REQUIRED)
+NOTES_ARG: Command = ("--notes", EMPTY_DEFAULT)
+QUANTITY_ARG: Command = ("--quantity", REQUIRED_INT)
+COST_CENTS_ARG: Command = ("--cost-cents", {"type": int, "default": 0})
 
 
 def ok(payload: Any) -> tuple[Any, int]:
     """Successful handler result: payload with exit code 0."""
     return payload, 0
+
+
+def show_action(getter: Callable[[Store, str], Any]) -> Action:
+    """The show-one-record action every register group declares:
+    fetch by the positional code argument, exit 0."""
+    return lambda s, c, a: ok(getter(s, a.code))
+
+
+def list_action(key: str, lister: Callable[..., Any], *arg_names: str) -> Action:
+    """The list action: rows under one payload key, filtered by
+    the named namespace arguments in declaration order."""
+    return lambda s, c, a: ok({key: lister(s, *(getattr(a, name) for name in arg_names))})
+
+
+def status_action(setter: Callable[[Store, str | None, str, str], Any]) -> Action:
+    """The status-move action: actor, code and target status."""
+    return lambda s, c, a: ok(setter(s, c.actor, a.code, a.status))
+
+
+def report_action(report: Callable[[Store], dict[str, Any]], *bad_keys: str) -> Action:
+    """The report action: exit 1 when any named report list is
+    non-empty (the negative answer), else exit 0."""
+
+    def run(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+        payload = report(s)
+        return payload, 1 if any(payload[key] for key in bad_keys) else 0
+
+    return run
 
 
 def group_subparsers(
@@ -83,6 +118,117 @@ def group_register(
         return {group: dispatcher(actions, dest)}
 
     return register
+
+
+class Group:
+    """One declarative command group: leaf commands and their
+    actions are added together, so a cli module imports this
+    class and its argument shorthands instead of the whole
+    factory set. The standard register shapes (list, show,
+    status, report) are methods; anything else passes its
+    own action."""
+
+    def __init__(self, name: str, help_text: str) -> None:
+        self.name = name
+        self.help_text = help_text
+        self._commands: list[Command] = []
+        self._actions: dict[str, Action] = {}
+
+    def add(
+        self,
+        name: str,
+        help_text: str,
+        *arguments: str | tuple[str, dict[str, Any]],
+        action: Action,
+    ) -> None:
+        if name in self._actions:
+            raise ValidationError(f"command {name!r} declared twice in group {self.name!r}")
+        self._commands.append((name, help_text, *arguments))
+        self._actions[name] = action
+
+    def listing(
+        self,
+        name: str,
+        help_text: str,
+        key: str,
+        lister: Callable[..., Any],
+        *arguments: str | tuple[str, dict[str, Any]],
+        filters: tuple[str, ...] = (),
+    ) -> None:
+        self.add(name, help_text, *arguments, action=list_action(key, lister, *filters))
+
+    def showing(self, name: str, help_text: str, getter: Callable[[Store, str], Any]) -> None:
+        self.add(name, help_text, "code", action=show_action(getter))
+
+    def status(
+        self,
+        name: str,
+        help_text: str,
+        setter: Callable[[Store, str | None, str, str], Any],
+        statuses: tuple[str, ...],
+    ) -> None:
+        self.add(
+            name,
+            help_text,
+            "code",
+            ("--status", {"required": True, "choices": statuses}),
+            action=status_action(setter),
+        )
+
+    def reporting(
+        self,
+        name: str,
+        help_text: str,
+        report: Callable[[Store], dict[str, Any]],
+        *bad_keys: str,
+    ) -> None:
+        self.add(name, help_text, action=report_action(report, *bad_keys))
+
+    def calling(
+        self,
+        name: str,
+        help_text: str,
+        fn: Callable[..., Any],
+        *arguments: str | tuple[str, dict[str, Any]],
+        fields: tuple[str, ...] = (),
+        kwargs: tuple[str, ...] = (),
+        optional: tuple[str, ...] = (),
+        bad_field: str = "",
+        bad_values: tuple[str, ...] = (),
+        bad_result: tuple[str, ...] = (),
+        renames: dict[str, str] | None = None,
+        negated: dict[str, str] | None = None,
+    ) -> None:
+        """A leaf command calling one domain function with the
+        store, actor and the named namespace fields in order;
+        kwargs pass by name, optional ones as None when empty.
+        Exit 1 when bad_field holds one of bad_values, or when
+        the payload value at the bad_result key path does.
+        Renames map a namespace field to the parameter it feeds."""
+
+        def action(s: Store, c: Config, a: argparse.Namespace) -> tuple[Any, int]:
+            named = {key: getattr(a, key) for key in kwargs}
+            named.update({key: getattr(a, key) or None for key in optional})
+            named.update({param: getattr(a, key) for key, param in (renames or {}).items()})
+            named.update({param: not getattr(a, key) for key, param in (negated or {}).items()})
+            payload = fn(s, c.actor, *(getattr(a, key) for key in fields), **named)
+            bad = bool(bad_field) and getattr(a, bad_field) in bad_values
+            if bad_result:
+                value: Any = payload
+                for key in bad_result:
+                    value = value[key]
+                bad = bad or value in bad_values
+            return payload, 1 if bad else 0
+
+        self.add(name, help_text, *arguments, action=action)
+
+    def register(
+        self, sub: argparse._SubParsersAction[argparse.ArgumentParser]
+    ) -> dict[str, Handler]:
+        dest = f"{self.name.replace('-', '_')}_command"
+        return group_register(
+            self.name, self.help_text, dest, tuple(self._commands), self._actions
+        )(sub)
 
 
 def group_builder(

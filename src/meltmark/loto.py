@@ -10,10 +10,9 @@ and sets the next annual due date."""
 from datetime import timedelta
 from typing import Any
 
-from meltmark import specs
+from meltmark import specs, units
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
-from meltmark.units import as_of_date, clean_code, clean_text, date_or_today, parse_date
 
 
 def create_procedure(
@@ -26,8 +25,8 @@ def create_procedure(
     notes: str = "",
 ) -> dict[str, Any]:
     """Open a draft lockout procedure for one equipment item."""
-    cleaned = clean_code(code, "procedure code")
-    item = clean_text(equipment, "equipment")
+    cleaned = units.clean_code(code, "procedure code")
+    item = units.clean_text(equipment, "equipment")
     if revision <= 0:
         raise ValidationError(f"revision must be positive, got {revision}")
     store.insert_audited(
@@ -96,9 +95,9 @@ def add_energy_source(
     """Add one energy source to a draft procedure. The isolation
     point is mandatory now; lock device and verification may be
     completed before activation, which refuses incomplete rows."""
-    cleaned = clean_code(code, "energy source code")
+    cleaned = units.clean_code(code, "energy source code")
     kind = specs.check_member(energy_kind, specs.LOTO_ENERGY_KINDS, "energy kind")
-    point = clean_text(isolation_point, "isolation point")
+    point = units.clean_text(isolation_point, "isolation point")
     with store.audited(actor, "add_energy_source", "loto_procedure", procedure_code) as entry:
         procedure = get_procedure(store, procedure_code)
         entry.code = procedure["code"]
@@ -134,8 +133,8 @@ def complete_energy_source(
 ) -> dict[str, Any]:
     """Fill in the lock device and verification step a draft energy
     source was missing, so the procedure can be activated."""
-    device = clean_text(lock_device, "lock device")
-    step = clean_text(verification, "verification")
+    device = units.clean_text(lock_device, "lock device")
+    step = units.clean_text(verification, "verification")
     with store.audited(actor, "complete_energy_source", "loto_energy_source", source_code) as entry:
         source = store.by_code(
             "SELECT e.*, p.code AS procedure_code, p.status AS procedure_status "
@@ -194,12 +193,12 @@ def record_audit(
     """Record the periodic audit of an active procedure. A pass is
     the annual review: it stamps reviewed_on and the next due date.
     A fail leaves the due date standing so the report keeps it red."""
-    cleaned = clean_code(code, "audit code")
-    person = clean_text(auditor, "auditor")
+    cleaned = units.clean_code(code, "audit code")
+    person = units.clean_text(auditor, "auditor")
     outcome = specs.check_member(result, specs.LOTO_AUDIT_RESULTS, "result")
     if findings < 0:
         raise ValidationError(f"findings must not be negative, got {findings}")
-    day = date_or_today(audited_on, "audited on")
+    day = units.date_or_today(audited_on, "audited on")
     with store.audited(actor, "record_audit", "loto_procedure", procedure_code) as entry:
         procedure = get_procedure(store, procedure_code)
         entry.code = procedure["code"]
@@ -224,7 +223,7 @@ def record_audit(
             cleaned,
         )
         if outcome == "pass":
-            due = (parse_date(day, "audited on") + timedelta(days=365)).isoformat()
+            due = (units.parse_date(day, "audited on") + timedelta(days=365)).isoformat()
             store.conn.execute(
                 "UPDATE loto_procedures SET reviewed_on = ?, next_review_due_on = ? WHERE id = ?",
                 (day, due, procedure["id"]),
@@ -235,7 +234,7 @@ def record_audit(
 def loto_report(store: Store, as_of: str | None = None) -> dict[str, Any]:
     """Procedures by status, active procedures never audited, and
     reviews overdue at the as-of date."""
-    day = as_of_date(as_of)
+    day = units.as_of_date(as_of)
     totals = store.aggregate(
         "SELECT COUNT(*) AS procedures, SUM(status = 'active') AS active, "
         "SUM(status = 'draft') AS draft, SUM(status = 'retired') AS retired "

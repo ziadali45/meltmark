@@ -7,7 +7,7 @@ ring test quarantines the wheel at once."""
 
 from typing import Any
 
-from meltmark import specs, transitions
+from meltmark import entities, specs, transitions
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store
 from meltmark.units import clean_code, date_or_today
@@ -54,7 +54,7 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     for row in rows:
         events = row["events"]
         ring = [e for e in events if e["event_kind"] == "ring_test"]
-        row["events_count"] = len(events)
+        entities.summarise_children(row, "events", count_as="events_count")
         row["dressings"] = sum(1 for e in events if e["event_kind"] == "dress")
         row["ring_verdict"] = ring[-1]["verdict"] if ring else None
         row["wear_left_mm"] = int(row["diameter_mm"]) - int(row["discard_mm"])
@@ -62,18 +62,10 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     return rows
 
 
-def get_wheel(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code("SELECT * FROM grind_wheels WHERE code = ?", code, "wheel", "wheel code")
-    return _decorate(store, [row])[0]
-
-
-def list_wheels(store: Store, status: str | None = None) -> Rows:
-    rows = store.filtered(
-        "SELECT * FROM grind_wheels",
-        [specs.member_filter("status = ?", status, specs.GRIND_WHEEL_STATUSES, "status")],
-        "kind, code",
-    )
-    return _decorate(store, rows)
+get_wheel = entities.code_getter("grind_wheels", "wheel", _decorate, "wheel code")
+list_wheels = entities.status_lister(
+    "grind_wheels", specs.GRIND_WHEEL_STATUSES, _decorate, order_by="kind, code"
+)
 
 
 # In stock, mounted, quarantined, discarded; discarded is final.

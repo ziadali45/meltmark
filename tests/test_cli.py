@@ -11,7 +11,7 @@ def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> No
     assert code == 0
     assert payload["schema_version"] == MIGRATIONS[-1][0]
     # Mutations require an actor.
-    assert run(db, "alloy", "add", "--code", "GJL250", "--name", "Grey", "--family", "iron") == 2
+    assert run(db, "alloy", "add", "--code", "GJS400", "--name", "Ductile", "--family", "iron") == 2
     capsys.readouterr()
     code, payload = actor_json(
         db,
@@ -20,14 +20,14 @@ def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> No
         "alloy",
         "add",
         "--code",
-        "GJL250",
+        "GJS400",
         "--name",
-        "Grey iron",
+        "Ductile iron",
         "--family",
         "iron",
     )
     assert code == 0
-    assert payload["code"] == "GJL250"
+    assert payload["code"] == "GJS400"
     assert (
         run(
             db,
@@ -35,7 +35,7 @@ def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> No
             "sam",
             "alloy",
             "chemistry-set",
-            "GJL250",
+            "GJS400",
             "--element",
             "C",
             "--min",
@@ -46,9 +46,9 @@ def test_init_and_alloy_flow(db: Path, capsys: pytest.CaptureFixture[str]) -> No
         == 0
     )
     capsys.readouterr()
-    code, payload = run_json(db, capsys, "alloy", "chemistry-check", "GJL250", "C=3.40")
+    code, payload = run_json(db, capsys, "alloy", "chemistry-check", "GJS400", "C=3.40")
     assert (code, payload["passed"]) == (0, True)
-    code, payload = run_json(db, capsys, "alloy", "chemistry-check", "GJL250", "C=3.00")
+    code, payload = run_json(db, capsys, "alloy", "chemistry-check", "GJS400", "C=3.00")
     assert (code, payload["passed"]) == (1, False)
     assert run(db, "alloy", "show", "NOPE") == 1
     capsys.readouterr()
@@ -198,10 +198,11 @@ def test_export_import_backup_restore_cli(
     code, payload = run_json(fresh, capsys, "--actor", "sam", "import", str(bundle_path))
     assert code == 0
     assert payload["imported"]["alloys"] == 1
-    # Importing again is partial: the alloy already exists.
+    # Importing the same bundle again is an idempotent no-op.
     code, payload = run_json(fresh, capsys, "--actor", "sam", "import", str(bundle_path))
-    assert code == 1
-    assert payload["partial"] is True
+    assert code == 0
+    assert payload["duplicate_bundle"] is True
+    assert payload["partial"] is False
     backup_path = tmp_path / "backup.db"
     assert run(db, "backup", str(backup_path)) == 0
     capsys.readouterr()
@@ -217,6 +218,38 @@ def test_bad_input_exit_2(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
         run(db, "alloy", "add", "--code", "X", "--name", "x", "--family", "unobtainium")
     assert exc.value.code == 2
     capsys.readouterr()
+
+
+def test_system_reports_cli(db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, payload = run_json(db, capsys, "report", "traceability")
+    assert code == 0
+    assert payload["lots_without_heat"] == []
+    code, payload = run_json(db, capsys, "report", "heat-yield")
+    assert code == 0
+    assert payload["below_floor"] == []
+    code, payload = run_json(db, capsys, "report", "first-pass-yield")
+    assert code == 0
+    assert payload["periods"] == []
+    code, payload = run_json(db, capsys, "report", "wip-ageing", "--as-of", "2027-02-01")
+    assert code == 0
+    assert payload["wip_lots"] == 0
+    code, payload = run_json(db, capsys, "export")
+    assert code == 0
+    assert payload["alloys"] == []
+
+
+def test_import_unreadable_and_invalid_cli(
+    db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    missing = tmp_path / "missing.json"
+    code = run(db, "--actor", "sam", "import", str(missing))
+    assert code == 2
+    assert "cannot read import file" in capsys.readouterr().err
+    broken = tmp_path / "broken.json"
+    broken.write_text("{not json", encoding="utf-8")
+    code = run(db, "--actor", "sam", "import", str(broken))
+    assert code == 2
+    assert "not valid JSON" in capsys.readouterr().err
 
 
 def test_duplicate_assignment_refused(db: Path, capsys: pytest.CaptureFixture[str]) -> None:

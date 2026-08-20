@@ -7,7 +7,7 @@ from the pillar scores, never typed separately."""
 
 from typing import Any
 
-from meltmark import specs
+from meltmark import entities, specs
 from meltmark.errors import ConflictError, ValidationError
 from meltmark.store import Rows, Store, utc_now
 from meltmark.units import clean_code, clean_text, date_or_today
@@ -46,9 +46,10 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     store.attach_children(rows, "five_s_scores", "audit_id", "scores", "pillar")
     for row in rows:
         scores = row["scores"]
-        total = sum(int(s["score"]) for s in scores)
-        row["scored_pillars"] = len(scores)
-        row["derived_total"] = total
+        entities.summarise_children(
+            row, "scores", count_as="scored_pillars", sum_fields={"derived_total": "score"}
+        )
+        total = int(row["derived_total"])
         row["score_bp"] = total * 10_000 // 25 if scores else None
         row["meets_target"] = bool(scores) and total * 10_000 // 25 >= int(row["target_bp"])
         row["weakest_pillar"] = (
@@ -59,11 +60,7 @@ def _decorate(store: Store, rows: Rows) -> Rows:
     return rows
 
 
-def get_audit(store: Store, code: str) -> dict[str, Any]:
-    row = store.by_code(
-        "SELECT * FROM five_s_audits WHERE code = ?", code, "five-s audit", "audit code"
-    )
-    return _decorate(store, [row])[0]
+get_audit = entities.code_getter("five_s_audits", "five-s audit", _decorate, "audit code")
 
 
 def list_audits(store: Store, area: str | None = None, status: str | None = None) -> Rows:
