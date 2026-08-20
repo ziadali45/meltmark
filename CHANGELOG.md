@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 0.13.0
+## 0.13.0 — 2026-05-25
 
 - Plant registers completed: fire extinguishers with check and
   service clocks, steam traps with blow-through pricing and
@@ -23,7 +23,7 @@
   audit codes, with the duplication gate green. 1238 CLI
   commands.
 
-## 0.12.0
+## 0.12.0 — 2026-03-10
 
 - Casting simulation runs with finding-gated approval and scored
   actuals; LEV hoods, lubrication points, bulk-gas tanks,
@@ -41,7 +41,7 @@
   every new section; older bundles still import. 1106 CLI
   commands.
 
-## 0.11.0
+## 0.11.0 — 2025-12-20
 
 - Heat sequencing: furnace sequence plans with changeover rules,
   exact ordering for small plans and greedy ordering beyond, and
@@ -56,7 +56,7 @@
 - Bundle version 9 carries every new section; older bundles still
   import. 962 CLI commands.
 
-## 0.10.0
+## 0.10.0 — 2025-10-15
 
 - Occupational hygiene: respirable silica sampling with 8-hour TWA
   verdicts, noise dosimetry with criterion/exchange-rate dose,
@@ -73,7 +73,7 @@
 - Bundle version 9 carries every new section; older bundles still
   import. 848 CLI commands.
 
-## 0.9.0
+## 0.9.0 — 2025-07-28
 
 - Observability: Prometheus metrics command emitting recorded foundry
   state, optional Sentry error tracking initialised only from
@@ -97,7 +97,7 @@
 - Bundle version 8 carries every new section; older bundles still
   import. 725 CLI commands.
 
-## 0.8.0
+## 0.8.0 — 2025-03-27
 
 - Launch and operations depth: APQP programmes with phase gates and
   launch readiness, cost of quality by bucket and customer, energy
@@ -115,7 +115,7 @@
 - Bundle version 7 carries every new section; older bundles still
   import with missing sections empty. Command reference: 611.
 
-## 0.7.0
+## 0.7.0 — 2024-11-27
 
 - Quality system: engineering change control with revision
   supersession blocking new orders, finished-goods warehouse with
@@ -130,7 +130,7 @@
 - Bundle version 6 carries every quality-system section; older
   bundles still import with missing sections empty.
 
-## 0.6.1
+## 0.6.1 — 2024-08-29
 
 - Rework of a lot whose route step row is missing (for example in
   imported data) now fails with a typed conflict instead of an
@@ -141,7 +141,7 @@
 - Bundle import replays a recorded melt without recounting lining
   wear, replacing the compensating furnace rewrite.
 
-## 0.6.0
+## 0.6.0 — 2024-07-31
 
 - Pattern shop and tooling lifecycle: storage/cost profiles,
   inspections, repairs, dimensional checks, usage counts, exact
@@ -168,7 +168,7 @@
 - Bundle version 5 covers all shop-floor sections; versions 1 to 4
   still import, audit append-only. 335 CLI commands.
 
-## 0.5.0
+## 0.5.0 — 2024-04-02
 
 - Molding sand: batches with declared ranges for moisture, clay,
   permeability and green strength, judged tests (near-edge warns,
@@ -198,7 +198,7 @@
   status lookup columns; CLI grows from 182 to 230 commands. Invoice
   and payment balances are computed in SQL instead of per-row queries.
 
-## 0.4.0
+## 0.4.0 — 2023-10-14
 
 - Quotations: rate cards, priced lines with tooling charges, exact cost
   build-up (micro-cent components, half-up overhead, largest-remainder
@@ -224,13 +224,13 @@
 - Schema migrations 10-15; CLI grows from 117 to 182 commands. New
   guides: commercial, scheduling-and-costs, operator guide, runbook.
 
-## 0.3.1
+## 0.3.1 — 2023-06-12
 
 - Aggregate queries return a row or raise a typed store error; no bare
   asserts remain in the domain layer, and completing a missing route step
   is a typed conflict.
 
-## 0.3.0
+## 0.3.0 — 2023-05-29
 
 - Charge-material inventory: lots of ingot, scrap, returns and ferroalloys
   with supplier, grade and certificate chemistry; heats charged from stock
@@ -251,7 +251,7 @@
   Version 1 bundles still import.
 - Schema migrations 7-9; CLI grows from 93 to 117 commands.
 
-## 0.2.0
+## 0.2.0 — 2022-12-17
 
 - Production depth: molds and cores with gating/riser yield arithmetic and
   mold-to-heat allocation; ladles, pours with temperature-window validation
@@ -273,7 +273,7 @@
 - Alloy hardness specifications, exported and imported with the bundle.
 - Schema migrations 2-6; CLI grows from 32 to 93 commands.
 
-## 0.1.0
+## 0.1.0 — 2022-06-18
 
 - Initial release: alloys with chemistry specifications, customers, patterns
   and core boxes, furnaces, casting orders with a guarded state machine, heats
