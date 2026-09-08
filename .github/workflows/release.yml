@@ -31,6 +31,7 @@ jobs:
           assert f'__version__ = "{version}"' in init, "__init__ version mismatch"
           print(f"version {version} verified")
           PY
+      - run: pip install mypy pytest ruff
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
@@ -38,7 +39,7 @@ jobs:
       - run: python scripts/check_duplication.py
       - run: pytest
       - name: Build sdist and wheel
-        run: uv build
+
       - name: Build container image
         run: docker build -t meltmark:${{ github.ref_name }} .
       - name: Smoke-test container health and a mutation
