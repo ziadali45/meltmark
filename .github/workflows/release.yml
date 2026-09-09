@@ -31,7 +31,7 @@ jobs:
           assert f'__version__ = "{version}"' in init, "__init__ version mismatch"
           print(f"version {version} verified")
           PY
-      - run: pip install -e .
+      - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy
