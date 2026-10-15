@@ -16,6 +16,7 @@ ruff format --check .
 mypy
 uv run python scripts/check_duplication.py
 pytest --cov=meltmark --cov-fail-under=94
+pip-audit
 ```
 
 ## Conventions
